@@ -10,8 +10,8 @@ const recursos = [
   ["antenas-namek","Antenas Namekuseijins",0.05,13,"comum",{"guerreiro":0.33,"veterano":0.34,"nail":0.42,"piccoloDaimaoh":0.38}],
   ["asas-namek","Asas de Inseto de Namek",0.03,6,"comum",{"inseto":0.36}],
   ["carne-oozaru","Carne de Oozaru",0.44,30,"comum",{"oozaru":0.48,"oozaruGuerreiro":0.6,"oozaruDourado":0.9}],
-  // Dinossauros do Vale da Cachoeira (primeira hunt, 25/11/2026): peso, preço e chances PROVISÓRIOS; ícone provisório
-  // recortado da folha do T-Rex.
+  // Dinossauros do Vale da Cachoeira (primeira hunt, 25/11/2026): peso, preço e chances PROVISÓRIOS. Ícone: arte do
+  // Pedro (01/12/2026), só recortada do fundo magenta e reduzida para 144×144, sem mudar as cores.
   ["carne-dinossauro","Carne de Dinossauro",0.4,6,"comum",{"estegossauro":0.3,"triceratops":0.32,"espinossauro":0.36,"tiranossauro":0.42}],
   ["circuito-tsufu","Circuito Tsufu",0.08,56,"incomum",{"tsufuruGuerreiro":0.27,"tsufuruGeneral":0.33,"hatchiyack":0.45}],
   ["cristal-azul","Cristal Azul",0.09,21,"comum",{}],
