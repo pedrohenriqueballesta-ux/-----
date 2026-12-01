@@ -16,7 +16,7 @@ import {BIG_BANG_ATTACK,formaBigBangAttack} from './big-bang-attack.mjs';
 // ainda depende de arte (prompt entregue ao Pedro). Quando o PNG chegar em ICONE_RAJADA_KI, trocar
 // RAJADA_KI_NA_BARRA para true: a rajada entra no catálogo, na aba Técnicas de todas as vocações e na action bar.
 export const ICONE_RAJADA_KI='/assets/skills/rajada-ki/icone.png';
-export const RAJADA_KI_NA_BARRA=false;
+export const RAJADA_KI_NA_BARRA=true;
 export const TECNICA_RAJADA_KI=Object.freeze({id:'skill:ki',nome:'Rajada de Ki',nivel:CONFIG.skills.ki,imagem:ICONE_RAJADA_KI,custo:`${CONFIG.skillCosts.ki} Ki`,recarga:`${CONFIG.skillCooldowns.ki.toLocaleString('pt-BR')} s`});
 
 export const TECNICAS=Object.freeze([

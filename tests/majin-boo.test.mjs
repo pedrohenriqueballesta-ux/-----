@@ -35,8 +35,8 @@ test('Boo é criado pelo catálogo, persiste a vocação e não recebe técnicas
   assert.equal(p.barraTecnicas[1], 'skill:chocolateBeam');
   assert.deepEqual(tecnicasDoPerfil('boo').map(t => t.id).sort(), [
     'form:buuhan', 'form:buutenks', 'form:evilBoo', 'form:kidBoo', 'form:superBoo',
-    'skill:angryExplosion', 'skill:chocolateBeam', 'skill:cloneSummoning', 'skill:heal', 'skill:supernova'
-  ]);
+    'skill:angryExplosion', 'skill:chocolateBeam', 'skill:cloneSummoning', 'skill:heal', 'skill:ki', 'skill:supernova'
+  ]); // Rajada de Ki: técnica de todas as vocações (Pedro, 01/12/2026)
   assert.equal(g.cast(p,'transform').ok,false);
   assert.equal(g.cast(p,'kame').ok,false);
 });
