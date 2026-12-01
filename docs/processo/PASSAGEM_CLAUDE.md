@@ -361,16 +361,22 @@ Durante carga, movimento manual usa `0.35*VELOCIDADE`. A carga não impõe esse 
   no servidor (`executarTecnica`, skill `ki`): o Auto Hunt (#84) dispara a rajada por `cast(…, true)` e esbarra nela, e
   o pedido manual recebe "Rajada de Ki libera no nível 30.". A rajada da vocação nova (#82) usa o mesmo caminho. O
   aviso de subir de nível já anuncia "Rajada de Ki" no 30 para as três vocações.
-- **IDEIA-NÃO-DEFINIDO / pendência de arte:** hoje a rajada **não aparece na aba Técnicas** (não tem entrada nem ícone)
-  e só o Auto Hunt a usa. Ponto de integração pronto em `barra-tecnicas.mjs`: `TECNICA_RAJADA_KI` (ícone em
-  `/assets/skills/rajada-ki/icone.png`) entra no catálogo, na aba Técnicas das três vocações e na action bar quando
-  `RAJADA_KI_NA_BARRA = true`; a disponibilidade confere nível, Ki (7) e recarga (`shotRemaining`). Conferido com a chave
-  ligada: sem falha nova. Prompt do ícone em `docs/processo/prompts-chatgpt.md` (estilo pintado com moldura dourada, não
-  pixel art: é o estilo dos ícones de técnica que já existem).
-- Testes: `skills-desbloqueio` (29 recusa, 30 libera, nas três vocações; Auto Hunt não usa antes do 30); ajustados
-  `kamehameha` e `vegeta-transformacoes-hud`, que usavam a rajada nos níveis 1 e 20.
-- **VERIFICADO:** `npm run check` passou; `npm test` 1052 testes, 36 falhas = as da main #155. Sem mudança visual até o
-  ícone chegar.
+- **DECIDIDO (Pedro), reverte o #122:** o #122 (Final Flash, 22/11) tinha tirado a rajada do catálogo e da barra (ficou
+  só no Ataque automático). A rajada **volta à aba Técnicas das três vocações e à action bar**, e o Ataque automático
+  continua usando a rajada como antes.
+- **IMPLEMENTADO:** ícone `public/assets/skills/rajada-ki/icone.png` com a **arte do Pedro** (efeito de ki em fundo
+  magenta, `~/idle-dbz/referencias/icones/rajada-ki-original.png`): magenta removido com borda suave e desmistura, cores
+  preservadas, dentro da **moldura dourada da Cura** sobre fundo azul-escuro em degradê (opção B escolhida pelo Pedro;
+  a A era só o efeito sem moldura). `TECNICA_RAJADA_KI` no catálogo (`RAJADA_KI_NA_BARRA = true`), na aba Técnicas de
+  Goku, Vegeta e Boo; disponibilidade confere nível, Ki (7) e recarga (`shotRemaining`); detalhe da técnica em
+  `detalhes-habilidades.mjs`; a barra salva do Vegeta passou a aceitar `skill:ki` (`characters.mjs`). O prompt de ícone
+  em `prompts-chatgpt.md` fica como modelo; o Pedro já tinha a arte.
+- Testes: `skills-desbloqueio` (29 recusa, 30 libera, nas três vocações; Auto Hunt não usa antes do 30); o teste do
+  #122 "Rajada de Ki sai do catálogo e da barra" virou "volta ao catálogo e à barra das três vocações"; ajustados
+  `kamehameha`, `vegeta-transformacoes-hud` e a lista de técnicas do Boo em `majin-boo`.
+- **VERIFICADO:** `npm run check` passou; `npm test` 1052 testes, 35 falhas, todas da main #155 (o "catálogo lista
+  habilidades…" da main passou a passar). Navegador (cópia separada, Dev nível 50): rajada na aba Técnicas com o ícone,
+  "Nv. 30 · 7 Ki · recarga 0,7 s · Disponível", e na action bar (tecla 3).
 
 ### 6.3 Combate e automação
 
