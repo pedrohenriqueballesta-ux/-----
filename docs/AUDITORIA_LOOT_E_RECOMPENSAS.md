@@ -28,7 +28,7 @@ O catálogo tem 97 itens com arte, atributos e preço. São 14 materiais, 4 cons
 | Floresta Seca | Raditz | 2 | 0 | 8 |
 | Campos de Lava | Oozaru | 2 | 1 | 0 |
 | Campos de Lava | Oozaru Guerreiro | 2 | 1 | 0 |
-| Campos de Lava | Oozaru Dourado BOSS | 3 | 1 | 1 |
+| Campos de Lava | Oozaru Dourado BOSS | 3 | 1 | 4 |
 | Grande Cratera | Broly | 2 | 0 | 3 |
 | Grande Cratera | Rei Vegeta | 2 | 0 | 7 |
 | Grande Cratera | Freeza BOSS | 3 | 0 | 6 |
