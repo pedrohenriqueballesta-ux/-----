@@ -748,3 +748,24 @@ Base atualizada com `origin/main` (PR #73), sem perder alterações locais e sem
 ou troca de ramo. Suíte repetida na cópia separada: **442 testes passaram** e
 `npm run check` passou. Save original preservado por verificação de hash.
 As seis folhas, espelhamento, Genki e prévias seguem na mesma entrega; sem PR/merge.
+
+## Loot caindo no chão com cap livre — 01/12/2026
+
+- Ramo `fix/loot-direto-na-mochila`, a partir da main #155. Bug do Discord: personagem nível 92 com 51,61/138,3 kg
+  matou de longe com Kamehameha e a carne ficou no chão.
+- **Causa:** o drop sempre caía no chão (`this.loot`) e só entrava na mochila se o jogador passasse a menos de
+  `CONFIG.pickupRadius` (60) dele em 45 s; o Auto Hunt não vai buscar loot, e a coleta ainda fica depois dos retornos
+  antecipados de `updatePlayer` (cargas de Kamehameha/Galick/Big Bang/Final Flash, Ryuken/Genki automáticos). Não era
+  cap, espaço nem empilhamento. **Não veio do #81 nem do #88/#90:** a regra é da reorganização em módulos (`b12194a`).
+  O #88 só tornou visível (o Loot Tracker conta o drop quando cai, não quando entra na mochila) e o #129 multiplicou os
+  drops por espécie.
+- **DECIDIDO (Pedro, pelo teste pedido):** cap livre → o drop vai para a mochila; cap cheio → cai no chão.
+- **IMPLEMENTADO:** `Game.entregarDrop` coloca o drop direto na mochila de quem matou, a qualquer distância; só se não
+  couber (peso **ou** os 30 espaços da grade) ele cai no chão como antes, com o aviso "Mochila cheia", e é recolhido ao
+  passar perto quando houver lugar. Coleta no chão e no abate passam pelo mesmo `coletar` (Hunt Analyzer, missão de
+  coleta, evento `pickup`).
+- Testes: `tests/loot-mochila.test.mjs` (morto a 450 unidades com cap livre → mochila; cap cheio → chão e recolhe depois;
+  grade cheia → item novo no chão, item com pilha empilha) — falham na main e passam no ramo. Atualizados os testes que
+  procuravam o drop no chão (`novos-itens`, `bestiario`, `hunt-analyzer`).
+- **VERIFICADO:** `npm run check` passou; `npm test` 1054 testes, 37 falhas = as mesmas da main #155. Navegador (cópia
+  separada, Dev nível 50, Auto Hunt no Vale): Loot Tracker e mochila batem (antes: tracker 6 carnes × mochila 5).
