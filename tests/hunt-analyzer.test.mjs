@@ -43,10 +43,10 @@ test('Loot Tracker agrupa itens por raridade e sinaliza os itens sem classificaÃ
  assert.equal(grupos.Comum[0].id,'minerio');assert.equal(grupos['NÃ£o definida'].length,2);assert.equal(grupos.Raro[0].id,'cristal');
  assert.deepEqual(Object.keys(agruparLootPorRaridade([])),[]);
 });
-test('Loot Tracker registra o item assim que cai do mob, antes de ser recolhido',()=>{
+test('Loot Tracker registra o drop no abate e o item vai direto para a mochila de quem matou',()=>{
  const {g,p}=cena();g.random=()=>0;const mob=g.addMob('saibaman',p.x,p.y,'inicial');mob.hp=1;g.hit(p,mob,100000);
- const a=resumo(p);assert.deepEqual(a.drops.map(i=>i.id),['cristal-azul','seed15']);assert.equal(a.drops.reduce((n,i)=>n+i.quantidade,0),2);assert.equal(a.loot.length,0);
- g.updatePlayer(p,0);
+ const a=resumo(p);assert.deepEqual(a.drops.map(i=>i.id),['cristal-azul','seed15']);assert.equal(a.drops.reduce((n,i)=>n+i.quantidade,0),2);
+ assert.equal(g.loot.length,0);
  const coletado=resumo(p);
  assert.equal(p.inventory['cristal-azul'],1);
  const valorSemente=Math.floor(CONFIG.prices.seed15/2);

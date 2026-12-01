@@ -60,14 +60,14 @@ test('Porunga BOSS e Oozaru Dourado pagam a recompensa exibida e garantem materi
     assert.ok(ficha.drops.some(d => d.chance < 1 && d.chance > .05 &&
       ['capa-piccolo','armadura-vegeta'].includes(d.item)));
     assert.equal(ficha.abatesParaDrops, 1);
-    const saldo = p.zeni;
+    const saldo = p.zeni, antes = { ...p.inventory };
     assert.equal(game.hit(p, chefe, 1e7), true);
     assert.deepEqual(bestiarioDoPersonagem([ficha], p)[0].drops, ficha.drops);
     assert.equal(p.zeni - saldo, ficha.zeni[0]);
     assert.ok(game.events.some(e => e.type === 'message' && e.text.includes(ficha.zeni[0].toLocaleString('pt-BR') + ' Zeni')));
     for (const item of materiais) {
       assert.equal(ficha.drops.find(d => d.item === item).chance, 1);
-      assert.equal(game.loot.filter(d => d.owner === p.id && d.item === item).length, 1);
+      assert.equal((p.inventory[item] || 0) - (antes[item] || 0), 1);
     }
   }
 });

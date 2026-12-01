@@ -195,9 +195,11 @@ test('drop é sorteado no abate e chances por espécie coincidem com o Bestiári
   p.x = 3300; p.y = 2150;
   const mob = game.addMob('inseto', p.x + 40, p.y, p.area);
   assert.ok(game.hit(p, mob, 1e6));
-  assert.ok(game.loot.some(l => l.item === 'asas-namek' && l.owner === p.id));
-  assert.ok(game.loot.some(l => l.item === 'ferrao-namek'));
-  assert.equal(game.loot.some(l => l.item === 'armadura-cell'), false);
+  // Com espaço na mochila o drop vai direto para ela (Pedro, 01/12/2026).
+  assert.equal(p.inventory['asas-namek'], 1);
+  assert.equal(p.inventory['ferrao-namek'], 1);
+  assert.equal(p.inventory['armadura-cell'] ?? 0, 0);
+  assert.equal(game.loot.length, 0);
   assert.equal(criarBestiario([mob])[0].drops.find(i => i.item === 'asas-namek').chance, .288);
   const chance = mob => dropsEspecificos(mob).find(i => i.item === 'armadura-saiyajin').chance;
   assert.notEqual(chance('nappa'), chance('raditz'));
@@ -371,9 +373,11 @@ test('set raro de Hatchiyack exige sorte maior que os materiais comuns', () => {
   game.levar(p, lugar('vegeta-planicies'));
   p.x += 180;
   const mob = game.addMob('hatchiyack', p.x + 50, p.y, p.area);
+  const antes = { ...p.inventory };
   assert.ok(game.hit(p, mob, 1e7));
-  assert.ok(game.loot.some(l => l.item === 'circuito-tsufu'));
-  assert.ok(game.loot.every(l => l.item !== 'scrap' && !ITENS_NEGOCIAVEIS[l.item].slot));
+  const ganhos = Object.keys(p.inventory).filter(id => (p.inventory[id] || 0) > (antes[id] || 0));
+  assert.ok(ganhos.includes('circuito-tsufu'));
+  assert.ok(ganhos.every(id => id !== 'scrap' && !ITENS_NEGOCIAVEIS[id].slot));
 });
 
 test('Sucata legada some dos saves e anúncios, preservando recompensas válidas e créditos', () => {

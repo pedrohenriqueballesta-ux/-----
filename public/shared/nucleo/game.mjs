@@ -455,6 +455,25 @@ export class Game {
     return { ok: false, reason: 'Ação inválida.' };
   }
   reject(p, reason) { this.notify(p, reason); return { ok: false, reason }; }
+  // Drop do abate (Pedro, 01/12/2026): vai direto para a mochila de quem matou, mesmo de longe (Kamehameha, rajada).
+  // Só cai no chão quando não cabe (peso ou espaço da grade); dali é recolhido ao passar perto, quando houver lugar.
+  entregarDrop(p, item, x, y, onde) {
+    analisar(p, 'drops', 1, item);
+    if (this.coletar(p, item, x, y)) return true;
+    this.loot.push({ id: this.uid('l'), x, y, ...onde, item, owner: p.id, until: this.time + 45 });
+    this.avisarMochilaCheia(p);
+    return false;
+  }
+  coletar(p, item, x, y) {
+    if (!this.addItem(p, item)) return false;
+    analisar(p, 'loot', 1, item); registrarMissao(p, 'coleta', 1, this.agora());
+    this.emit('pickup', { x, y, playerId: p.id, item });
+    return true;
+  }
+  avisarMochilaCheia(p) {
+    if (this.time - p.lastBagNotice <= 8) return;
+    p.lastBagNotice = this.time; this.notify(p, 'Mochila cheia: XP continua, novos itens ficam no chão.');
+  }
   addItem(p, key, count = 1) {
     if (!Object.hasOwn(CONFIG.itemWeights, key) || !Number.isSafeInteger(count) || count < 1) return false;
     if (!mochilaComporta(p, { [key]: count })) return false;
@@ -1053,20 +1072,15 @@ export class Game {
           if (!target.teste && target.type === SUPER_C17.type && target.dono === attacker.id) attacker.proximoSuperC17 = this.time + tempoAteSuperC17(this.random, this.chefeJa);
           const onde = { planet: target.planet, area: target.area };
           if (this.random() < attacker.stats.lootChance * fracaoCristalAzul(target.type)) {
-            const item = 'cristal-azul';
-            this.loot.push({ id: this.uid('l'), x: target.x, y: target.y, ...onde, item, owner: attacker.id, until: this.time + 45 });
-            analisar(attacker,'drops',1,item);
+            this.entregarDrop(attacker, 'cristal-azul', target.x, target.y, onde);
           }
           if (this.random() < RECOMPENSAS_MOBS.chanceSemente15) {
-            this.loot.push({ id: this.uid('l'), x: target.x + 12, y: target.y, ...onde, item: 'seed15', owner: attacker.id, until: this.time + 45 });
-            analisar(attacker,'drops',1,'seed15');
+            this.entregarDrop(attacker, 'seed15', target.x + 12, target.y, onde);
           }
           let posicaoDrop = 0;
           for (const { item, chance } of dropsEspecificos(target.type)) {
             if (this.random() >= chance) continue;
-            const x = target.x - 14 - posicaoDrop++ * 9;
-            this.loot.push({ id: this.uid('l'), x, y: target.y, ...onde, item, owner: attacker.id, until: this.time + 45 });
-            analisar(attacker,'drops',1,item);
+            this.entregarDrop(attacker, item, target.x - 14 - posicaoDrop++ * 9, target.y, onde);
           }
         }
         if (target.dono) this.mobs.delete(target.id);   // chefe pessoal da saga: não renasce
@@ -1434,8 +1448,8 @@ export class Game {
       this.cast(p, 'basic', true);
     if (p.charge?.galick || p.charge?.kame) this.atualizarCargaFeixe(p);
     for (const l of this.loot) if (!l.taken && this.mesmoLugar(p, l) && (l.owner === p.id || this.time > l.until - 30) && distance(p, l) < CONFIG.pickupRadius) {
-      if (this.addItem(p, l.item)) { l.taken = true;analisar(p,'loot',1,l.item);registrarMissao(p,'coleta',1,this.agora()); this.emit('pickup', { x: l.x, y: l.y, playerId: p.id, item: l.item }); }
-      else if (this.time - p.lastBagNotice > 8) { p.lastBagNotice = this.time; this.notify(p, 'Mochila cheia: XP continua, novos itens ficam no chão.'); }
+      if (this.coletar(p, l.item, l.x, l.y)) l.taken = true;
+      else this.avisarMochilaCheia(p);
     }
   }
   alvoValidoFeixe(p, alvo) {
