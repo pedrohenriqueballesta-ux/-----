@@ -1,5 +1,5 @@
 import {mercadorPerto} from '../nucleo/config.mjs';
-import {bagWeight,mochilaComporta} from '../nucleo/characters.mjs';
+import {bagWeight,mochilaComporta,ITENS_RENOMEADOS} from '../nucleo/characters.mjs';
 import {ITENS_NEGOCIAVEIS,MAX_ZENI_NORMAL,saldoReal,creditarZeni} from './itens-negociaveis.mjs';
 import {MAX_PREMIUM} from './premium-config.mjs';
 import {LIMITE_ESTOQUE_LOJA} from './loja.mjs';
@@ -107,7 +107,7 @@ export class Mercado {
  restaurar(estado){
   this.ofertas.clear();this.creditos.clear();this.revisao=Number.isSafeInteger(estado?.revisao)?Math.max(0,estado.revisao):0;this.serial=0;
   for(const o of (Array.isArray(estado?.ofertas)?estado.ofertas:[]).slice(0,1000)){
-   const item = o?.item === 'crystal' ? 'cristal-azul' : o?.item;
+   const item = o?.item === 'crystal' ? 'cristal-azul' : ITENS_RENOMEADOS[o?.item] ?? o?.item;
    if(!o||typeof o.id!=='string'||!/^oferta-\d+$/.test(o.id)||!Number.isSafeInteger(Number(o.id.slice(7)))||!conta(o.vendedorId)||!produtoMarket(item)||!inteiro(o.quantidade,item === ZENI_DOURADO_MARKET ? MAX_PREMIUM : LIMITE_ESTOQUE_LOJA)||!inteiro(o.preco,MAX_ZENI_NORMAL)||!Number.isFinite(o.criadoEm)||this.ofertas.has(o.id))continue;
    this.ofertas.set(o.id,{id:o.id,vendedorId:o.vendedorId,vendedor:String(o.vendedor||'Guerreiro').slice(0,18),item,quantidade:o.quantidade,preco:o.preco,criadoEm:o.criadoEm,
     ...(item === ZENI_DOURADO_MARKET && conta(o.contaVendedora) ? {contaVendedora:o.contaVendedora} : {}),
