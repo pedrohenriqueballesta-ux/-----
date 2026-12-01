@@ -748,3 +748,18 @@ Base atualizada com `origin/main` (PR #73), sem perder alterações locais e sem
 ou troca de ramo. Suíte repetida na cópia separada: **442 testes passaram** e
 `npm run check` passou. Save original preservado por verificação de hash.
 As seis folhas, espelhamento, Genki e prévias seguem na mesma entrega; sem PR/merge.
+
+## Ícone da Carne de Dinossauro — 01/12/2026
+
+- Ramo `feature/icone-carne-dinossauro`, a partir da main #155.
+- **DECIDIDO (Pedro):** o ícone do item `carne-dinossauro` é a arte do Pedro (`Dinosaur_Meat.png`, 1254×1254, fundo
+  magenta). Substitui o ícone provisório recortado da folha do T-Rex.
+- **IMPLEMENTADO:** a arte foi só recortada (fundo magenta conectado à borda vira transparente; na franja de 2 px o
+  magenta é desmisturado) e reduzida para 144×144 com a mesma margem dos outros ícones (lado maior de 134 px). Cores
+  preservadas. Arquivo: `public/assets/inventario/novos/carne-dinossauro.png`. O caminho continua saindo do catálogo
+  (`icone` = `/assets/inventario/novos/<id>.png`), então mochila, loot no chão, Loot Tracker, Hunt Analyzer, Bestiário
+  e barra de consumíveis usam a arte nova sem outra mudança de código.
+- **VERIFICADO no navegador** (cópia separada, conta dev nível 50, Vale da Cachoeira): mochila, Loot Tracker e carne
+  caída no chão (mochila cheia para o drop ficar no chão), com e sem zoom.
+- `npm run check` passou. `npm test`: 36 falhas, as **mesmas que já existem na main #155** (formas/God Mode, catálogo de
+  técnicas, vegeta-lava etc.); nenhuma tem relação com este ícone.
