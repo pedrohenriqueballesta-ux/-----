@@ -455,24 +455,20 @@ export class Game {
     return { ok: false, reason: 'Ação inválida.' };
   }
   reject(p, reason) { this.notify(p, reason); return { ok: false, reason }; }
-  // Drop do abate (Pedro, 01/12/2026): vai direto para a mochila de quem matou, mesmo de longe (Kamehameha, rajada).
-  // Só cai no chão quando não cabe (peso ou espaço da grade); dali é recolhido ao passar perto, quando houver lugar.
-  entregarDrop(p, item, x, y, onde) {
-    analisar(p, 'drops', 1, item);
-    if (this.coletar(p, item, x, y)) return true;
-    this.loot.push({ id: this.uid('l'), x, y, ...onde, item, owner: p.id, until: this.time + 45 });
-    this.avisarMochilaCheia(p);
-    return false;
-  }
-  coletar(p, item, x, y) {
-    if (!this.addItem(p, item)) return false;
-    analisar(p, 'loot', 1, item); registrarMissao(p, 'coleta', 1, this.agora());
+  // Drop do abate (DECIDIDO, Pedro, 01/12/2026): com as chances de sempre, vai direto para a mochila de quem matou,
+  // a qualquer distância. Não existe item no chão: se não couber (peso ou espaço da grade), o item se perde. Isso
+  // obriga o jogador a manter capacidade e espaço livres na mochila.
+  entregarDrop(p, item, x, y, perdidos) {
+    if (!this.addItem(p, item)) { perdidos.push(ITENS_NEGOCIAVEIS[item]?.nome ?? item); return false; }
+    analisar(p, 'drops', 1, item); analisar(p, 'loot', 1, item); registrarMissao(p, 'coleta', 1, this.agora());
     this.emit('pickup', { x, y, playerId: p.id, item });
     return true;
   }
-  avisarMochilaCheia(p) {
-    if (this.time - p.lastBagNotice <= 8) return;
-    p.lastBagNotice = this.time; this.notify(p, 'Mochila cheia: XP continua, novos itens ficam no chão.');
+  // Um aviso por abate com tudo o que se perdeu; no máximo um a cada 8 s para não lotar o chat no Auto Hunt.
+  avisarLootPerdido(p, perdidos) {
+    if (!perdidos.length || this.time - p.lastBagNotice <= 8) return;
+    p.lastBagNotice = this.time;
+    this.notify(p, 'Mochila cheia: ' + perdidos.join(', ') + (perdidos.length > 1 ? ' se perderam' : ' se perdeu') + '. Libere peso e espaço para não perder loot.');
   }
   addItem(p, key, count = 1) {
     if (!Object.hasOwn(CONFIG.itemWeights, key) || !Number.isSafeInteger(count) || count < 1) return false;
@@ -1070,18 +1066,19 @@ export class Game {
           const avisoSaga = !target.teste && registrarAbateSaga(attacker, target); if (avisoSaga) this.notify(attacker, avisoSaga);
           const avisoAndroides = !target.teste && registrarAbateAndroides(attacker, target); if (avisoAndroides) this.notify(attacker, avisoAndroides);
           if (!target.teste && target.type === SUPER_C17.type && target.dono === attacker.id) attacker.proximoSuperC17 = this.time + tempoAteSuperC17(this.random, this.chefeJa);
-          const onde = { planet: target.planet, area: target.area };
+          const perdidos = [];
           if (this.random() < attacker.stats.lootChance * fracaoCristalAzul(target.type)) {
-            this.entregarDrop(attacker, 'cristal-azul', target.x, target.y, onde);
+            this.entregarDrop(attacker, 'cristal-azul', target.x, target.y, perdidos);
           }
           if (this.random() < RECOMPENSAS_MOBS.chanceSemente15) {
-            this.entregarDrop(attacker, 'seed15', target.x + 12, target.y, onde);
+            this.entregarDrop(attacker, 'seed15', target.x + 12, target.y, perdidos);
           }
           let posicaoDrop = 0;
           for (const { item, chance } of dropsEspecificos(target.type)) {
             if (this.random() >= chance) continue;
-            this.entregarDrop(attacker, item, target.x - 14 - posicaoDrop++ * 9, target.y, onde);
+            this.entregarDrop(attacker, item, target.x - 14 - posicaoDrop++ * 9, target.y, perdidos);
           }
+          this.avisarLootPerdido(attacker, perdidos);
         }
         if (target.dono) this.mobs.delete(target.id);   // chefe pessoal da saga: não renasce
       }
@@ -1447,10 +1444,6 @@ export class Game {
     if (p.vocacao === 'boo' && p.autoHunt && p.autoAttack && !p.charge && target && this.distanciaAoCorpo(p, target) < 70)
       this.cast(p, 'basic', true);
     if (p.charge?.galick || p.charge?.kame) this.atualizarCargaFeixe(p);
-    for (const l of this.loot) if (!l.taken && this.mesmoLugar(p, l) && (l.owner === p.id || this.time > l.until - 30) && distance(p, l) < CONFIG.pickupRadius) {
-      if (this.coletar(p, l.item, l.x, l.y)) l.taken = true;
-      else this.avisarMochilaCheia(p);
-    }
   }
   alvoValidoFeixe(p, alvo) {
     return alvo?.hp > 0 && this.mesmoLugar(p, alvo) && this.podeEnfrentarMob(p, alvo) && !naZonaSegura(alvo);

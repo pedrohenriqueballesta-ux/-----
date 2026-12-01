@@ -38,7 +38,7 @@ function atualizarLootTracker(a){
    }
    secao.append(grade);fragment.append(secao);
  }
- fragment.append(textoElemento('p','Conta cada item quando ele cai do inimigo, mesmo que ainda não tenha sido recolhido. A raridade vem do catálogo; itens sem classificação aparecem como “Não definida”.','hunt-loot-nota'));
+ fragment.append(textoElemento('p','Conta cada item que entrou na mochila. Com a mochila sem peso ou espaço livre, o item se perde e não aparece aqui. A raridade vem do catálogo; itens sem classificação aparecem como “Não definida”.','hunt-loot-nota'));
  corpo.replaceChildren(fragment);
 }
 function visibilidade(){

@@ -375,7 +375,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     // Depois, restringir isso ao ambiente de desenvolvimento (voltar ao padrão com música ligada em produção). Ver memória "onde paramos".
     correioResgatadas:(Array.isArray(saved?.correioResgatadas)?saved.correioResgatadas:[]).filter(id=>typeof id==='string'&&id.length<=120),preferencias:preferenciasValidas(saved?.preferencias??{musicaAtiva:false}),sagaCell:restaurarSagaCell(saved?.sagaCell),sagaAndroides:restaurarSagaAndroides(saved?.sagaAndroides),missoes:restaurarMissoes(saved?.missoes),
     novidades: restaurarNovidades(saved?.novidades),
-    lastBagNotice: 0, bossKills: Number(saved?.bossKills) || 0 };
+    lastBagNotice: -Infinity, bossKills: Number(saved?.bossKills) || 0 };
   // Layout dos espaços da mochila: restaura o do save (sanitizado em reconciliarSlots) ou gera o padrão.
   p.slots = Array.isArray(saved?.slots)
     ? saved.slots.map(slot => slot?.item === 'crystal' ? { ...slot, item: 'cristal-azul' } : slot)
