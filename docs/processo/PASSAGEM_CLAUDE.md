@@ -349,6 +349,29 @@ O XP é subtraído a cada nível dentro de um `while`; nível máximo atual 100.
 
 Durante carga, movimento manual usa `0.35*VELOCIDADE`. A carga não impõe esse fator no ramo de condução automática: é comportamento do código, não promessa de regra final. Dash usa direção da entrada se seu módulo >0.1; senão usa mira/direção disponível. Não há treino de técnica por repetição, upgrades compráveis de técnicas ou árvore de talentos.
 
+#### Começar só com o soco; Rajada de Ki no nível 30 — 01/12/2026
+
+- Ramo `feature/rajada-ki-nivel-30`, a partir da main #155.
+- **DECIDIDO (Pedro):** todas as vocações começam só com o **soco** como ataque; a **Rajada de Ki libera no nível 30**
+  para Goku, Vegeta e Majin Boo (`CONFIG.skills.ki = 30`). **Valor a rever no balanceamento futuro.** A Cura de Vida
+  continua no nível 1 e a Imagem Residual do Goku no 20 (só a rajada muda).
+- **DECIDIDO (Pedro):** personagens abaixo do nível 30 que já usavam a rajada (Vegeta e Boo de 1 a 29, Goku de 20 a 29)
+  **perdem a rajada até chegar ao 30**. O save não guarda técnica aprendida, só o nível: não há migração.
+- **IMPLEMENTADO:** antes a trava só valia para o Goku (nível 20); Vegeta e Boo tinham a rajada no nível 1. A trava é
+  no servidor (`executarTecnica`, skill `ki`): o Auto Hunt (#84) dispara a rajada por `cast(…, true)` e esbarra nela, e
+  o pedido manual recebe "Rajada de Ki libera no nível 30.". A rajada da vocação nova (#82) usa o mesmo caminho. O
+  aviso de subir de nível já anuncia "Rajada de Ki" no 30 para as três vocações.
+- **IDEIA-NÃO-DEFINIDO / pendência de arte:** hoje a rajada **não aparece na aba Técnicas** (não tem entrada nem ícone)
+  e só o Auto Hunt a usa. Ponto de integração pronto em `barra-tecnicas.mjs`: `TECNICA_RAJADA_KI` (ícone em
+  `/assets/skills/rajada-ki/icone.png`) entra no catálogo, na aba Técnicas das três vocações e na action bar quando
+  `RAJADA_KI_NA_BARRA = true`; a disponibilidade confere nível, Ki (7) e recarga (`shotRemaining`). Conferido com a chave
+  ligada: sem falha nova. Prompt do ícone em `docs/processo/prompts-chatgpt.md` (estilo pintado com moldura dourada, não
+  pixel art: é o estilo dos ícones de técnica que já existem).
+- Testes: `skills-desbloqueio` (29 recusa, 30 libera, nas três vocações; Auto Hunt não usa antes do 30); ajustados
+  `kamehameha` e `vegeta-transformacoes-hud`, que usavam a rajada nos níveis 1 e 20.
+- **VERIFICADO:** `npm run check` passou; `npm test` 1052 testes, 36 falhas = as da main #155. Sem mudança visual até o
+  ícone chegar.
+
 ### 6.3 Combate e automação
 
 Dano aplicado:

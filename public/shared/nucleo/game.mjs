@@ -649,8 +649,9 @@ export class Game {
       this.emit('dash', { x: p.x, y: p.y, playerId: p.id }); return { ok: true };
     }
     if (skill === 'ki') {
-      // A Rajada de Ki é o ataque à distância básico de todas as vocações.
-      const nivelRajada = p.vocacao !== 'goku' ? 1 : CONFIG.skills.ki;
+      // A Rajada de Ki é o ataque à distância básico de todas as vocações e libera no mesmo nível para todas
+      // (Pedro, 01/12/2026). A trava é daqui do servidor: o Auto Hunt chama cast(…, true) e também esbarra nela.
+      const nivelRajada = CONFIG.skills.ki;
       if (p.level < nivelRajada) return automated ? { ok: false } : this.reject(p, 'Rajada de Ki libera no nível ' + nivelRajada + '.');
       if (this.time < p.shotReady || p.ki < CONFIG.skillCosts.ki || p.charge) return { ok: false };
       p.ki -= CONFIG.skillCosts.ki; p.shotReady = this.time + CONFIG.skillCooldowns.ki;

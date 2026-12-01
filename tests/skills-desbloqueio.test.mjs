@@ -13,16 +13,30 @@ function jogador(level) {
 test('a progressão de habilidades preserva cura inicial e espaça os demais desbloqueios', () => {
   assert.deepEqual(
     [CONFIG.skills.ki, CONFIG.skills.dash, CONFIG.skills.kame, CONFIG.skills.barrier, CONFIG.skills.genki],
-    [20, 20, 40, 80, 200]
+    [30, 20, 40, 80, 200]
   );
   const { game, p } = jogador(1);
   p.hp = Math.floor(p.stats.hp / 2);
   assert.equal(game.cast(p, 'heal').ok, true, 'cura disponível no nível inicial');
 });
 
-test('Rajada de Ki e Imagem Residual liberam no nível 20', () => {
-  const baixo = jogador(19); assert.equal(baixo.game.cast(baixo.p, 'ki').ok, false);
-  const inicial = jogador(20); assert.equal(inicial.game.cast(inicial.p, 'ki').ok, true);
+// Pedro, 01/12/2026: todas as vocações começam só com o soco (e a Cura); a Rajada de Ki libera no nível 30.
+test('Rajada de Ki libera no nível 30 para Goku, Vegeta e Majin Boo; Imagem Residual continua no 20', () => {
+  for (const vocacao of ['goku', 'vegeta', 'boo']) {
+    for (const [level, libera] of [[1, false], [29, false], [30, true]]) {
+      // Um jogo por golpe: no Majin Boo o soco e a rajada deixam uma carga curta que bloqueia o golpe seguinte.
+      const novo = () => {
+        const game = new Game({ now: 1000, populate: false });
+        const p = game.addPlayer(vocacao + level, 'Teste', { level, vocacao });
+        game.levar(p, lugar('inicial')); p.x += 250; p.seguroAte = 0;
+        return { game, p };
+      };
+      const soco = novo(); assert.equal(soco.game.cast(soco.p, 'basic').ok, true, 'soco desde o nível 1');
+      const { game, p } = novo();
+      assert.equal(game.cast(p, 'ki').ok, libera, vocacao + ' nível ' + level);
+      if (!libera) assert.ok(game.events.some(e => e.type === 'message' && /Rajada de Ki libera no nível 30/.test(e.text)));
+    }
+  }
   const semDash = jogador(CONFIG.skills.dash - 1); assert.equal(semDash.game.cast(semDash.p, 'dash').ok, false);
   const dash = jogador(CONFIG.skills.dash); assert.equal(dash.game.cast(dash.p, 'dash').ok, true);
 });
@@ -50,4 +64,22 @@ test('Ryuken no marco do SSJ3 e Super Kamehameha no do SSJ4, ambos implementados
   assert.equal(CONFIG.skills.ryuken, CONFIG.skills.ssj3);
   assert.equal(CONFIG.skills.superKamehameha, CONFIG.skills.ssj4);
   assert.deepEqual(CONFIG.plannedSkillUnlocks, {});
+});
+
+test('Auto Hunt não usa a Rajada de Ki antes do nível 30, em nenhuma vocação', () => {
+  for (const vocacao of ['goku', 'vegeta', 'boo']) {
+    for (const [level, usa] of [[29, false], [30, true]]) {
+      const game = new Game({ now: 1000, populate: false });
+      const p = game.addPlayer(vocacao + level, 'Teste', { level, vocacao });
+      game.levar(p, lugar('inicial')); p.x += 180; p.seguroAte = 0;
+      const alvo = game.addMob('saibaman', p.x + 180, p.y, p.area);
+      alvo.hp = alvo.maxHp = 1e6;
+      game.alvoMaisProximo = () => alvo; game.steer = () => true;
+      Object.assign(p, { autoHunt: true, autoAttack: true, autoSkills: true, autoHeal: false });
+      const ki = p.ki;
+      for (let i = 0; i < 30; i++) game.updatePlayer(p, .02);
+      const rajadas = game.projectiles.some(s => s.owner === p.id && s.kind === 'ki') || Boolean(p.charge?.booKi) || p.ki < ki;
+      assert.equal(rajadas, usa, vocacao + ' nível ' + level);
+    }
+  }
 });

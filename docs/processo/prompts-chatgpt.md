@@ -8,6 +8,26 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
+
+## Ícone da Rajada de Ki (01/12/2026) — anexar `~/idle-dbz/referencias/icones/referencia-cura.png` e `referencia-final-flash.png`
+
+Os ícones de técnica do jogo **não são pixel art**: são ilustrações pintadas, 1254×1254, com moldura dourada arredondada
+e fundo pintado dentro (Final Flash, Big Bang, Cura, Raio de Chocolate). O magenta vai só nos cantos, fora da moldura.
+
+```
+Use as duas imagens anexas como referência EXATA de estilo: são ícones de técnica do nosso jogo de Dragon Ball.
+Crie um NOVO ícone no mesmo estilo para a técnica "Rajada de Ki".
+
+Estilo (igual às referências): ilustração pintada no estilo do anime Dragon Ball Z, cores vivas e brilhantes, contorno escuro, quadrado com cantos arredondados e a mesma moldura dourada grossa e brilhante, fundo pintado dentro da moldura.
+
+Conteúdo: uma mão aberta, de frente, disparando uma esfera de ki azul-clara e branca com rastro de energia e faíscas, saindo em diagonal para o canto superior direito. Fundo dentro da moldura em azul escuro com raios de energia azul. NÃO mostrar rosto nem personagem: é a rajada básica de TODOS os personagens (Goku, Vegeta e Majin Boo), então só a mão e a energia. Sem texto.
+
+Formato: imagem quadrada 1254x1254, o ícone ocupando a imagem inteira como nas referências. Do lado de fora da moldura, nos 4 cantos arredondados, fundo magenta puro (#FF00FF) liso, para recortar.
+```
+
+Integração: recortar o magenta dos cantos (transparente), salvar em `public/assets/skills/rajada-ki/icone.png` e trocar
+`RAJADA_KI_NA_BARRA` para `true` em `public/shared/tecnicas/barra-tecnicas.mjs`.
+
 ## Oozaru de armadura — 3 folhas num chat só (05/11/2026) — anexar `~/idle-dbz/referencias/mobs/oozaru-armadura-referencia.png`
 
 ```

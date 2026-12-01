@@ -12,7 +12,15 @@ import {GALICK} from './galick-gun.mjs';
 import {FINAL_FLASH,formaFinalFlash} from './final-flash.mjs';
 import {BIG_BANG_ATTACK,formaBigBangAttack} from './big-bang-attack.mjs';
 
+// Rajada de Ki na aba Técnicas (Pedro, 01/12/2026): para ser arrastada para a action bar ela precisa de um ícone, que
+// ainda depende de arte (prompt entregue ao Pedro). Quando o PNG chegar em ICONE_RAJADA_KI, trocar
+// RAJADA_KI_NA_BARRA para true: a rajada entra no catálogo, na aba Técnicas de todas as vocações e na action bar.
+export const ICONE_RAJADA_KI='/assets/skills/rajada-ki/icone.png';
+export const RAJADA_KI_NA_BARRA=false;
+export const TECNICA_RAJADA_KI=Object.freeze({id:'skill:ki',nome:'Rajada de Ki',nivel:CONFIG.skills.ki,imagem:ICONE_RAJADA_KI,custo:`${CONFIG.skillCosts.ki} Ki`,recarga:`${CONFIG.skillCooldowns.ki.toLocaleString('pt-BR')} s`});
+
 export const TECNICAS=Object.freeze([
+ ...(RAJADA_KI_NA_BARRA?[TECNICA_RAJADA_KI]:[]),
  ...Object.values(TECNICAS_BOO).map(t=>({id:'skill:'+t.id,nome:t.nome,nivel:t.nivel,imagem:t.icone,custo:t.ki+'% do Ki máximo',recarga:t.recarga+' s'})),
  {id:'skill:chocolateBeam',nome:CHOCOLATE_BEAM.nome,nivel:CHOCOLATE_BEAM.nivel,imagem:CHOCOLATE_BEAM.icone,custo:CHOCOLATE_BEAM.custo+' Ki',recarga:CHOCOLATE_BEAM.recarga.toLocaleString('pt-BR')+' s'},
  {id:'skill:heal',nome:'Cura de Vida',nivel:1,icone:'sprite-cura',custo:'Conforme o nível',recarga:'0,7 s'},
@@ -43,12 +51,12 @@ export const TECNICAS=Object.freeze([
 const ids=new Set(TECNICAS.map(t=>t.id));
 // A lista do Profile mostra apenas magias e transformações do personagem.
 // Ataques básicos, movimento e itens continuam utilizáveis por seus outros controles.
-export const MAGIAS_PERSONAGEM=Object.freeze(TECNICAS.filter(t=>['skill:chocolateBeam','skill:heal','skill:kame','skill:galick','skill:bigBangAttack','skill:finalFlash','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha'].includes(t.id)||Object.hasOwn(TECNICAS_BOO,t.id.slice(6))||(t.id.startsWith('form:')&&t.id!=='form:auto')));
+export const MAGIAS_PERSONAGEM=Object.freeze(TECNICAS.filter(t=>['skill:ki','skill:chocolateBeam','skill:heal','skill:kame','skill:galick','skill:bigBangAttack','skill:finalFlash','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha'].includes(t.id)||Object.hasOwn(TECNICAS_BOO,t.id.slice(6))||(t.id.startsWith('form:')&&t.id!=='form:auto')));
 export const NOMES_TECNICAS_VEGETA=Object.freeze({'skill:heal':'Cura de Vida','skill:kame':'Kamehameha','skill:barrier':'Barreira de Ki','skill:ryuken':'Golpe do Orgulho'});
 export const tecnicaPorId=id=>TECNICAS.find(t=>t.id===id)||null;
 export function tecnicaDaVocacao(id, vocacao = 'goku') {
  if(id==='skill:chocolateBeam'||(id?.startsWith('skill:')&&Object.hasOwn(TECNICAS_BOO,id.slice(6))))return vocacao==='boo';
- if(vocacao==='boo'&&!id?.startsWith('form:'))return ['skill:heal','skill:basic'].includes(id) || Boolean(id?.startsWith('item:'));
+ if(vocacao==='boo'&&!id?.startsWith('form:'))return ['skill:heal','skill:basic','skill:ki'].includes(id) || Boolean(id?.startsWith('item:'));
  if(id==='skill:galick'||id==='skill:finalFlash'||id==='skill:bigBangAttack')return vocacao==='vegeta';
  if(!id?.startsWith('form:')||id==='form:auto')return true;
  return formasDaVocacao(vocacao).some(f=>f.forma===id.slice(5));
@@ -56,7 +64,7 @@ export function tecnicaDaVocacao(id, vocacao = 'goku') {
 
 export function tecnicasDoPerfil(vocacao) {
  return MAGIAS_PERSONAGEM.filter(({id})=>tecnicaDaVocacao(id,vocacao)
-  &&(vocacao!=='vegeta'||id.startsWith('form:')||id==='skill:heal'||id==='skill:galick'||id==='skill:finalFlash'||id==='skill:bigBangAttack'));
+  &&(vocacao!=='vegeta'||id.startsWith('form:')||id==='skill:heal'||id==='skill:ki'||id==='skill:galick'||id==='skill:finalFlash'||id==='skill:bigBangAttack'));
 }
 
 export const acaoDaTecnica=(id, estado)=>id?.startsWith('skill:')?{type:'skill',skill:id.slice(6)}:id==='form:auto'?{type:'transform', ...(estado ? { forma: formaDisponivel(estado.level, estado.vocacao)?.forma } : {})}:id?.startsWith('form:')?{type:'transform',forma:id.slice(5)}:id?.startsWith('item:')?acaoConsumivel(id.slice(5)):null;
@@ -84,6 +92,7 @@ export function tecnicaDisponivel(id,estado){
  if(boo&&estado) return estado.vocacao==='boo'&&estado.level>=boo.nivel&&
   estado.ki>=custoTecnicaBoo(boo,estado.stats.ki)&&!(estado[boo.id+'Remaining']>0);
  return Boolean(tecnica&&estado&&estado.level>=nivelDaTecnica(tecnica,estado.vocacao)&&tecnicaDaVocacao(id,estado.vocacao)&&
+   (id!=='skill:ki'||(estado.ki>=CONFIG.skillCosts.ki&&!(estado.shotRemaining>0)))&&
    (id!=='skill:chocolateBeam'||(estado.ki>=CHOCOLATE_BEAM.custo&&!(estado.chocolateBeamRemaining>0)))&&
    (id!=='skill:galick'||(estado.ki>=GALICK.custo&&!(estado.galickRemaining>0)))&&
    (id!=='skill:finalFlash'||(formaFinalFlash(estado.forma)&&estado.ki>=FINAL_FLASH.custo&&!(estado.finalFlashRemaining>0)))&&

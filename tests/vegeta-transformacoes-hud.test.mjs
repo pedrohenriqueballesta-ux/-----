@@ -69,7 +69,7 @@ test('Rajada de Ki sai do catálogo e da barra, preservando os demais slots salv
 test('Auto Hunt usa Rajada de Ki sob Ataque automático, independentemente de Técnicas automáticas', () => {
   for (const autoAttack of [true, false]) {
     const game = new Game({ populate: false });
-    const p = game.addPlayer('lutador', 'Vegeta', { vocacao: 'vegeta', level: 1 });
+    const p = game.addPlayer('lutador', 'Vegeta', { vocacao: 'vegeta', level: 30 }); // rajada libera no 30
     game.levar(p, lugar('inicial'));
     p.x += 180;
     const alvo = game.addMob('saibaman', p.x + 180, p.y, p.area);
@@ -83,7 +83,7 @@ test('Auto Hunt usa Rajada de Ki sob Ataque automático, independentemente de T�
 
 test('Rajada de Ki acerta o alvo na base e nas seis formas do Vegeta', () => {
   for (const [level, forma] of [
-    [1, 'base'], [100, 'ssj'], [200, 'majin'], [300, 'ssj4'],
+    [30, 'base'], [100, 'ssj'], [200, 'majin'], [300, 'ssj4'],
     [500, 'ssjGod'], [700, 'ssjBlue'], [900, 'ultraEgo']
   ]) {
     const game = new Game({ populate: false });
