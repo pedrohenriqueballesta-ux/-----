@@ -6,6 +6,7 @@ import { BARREIRA_KI, quadroBarreira, desenharBarreira, carregarBarreira, remove
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { CONFIG, lugar } from '../public/shared/nucleo/config.mjs';
 import { statsFor } from '../public/shared/nucleo/characters.mjs';
+import { duracaoBarreira } from '../public/shared/tecnicas/barreira-ki.mjs';
 
 test('Barreira executa abertura uma vez, repete só 4–9 e remove após 10–15', () => {
   const efeito = { started: 100, until: 102.5 };
@@ -95,19 +96,35 @@ test('VFX preserva custo, duração, redução de dano e recarga, e sincroniza o
   const ki = p.ki, defesa = p.stats.defense;
   assert.equal(g.cast(p, 'barrier').ok, true);
   assert.equal(p.ki, ki - 30); assert.equal(CONFIG.skillCosts.barrier, 30);
-  assert.equal(p.barrierUntil, 1002.5); assert.equal(p.barrierReady, 1008);
+  // Base: 4 s de barreira; a recarga de 8 s começa quando ela acaba (Pedro, 01/12/2026).
+  assert.equal(p.barrierUntil, 1004); assert.equal(p.barrierReady, 1012);
   const efeito = g.snapshot(outro.id).players.find(a => a.id === p.id).barrier;
-  assert.deepEqual(efeito, { started: 1000, until: 1002.5 });
+  assert.deepEqual(efeito, { started: 1000, until: 1004 });
   assert.ok(!g.snapshot(longe.id).players.some(a => a.id === p.id));
   const m = g.addMob('melee', p.x + 100, p.y, p.area), hp = p.hp;
   g.hit(m, p, 100);
   assert.equal(hp - p.hp, Math.max(1, Math.round(28 * 100 / (100 + defesa * 3))));
-  g.time = 1002.5;
+  g.time = 1004;
   assert.equal(quadroBarreira(efeito, g.time), 10);
   const antes = p.hp; g.hit(m, p, 100);
   assert.equal(antes - p.hp, Math.max(1, Math.round(100 * 100 / (100 + defesa * 3))));
   assert.equal(g.cast(p, 'barrier').ok, false);
-  g.time = 1008;
+  g.time = 1011.9;
+  assert.equal(g.cast(p, 'barrier').ok, false, 'recarga conta do fim da barreira');
+  g.time = 1012;
   assert.equal(g.cast(p, 'barrier').ok, true);
-  assert.equal(g.snapshot(p.id).players.find(a => a.id === p.id).barrier.started, 1008);
+  assert.equal(g.snapshot(p.id).players.find(a => a.id === p.id).barrier.started, 1012);
+});
+
+test('Barreira de Ki dura +2 s por transformação do Goku, de 4 s na base a 18 s no Vegetto', () => {
+  assert.deepEqual(['base', 'kaioken', 'ssj', 'ssj2', 'ssj3', 'ssj4', 'gogeta', 'vegito'].map(f => duracaoBarreira(f)),
+    [4, 6, 8, 10, 12, 14, 16, 18]);
+  for (const [forma, duracao] of [['base', 4], ['ssj', 8], ['ssj4', 14]]) {
+    const g = new Game({ now: 1000, populate: false });
+    const p = g.addPlayer('p'); g.levar(p, lugar('inicial'));
+    p.x += 180; p.seguroAte = 0; p.level = 1000; p.stats = statsFor(p.level); p.hp = p.stats.hp; p.ki = p.stats.ki; p.forma = forma;
+    assert.equal(g.cast(p, 'barrier').ok, true, forma);
+    assert.equal(p.barrierUntil - 1000, duracao, forma);
+    assert.equal(p.barrierReady - p.barrierUntil, CONFIG.skillCooldowns.barrier, forma);
+  }
 });

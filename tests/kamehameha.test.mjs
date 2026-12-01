@@ -63,9 +63,10 @@ test('colisão acompanha todas as oito direções', () => {
   }
 });
 test('evolução é automática no próximo disparo; estágio atual fica estável', () => {
-  const { g, p, mob } = cena(40); p.targetId = mob(100).id; g.cast(p, 'kame'); assert.equal(p.charge.nivel, 40);
-  p.level = 80; p.stats = statsFor(80); passar(g, .7); assert.equal(g.kamehamehas[0].nivel, 40);
-  passar(g, 4.4); p.ki = p.stats.ki; g.cast(p, 'kame'); assert.equal(p.charge.nivel, 80);
+  // Kamehameha libera no 80 (Pedro, 01/12/2026): o primeiro disparo já sai no estágio 80.
+  const { g, p, mob } = cena(80); p.targetId = mob(100).id; g.cast(p, 'kame'); assert.equal(p.charge.nivel, 80);
+  p.level = 120; p.stats = statsFor(120); passar(g, .7); assert.equal(g.kamehamehas[0].nivel, 80);
+  passar(g, 4.4); p.ki = p.stats.ki; g.cast(p, 'kame'); assert.equal(p.charge.nivel, 120);
 });
 test('safe zone, portal, desconexão e morte cancelam feixe; snapshot não vaza entre hunts', () => {
   for (const sair of [p => { p.connected = false; }, p => { p.hp = 0; }, (p, g) => g.levar(p, lugar('media')), p => { p.x = lugar('inicial').chegada.x; }]) {
@@ -77,7 +78,7 @@ test('safe zone, portal, desconexão e morte cancelam feixe; snapshot não vaza 
 });
 test('dano preserva os multiplicadores de SSJ e Kaioken sem acumular formas (Pedro, 09/11)', () => {
   for (const [forma, fator] of [['ssj',6],['kaioken',4.2*1.4],['base',4.2]]) {
-    const { g, p, mob } = cena(50), m = mob(30); p.targetId = m.id; p.forma = forma;
+    const { g, p, mob } = cena(CONFIG.skills.kame), m = mob(30); p.targetId = m.id; p.forma = forma;
     g.cast(p, 'kame'); passar(g, 1.7);
     const dano = Math.round(p.stats.attack * fator * 100 / (100 + (m.defesa ?? 1) * 3));
     assert.equal(m.maxHp - m.hp, dano);
@@ -92,7 +93,7 @@ test('auto técnicas só inicia a carga dentro do alcance', () => {
   }
 });
 test('Kamehameha mira o selecionado mesmo com Auto Hunt OFF, mouse e corpo em outras direções', () => {
-  const { g, p, mob } = cena(50), alvo = mob(0, 100), bloqueador = mob(20);
+  const { g, p, mob } = cena(CONFIG.skills.kame), alvo = mob(0, 100), bloqueador = mob(20);
   p.targetId = alvo.id;p.facing={x:-1,y:0};p.aim=bloqueador;
   assert.ok(g.cast(p,'kame').ok);
   mesmaDirecao(p.charge.direction,norm(alvo.x-p.x,alvo.y-p.y));
@@ -111,7 +112,7 @@ test('auto caça OFF: soco, rajada e Genki não viram o corpo para o alvo seleci
   }
 });
 test('virar durante a carga orienta o feixe; após colisão o impacto fica fixo', () => {
-  const { g, p, mob } = cena(50), emCima = mob(-KAME.mao, -100), naDireita = mob(100);
+  const { g, p, mob } = cena(CONFIG.skills.kame), emCima = mob(-KAME.mao, -100), naDireita = mob(100);
   p.targetId = emCima.id;g.cast(p, 'kame');
   g.setInput(p.id, { x: 0, y: -1 }); g.tick(.01);
   mesmaDirecao(p.charge.direction, p.facing);
@@ -128,7 +129,7 @@ test('virar durante a carga orienta o feixe; após colisão o impacto fica fixo'
 });
 test('auto caça parada vira para o inimigo e acerta Kamehameha nas oito direções', () => {
   for (let i = 0; i < 8; i++) {
-    const { g, p, mob } = cena(50), d = { x: Math.cos(i * Math.PI / 4), y: Math.sin(i * Math.PI / 4) };
+    const { g, p, mob } = cena(CONFIG.skills.kame), d = { x: Math.cos(i * Math.PI / 4), y: Math.sin(i * Math.PI / 4) };
     const m = mob(-KAME.mao + d.x * 40, d.y * 40);
     g.action(p.id, { type: 'hunt' }); p.autoAttack = false;
     p.facing = { x: -d.x, y: -d.y }; g.tick(.01);
@@ -138,7 +139,7 @@ test('auto caça parada vira para o inimigo e acerta Kamehameha nas oito direç�
   }
 });
 test('auto caça acompanha durante carga e mantém impacto após colisão', () => {
-  const { g, p, mob } = cena(50), m = mob(110);
+  const { g, p, mob } = cena(CONFIG.skills.kame), m = mob(110);
   g.action(p.id, { type: 'hunt' }); p.autoAttack = false; g.tick(.01);
   assert.ok(p.charge);
   m.y += 50; g.tick(.01);
@@ -218,7 +219,7 @@ test('folha de impacto contém grade 4 × 4 com transparência',async()=>{
 });
 
 test('alvo selecionado não é interceptado; dano secundário é dividido só entre mobs da silhueta',()=>{
-  const {g,p,mob}=cena(50),bloqueador=mob(30),alvo=mob(110),a=mob(142),b=mob(142,32),fora=mob(200,90),outraHunt=mob(142,0,'media');
+  const {g,p,mob}=cena(CONFIG.skills.kame),bloqueador=mob(30),alvo=mob(110),a=mob(142),b=mob(142,32),fora=mob(200,90),outraHunt=mob(142,0,'media');
   p.targetId=alvo.id;const raw=p.stats.attack*4.2;
   assert.ok(g.cast(p,'kame').ok);passar(g,1.1);
   assert.equal(alvo.maxHp-alvo.hp,Math.round(raw*100/(100+(alvo.defesa??1)*3)));
@@ -228,19 +229,19 @@ test('alvo selecionado não é interceptado; dano secundário é dividido só en
 });
 test('trocar seleção durante carga não redireciona técnica já iniciada; alvo inválido cancela',()=>{
   for(const invalidar of [m=>{m.hp=0;},m=>{m.area='media';}]){
-    const {g,p,mob}=cena(50),alvo=mob(110),outro=mob(0,100);p.targetId=alvo.id;g.cast(p,'kame');p.targetId=outro.id;
+    const {g,p,mob}=cena(CONFIG.skills.kame),alvo=mob(110),outro=mob(0,100);p.targetId=alvo.id;g.cast(p,'kame');p.targetId=outro.id;
     assert.equal(p.charge.targetId,alvo.id);invalidar(alvo);passar(g,1.1);assert.equal(outro.hp,outro.maxHp);assert.equal(g.kamehamehas.length,0);
   }
 });
 
 test('alvo selecionado colado ou sobreposto ao jogador também é atingido',()=>{
   for(const distancia of [0,5,19]){
-    const {g,p,mob}=cena(50),alvo=mob(distancia-KAME.mao);p.targetId=alvo.id;
+    const {g,p,mob}=cena(CONFIG.skills.kame),alvo=mob(distancia-KAME.mao);p.targetId=alvo.id;
     assert.ok(g.cast(p,'kame').ok);passar(g,1);assert.ok(alvo.hp<alvo.maxHp);
   }
 });
 
-for(const nivel of [40,80,120,160,200])test('Auto Hunt nível '+nivel+': Kamehameha para no limite e avança após soltar',()=>{
+for(const nivel of [80,120,160,200])test('Auto Hunt nível '+nivel+': Kamehameha para no limite e avança após soltar',()=>{
   const {g,p,mob}=cena(nivel),alcance=estagioKame(nivel).alcance+KAME.mao;
   const alvo=mob(alcance+70-KAME.mao);
   p.autoHunt=true;p.autoSkills=true;p.autoAttack=false;

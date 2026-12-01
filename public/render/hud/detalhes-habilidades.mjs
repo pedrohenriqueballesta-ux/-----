@@ -10,6 +10,7 @@ import { ITENS_PREMIUM } from '../../shared/sistemas/itens-premium.mjs';
 import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
 import { CURA, curaPorNivel } from '../../shared/tecnicas/cura.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, nomeDaForma } from '../../shared/tecnicas/formas.mjs';
+import { duracaoBarreira } from '../../shared/tecnicas/barreira-ki.mjs';
 import { RYUKEN, danoRyuken } from '../../shared/tecnicas/ryuken.mjs';
 import { KAME, SUPER_KAME } from '../../shared/tecnicas/kamehameha.mjs';
 import { ESTAGIOS_GALICK, estagioGalick } from '../../shared/tecnicas/galick-gun.mjs';
@@ -125,6 +126,7 @@ export function detalhesHabilidade(chave, estado) {
     return { nome: galick && estado.galickVersao ? 'Galick Gun V' + estado.galickVersao : NOMES[chave], linhas: [
       ['Desbloqueia', 'Nível ' + nivel], ['Custo', custo + ' Ki'], ['Cooldown', segundos(recarga)],
       ...(chave === 'heal' ? [['Cura', Number((cura.percentual * 100).toFixed(1)).toLocaleString('pt-BR') + '% do HP máximo']] : []),
+      ...(chave === 'barrier' ? [['Duração', segundos(duracaoBarreira(estado.forma, estado.vocacao)) + ' na forma atual (+2 s por transformação)'], ['Recarga', 'Começa quando a barreira acaba']] : []),
       ...(chave === 'kame' ? [['Alvo', 'Mob selecionado'], ['Impacto', 'Dano completo no alvo; dano adicional dividido entre os demais mobs na área da sprite']] : []),
       ...(galick ? [['Alvo', 'Mob selecionado'], ['Alcance', (estagioGalick(estado.level) ?? ESTAGIOS_GALICK[0]).alcance + ' unidades'], ['Origem', 'Mãos do Vegeta']] : []),
       ['Estado', galick && estado.vocacao !== 'vegeta' ? 'Exclusiva do Vegeta' : estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : galick && estado.ki < custo ? 'Ki insuficiente' : 'Desbloqueada']

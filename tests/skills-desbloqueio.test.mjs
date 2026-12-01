@@ -13,8 +13,8 @@ function jogador(level) {
 test('a progressão de habilidades preserva cura inicial e espaça os demais desbloqueios', () => {
   assert.deepEqual(
     [CONFIG.skills.ki, CONFIG.skills.dash, CONFIG.skills.kame, CONFIG.skills.barrier, CONFIG.skills.genki],
-    [30, 20, 40, 80, 200]
-  );
+    [30, 20, 80, 40, 200]
+  ); // Goku (Pedro, 01/12/2026): Kamehameha no 80 e Barreira no 40
   const { game, p } = jogador(1);
   p.hp = Math.floor(p.stats.hp / 2);
   assert.equal(game.cast(p, 'heal').ok, true, 'cura disponível no nível inicial');
@@ -41,7 +41,7 @@ test('Rajada de Ki libera no nível 30 para Goku, Vegeta e Majin Boo; Imagem Res
   const dash = jogador(CONFIG.skills.dash); assert.equal(dash.game.cast(dash.p, 'dash').ok, true);
 });
 
-test('Kamehameha libera no nível 40, Barreira no 80 e Genki Dama no 200', () => {
+test('Kamehameha libera no nível 80, Barreira no 40 e Genki Dama no 200', () => {
   const semKame = jogador(CONFIG.skills.kame - 1);
   assert.equal(semKame.game.cast(semKame.p, 'kame').ok, false);
   const kame = jogador(CONFIG.skills.kame);
