@@ -417,7 +417,6 @@ Peso: `PESO = Σ(inventory[item]*itemWeights[item])`; entrada bloqueada se peso 
 Kit inicial: 200 Zeni; 5 comidas; 4 poções; 2 sementes15, 1 semente30, 1 semente50, 1 semente100; sucata/cristal zero. Loja NPC em `(430,300)` exige distância ≤180. Venda: `8*scrap + 15*crystal`; esvazia os dois estoques. Não há equipamentos, crafting, mercado entre jogadores ou raridades de equipamentos definidos.
 
 #### Loot caindo no chão com cap livre — 01/12/2026
-## Loot caindo no chão com cap livre — 01/12/2026
 
 - Ramo `fix/loot-direto-na-mochila`, a partir da main #155. Bug do Discord: personagem nível 92 com 51,61/138,3 kg
   matou de longe com Kamehameha e a carne ficou no chão.
