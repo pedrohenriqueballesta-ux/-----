@@ -531,7 +531,6 @@ O campo de visão é medido em **unidades do mundo**, não em pixels de tela: co
 **Falta:** sequências próprias de16quadros para morte, esquiva, item, interação e habilidades especiais; demais personagens; arte exclusiva de chefe; polimento de alinhamento/consistência; integração de `idle-dbz-assets`. Não confundir efeitos de energia já desenhados no Canvas com sequência completa de16sprites para cada técnica.
 
 ### Ícone da Carne de Dinossauro — 01/12/2026
-## Ícone da Carne de Dinossauro — 01/12/2026
 
 - Ramo `feature/icone-carne-dinossauro`, a partir da main #155.
 - **DECIDIDO (Pedro):** o ícone do item `carne-dinossauro` é a arte do Pedro (`Dinosaur_Meat.png`, 1254×1254, fundo
