@@ -73,7 +73,10 @@ const equipamentos = [
   ["botas-futuro","Botas do Futuro",1.76,1750,"raro","botas",123,11,2.05,0,"@Trunks do Futuro"],
   ["botas-gogeta","Botas de Gogeta",1.55,15500,"lendario","botas",245,20,5.0,0,"@Gogeta"],
   ["traje-gohan","Traje de Gohan",2.45,1200,"raro","peito",72,11,1.7,0,"@Gohan"],
-  ["gi-goku","Gi de Goku",2.62,1080,"raro","peito",75,9,1.95,0,"@Goku"],
+  // Armadura do Goku (Pedro, 01/12/2026): antigo "Gi de Goku" (mesmo id e arte), com os atributos da Couraça Vulcânica,
+  // que deixou de existir. Fontes exclusivas: task dos Oozarus (Campos de Lava) e Oozaru Dourado BOSS, 2% por abate
+  // (PROVISÓRIO; a escala de chefe .45 é aplicada em calibrarDrops: .044445 × .45 = 2%).
+  ["gi-goku","Armadura do Goku",6.8,9600,"epico","peito",470,42,5.2,0,{"oozaruDourado":0.044445}],
   ["gi-goku-costas","Gi de Goku com Kanji",2.73,3200,"epico","peito",155,18,3.4,0,"@Goku"],
   ["botas-goku","Botas de Goku",1.48,750,"raro","botas",70,6,1.38,0,"@Goku"],
   ["calca-goku","Calça de Goku",1.42,19000,"lendario","calca",235,23,4.55,0,"@Goku"],
@@ -114,7 +117,6 @@ const equipamentos = [
   ["camisa-inicial","Camisa de Iniciante",0.48,5,"comum","peito",1,1,0.14,0,"#inicial"],
   ["manoplas-fronteira","Manoplas da Fronteira",1.05,5500,"epico","braco",295,21,3.4,15,"#task-vegeta-floresta","luvas-hatchiyack"],
   ["botas-batedor","Botas do Batedor",2.2,6800,"epico","botas",380,28,4.3,0,"#task-terra-floresta","botas-vegeta"],
-  ["couraca-vulcanica","Couraça Vulcânica",6.8,9600,"epico","peito",470,42,5.2,0,"#task-vegeta-lava","armadura-freeza"],
   ["calca-guardiao-cratera","Calça do Guardião da Cratera",1.94,13000,"epico","calca",570,32,5.9,0,"#task-norte","calca-shin-elite"],
   ["botas-montanhista","Botas do Montanhista",2.6,16500,"lendario","botas",690,37,6.6,0,"#task-terra-neve","botas-brancas"],
   ["lamina-grande-cratera","Lâmina da Grande Cratera",7.8,26000,"lendario","arma",830,24,6.4,80,"#task-vegeta-cratera","espada-z"],

@@ -245,13 +245,29 @@ export function descartarSlotMochila(p, de, n = CONFIG.mochilaSlots) {
 const STARTING_INVENTORY = { food: 5, ki: 4, seed15: 2, seed30: 1, seed50: 1, seed100: 1 };
 // Versão da shape do save do personagem. Suba quando mudar a estrutura e adicione a migração em
 // migrarSave, para não quebrar personagens já salvos (item 4 do backlog de arquitetura).
-export const SAVE_SCHEMA = 1;
+export const SAVE_SCHEMA = 2;
 // Migra um save antigo para a shape atual. Cada bloco sobe UMA versão, em ordem. Saves sem `schema`
 // são a versão 0 (o formato atual já é a 1, então por ora só carimba). Muta e devolve o próprio objeto.
+// Itens que deixaram de existir e o item que os substitui (o mercado usa a mesma tabela).
+export const ITENS_RENOMEADOS = Object.freeze({ 'couraca-vulcanica': 'gi-goku' });
+function trocarIdNoSave(valor, tabela) {
+  if (typeof valor === 'string') return tabela[valor] ?? valor;
+  if (Array.isArray(valor)) return valor.map(v => trocarIdNoSave(v, tabela));
+  if (!valor || typeof valor !== 'object') return valor;
+  const novo = {};
+  for (const [chave, v] of Object.entries(valor)) {
+    const destino = tabela[chave] ?? chave, convertido = trocarIdNoSave(v, tabela);
+    // Quantidades do item antigo somam às do novo (ex.: inventory com os dois).
+    novo[destino] = typeof convertido === 'number' && typeof novo[destino] === 'number' ? novo[destino] + convertido : convertido;
+  }
+  return novo;
+}
 export function migrarSave(saved) {
   if (!saved || typeof saved !== 'object') return saved;
   let versao = Number.isInteger(saved.schema) ? saved.schema : 0;
-  // Exemplo para o futuro:  if (versao < 2) { /* transforma v1 → v2 */ versao = 2; }
+  // v1 → v2 (Pedro, 01/12/2026): a Couraça Vulcânica deixou de existir e vira a Armadura do Goku em todo o save
+  // (mochila, equipados, espaços da grade e registros com o id).
+  if (versao < 2) { saved = trocarIdNoSave(saved, ITENS_RENOMEADOS); versao = 2; }
   saved.schema = Math.max(versao, SAVE_SCHEMA);
   return saved;
 }

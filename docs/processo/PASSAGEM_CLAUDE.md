@@ -561,6 +561,25 @@ Como está no código:
 
 Treino separado da caça, prestígio/rebirth, missões, conquistas, crafting, equipamentos, pets, guildas, ranking, história, eventos, recompensa diária e monetização: **não implementados; regras e fórmulas não definidas**. Não inventar custos ou apresentar como compromissos. Poderes futuros como Kaioken e Genkidama foram sugestões de repertório, não conteúdo pronto.
 
+#### Armadura do Goku no lugar da Couraça Vulcânica — 01/12/2026
+
+- Ramo `feature/armadura-do-goku`, a partir da main #155.
+- **DECIDIDO (Pedro):** a Couraça Vulcânica deixa de existir. A recompensa da task dos Oozarus (Campos de Lava, 1000
+  Oozarus) passa a ser a **Armadura do Goku**: é o antigo "Gi de Goku" (id `gi-goku` e arte mantidos), renomeado e com
+  os atributos da Couraça (nível 470, +42 de defesa, 5,2 Ki/s, épica, 6,8 kg, preço base 9.600). Deixa de ser drop
+  futuro do mob Goku. **Fontes exclusivas:** a task e o **Oozaru Dourado BOSS, 2% por abate** (valor do Pedro,
+  PROVISÓRIO para o balanceamento; no catálogo `.044445`, que a escala de chefe `.45` leva a 2%).
+- **IMPLEMENTADO:** save versão 2 (`SAVE_SCHEMA = 2`): `migrarSave` troca `couraca-vulcanica` por `gi-goku` em todo o
+  save (mochila somando quantidades, equipados, espaços da grade e qualquer registro com o id). O mercado restaura
+  anúncios antigos da Couraça como Armadura do Goku (`ITENS_RENOMEADOS`, mesma tabela). Peça épica não é vendida ao NPC,
+  então o preço de venda não muda. Teste novo `tests/armadura-goku.test.mjs`; contagens do catálogo em `novos-itens`
+  (105 → 104 itens, 85 → 84 equipamentos). Auditoria: Gi de Goku saiu da lista "Goku" e o Oozaru Dourado BOSS conta 4
+  equipamentos (a linha dizia 0, já desatualizada).
+- **Pendência vista:** o ícone do "Gi de Goku com Kanji" (`gi-goku-costas`) é o traje do Goku Black (cinza e preto, faixa
+  vermelha), não combina com o nome. Avisado ao Pedro; não mexido.
+- **VERIFICADO:** `npm run check` passou; `npm test` 1054 testes, 36 falhas = as da main #155. Navegador (cópia
+  separada): ficha do Oozaru Dourado com Armadura do Goku 2%, aba Itens e task do Campos de Lava com "1 × Armadura do Goku".
+
 ## 7. Balanceamento
 
 Todas as fórmulas numéricas da seção6 são as atuais do protótipo, não curvas aprovadas para lançamento. Não há custo de subir nível em Zeni, distribuição de pontos, compras de atributo ou fórmula de prestígio.

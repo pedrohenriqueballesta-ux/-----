@@ -14,7 +14,7 @@ const objetivos = [
   ['dificil', 'porunga', 700, 'espada-z'],
   ['vegeta-floresta', 'nappa', 800, 'manoplas-fronteira'],
   ['terra-floresta', 'zarbon', 900, 'botas-batedor'],
-  ['vegeta-lava', 'oozaru', 1000, 'couraca-vulcanica'],
+  ['vegeta-lava', 'oozaru', 1000, 'gi-goku'],
   ['norte', 'nail', 1150, 'calca-guardiao-cratera'],
   ['terra-neve', 'androide17', 1300, 'botas-montanhista'],
   ['vegeta-cratera', 'broly', 1500, 'lamina-grande-cratera']

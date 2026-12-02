@@ -28,7 +28,7 @@ O catálogo tem 97 itens com arte, atributos e preço. São 14 materiais, 4 cons
 | Floresta Seca | Raditz | 2 | 0 | 8 |
 | Campos de Lava | Oozaru | 2 | 1 | 0 |
 | Campos de Lava | Oozaru Guerreiro | 2 | 1 | 0 |
-| Campos de Lava | Oozaru Dourado BOSS | 3 | 1 | 0 |
+| Campos de Lava | Oozaru Dourado BOSS | 3 | 1 | 4 |
 | Grande Cratera | Broly | 2 | 0 | 3 |
 | Grande Cratera | Rei Vegeta | 2 | 0 | 7 |
 | Grande Cratera | Freeza BOSS | 3 | 0 | 4 |
@@ -50,7 +50,7 @@ Os 35 itens abaixo já existem no catálogo. A coluna indica o encontro, desafio
 | Gogeta ou Gotenks | Colete Metamoru, Calça Metamoru |
 | Trunks do Futuro | Botas do Futuro, Jaqueta de Trunks, Calça de Trunks |
 | Gogeta | Botas de Gogeta |
-| Goku | Gi de Goku, Gi de Goku com Kanji, Botas de Goku, Calça de Goku |
+| Goku | Gi de Goku com Kanji, Botas de Goku, Calça de Goku |
 | Grande Saiyaman | Traje do Grande Saiyaman, Capacete do Grande Saiyaman |
 | Goku Criança | Gi de Goku Criança, Calça de Goku Criança |
 | Majin Buu | Botas de Majin Buu, Capuz de Majin Buu, Jaqueta de Majin Buu, Calça de Majin Buu |
