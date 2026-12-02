@@ -25,7 +25,15 @@ export function detalhesHabilidade(chave, estado) {
   const skillChave=chave?.startsWith('skill:');
   if (skillChave) {
     chave = chave.slice(6);
-    if (chave === 'ki') return null;
+    // Rajada de Ki de volta à barra (Pedro, 01/12/2026): mesmo nível, custo e recarga do servidor.
+    if (chave === 'ki') {
+      const nivel = CONFIG.skills.ki, restante = estado.shotRemaining || 0, custo = CONFIG.skillCosts.ki;
+      return { nome: 'Rajada de Ki', linhas: [
+        ['Desbloqueia', 'Nível ' + nivel], ['Custo', custo + ' Ki'], ['Cooldown', segundos(CONFIG.skillCooldowns.ki)],
+        ['Efeito', 'Disparo de ki à distância, de todas as vocações. O Ataque automático do Auto Hunt também usa.'],
+        ['Estado', estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : estado.ki < custo ? 'Ki insuficiente' : 'Disponível']
+      ] };
+    }
   }
   if(itemChave)chave=chave.slice(5);
   if (Object.hasOwn(CONSUMIVEIS_LOOT, chave) || Object.hasOwn(ITENS_PREMIUM, chave)) return detalhesItem(chave, estado, 'barra');

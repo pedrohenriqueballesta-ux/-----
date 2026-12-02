@@ -324,7 +324,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     if (eraPadraoSemBigBang || (eraPadrao && (vegeta || saved.barraKameManual !== true))) barraSalva.splice(0, 8, ...padrao);
   }
   if (vocacao.id === 'vegeta') {
-    const permitidas = new Set(['skill:heal', 'skill:galick', 'skill:finalFlash', 'skill:bigBangAttack']);
+    const permitidas = new Set(['skill:heal', 'skill:ki', 'skill:galick', 'skill:finalFlash', 'skill:bigBangAttack']);
     for (let i = 0; i < barraSalva.length; i++) {
       const id = barraSalva[i];
       if (id?.startsWith('skill:') && !permitidas.has(id)) barraSalva[i] = null;

@@ -349,6 +349,35 @@ O XP é subtraído a cada nível dentro de um `while`; nível máximo atual 100.
 
 Durante carga, movimento manual usa `0.35*VELOCIDADE`. A carga não impõe esse fator no ramo de condução automática: é comportamento do código, não promessa de regra final. Dash usa direção da entrada se seu módulo >0.1; senão usa mira/direção disponível. Não há treino de técnica por repetição, upgrades compráveis de técnicas ou árvore de talentos.
 
+#### Começar só com o soco; Rajada de Ki no nível 30 — 01/12/2026
+
+- Ramo `feature/rajada-ki-nivel-30`, a partir da main #155.
+- **DECIDIDO (Pedro):** todas as vocações começam só com o **soco** como ataque; a **Rajada de Ki libera no nível 30**
+  para Goku, Vegeta e Majin Boo (`CONFIG.skills.ki = 30`). **Valor a rever no balanceamento futuro.** A Cura de Vida
+  continua no nível 1 e a Imagem Residual do Goku no 20 (só a rajada muda).
+- **DECIDIDO (Pedro):** personagens abaixo do nível 30 que já usavam a rajada (Vegeta e Boo de 1 a 29, Goku de 20 a 29)
+  **perdem a rajada até chegar ao 30**. O save não guarda técnica aprendida, só o nível: não há migração.
+- **IMPLEMENTADO:** antes a trava só valia para o Goku (nível 20); Vegeta e Boo tinham a rajada no nível 1. A trava é
+  no servidor (`executarTecnica`, skill `ki`): o Auto Hunt (#84) dispara a rajada por `cast(…, true)` e esbarra nela, e
+  o pedido manual recebe "Rajada de Ki libera no nível 30.". A rajada da vocação nova (#82) usa o mesmo caminho. O
+  aviso de subir de nível já anuncia "Rajada de Ki" no 30 para as três vocações.
+- **DECIDIDO (Pedro), reverte o #122:** o #122 (Final Flash, 22/11) tinha tirado a rajada do catálogo e da barra (ficou
+  só no Ataque automático). A rajada **volta à aba Técnicas das três vocações e à action bar**, e o Ataque automático
+  continua usando a rajada como antes.
+- **IMPLEMENTADO:** ícone `public/assets/skills/rajada-ki/icone.png` com a **arte do Pedro** (efeito de ki em fundo
+  magenta, `~/idle-dbz/referencias/icones/rajada-ki-original.png`): magenta removido com borda suave e desmistura, cores
+  preservadas, dentro da **moldura dourada da Cura** sobre fundo azul-escuro em degradê (opção B escolhida pelo Pedro;
+  a A era só o efeito sem moldura). `TECNICA_RAJADA_KI` no catálogo (`RAJADA_KI_NA_BARRA = true`), na aba Técnicas de
+  Goku, Vegeta e Boo; disponibilidade confere nível, Ki (7) e recarga (`shotRemaining`); detalhe da técnica em
+  `detalhes-habilidades.mjs`; a barra salva do Vegeta passou a aceitar `skill:ki` (`characters.mjs`). O prompt de ícone
+  em `prompts-chatgpt.md` fica como modelo; o Pedro já tinha a arte.
+- Testes: `skills-desbloqueio` (29 recusa, 30 libera, nas três vocações; Auto Hunt não usa antes do 30); o teste do
+  #122 "Rajada de Ki sai do catálogo e da barra" virou "volta ao catálogo e à barra das três vocações"; ajustados
+  `kamehameha`, `vegeta-transformacoes-hud` e a lista de técnicas do Boo em `majin-boo`.
+- **VERIFICADO:** `npm run check` passou; `npm test` 1052 testes, 35 falhas, todas da main #155 (o "catálogo lista
+  habilidades…" da main passou a passar). Navegador (cópia separada, Dev nível 50): rajada na aba Técnicas com o ícone,
+  "Nv. 30 · 7 Ki · recarga 0,7 s · Disponível", e na action bar (tecla 3).
+
 ### 6.3 Combate e automação
 
 Dano aplicado:
