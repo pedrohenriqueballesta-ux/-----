@@ -139,7 +139,7 @@ ajustarEscala(); addEventListener('resize', ajustarEscala);
 
 export function atualizarHud(snapshot, playerId) {
   const s = snapshot?.self, p = snapshot?.players.find(v => v.id === playerId); if (!s || !p) return;
-  atualizarHuntAnalyzer(s.huntAnalyzer,playerId);
+  atualizarHuntAnalyzer(s.huntAnalyzer,playerId,s.lootIgnorado);
   bestiarioHud?.atualizar();
   const retrato = document.getElementById('playerPortrait');
   if (retrato) atualizarRetratoVocacao(retrato, s.vocacao);
@@ -410,7 +410,6 @@ function atualizarMochila(s) {
   }
   // A grade desenha os ESPAÇOS por índice (s.slots): cada item fica onde o jogador o deixou. A aba só mostra
   // os espaços do tipo filtrado; os demais ocupados ficam ocultos (não recebem arrasto, para não esconder item).
-  if (abaMochila === 'autoloot') { desenharAutoloot(s); return; }
   const slots = Array.isArray(s.slots) ? s.slots : [];
   const visivel = d => d && (abaMochila === 'tudo' || abaMochila === META_ITEM[d.item]?.tipo);
   const assinatura = abaMochila + '|' + Array.from({ length: CONFIG.mochilaSlots }, (_, n) => {
@@ -489,29 +488,6 @@ function ligarDropSlot(slot, n, item) {
   });
 }
 
-// Aba Autoloot (Pedro, 02/12/2026): itens que o personagem marcou para não recolher, com "Voltar a recolher".
-function desenharAutoloot(s) {
-  const lista = Array.isArray(s.lootIgnorado) ? s.lootIgnorado : [];
-  const assinatura = 'autoloot|' + lista.join(',');
-  if (assinatura === mochilaDesenhada) return;
-  mochilaDesenhada = assinatura;
-  const caixa = document.createElement('div'); caixa.className = 'mochila-autoloot';
-  const nota = document.createElement('p');
-  nota.textContent = lista.length ? 'Estes itens não são recolhidos quando caem de um inimigo.'
-    : 'Todos os itens são recolhidos. Para parar de recolher um item, clique com o botão direito nele e escolha "Não recolher mais".';
-  caixa.append(nota);
-  for (const id of lista) {
-    const item = META_ITEM[id], linha = document.createElement('div'); linha.className = 'mochila-autoloot-item';
-    linha.dataset.item = id;
-    const img = document.createElement('img'); img.src = item?.icone ?? ''; img.alt = '';
-    const nome = document.createElement('span'); nome.textContent = item?.nome ?? id;
-    const voltar = document.createElement('button'); voltar.type = 'button'; voltar.textContent = 'Voltar a recolher';
-    voltar.onclick = () => { action({ type: 'autoloot', item: id, recolher: true }); mochilaDesenhada = ''; };
-    linha.append(img, nome, voltar); caixa.append(linha);
-  }
-  $('mochilaGrade').replaceChildren(caixa);
-}
-
 // Menu de botão direito num item: Dividir (abre o seletor de quantidade) e Excluir (descarta a pilha do espaço).
 let menuItemEl = null;
 function fecharMenuItem() { menuItemEl?.remove(); menuItemEl = null; }
@@ -533,7 +509,7 @@ function abrirMenuItem(e, n, item, qtd) {
     dividir.onclick = () => { fecharMenuItem(); abrirDividir(n, item, qtd); };
     menu.append(dividir);
   }
-  // Autoloot: alterna entre parar de recolher e voltar a recolher este item (também pela aba Autoloot).
+  // Autoloot: alterna entre parar de recolher e voltar a recolher este item (lista na aba Autoloot do Hunt Analyzer).
   const ignorado = (ctx?.snapshot()?.self?.lootIgnorado ?? []).includes(item.key);
   const ignorar = document.createElement('button'); ignorar.type = 'button';
   ignorar.textContent = ignorado ? 'Voltar a recolher' : 'Não recolher mais';
@@ -640,6 +616,11 @@ export function ligarHud(contexto) {
   godmodeHud = instalarGodmodeHud(action);
   instalarIconesAnimados();
   instalarHuntAnalyzer();
+  // Aba Autoloot do Hunt Analyzer: 'Voltar a recolher' manda a ação ao servidor.
+  $('huntAnalyzer').addEventListener('click', e => {
+    const b = e.target.closest('[data-autoloot-recolher]');
+    if (b) action({ type: 'autoloot', item: b.dataset.autolootRecolher, recolher: true });
+  });
   atualizarComboAutoHunt = instalarComboAutoHunt($('autoHuntDialog'), dados => ctx.api('action', dados));
   abasHud=instalarAbasHud(ctx,{autoHunt:alternarAutoHunt,avisar:notify});
   atualizarDetalhes = instalarDetalhesHabilidades();

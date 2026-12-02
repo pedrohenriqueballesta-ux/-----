@@ -2,6 +2,8 @@ import { nomeComRaridade } from './hud-elementos.mjs';
 import {retrato} from './bestiario.mjs';
 import {instalarArrasto} from './painel-movel.mjs';
 import {agruparLootPorRaridade} from '../../shared/sistemas/hunt-analyzer.mjs';
+import {ITENS_NEGOCIAVEIS} from '../../shared/sistemas/itens-negociaveis.mjs';
+let lootIgnoradoAtual=[];
 let instalado=false,visto=false,ultimo=-1,amostras=[],identidade=null,huntAtivo=false,aba='resumo',estadoAtual=null,lootFechadoManual=false,lootPosicaoPendente=false,lootPosicaoPersonalizada=false,lootAlturaPersonalizada=false,lootAbrirAoFecharAutoHunt=false,autoHuntPainelAberto=false;
 const tempoHunt=seg=>[Math.floor(seg/3600),Math.floor(seg/60)%60,Math.floor(seg)%60].map(n=>String(n).padStart(2,'0')).join(':');
 const textoElemento=(tag,s,classe)=>{const e=document.createElement(tag);e.textContent=s;if(classe)e.className=classe;return e;};
@@ -93,11 +95,28 @@ function atualizarMini(a,id){
  visibilidade();
 }
 const numero=n=>Math.round(n||0).toLocaleString('pt-BR');
-export function atualizarHuntAnalyzer(a,id){
- estadoAtual=a;
+// Aba Autoloot (Pedro, 02/12/2026): itens que o personagem marcou para não recolher, com "Voltar a recolher".
+function desenharAutoloot(root,lista){
+ const corpo=root.querySelector('.hunt-analyzer-dados'),assinatura='autoloot|'+lista.join(',');
+ if(corpo.dataset.encontros===assinatura)return;corpo.dataset.encontros=assinatura;
+ const caixa=textoElemento('div','','mochila-autoloot');
+ caixa.append(textoElemento('h4','Itens que não são recolhidos: '+lista.length));
+ caixa.append(textoElemento('p',lista.length?'Quando caem de um inimigo, somem sem ocupar a mochila.'
+  :'Todos os itens são recolhidos. Para parar de recolher um item, clique com o botão direito nele na mochila e escolha "Não recolher mais".'));
+ for(const id of lista){
+  const item=ITENS_NEGOCIAVEIS[id],linha=textoElemento('div','','mochila-autoloot-item');linha.dataset.item=id;
+  const img=document.createElement('img');img.src=item?.icone??'';img.alt='';
+  const voltar=textoElemento('button','Voltar a recolher');voltar.type='button';voltar.dataset.autolootRecolher=id;
+  linha.append(img,textoElemento('span',item?.nome??id),voltar);caixa.append(linha);
+ }
+ corpo.replaceChildren(caixa);
+}
+export function atualizarHuntAnalyzer(a,id,lootIgnorado=lootIgnoradoAtual){
+ estadoAtual=a;lootIgnoradoAtual=Array.isArray(lootIgnorado)?lootIgnorado:[];
  if(!a)return;
  atualizarMini(a,id);atualizarLootTracker(a);
  const root=document.getElementById('huntAnalyzer');if(!root||!root.open)return;
+ if(aba==='autoloot'){desenharAutoloot(root,lootIgnoradoAtual);return;}
  const segundos=Math.floor(a.segundos),tempo=[Math.floor(segundos/3600),Math.floor(segundos/60)%60,segundos%60].map(n=>String(n).padStart(2,'0')).join(':');
  const dados=[['Tempo ativo',tempo],['XP / hora',numero(a.xpHora)],['XP ganho',numero(a.xp)],['Dano causado',numero(a.danoCausado)],['Dano recebido',numero(a.danoRecebido)],['Cura efetiva',numero(a.cura)],['Zeni coletado',numero(a.zeni)+' Z'],['Valor de referência dos materiais e consumíveis',numero(a.valorMateriais)+' Z'],['Valor de referência dos equipamentos',numero(a.valorEquipamentos)+' Z'],['Gastos com consumíveis',numero(a.gastos)+' Z']];
  const fragment=document.createDocumentFragment();

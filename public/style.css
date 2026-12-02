@@ -261,7 +261,7 @@ button{cursor:pointer}
 .mochila-zeni{display:flex;align-items:center;gap:calc(8 * var(--um))}
 .mochila-zeni i{font-style:normal;font-size:calc(22 * var(--um))}
 .mochila-zeni b{color:var(--ouro-claro);font-size:calc(17 * var(--um))}
-.mochila-abas{display:grid;grid-template-columns:.75fr 1.25fr 1.2fr 1fr 1fr;gap:calc(6 * var(--um));margin:calc(8 * var(--um)) calc(12 * var(--um)) 0}
+.mochila-abas{display:grid;grid-template-columns:.8fr 1.2fr 1.2fr 1fr;gap:calc(6 * var(--um));margin:calc(8 * var(--um)) calc(12 * var(--um)) 0}
 .mochila-abas button{padding:calc(5 * var(--um)) 0;border:calc(1.5 * var(--um)) solid var(--borda-azul);border-radius:calc(8 * var(--um));background:rgba(5,10,28,.55);font-size:calc(12.5 * var(--um));font-weight:700}
 .mochila-abas button.ativa{border-color:var(--ouro);background:linear-gradient(#24418a,#13265a);box-shadow:0 0 calc(6 * var(--um)) #ff9d2a66}
 .mochila-grade{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6 * var(--um));margin:calc(8 * var(--um)) calc(16 * var(--um)) 0}
@@ -279,6 +279,9 @@ button{cursor:pointer}
 .mochila-grade .slot-oculto:hover{border-color:#223049;box-shadow:none}
 .mochila-grade .slot-destino{border-color:var(--ouro);box-shadow:0 0 calc(8 * var(--um)) #ff9d2a99;background:rgba(40,64,120,.6)}
 /* Menu de botão direito num item (Dividir/Excluir). */
+/* Aba Autoloot do Hunt Analyzer (painel do Auto Hunt usa px; --um é 1px aqui). */
+.hunt-analyzer .mochila-autoloot{--um:1px}
+.hunt-analyzer .mochila-autoloot h4{margin:4px 0}
 .mochila-autoloot{grid-column:1/-1;display:grid;gap:calc(6 * var(--um));align-content:start}
 .mochila-autoloot p{margin:0;font-size:calc(12 * var(--um));color:#c9d6ff}
 .mochila-autoloot-item{display:grid;grid-template-columns:calc(34 * var(--um)) 1fr auto;align-items:center;gap:calc(8 * var(--um));padding:calc(4 * var(--um)) calc(6 * var(--um));border:calc(1.5 * var(--um)) solid var(--borda-azul);border-radius:calc(8 * var(--um));background:rgba(5,10,28,.55)}

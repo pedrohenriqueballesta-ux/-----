@@ -495,8 +495,9 @@ Kit inicial: 200 Zeni; 5 comidas; 4 poções; 2 sementes15, 1 semente30, 1 semen
 - **DECIDIDO (Pedro):** clique direito num item da mochila → **"Não recolher mais"**. O drop desse item **some sem aviso**
   (não ocupa peso nem espaço, não gera "Mochila cheia", não conta no Loot Tracker). Vale para **qualquer item que cai de
   mob** (materiais, consumíveis de loot, cristais, sementes e equipamentos). Lista **por personagem**, salva no save
-  (`lootIgnorado`, até 200 ids válidos, sem repetidos). Desfazer pela **aba "Autoloot"** da mochila, com "Voltar a
-  recolher" (necessária porque o item marcado some da mochila). No menu do item, o botão alterna: "Não recolher mais" ou,
+  (`lootIgnorado`, até 200 ids válidos, sem repetidos). Desfazer pela **aba "Autoloot" do Hunt Analyzer** (painel do Auto Hunt;
+  ficava na mochila e o Pedro pediu para mudar, 02/12), com "Voltar a recolher" (necessária porque o item marcado some da
+  mochila). No menu do item, o botão alterna: "Não recolher mais" ou,
   se o item já estiver marcado, "Voltar a recolher" (pedido do Pedro, 02/12).
 - **IMPLEMENTADO:** ação `autoloot` { item, recolher } no servidor (salva o personagem); `entregarDrop` descarta antes de
   tentar a mochila; snapshot manda `lootIgnorado`. Teste `tests/autoloot.test.mjs`.
