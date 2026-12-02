@@ -385,7 +385,8 @@ test('Kaioken alterna sem custo nem recarga; Barreira preserva duração e recar
   const mitigated = hpBefore - dp.hp;
   assert.ok(mitigated > 0 && mitigated < 30, 'a barreira reduz o dano recebido');
   assert.equal(defended.snapshot(dp.id).self.barrierActive, true);
-  assert.equal(defended.snapshot(dp.id).self.barrierRemaining, CONFIG.skillCooldowns.barrier);
+  // A recarga começa quando a barreira acaba: na base, 4 s de barreira + 8 s (Pedro, 01/12/2026).
+  assert.equal(defended.snapshot(dp.id).self.barrierRemaining, 4 + CONFIG.skillCooldowns.barrier);
 });
 
 test('Genki Dama só libera no nível 200 e atinge o alvo com projétil de área', () => {

@@ -378,6 +378,25 @@ Durante carga, movimento manual usa `0.35*VELOCIDADE`. A carga não impõe esse 
   habilidades…" da main passou a passar). Navegador (cópia separada, Dev nível 50): rajada na aba Técnicas com o ícone,
   "Nv. 30 · 7 Ki · recarga 0,7 s · Disponível", e na action bar (tecla 3).
 
+#### Goku: Barreira de Ki no 40, Kamehameha no 80 e barreira mais longa por forma — 01/12/2026
+
+- Ramo `feature/goku-kame-barreira`, **em cima de `feature/rajada-ki-nivel-30`** (os dois mudam a linha de
+  `CONFIG.skills`; o PR da rajada entra primeiro).
+- **DECIDIDO (Pedro):** níveis invertidos: **Barreira de Ki libera no 40** e **Kamehameha no 80** (antes 80 e 40).
+- **DECIDIDO (Pedro):** a barreira dura **+2 s por transformação**: Base 4 s · Kaioken 6 · SSJ 8 · SSJ2 10 · SSJ3 12 ·
+  SSJ4 14 · Gogeta 16 · Vegetto 18 (antes 2,5 s em todas). A **recarga de 8 s começa quando a barreira acaba**, para
+  nunca ficar ligada sem parar. Valores PROVISÓRIOS para o balanceamento. A redução de dano (28%) e o custo (30 Ki) não
+  mudaram.
+- **IMPLEMENTADO:** `public/shared/tecnicas/barreira-ki.mjs` (`duracaoBarreira(forma, vocacao)` pela ordem das formas
+  da vocação); `executarTecnica` usa a duração da forma atual no momento da ativação e põe `barrierReady` = fim + 8 s.
+  A animação já repetia o laço enquanto durasse. Detalhe da técnica mostra a duração na forma atual. Os estágios
+  visuais do Kamehameha continuam em 40/80/120/160/200: como ele libera no 80, o primeiro disparo já sai no estágio 80 e
+  o estágio 40 deixa de aparecer.
+- Testes: `barreira-ki` (4 s + recarga após o fim; durações por forma), `skills-desbloqueio`, `game`,
+  `detalhes-habilidades` e os de mecânica do `kamehameha` passaram a usar o nível de liberação (80).
+- **VERIFICADO:** `npm run check` passou; `npm test` 1052 testes, falhas = as da main. Navegador (cópia separada, Dev
+  nível 50): aba Técnicas com Barreira "Nv. 40" liberada e Kamehameha "Nv. 80" bloqueado; na barra, Kamehameha apagado.
+
 ### 6.3 Combate e automação
 
 Dano aplicado:
