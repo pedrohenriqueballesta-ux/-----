@@ -627,6 +627,21 @@ Exemplos verificáveis da curva atual:
 
 Mobilidade atinge235 no nível31; loot atinge80% no nível58. Metas de tempo para níveis, primeiro SSJ, chefe, primeira hora ou primeiro dia: **não definidas**. O teste de caça de60 s com RNG fixo valida progressão funcional (≥10 mortes, nível≥3 e vivo), não uma meta universal nem um balanceamento de produção.
 
+### Arma estilo Tibia — 02/12/2026 (substitui o bônus fixo de 01/12)
+
+- Ramo `feature/arma-estilo-tibia`. Pedido do Pedro: "uma sword 30 tem que bater mais que uma 12", como no Tibia (lá o Atk
+  da arma multiplica o skill: dano máx ≈ 0,085 × modo × Atk × skill + nível ÷ 5).
+- **DECIDIDO (Pedro):** sem skill no jogo ainda, a base é o **ataque do personagem**: dano físico = ataque × forma ×
+  **(1 + Atk ÷ 50)** (`fatorArma`, `DIVISOR_ATK_ARMA`). Atk 30 → ×1,6; Atk 12 → ×1,24. **Só golpes físicos** (soco do
+  Goku/Vegeta e do Boo, e a estimativa do Auto Hunt); técnicas de Ki não usam a arma. **Variação continua ±10%.**
+  **Atk das armas mantido** (Bastão 7, Espada de Janemba 49, Espada Z 53, Lâmina 80), PROVISÓRIO para o balanceamento.
+  **Luvas/manoplas (braço) continuam somando ataque fixo.** Crítico, roubo de vida e demais atributos: rodada futura.
+- **IMPLEMENTADO:** `statsFor` guarda `atkArma` (arma do nível alcançado) e não soma mais a arma em `attack`; perfil
+  mostra "Ataque físico" com o fator e o efeito "Arma: Atk N · ataque físico ×F"; descrição da arma mostra o fator.
+- **Efeito medido (soco, variação no meio):** nível 30 Bastão 40 → 46 (+15%); nível 300 Espada Z 366 → 754 (+106%);
+  nível 830 Lâmina 1006 → 2615 (+160%). Com os números atuais a arma mais que dobra o soco — conferir no balanceamento.
+- **VERIFICADO:** `npm test` 1070/1070; navegador: perfil com Ataque físico 1.749 (849 × 2,06) e a linha da arma.
+
 ### Arma equipada e dano — 01/12/2026
 
 - Ramo `test/dano-da-arma`, a partir da main #155 (só teste e registro; nenhuma mudança de jogo).
