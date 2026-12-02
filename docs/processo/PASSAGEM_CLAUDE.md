@@ -538,6 +538,25 @@ Como está no código:
 - **Veterano de Namek se aproxima enquanto ataca** (relato: "não segue o personagem"): parava no alcance do tiro (235) e só atirava; agora avança até a distância do soco entre um ataque e outro.
 - **Trava na quina (corrigida em 03/11):** a condução por clique travava na quina de casa e em recortes de penhasco. Causa: o caminho passava rente ao obstáculo e cortava quina na diagonal; o personagem entrava num cantinho com os dois eixos bloqueados. Correção em duas camadas: `caminhoPorTerra` prefere grade com folga 24 (cai para o raio 15 se não houver caminho) e não corta quina na diagonal; `Game.steer` tenta desviar 45° e 90° quando o passo não sai do lugar. Medido em 240 destinos sorteados (60 por área): 7 travas → 0 (a 1 restante é um bolsão da máscara só ligado por fresta mais estreita que o pé). Testes de regressão protegem os casos.
 
+#### Drops de Dodoria e Zarbon sem peças do Freeza e do Janemba — 01/12/2026
+
+- Ramo `fix/drops-dodoria-zarbon`, a partir da main #155.
+- **DECIDIDO (Pedro):** Dodoria e Zarbon não derrubam peças do Freeza nem do Janemba. Ficam só com Fragmento de Armadura
+  Saiyajin, Poção de Energia e Scouter Saiyajin Danificado (chances sem mudança).
+- **DECIDIDO (Pedro):** `botas-blindadas-roxas` e `capacete-chifres` são do **set do Janemba** e passam a se chamar
+  **Botas do Janemba** e **Chifres do Janemba**. Como a Espada de Janemba, viram fonte futura `@Janemba`: saíram também
+  do Freeza BOSS e ficam **sem fonte até o mob Janemba entrar** (o Pedro escolheu assim). Ids mantidos para não mexer no
+  save de quem já tem as peças; mercado e save guardam só o id e leem o nome do catálogo.
+- **IMPLEMENTADO:** a Proteção de Cintura da Força Freeza saiu de Dodoria (0,30%) e Zarbon (0,55%) e continua só no
+  Freeza BOSS (22% → 9,9% calibrado). Freeza BOSS fica com 4 peças (armadura, botas, capacete e cintura da Força Freeza).
+  Teste em `novos-itens` confere as tabelas, os nomes e a fonte futura. `docs/ITENS_E_EQUIPAMENTOS.md` e as linhas de
+  Dodoria, Zarbon, Freeza e Janemba de `docs/AUDITORIA_LOOT_E_RECOMPENSAS.md` atualizados; os totais em texto da
+  auditoria já estavam desatualizados antes (diz 55 com sorteio e 35 futuros; a main #155 tem 62 e 30) e não foram
+  mexidos.
+- **VERIFICADO:** `npm run check` passou; `npm test` 1051 testes, 37 falhas = as mesmas da main #155. Navegador (cópia
+  separada): fichas do Bestiário de Dodoria, Zarbon e Freeza BOSS com os drops acima; aba Itens mostra Botas do Janemba,
+  Chifres do Janemba e Espada de Janemba.
+
 ### 6.6 Sistemas sem implementação
 
 Treino separado da caça, prestígio/rebirth, missões, conquistas, crafting, equipamentos, pets, guildas, ranking, história, eventos, recompensa diária e monetização: **não implementados; regras e fórmulas não definidas**. Não inventar custos ou apresentar como compromissos. Poderes futuros como Kaioken e Genkidama foram sugestões de repertório, não conteúdo pronto.

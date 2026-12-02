@@ -227,9 +227,19 @@ test('materiais sustentam o loot das espécies ativas e as peças fortes de Free
     assert.deepEqual(Object.keys(NOVOS_ITENS[id].origem.drops), ['freezaBoss']);
     assert.ok(dropsEspecificos('freezaBoss').some(drop => drop.item === id));
   }
+  // Dodoria e Zarbon não derrubam peças do Freeza nem do Janemba (Pedro, 01/12/2026).
+  assert.deepEqual(Object.keys(NOVOS_ITENS['saia-freeza'].origem.drops), ['freezaBoss']);
   for (const tipo of ['dodoria', 'zarbon']) {
-    assert.ok(dropsEspecificos(tipo).some(drop => drop.item === 'saia-freeza'));
+    assert.deepEqual(dropsEspecificos(tipo).map(drop => drop.item).sort(),
+      ['fragmento-saiyajin', 'pocao-energia', 'scouter-danificado']);
   }
+  // Botas e Chifres do Janemba esperam o mob Janemba, como a Espada de Janemba.
+  for (const id of ['botas-blindadas-roxas', 'capacete-chifres', 'espada-janemba']) {
+    assert.equal(NOVOS_ITENS[id].origem.futura, 'Janemba', id);
+    assert.equal(NOVOS_ITENS[id].origem.drops, undefined, id);
+  }
+  assert.equal(NOVOS_ITENS['botas-blindadas-roxas'].nome, 'Botas do Janemba');
+  assert.equal(NOVOS_ITENS['capacete-chifres'].nome, 'Chifres do Janemba');
   assert.deepEqual(NOVOS_ITENS['manto-rasgado'].origem.drops, { piccoloDaimaoh: .056, nail: .024, neva: .72 });
 });
 

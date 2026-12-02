@@ -42,7 +42,9 @@ const equipamentos = [
   ["calca-broly","Calça de Broly",2.7,1280,"epico","calca",132,15,1.4,0,{"broly":0.0078}],
   ["traje-broly-super","Traje de Broly Super",5.35,2850,"epico","peito",145,27,2.3,0,{"broly":0.0035}],
   ["bastao-magico","Bastão Mágico",1.35,135,"incomum","arma",22,1,0.38,7,{"nail":0.013,"neva":0.07,"boss":0.24}],
-  ["botas-blindadas-roxas","Botas Blindadas Roxas",2.82,620,"raro","botas",72,9,0.56,0,{"zarbon":0.0135,"dodoria":0.006,"freezaBoss":0.08}],
+  // Set do Janemba (Pedro, 01/12/2026): botas e chifres saíram de Dodoria, Zarbon e Freeza BOSS e esperam o mob
+  // Janemba, como a espada. Os ids antigos ficam para não mexer em quem já tem as peças no save.
+  ["botas-blindadas-roxas","Botas do Janemba",2.82,620,"raro","botas",72,9,0.56,0,"@Janemba"],
   ["botas-brancas","Botas Brancas de Treino",1.03,72,"comum","botas",12,2,0.27,0,{"veterano":0.017,"subboss":0.045}],
   ["botas-faixas-azuis","Botas de Faixas Azuis",1.34,210,"incomum","botas",34,5,0.58,0,{"nail":0.018,"piccoloDaimaoh":0.0135,"neva":0.075}],
   ["botas-vegeta","Botas de Vegeta",2.36,2200,"epico","botas",120,17,2.15,0,{"reiVegeta":0.0062,"oozaruDourado":0.31}],
@@ -57,14 +59,15 @@ const equipamentos = [
   ["calca-gohan","Calça Roxa de Gohan",1.14,640,"raro","calca",62,7,1.35,0,"@Gohan"],
   ["calca-roxa","Calça Roxa de Treino",0.93,115,"incomum","calca",18,3,0.51,0,{"nail":0.0155,"piccoloDaimaoh":0.012}],
   ["calca-saiyajin","Calça Saiyajin Azul",1.53,250,"incomum","calca",48,5,0.52,0,{"nappa":0.023,"raditz":0.031,"bardock":0.037}],
-  ["capacete-chifres","Capacete de Chifres Roxos",1.56,850,"raro","cabeca",96,11,0.8,0,{"zarbon":0.0052,"freezaBoss":0.075}],
+  ["capacete-chifres","Chifres do Janemba",1.56,850,"raro","cabeca",96,11,0.8,0,"@Janemba"],
   ["armadura-shin-elite","Armadura Celestial de Elite",4.75,24000,"lendario","peito",245,35,6.4,0,"@Shin de Elite"],
   ["calca-shin-elite","Calça Celestial de Elite",1.45,11000,"epico","calca",230,13,3.9,0,"@Shin de Elite"],
   ["espada-janemba","Espada de Janemba",5.7,29000,"lendario","arma",265,5,4.5,49,"@Janemba"],
   ["armadura-freeza","Armadura da Força Freeza",6.71,4600,"epico","peito",140,26,2.55,0,{"freezaBoss":0.2}],
   ["botas-freeza","Botas da Força Freeza",2.31,2250,"epico","botas",122,14,1.8,0,{"freezaBoss":0.24}],
   ["capacete-freeza","Capacete da Força Freeza",1.78,2150,"epico","cabeca",121,13,1.72,0,{"freezaBoss":0.25}],
-  ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"raro","calca",116,10,1.32,0,{"freezaBoss":0.22,"zarbon":0.0055,"dodoria":0.003}],
+  // Peça da Força Freeza: só do Freeza BOSS (Pedro, 01/12/2026: saiu de Dodoria e Zarbon).
+  ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"raro","calca",116,10,1.32,0,{"freezaBoss":0.22}],
   ["colete-fusao","Colete Metamoru",2.85,14000,"epico","peito",220,21,5.4,0,"@Gogeta ou Gotenks"],
   ["calca-fusao","Calça Metamoru",1.48,14500,"epico","calca",222,19,4.8,0,"@Gogeta ou Gotenks"],
   ["botas-futuro","Botas do Futuro",1.76,1750,"raro","botas",123,11,2.05,0,"@Trunks do Futuro"],
