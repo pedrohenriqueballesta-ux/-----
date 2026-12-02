@@ -217,6 +217,7 @@ button{cursor:pointer}
 .auto-combo ol{margin:6px 0 10px;padding-left:22px}
 .auto-combo li{padding:6px 0;border-bottom:1px solid #526b8966}
 .auto-combo li::marker{color:var(--ouro-claro);font-weight:700}
+#autoHealExtra{min-width:0;max-width:64%}
 .auto-combo .auto-hunt-threshold{margin:4px 0}
 .auto-combo .auto-hunt-threshold select{max-width:65%}
 .auto-combo-percentual{display:inline-flex;align-items:center;gap:4px}

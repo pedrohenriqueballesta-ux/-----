@@ -2,7 +2,7 @@ import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:cry
 import {VOCACOES} from '../public/shared/sistemas/vocacoes.mjs';
 import {promisify} from 'node:util';
 const derivar=promisify(scrypt),HASH={N:131072,r:8,p:1,maxmem:256*1024*1024};
-export const AUTH_CONFIG=Object.freeze({maxPersonagens:3,sessaoMs:7*86400000,maxTentativas:12,janelaMs:10*60000});
+export const AUTH_CONFIG=Object.freeze({maxPersonagens:4,sessaoMs:7*86400000,maxTentativas:12,janelaMs:10*60000});
 export const digest=v=>createHash('sha256').update(String(v)).digest('hex');
 const seguro=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export class FalhaAuth extends Error{constructor(code,status=400){super(code);this.code=code;this.status=status;}}

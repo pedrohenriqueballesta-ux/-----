@@ -1,3 +1,6 @@
+import { HELLZONE, LIGHT_GRENADE, GRANADAS_PICCOLO, custoGranadaPiccolo } from './granadas-piccolo.mjs';
+import { MYSTIC_ATTACK, custoMysticAttack } from './mystic-attack.mjs';
+import { MAKANKOSAPPO } from './makankosappo.mjs';
 import { CONFIG } from '../nucleo/config.mjs';
 import { formasDaVocacao } from './formas.mjs';
 import { TECNICAS_BOO, custoTecnicaBoo } from './majin-boo.mjs';
@@ -7,11 +10,12 @@ import { RYUKEN } from './ryuken.mjs';
 import { KAME, SUPER_KAME } from './kamehameha.mjs';
 
 const ofensivas = {
+  piccolo: [LIGHT_GRENADE.id, HELLZONE.id, MAKANKOSAPPO.id, MYSTIC_ATTACK.id],
   boo: ['chocolateBeam', ...Object.keys(TECNICAS_BOO)],
   vegeta: ['galick', 'finalFlash', 'bigBangAttack'],
   goku: ['kame', 'superKamehameha', 'ryuken', 'genki']
 };
-const custos = { ...CONFIG.skillCosts, galick: GALICK.custo, chocolateBeam:CHOCOLATE_BEAM.custo, ryuken: RYUKEN.custo, superKamehameha: SUPER_KAME.custo };
+const custos = { ...CONFIG.skillCosts, makankosappo:MAKANKOSAPPO.custo, galick: GALICK.custo, chocolateBeam:CHOCOLATE_BEAM.custo, ryuken: RYUKEN.custo, superKamehameha: SUPER_KAME.custo };
 
 export const MAX_MINIMO_MOBS_COMBO = 4;
 export const RAIO_MOBS_COMBO = 4 * KAME.tile;
@@ -41,6 +45,6 @@ export function validarCombo(valor, vocacao) {
 }
 
 export function kiPermiteCombo(p, id, minimo = 0) {
-  const custo = Object.hasOwn(TECNICAS_BOO, id) ? custoTecnicaBoo(TECNICAS_BOO[id], p.stats.ki) : custos[id];
+  const custo = Object.hasOwn(GRANADAS_PICCOLO,id) ? custoGranadaPiccolo(GRANADAS_PICCOLO[id],p.stats.ki) : id === MYSTIC_ATTACK.id ? custoMysticAttack(p.stats.ki) : Object.hasOwn(TECNICAS_BOO, id) ? custoTecnicaBoo(TECNICAS_BOO[id], p.stats.ki) : custos[id];
   return p.ki >= p.stats.ki * minimo / 100 && p.ki - custo >= p.stats.ki * p.comboAutoHunt.reserva / 100;
 }

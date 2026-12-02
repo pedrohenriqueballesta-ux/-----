@@ -27,7 +27,7 @@ export const FORMAS = Object.freeze([
   { forma: 'gogeta', nome: 'Gogeta', nivel: CONFIG.skills.gogeta, vocacoes: ['goku'], duracao: CONFIG.transformacao.gogetaDuracao, icone: '/assets/skills/transformacoes/gogeta.png' },
   { forma: 'vegito', nome: 'Vegetto', nivel: CONFIG.skills.vegito, vocacoes: ['goku'], icone: '/assets/skills/transformacoes/vegeto.png' }
 ]);
-export const formasDaVocacao = (vocacao = 'goku') => vocacao === 'boo' ? FORMAS_BOO : FORMAS
+export const formasDaVocacao = (vocacao = 'goku') => vocacao === 'boo' ? FORMAS_BOO : vocacao === 'piccolo' ? [] : FORMAS
   .filter(f => !f.vocacoes || f.vocacoes.includes(vocacao))
   .map(f => f.niveis?.[vocacao] === undefined ? f : { ...f, nivel: f.niveis[vocacao] });
 

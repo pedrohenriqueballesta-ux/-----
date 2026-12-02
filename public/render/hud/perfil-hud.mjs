@@ -1,5 +1,6 @@
 import {personagemParado} from '../pose-personagem.mjs';
 import {drawGoku} from '../../art/personagens/goku/goku.mjs';
+import {drawPiccolo} from '../../art/personagens/piccolo/piccolo.mjs';
 import {drawBoo} from '../../art/personagens/majin-boo/boo.mjs';
 import {desenharNimbus} from '../vfx/nimbus.mjs';
 
@@ -14,8 +15,12 @@ const skinsGoku = [
  { forma: 'base', nome: 'Goku · Base', icone: '/assets/goku-portrait.png' },
  { forma: 'natalino', nome: 'Goku · Natalino', icone: '/assets/goku-portrait.png' }
 ];
-const skinsBoo = [{ forma: 'base', nome: 'Majin Boo · Base' }];
-const skinsVegeta = [{ forma: 'base', nome: 'Vegeta · Base' }];
+const skinsPorVocacao = {
+  boo: [{ forma: 'base', nome: 'Majin Boo · Base' }],
+  vegeta: [{ forma: 'base', nome: 'Vegeta · Base' }],
+  piccolo: [{ forma: 'base', nome: 'Piccolo · Base' }],
+};
+const desenhistas = { goku: drawGoku, vegeta: drawVegeta, boo: drawBoo, piccolo: drawPiccolo };
 
 export function montarPerfil(container,{acao}={}){
  let montaria=null;
@@ -110,10 +115,10 @@ export function montarPerfil(container,{acao}={}){
  painelTecnicas.append(acoesTecnicas);
  const lista=el('div',null,'perfil-tecnicas-lista');painelTecnicas.append(lista);container.append(abas,painelDados,painelTecnicas);mostrar('personagem');
  let ultimo=null;
- const cards=[...MAGIAS_PERSONAGEM].sort((a,b)=>a.nivel-b.nivel).map(t=>{
+ const cards=[...MAGIAS_PERSONAGEM].sort((a,b)=>(a.nivel??1001)-(b.nivel??1001)).map(t=>{
   const formaId=t.id.startsWith('form:')?t.id.slice(5):null;
   const card=el('article',null,'perfil-tecnica'),img=t.imagem?el('img',null,'perfil-tecnica-icone'):el('span',null,'tecnica-icone '+t.icone);
-  if(t.imagem){img.src=t.imagem;img.alt='';img.draggable=false;}
+  if(t.imagem){if(t.imagem.startsWith('/assets/skills/piccolo/'))img.loading='lazy';img.src=t.imagem;img.alt='';img.draggable=false;}
   const texto=el('div'),titulo=el('strong',t.nome),detalhes=el('small'),estado=el('small'),seletor=el('select');seletor.setAttribute('aria-label','Colocar '+t.nome+' no slot');
   seletor.append(new Option('Colocar no slot…',''));for(let i=1;i<=8;i++)seletor.append(new Option('Tecla '+i,String(i)));
   card.addEventListener('dragstart',e=>{if(!card.draggable){e.preventDefault();return;}e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('application/x-dbi-tecnica',t.id);});
@@ -129,7 +134,7 @@ export function montarPerfil(container,{acao}={}){
  } catch {}
  const desenharPreview=()=>{
   if (!ultimoEstado) return;
-  const desenhar = vocacaoArmario === 'boo' ? drawBoo : vocacaoArmario === 'vegeta' ? drawVegeta : drawGoku;
+  const desenhar = desenhistas[vocacaoArmario] ?? drawGoku;
   if (!desenhar) return;
   const opcao = skinOpcoes[skinIndice], variadas = skinOpcoes.length > 1;
   const jogador = personagemParado({ vocacao: vocacaoArmario, skin: opcao.forma });
@@ -159,15 +164,15 @@ export function montarPerfil(container,{acao}={}){
   card.hidden = !tecnicas.has(t.id);
   card.querySelector('strong').textContent=s.self.vocacao==='vegeta'?(NOMES_TECNICAS_VEGETA[t.id]||t.nome):t.nome;
   const nivel = nivelDaTecnica(t, s.self.vocacao);
-  const d=dadosTecnica(t,s.self),liberada=!card.hidden&&s.self.level>=nivel,slot=equipadas.indexOf(t.id);
+  const d=dadosTecnica(t,s.self),liberada=!t.planejada&&!card.hidden&&s.self.level>=nivel,slot=equipadas.indexOf(t.id);
   if(formaId&&t.imagem)img.src=iconeDaForma(formaId,s.self.vocacao||'goku');
   const requerForma = !liberada ? ''
     : (t.id==='skill:finalFlash' && !formaFinalFlash(s.self.forma)) || (t.id==='skill:bigBangAttack' && !formaBigBangAttack(s.self.forma)) ? ' · requer SSJ1 ou superior'
     : !tecnicaDisponivel(t.id,s.self) && t.id==='skill:superKamehameha' ? ' · requer SSJ4'
     : !tecnicaDisponivel(t.id,s.self) && t.id==='skill:ryuken' ? ' · requer SSJ3 ou SSJ4' : '';
   card.draggable=liberada;card.classList.toggle('bloqueada',!liberada);
-  detalhes.textContent=`Nv. ${nivel} · ${d.custo} · recarga ${d.recarga}${t.duracao?' · duração '+Math.round(t.duracao/60)+' min':''}`;
-  estado.textContent=(slot>=0?'Na barra: tecla '+(slot+1):liberada?'Disponível':'Libera no nível '+nivel)+requerForma;
+  detalhes.textContent=t.planejada?'Nv. '+nivel+' · Em desenvolvimento':`Nv. ${nivel} · ${d.custo} · recarga ${d.recarga}${t.duracao?' · duração '+Math.round(t.duracao/60)+' min':''}`;
+  estado.textContent=t.planejada?'':(slot>=0?'Na barra: tecla '+(slot+1):liberada?'Disponível':'Libera no nível '+nivel)+requerForma;
   seletor.disabled=!liberada;
  }
  montaria=s.self.montaria;
@@ -177,7 +182,7 @@ export function montarPerfil(container,{acao}={}){
  const vocacao = s.self.vocacao || 'goku';
  if (vocacao !== vocacaoArmario) {
   vocacaoArmario = vocacao;
-  skinOpcoes = vocacao === 'boo' ? skinsBoo : vocacao === 'vegeta' ? skinsVegeta : skinsGoku;
+  skinOpcoes = skinsPorVocacao[vocacao] ?? skinsGoku;
   skinIndice = Math.max(0, skinOpcoes.findIndex(o => o.forma === skinPreferida));
  }
  atualizarPersonalizacao();
@@ -213,7 +218,7 @@ export function montarPerfil(container,{acao}={}){
  c.translate(120, montado ? 170 : 186); c.scale(escala, escala);
  const ponto = { x: 0, y: 0 };
  const montariaEstatica = desenharNimbus(c, jogador, ponto, 0, { flutuar: false });
- const desenhar = vocacao === 'boo' ? drawBoo : vocacao === 'vegeta' ? drawVegeta : drawGoku;
+ const desenhar = desenhistas[vocacao] ?? drawGoku;
  desenhar(c, jogador, montariaEstatica?.personagem || ponto, 0);
  c.restore();
  };
