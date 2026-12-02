@@ -243,3 +243,37 @@ test('pausar Auto Hunt cancela a canalização de Genki Dama disparada pelo comb
   game.atualizarGenkis(0);
   assert.equal(game.genkiCharges.length, 0);
 });
+
+// Barreira de Ki no combo do Goku (Pedro, 02/12/2026): dispara por % de vida, antes do ataque e sem respeitar a reserva.
+test('Barreira de Ki no combo do Goku: sai com a vida abaixo do %, antes do ataque e sem a reserva de Ki', () => {
+  const { game, p, configurar } = luta(300, 'goku');
+  p.forma = 'base'; p.autoHeal = false;   // a Cura automática também gastaria Ki com a vida baixa
+  assert.equal(configurar(['kame', { id: 'barrier', ki: 0, vida: 50 }], 90).ok, true);
+  assert.deepEqual(p.comboAutoHunt.ordem.at(-1), { id: 'barrier', ki: 0, vida: 50 });
+  // Vida acima de 50%: a barreira não sai.
+  p.hp = p.stats.hp * .8; game.updatePlayer(p, 0);
+  assert.equal(game.time < p.barrierUntil, false);
+  // Abaixo de 50%, mesmo com o Ki abaixo da reserva de 90% e a barreira por último na lista: ela sai primeiro.
+  p.charge = null; p.hp = p.stats.hp * .4; p.ki = p.stats.ki * .5;
+  const ki = p.ki;
+  game.updatePlayer(p, 0);
+  assert.ok(game.time < p.barrierUntil, 'barreira ativa');
+  assert.equal(ki - p.ki, CONFIG.skillCosts.barrier);
+  // Enquanto ativa e na recarga não repete.
+  const ate = p.barrierUntil; game.updatePlayer(p, 0); assert.equal(p.barrierUntil, ate);
+});
+
+test('combo valida a barreira: só no Goku, com % de vida de 1 a 100; padrão 50%', async () => {
+  const { comboPadrao, validarCombo } = await import('../public/shared/tecnicas/combo-auto-hunt.mjs');
+  assert.deepEqual(comboPadrao('goku').ordem.find(l => l.id === 'barrier'), { id: 'barrier', ki: 0, vida: 50 });
+  const base = ordem => ({ ordem, reserva: 20, buff: null });
+  assert.ok(validarCombo(base([{ id: 'barrier', ki: 0, vida: 30 }]), 'goku'));
+  for (const vida of [0, 101, 50.5, undefined]) assert.equal(validarCombo(base([{ id: 'barrier', ki: 0, vida }]), 'goku'), null, String(vida));
+  assert.equal(validarCombo(base([{ id: 'barrier', ki: 0, vida: 50 }]), 'vegeta'), null);
+  assert.equal(validarCombo(base([{ id: 'kame', ki: 0, vida: 50 }]), 'goku'), null, 'vida só na defensiva');
+  // Nível abaixo de 40: a barreira está no combo, mas o cast recusa.
+  const { game, p, configurar } = luta(30, 'goku');
+  p.forma = 'base'; configurar([{ id: 'barrier', ki: 0, vida: 90 }]);
+  p.hp = p.stats.hp * .1; game.updatePlayer(p, 0);
+  assert.equal(game.time < p.barrierUntil, false);
+});

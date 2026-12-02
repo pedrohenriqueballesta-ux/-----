@@ -820,3 +820,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 #mercadoSelecaoDialog .mercado-anunciar p { grid-column: 1/-1; }
 .premium-quantidade { font-size: 13px; }
 .premium-quantidade input { box-sizing: border-box; width: min(100%, 100px); }
+
+/* Barreira de Ki no combo do Auto Hunt (02/12/2026) */
+.auto-combo-defensiva{border-left:3px solid #6fc3ff}
+.auto-combo-nota{display:block;grid-column:1/-1;color:#9fb8d8;font-size:11px;margin-top:2px}

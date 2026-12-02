@@ -20,7 +20,7 @@ import { CONFIG, OBSTACLES, PLANETS, PORTAIS, RAIO_PORTAL, areaPorId, lugar, mer
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
 import { statsFor, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, reterCapacidadeDoExtensor, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, multiplicadorDaForma } from '../tecnicas/formas.mjs';
-import { kiPermiteCombo, validarCombo, RAIO_MOBS_COMBO } from '../tecnicas/combo-auto-hunt.mjs';
+import { kiPermiteCombo, validarCombo, RAIO_MOBS_COMBO, ehDefensiva } from '../tecnicas/combo-auto-hunt.mjs';
 import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../tecnicas/barra-tecnicas.mjs';
 import { mobStats, renasceEm, spawnPoints, pontoNoCirculo, CHEFES_RAROS, CHEFES_TESTE, pontoDeSpawnForaDaSafeZone, TIPOS_CHEFE } from './enemies.mjs';
 import { deslocar, caminhoPorTerra, temMascara, pesLivres, planejarClique } from '../mundo/passagem.mjs';
@@ -876,12 +876,23 @@ export class Game {
     for (let passo = 0; passo < ordem.length; passo++) {
       const indice = (inicio + passo) % ordem.length;
       const { id, ki, minMobs = 1 } = ordem[indice];
+      if (ehDefensiva(id)) continue;   // defensivas saem por % de vida (defesaDoCombo)
       // Supernova e Angry Explosion conferem o seu próprio raio ao iniciar a conjuração.
       if (minMobs > 1 && !TECNICAS_BOO[id]?.minimoCombo && !this.haGrupoParaCombo(p, minMobs)) continue;
       if (kiPermiteCombo(p, id, ki) && this.cast(p, id, true).ok) {
         if (recargaRapida) p.proximoIndiceCombo = (indice + 1) % ordem.length;
         return true;
       }
+    }
+    return false;
+  }
+  // Barreira de Ki no combo (Pedro, 02/12/2026): com a vida abaixo do % escolhido, sai antes de qualquer técnica de ataque,
+  // em qualquer posição da lista e sem respeitar a reserva de Ki (basta o custo). Nível, recarga e Ki: o cast confere.
+  defesaDoCombo(p) {
+    const combo = p.comboAutoHunt;
+    if (!combo || p.charge || p.finalFlashAtivo || this.time < p.barrierUntil) return false;
+    for (const { id, vida } of combo.ordem) {
+      if (ehDefensiva(id) && p.hp < p.stats.hp * vida / 100 && this.cast(p, id, true).ok) return true;
     }
     return false;
   }
@@ -1424,6 +1435,7 @@ export class Game {
     const combo = p.comboAutoHunt;
     const conjurandoCombo = combo && (p.ryuken || this.genkiCharges.some(g => g.owner === p.id));
     if (p.autoHunt && !conjurandoCombo) this.aplicarBuffDoCombo(p);
+    if (p.autoHunt && p.autoSkills && !conjurandoCombo) this.defesaDoCombo(p);
     let target = this.targetOf(p) || (p.autoHunt ? this.alvoMaisProximo(p, CONFIG.autoHuntRaio) : this.nearestMob(p, 320));
     // O caminho pode apontar para um desvio: na hora de lutar, o corpo olha para o inimigo.
     if (p.autoHunt && target) p.facing = this.aimDirection(p, target);
