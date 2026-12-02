@@ -643,6 +643,12 @@ Câmera e zoom (desde 28/10/2026): todos os valores ficam em `CAMERA`, em `publi
 
 O campo de visão é medido em **unidades do mundo**, não em pixels de tela: com zoom 100%, qualquer tela mostra a mesma área de mundo (1200×750 = 900 mil unidades²), com teto de 1300 no lado maior e piso de 600 no lado menor; o piso vence o teto. Escala = `min(max(√(largura·altura/900000), ladoMaior/1300), ladoMenor/600) * zoom`. Clique converte pela câmera e escala atuais.
 
+**DECIDIDO (Pedro, 02/12/2026), substitui a câmera presa à área de 03/11:** a câmera fica **sempre centralizada no
+personagem**. Antes ela parava na borda da área da hunt; como os portais de chegada ficam perto da borda, o personagem
+saía do centro e o portal sumia da visão (relato no Discord, Planalto do Porunga). Agora, perto da borda, aparece o resto
+da arte do mapa além dela (que não dá para andar) e, fora do mundo inteiro, a cor de fundo do planeta (`PLANETS[].fundo`).
+`cameraView(position, width, height, zoom)` não recebe mais limite; o minimapa continua recortado na área.
+
 **DECIDIDO (Pedro, 28/10):** câmera mais próxima da ação e limitada: monitor grande não vê mais mapa que notebook, e o jogador descobre o cenário avançando nas hunts, sem ver uma região inteira afastando a câmera. **DECIDIDO:** piso de 600 no lado menor, para nenhum ataque vir de fora da tela (Sentinela ataca de 235, mob percebe a 300). Efeito aceito: celular e tablet passaram a ver um pouco mais de mapa do que na versão anterior. Os demais números (área 1200×750, teto 1300, zoom 0,8–2) são calibração provisória.
 
 | Tela | Zoom 100% | Zoom 80% (máximo afastamento) |

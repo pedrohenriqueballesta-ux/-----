@@ -11,16 +11,17 @@ test('roda do mouse aproxima para cima, afasta para baixo e respeita os limites'
   assert.equal(clampZoom(NaN), 1);
 });
 
-test('câmera mantém a mira correta depois do zoom e respeita as bordas do mapa', () => {
+test('câmera mantém a mira correta depois do zoom e fica sempre centralizada no personagem', () => {
   const character = { x: 1500, y: 900 };
   for (const zoom of [MIN_ZOOM, 1, MAX_ZOOM]) {
-    const camera = cameraView(character, 1000, 600, zoom, 3300, 2200);
+    const camera = cameraView(character, 1000, 600, zoom);
     const target = worldFromPointer(520, 330, { left: 20, top: 30 }, camera);
     assert.ok(Math.abs(target.x - character.x) < 1e-8);
     assert.ok(Math.abs(target.y - character.y) < 1e-8);
   }
-  const edge = cameraView({ x: 0, y: 0 }, 1000, 600, 1, 3300, 2200);
-  assert.equal(edge.x, 0); assert.equal(edge.y, 0);
+  // Na borda do mapa também: o personagem continua no centro da tela (Pedro, 02/12/2026).
+  const edge = cameraView({ x: 0, y: 0 }, 1000, 600, 1);
+  assert.ok(Math.abs(edge.x + 500 / edge.scale) < 1e-9 && Math.abs(edge.y + 300 / edge.scale) < 1e-9);
 });
 
 test('as oito direções distinguem os quatro quadrantes diagonais', () => {
@@ -72,8 +73,8 @@ test('a animação do mob preserva o instante de impacto e completa a recuperaç
 test('o campo de visão é limitado em qualquer tela, mesmo no zoom mínimo', () => {
   const telas = [[1366, 768], [1440, 900], [1920, 1080], [2560, 1440], [3840, 2160], [3440, 1440], [5120, 1440], [390, 844], [844, 390]];
   for (const [w, h] of telas) {
-    const padrao = cameraView({ x: 2300, y: 1500 }, w, h, CAMERA.zoomPadrao, 4608, 3072);
-    const longe = cameraView({ x: 2300, y: 1500 }, w, h, CAMERA.zoomMinimo, 4608, 3072);
+    const padrao = cameraView({ x: 2300, y: 1500 }, w, h, CAMERA.zoomPadrao);
+    const longe = cameraView({ x: 2300, y: 1500 }, w, h, CAMERA.zoomMinimo);
     const vista = c => [w / c.scale, h / c.scale];
     const [pw, ph] = vista(padrao), [lw, lh] = vista(longe);
     // Na visão padrão dá para ver um mob que percebe o jogador (300) nas duas direções.
@@ -83,12 +84,9 @@ test('o campo de visão é limitado em qualquer tela, mesmo no zoom mínimo', ()
   }
 });
 
-test('numa área fechada a câmera fica presa nela: a tela nunca mostra além da borda', () => {
-  const area = { x: 2000, y: 1100, w: 4000, h: 2000 };
+test('perto da borda da área ou de um portal o personagem continua no centro da tela', () => {
   for (const pos of [{ x: 2000, y: 1100 }, { x: 6000, y: 3100 }, { x: 4000, y: 2000 }, { x: 0, y: 0 }]) {
-    const cam = cameraView(pos, 1400, 900, 0.8, 8294, 5530, area);
-    const vw = 1400 / cam.scale, vh = 900 / cam.scale;
-    assert.ok(cam.x >= area.x && cam.x + vw <= area.x + area.w + 1e-6, 'horizontal dentro da área');
-    assert.ok(cam.y >= area.y && cam.y + vh <= area.y + area.h + 1e-6, 'vertical dentro da área');
+    const cam = cameraView(pos, 1400, 900, 0.8);
+    assert.ok(Math.abs(cam.x + 700 / cam.scale - pos.x) < 1e-9 && Math.abs(cam.y + 450 / cam.scale - pos.y) < 1e-9);
   }
 });
