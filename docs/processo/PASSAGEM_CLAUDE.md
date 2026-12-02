@@ -598,6 +598,20 @@ Exemplos verificáveis da curva atual:
 
 Mobilidade atinge235 no nível31; loot atinge80% no nível58. Metas de tempo para níveis, primeiro SSJ, chefe, primeira hora ou primeiro dia: **não definidas**. O teste de caça de60 s com RNG fixo valida progressão funcional (≥10 mortes, nível≥3 e vivo), não uma meta universal nem um balanceamento de produção.
 
+### Arma equipada e dano — 01/12/2026
+
+- Ramo `test/dano-da-arma`, a partir da main #155 (só teste e registro; nenhuma mudança de jogo).
+- Relato: "com a espada (ou qualquer arma) equipada, o dano base não sobe". **Conferido: não é erro de cálculo.** Desde o
+  #129 (24/11) `statsFor` soma o ataque da arma (se o nível do personagem alcança o da arma) e todos os golpes usam
+  `p.stats.attack`; a janela de stats (#86) mostra o mesmo valor. Os #86 e #92 são de 12/11, de antes das armas.
+- **Causa da impressão:** o bônus é fixo e pequeno perto da variação de ±10% do dano (#92). Medido (variação no meio):
+  soco no Oozaru nível 300, 366 sem arma → 389 com a Espada Z (+53 de ataque, +6%); nível 830, 1006 → 1040 com a Lâmina
+  da Grande Cratera (+3%). No nível 1000 do God Mode a Espada Z vale +1,9% de ataque.
+- **DECIDIDO (Pedro):** deixar o equilíbrio das armas como está por agora. **IDEIA-NÃO-DEFINIDO** para a rodada de
+  balanceamento: arma em % do ataque (ex.: Bastão 10%, Manoplas/Luvas 5%, Espadas 20%, Lâmina 25%) ou números fixos
+  maiores.
+- Teste `tests/dano-arma.test.mjs`: sem arma → com arma soma o bônus no ataque e aumenta o dano (366 → 389 registrado).
+
 ## 8. Arte e animação
 
 **DECIDIDO:** melhorar visual mantendo a jogabilidade considerada funcional pelo usuário; pernas com movimento visível; 16 quadros para mobs e quatro diagonais; estradas com curvas, pedras assentadas, skills compactas e atalhos legíveis; scroll para zoom.
