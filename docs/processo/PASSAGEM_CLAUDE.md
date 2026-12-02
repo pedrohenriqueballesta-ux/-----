@@ -546,6 +546,22 @@ Atualizar: salvar → parar servidor → copiar pasta `data` real para backup �
 
 ## 10. Funcionamento, problemas e bugs conhecidos
 
+### Suíte verde de novo — 01/12/2026
+
+- Ramo `fix/testes-da-main`, a partir da main #155: as 37 falhas que a main tinha (36 fixas + 1 intermitente) eram
+  **testes que não acompanharam o jogo**, não erros de jogo. `npm test` 1051/1051.
+- Formas por vocação: `FORMAS` tem as formas do Vegeta (#121/#122); os testes de transformação usam a vocação de cada
+  forma e a escada é a do Goku (`formasDaVocacao`). Vocações jogáveis: Goku, Vegeta e Boo; o Vegeta tem atributos
+  próprios. Aba Técnicas conferida por vocação (inclui e exclui), tolerando técnicas novas. `drawGoku` sem `forma` usa a
+  skin (o snapshot sempre manda `forma`). God Mode só entrega item premium em desenvolvimento (`beneficiosDeTeste`) e o
+  peso compara com tolerância. Passe: o nível 1 gratuito dá a skin Goku Natalino, não 50 Zeni. Testes de HUD: `dataset`
+  no diálogo falso e `Image` simulado. Cura concorrente: o laço do servidor fica congelado durante a medição (a
+  regeneração de Ki entrava sob carga).
+- **Pendência real (IDEIA-NÃO-DEFINIDO):** no Campos de Lava, um poço de lava encosta no sul da zona segura da chegada e o
+  único corredor entre o bolsão a oeste e o resto da hunt tem ~30–45 unidades, menos que a célula da grade de busca (~43,
+  `PASSO_GRADE` 4). O Auto Hunt não acha rota leste→oeste em volta da chegada. O teste passou a usar norte↔sul nessa hunt.
+  Corrigir pede grade mais fina (custo de CPU) ou repintar a máscara; decisão do Pedro.
+
 **Verificado nesta passagem:** `npm run check` e19testes passaram em Node24.22.1. Há testes de cura/recarga, XP, peso, PvP, transformação, caça, duas conexões HTTP, diagonais, sincronização de mobs, zoom e manifestos. Documentação histórica registra testes visuais no navegador e recuperação de save0.3→0.4 com sessão, nível, XP e itens preservados. Não foi feita nova sessão visual nesta passagem documental.
 
 **Incidente conhecido de entrega:** ZIP anterior incompleto; reenviado. Esta entrega testa CRC, extração e igualdade de bytes. Isso não altera o gameplay.

@@ -128,6 +128,9 @@ test('API concorrente aceita apenas uma cura e não confia em cura/custo enviado
     app.game.randomCombat=()=>.5;
     const base = 'http://127.0.0.1:' + app.port;
     const entrada = await criarSessaoTeste(base,'Teste');
+    // O laço do servidor segue rodando durante as 8 requisições; com a máquina carregada a regeneração de Ki entrava
+    // na medição (70,007 em vez de 70). Congela o tempo do jogo só durante a medição.
+    const tickOriginal = app.game.tick.bind(app.game); app.game.tick = () => {};
     const p = app.game.players.get(entrada.playerId); p.hp = 60; p.autoHeal = false;
     // Sem regeneração provisória de Ki interferindo na medição da API.
     p.basicReady = app.game.time + 100;
@@ -138,5 +141,6 @@ test('API concorrente aceita apenas uma cura e não confia em cura/custo enviado
     }).then(r => r.json())));
     assert.equal(resultados.filter(r => r.ok).length, 1);
     perto(p.hp, 62.4); assert.equal(p.ki, ki - 10);
+    app.game.tick = tickOriginal;
   } finally { await app.close(); }
 });

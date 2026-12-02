@@ -6,9 +6,10 @@ import { createPlayer, xpForLevel, statsFor } from '../public/shared/nucleo/char
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { perfilPersonagem } from '../public/shared/sistemas/perfil.mjs';
 
-test('o catálogo mantém apenas a vocação jogável atual e desconhecidas preservam o fallback Goku', () => {
-  assert.deepEqual(Object.keys(VOCACOES), ['goku']);
-  assert.equal(vocacaoDoPersonagem('vegeta').id, 'goku');
+// Vegeta (#121) e Majin Boo (#134) viraram vocações jogáveis; desconhecidas continuam caindo no Goku.
+test('o catálogo tem as vocações jogáveis e desconhecidas preservam o fallback Goku', () => {
+  assert.deepEqual(Object.keys(VOCACOES), ['goku', 'vegeta', 'boo']);
+  assert.equal(vocacaoDoPersonagem('vegeta').id, 'vegeta');
   assert.equal(vocacaoDoPersonagem({ vocacao: 'gohan' }).id, 'goku');
 });
 
@@ -20,7 +21,9 @@ test('atributos de Goku seguem a configuração do catálogo sem alterar a curva
     hp: 2298, ki: 1070, attack: 289.2, defense: 2 + 99 * 0.65, healing: 8.92,
     capacity: 20 + 99 * 1.3, lootChance: 0.8, mobility: 274
   });
-  assert.deepEqual(statsFor(100, 'vegeta'), statsFor(100, 'goku'));
+  // O Vegeta tem curva própria (#121): mais ataque e Ki, menos vida e defesa que o Goku.
+  const vegeta = statsFor(100, 'vegeta'), goku = statsFor(100, 'goku');
+  assert.ok(vegeta.attack > goku.attack && vegeta.ki > goku.ki && vegeta.hp < goku.hp && vegeta.defense < goku.defense);
 });
 
 test('teto chega ao nível 1.000 e o progresso legado preserva nível e XP acumulado', () => {
