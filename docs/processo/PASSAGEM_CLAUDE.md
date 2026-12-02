@@ -464,6 +464,30 @@ Peso: `PESO = Σ(inventory[item]*itemWeights[item])`; entrada bloqueada se peso 
 
 Kit inicial: 200 Zeni; 5 comidas; 4 poções; 2 sementes15, 1 semente30, 1 semente50, 1 semente100; sucata/cristal zero. Loja NPC em `(430,300)` exige distância ≤180. Venda: `8*scrap + 15*crystal`; esvazia os dois estoques. Não há equipamentos, crafting, mercado entre jogadores ou raridades de equipamentos definidos.
 
+#### Loot caindo no chão com cap livre — 01/12/2026
+
+- Ramo `fix/loot-direto-na-mochila`, a partir da main #155. Bug do Discord: personagem nível 92 com 51,61/138,3 kg
+  matou de longe com Kamehameha e a carne ficou no chão.
+- **Causa:** o drop sempre caía no chão (`this.loot`) e só entrava na mochila se o jogador passasse a menos de
+  `CONFIG.pickupRadius` (60) dele em 45 s; o Auto Hunt não vai buscar loot. Não era cap, espaço nem empilhamento.
+  **Não veio do #81 nem do #88/#90:** a regra é da reorganização em módulos (`b12194a`). O #88 só tornou visível (o
+  Loot Tracker contava o drop quando caía, não quando entrava na mochila) e o #129 multiplicou os drops por espécie.
+- **DECIDIDO (Pedro, 01/12/2026):** matou o mob, a qualquer distância, e tem peso **e** espaço livres → o loot vai direto
+  para a mochila, com as chances de sempre. **Não existe mais item no chão**, em nenhuma ocasião: se não couber (falta
+  peso ou espaço na grade), o item **se perde** e não há como pegá-lo depois. Objetivo: obrigar o jogador a manter
+  capacidade e espaço livres.
+- **IMPLEMENTADO:** `Game.entregarDrop` põe o drop na mochila de quem matou ou o descarta; `avisarLootPerdido` dá um aviso
+  por abate listando o que se perdeu ("Mochila cheia: … se perdeu. Libere peso e espaço para não perder loot."), no máximo
+  a cada 8 s (`lastBagNotice` começa em `-Infinity` para o primeiro aviso sempre sair). A coleta por proximidade saiu do
+  `updatePlayer`; `this.loot` fica sempre vazio (o cliente ainda desenha `snapshot.loot`, que chega vazio). O Loot
+  Tracker passa a contar só o que entrou na mochila (texto da janela atualizado).
+- Testes: `tests/loot-mochila.test.mjs` (morto a 450 unidades com espaço → mochila e tracker; sem peso → perde, nada no
+  chão, aviso, e liberar peso depois não devolve; grade cheia → item novo perde, item com pilha empilha) — falham na
+  main e passam no ramo. Atualizados os testes que procuravam o drop no chão (`novos-itens`, `bestiario`, `hunt-analyzer`).
+- **VERIFICADO:** `npm run check` passou; `npm test` 1054 testes, 37 falhas = as mesmas da main #155. Navegador (cópia
+  separada, Dev nível 50, Auto Hunt no Vale): com espaço, tracker e mochila batem; com a mochila cheia, aviso na tela,
+  tracker em 0 e nada no chão.
+
 ### 6.5 Mobs, recompensas e mundo
 
 | Mob | HP Campos / Cratera | ATK Campos / Cratera | XP por morte | Velocidade |
