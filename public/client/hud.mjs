@@ -533,9 +533,11 @@ function abrirMenuItem(e, n, item, qtd) {
     dividir.onclick = () => { fecharMenuItem(); abrirDividir(n, item, qtd); };
     menu.append(dividir);
   }
-  // Autoloot: para de recolher este item quando cai de um inimigo (volta pela aba Autoloot).
-  const ignorar = document.createElement('button'); ignorar.type = 'button'; ignorar.textContent = 'Não recolher mais';
-  ignorar.onclick = () => { fecharMenuItem(); action({ type: 'autoloot', item: item.key, recolher: false }); };
+  // Autoloot: alterna entre parar de recolher e voltar a recolher este item (também pela aba Autoloot).
+  const ignorado = (ctx?.snapshot()?.self?.lootIgnorado ?? []).includes(item.key);
+  const ignorar = document.createElement('button'); ignorar.type = 'button';
+  ignorar.textContent = ignorado ? 'Voltar a recolher' : 'Não recolher mais';
+  ignorar.onclick = () => { fecharMenuItem(); action({ type: 'autoloot', item: item.key, recolher: ignorado }); };
   menu.append(ignorar);
   const excluir = document.createElement('button'); excluir.type = 'button'; excluir.className = 'perigo'; excluir.textContent = 'Excluir';
   excluir.onclick = () => { fecharMenuItem(); confirmarExcluir(n, item, qtd); };
