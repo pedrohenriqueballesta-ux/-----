@@ -427,6 +427,19 @@ if (autoSkills && target) {
 
 Alvo auxiliar no update: mais próximo até 320; no `cast`, até 70 para básico e 430 para outras técnicas. Não há interface de prioridade arbitrária nem configuração de todas as técnicas; isso permanece ideia.
 
+#### Barreira de Ki no combo do Auto Hunt — 02/12/2026
+
+- Ramo `feature/barreira-no-combo`. Pedido do Pedro: barreira no combo com % de vida, por ser defensiva.
+- **DECIDIDO (Pedro):** só no Goku (é a única vocação com a barreira); campo **"Vida abaixo de X%"**, padrão **50%**;
+  **prioridade** sobre as técnicas de ataque (sai antes, em qualquer posição da lista); **não respeita a reserva de Ki**
+  (basta o custo de 30). Precisa de "Técnicas automáticas" ligado; nível, recarga e Ki o próprio cast confere.
+- **IMPLEMENTADO:** `DEFENSIVAS_COMBO` em `combo-auto-hunt.mjs` (linha `{ id: 'barrier', ki: 0, vida }`, vida 1–100);
+  `Game.defesaDoCombo` roda no laço do Auto Hunt antes do buff/ataque, fora das cargas; o laço de ataque pula as
+  defensivas. Combo padrão do Goku já traz a barreira a 50%; combos salvos antes não ganham a barreira sozinhos (o
+  jogador adiciona em "Adicionar técnica…"). Painel: linha com "Vida abaixo de %" e nota, sem setas de ordem.
+- **VERIFICADO:** `npm test` 1069/1069. Simulação (Goku nível 230 no Planalto do Porunga, vida 70%): sai a 69% e
+  depois a cada 12 s (4 s + 8 s). Navegador: painel com a linha e "Barreira de Ki ativada!" a 67% de vida.
+
 ### 6.4 Recuperação, itens e mochila
 
 **DECIDIDO:** HP ao longo do tempo depende de comida; semente é cura instantânea, rara/cara, com potências e cooldown para impedir spam; poção recupera Ki. Todas as potências de semente compartilham cooldown como regra operacional adotada para impedir troca abusiva.

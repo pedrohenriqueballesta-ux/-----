@@ -1,4 +1,4 @@
-import { comboPadrao, tecnicasDoCombo, minimoMobsPadrao, MAX_MINIMO_MOBS_COMBO } from '../../shared/tecnicas/combo-auto-hunt.mjs';
+import { comboPadrao, tecnicasDoCombo, minimoMobsPadrao, MAX_MINIMO_MOBS_COMBO, ehDefensiva, VIDA_PADRAO_BARREIRA } from '../../shared/tecnicas/combo-auto-hunt.mjs';
 import { nivelDaTecnica, tecnicaPorId } from '../../shared/tecnicas/barra-tecnicas.mjs';
 import { formasDaVocacao } from '../../shared/tecnicas/formas.mjs';
 
@@ -34,11 +34,34 @@ export function instalarComboAutoHunt(painel, enviar) {
   }
 
   function desenharOrdem() {
-    lista.replaceChildren(...rascunho.ordem.map(({ id, ki, minMobs }, i) => {
+    lista.replaceChildren(...rascunho.ordem.map(({ id, ki, minMobs, vida }, i) => {
       const li = document.createElement('li');
       const nome = tecnicaPorId('skill:' + id).nome;
       const titulo = document.createElement('strong');
       titulo.textContent = nome;
+      if (ehDefensiva(id)) {
+        // Barreira de Ki: sai antes do ataque quando a vida cai abaixo do % (Pedro, 02/12/2026).
+        li.className = 'auto-combo-defensiva';
+        const limite = document.createElement('label');
+        limite.className = 'auto-hunt-threshold';
+        const campo = document.createElement('input');
+        Object.assign(campo, { type: 'number', min: '1', max: '100', step: '1', required: true, value: String(vida ?? VIDA_PADRAO_BARREIRA) });
+        campo.setAttribute('aria-label', 'Vida para usar ' + nome);
+        campo.oninput = () => { rascunho.ordem[i].vida = campo.valueAsNumber; editado(); };
+        const percentual = document.createElement('span');
+        percentual.className = 'auto-combo-percentual';
+        percentual.append(campo, '%');
+        limite.append('Vida abaixo de', percentual);
+        const nota = document.createElement('small');
+        nota.className = 'auto-combo-nota';
+        nota.textContent = 'Defensiva: sai antes das técnicas de ataque, sem usar a reserva de Ki.';
+        const remover = botao('×', 'Remover ' + nome, () => { rascunho.ordem.splice(i, 1); desenharOrdem(); editado(); adicionar.focus(); });
+        const controles = document.createElement('div');
+        controles.className = 'auto-combo-controles';
+        controles.append(remover);
+        li.append(titulo, controles, limite, nota);
+        return li;
+      }
       const minimo = document.createElement('label');
       minimo.className = 'auto-hunt-threshold';
       const input = document.createElement('input');
@@ -92,7 +115,7 @@ export function instalarComboAutoHunt(painel, enviar) {
 
   adicionar.onchange = () => {
     if (!adicionar.value) return;
-    rascunho.ordem.push({ id: adicionar.value, ki: 0 });
+    rascunho.ordem.push(ehDefensiva(adicionar.value) ? { id: adicionar.value, ki: 0, vida: VIDA_PADRAO_BARREIRA } : { id: adicionar.value, ki: 0 });
     desenharOrdem();
     editado();
   };
