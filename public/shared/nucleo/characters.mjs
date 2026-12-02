@@ -23,22 +23,30 @@ import { CURA } from '../tecnicas/cura.mjs';
 import { xpForLevel } from '../sistemas/progressao.mjs';
 export { xpForLevel } from '../sistemas/progressao.mjs';
 
+// Arma estilo Tibia (Pedro, 02/12/2026): o Atk da arma MULTIPLICA o ataque físico, em vez de somar. Como ainda não
+// existe skill, a base é o ataque do personagem: dano físico = ataque × (1 + Atk ÷ DIVISOR_ATK_ARMA). Atk 30 → ×1,6;
+// Atk 12 → ×1,24. Vale só para golpes físicos (soco); técnicas de Ki não usam a arma. Valores PROVISÓRIOS.
+export const DIVISOR_ATK_ARMA = 50;
+export const fatorArma = atkArma => 1 + Math.max(0, Number(atkArma) || 0) / DIVISOR_ATK_ARMA;
 export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade = 0) {
   const stats = vocacaoDoPersonagem(vocacao).atributos(level);
   if (bonusCapacidade) stats.capacity *= 1 + bonusCapacidade / 100;
+  stats.atkArma = 0;
   for (const id of Object.values(equipamentos ?? {})) {
     const item = NOVOS_ITENS[id];
     if (!item || item.nivel > level) continue;
     stats.defense += item.defesa;
-    stats.attack += item.ataque;
+    // Arma: Atk multiplicador do ataque físico. Luvas e manoplas (braço) continuam somando ataque fixo.
+    if (item.slot === 'arma') stats.atkArma += item.ataque;
+    else stats.attack += item.ataque;
     stats.kiEquipamento = (stats.kiEquipamento ?? 0) + item.kiPorSegundo;
   }
   return stats;
 }
 
 export function atualizarAtributosEquipamento(p) {
-  const { attack, defense, kiEquipamento = 0 } = statsFor(p.level, p.vocacao, p.equipamentos);
-  Object.assign(p.stats, { attack, defense, kiEquipamento });
+  const { attack, defense, kiEquipamento = 0, atkArma } = statsFor(p.level, p.vocacao, p.equipamentos);
+  Object.assign(p.stats, { attack, defense, kiEquipamento, atkArma });
 }
 
 

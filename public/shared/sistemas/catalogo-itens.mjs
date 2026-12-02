@@ -189,7 +189,8 @@ export function descricaoItem(item) {
   const dados = [RARIDADES_ITENS[item.raridade] ?? 'Item', 'Peso ' + numero(item.peso) + ' kg'];
   if (item.slot) {
     dados.push('Nível ' + item.nivel, 'Defesa +' + item.defesa, 'Ki/s +' + numero(item.kiPorSegundo));
-    if (item.ataque) dados.push('Ataque +' + item.ataque);
+    // Arma: Atk estilo Tibia, multiplica o ataque físico (1 + Atk ÷ 50; ver fatorArma em characters.mjs).
+    if (item.ataque) dados.push(item.slot === 'arma' ? 'Atk ' + item.ataque + ' (ataque físico ×' + numero(1 + item.ataque / 50) + ')' : 'Ataque +' + item.ataque);
   }
   if (Number.isFinite(item.precoNpc)) dados.push('Venda ao NPC ' + numero(item.precoNpc) + ' Z');
   return dados.join(' · ');
