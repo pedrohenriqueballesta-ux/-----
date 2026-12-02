@@ -50,7 +50,11 @@ test('God Mode aceita nível configurável e alterna HP/Ki sem mexer no progress
 });
 
 test('God Mode valida configurações e entrega qualquer item do catálogo sem alterar o peso', () => {
-  const { game, player } = cena();
+  // Itens premium de teste só saem em desenvolvimento (beneficiosDeTeste); fora dele continuam bloqueados.
+  const producao = cena(); producao.game.action(producao.player.id, { type: 'godmode' });
+  assert.equal(producao.game.action(producao.player.id, { type: 'godmodeGrantItem', item: 'pocao-xp-10', quantidade: 1 }).ok, false);
+  const game = new Game({ populate: false, beneficiosDeTeste: true });
+  const player = game.addPlayer('godmode-test', 'Teste', { level: 12, xp: 9, zeni: 321 });
   const pesoAntes = bagWeight(player.inventory);
   assert.equal(game.action(player.id, { type: 'godmodeConfig', options: { level: 0 } }).ok, false);
   assert.equal(game.action(player.id, { type: 'godmodeGrantItem', item: 'food', quantidade: 1 }).ok, false);
@@ -61,7 +65,7 @@ test('God Mode valida configurações e entrega qualquer item do catálogo sem a
     assert.equal(game.action(player.id, { type: 'godmodeGrantItem', item: item.id, quantidade: 3 }).ok, true);
     assert.equal(player.inventory[item.id], antes + 3, item.id);
   }
-  assert.equal(bagWeight(player.inventory), pesoAntes + itens.reduce((soma, item) => soma + 3 * item.peso, 0));
+  assert.ok(Math.abs(bagWeight(player.inventory) - (pesoAntes + itens.reduce((soma, item) => soma + 3 * item.peso, 0))) < 1e-9);
   for (const dados of [
     { item: '__proto__', quantidade: 1 }, { item: 'toString', quantidade: 1 },
     { item: 'food', quantidade: 0 }, { item: 'food', quantidade: 1.5 }, { item: 'food', quantidade: 10000 }

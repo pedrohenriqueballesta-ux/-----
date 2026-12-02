@@ -6,18 +6,20 @@ import {CONFIG,lugar,PORTAIS} from '../public/shared/nucleo/config.mjs';
 import {createGameServer} from '../server.mjs';
 import {criarSessaoTeste,reentrarSessaoTeste,postTeste} from './auth-helper.mjs';
 import {detalhesHabilidade} from '../public/render/hud/detalhes-habilidades.mjs';
-import {FORMAS,formaDisponivel,DANO_DA_FORMA} from '../public/shared/tecnicas/formas.mjs';
+import {FORMAS,formaDisponivel,formasDaVocacao,DANO_DA_FORMA} from '../public/shared/tecnicas/formas.mjs';
 
-function cena(level=50) {
-  const g=new Game({now:1000,populate:false}),p=g.addPlayer('p','Goku',{level});
+// FORMAS tem as formas de todas as vocações (Goku e Vegeta desde o #121/#122): cada uma é testada com a vocação dela.
+const vocacaoDa=f=>f.vocacoes?.includes('goku')?'goku':f.vocacoes?.[0]??'goku';
+function cena(level=50,vocacao='goku') {
+  const g=new Game({now:1000,populate:false}),p=g.addPlayer('p','Goku',{level,vocacao});
   g.levar(p,lugar('inicial'));p.x+=300;p.seguroAte=0;p.autoHeal=p.autoFood=false;
   return {g,p};
 }
 function passar(g,segundos) { for(let i=0;i<Math.round(segundos/.05);i++)g.tick(.05); }
 
 // Escada (Pedro, 11/11/2026): um botão só; ativa a forma mais forte liberada. 'kaioken' e 'transform' são o mesmo comando.
-for(const {forma,nivel} of FORMAS)for(const tecnica of ['kaioken','transform']) {
-  const cena_=()=>cena(nivel);
+for(const f of FORMAS)for(const tecnica of ['kaioken','transform']) {
+  const {forma,nivel}=f,cena_=()=>cena(nivel,vocacaoDa(f));
   test(forma+' ('+tecnica+'): sem custo/recarga; tecla única ativa e desativa',()=>{
     const {g,p}=cena_(),ki=p.ki;
     assert.equal(CONFIG.skillCosts[tecnica],0);assert.equal(CONFIG.skillCooldowns[tecnica],0);
@@ -54,8 +56,8 @@ for(const {forma,nivel} of FORMAS)for(const tecnica of ['kaioken','transform']) 
   });
 }
 test('portais preservam todas as transformações, o Ki e o prazo restante de Gogeta',()=>{
-  for(const {forma,nivel} of FORMAS){
-    const {g,p}=cena(nivel);assert.equal(g.action(p.id,{type:'transform',forma}).ok,true);
+  for(const f of FORMAS){
+    const {forma,nivel}=f,{g,p}=cena(nivel,vocacaoDa(f));assert.equal(g.action(p.id,{type:'transform',forma}).ok,true);
     const ki=p.ki,prazo=p.formaAte,tp=PORTAIS.find(o=>o.area===p.area);
     p.x=tp.x;p.y=tp.y;p.targetId='alvo-antigo';
     assert.equal(g.usePortal(p,tp.destinos[0]).ok,true);
@@ -70,16 +72,18 @@ test('portais preservam todas as transformações, o Ki e o prazo restante de Go
   }
 });
 test('escada libera a forma mais forte nos níveis 50, 100, 200, 300, 500, 700 e 900',()=>{
-  assert.deepEqual(FORMAS.map(f=>[f.forma,f.nivel]),[
+  // A escada é a do Goku; o Vegeta tem a própria (formasDaVocacao('vegeta')).
+  const FORMAS_GOKU=formasDaVocacao('goku');
+  assert.deepEqual(FORMAS_GOKU.map(f=>[f.forma,f.nivel]),[
     ['kaioken',50],['ssj',100],['ssj2',200],['ssj3',300],['ssj4',500],['gogeta',700],['vegito',900]
   ]);
-  for(let i=0;i<FORMAS.length;i++){
-    const forma=FORMAS[i],anterior=FORMAS[i-1];
+  for(let i=0;i<FORMAS_GOKU.length;i++){
+    const forma=FORMAS_GOKU[i],anterior=FORMAS_GOKU[i-1];
     assert.equal(formaDisponivel(forma.nivel-1)?.forma||null,anterior?.forma||null);
     assert.equal(formaDisponivel(forma.nivel).forma,forma.forma);
   }
   {const {g,p}=cena(49);assert.equal(g.cast(p,'transform').ok,false);assert.equal(p.forma,'base');}
-  for(const {nivel,forma:esperada} of FORMAS)for(const tecnica of ['kaioken','transform']){
+  for(const {nivel,forma:esperada} of FORMAS_GOKU)for(const tecnica of ['kaioken','transform']){
     const {g,p}=cena(nivel);assert.ok(g.cast(p,tecnica).ok);assert.equal(p.forma,esperada,tecnica+' no nível '+nivel);
     assert.equal(p.transformed,esperada!=='kaioken');
     g.action(p.id,{type:'transform'});assert.equal(p.forma,'base','apertar de novo volta à base');

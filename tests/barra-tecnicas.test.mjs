@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../public/shared/nucleo/game.mjs';
 import {existsSync} from 'node:fs';
-import {barraPadrao,barraValida,acaoDaTecnica,tecnicaDisponivel,TECNICAS,MAGIAS_PERSONAGEM} from '../public/shared/tecnicas/barra-tecnicas.mjs';
+import {barraPadrao,barraValida,acaoDaTecnica,tecnicaDisponivel,TECNICAS,MAGIAS_PERSONAGEM,tecnicasDoPerfil} from '../public/shared/tecnicas/barra-tecnicas.mjs';
 import {xpForLevel,statsFor,aplicarGodmode} from '../public/shared/nucleo/characters.mjs';
 
 test('barra antiga migra para oito teclas e preserva consumíveis configurados',()=>{
@@ -14,7 +14,8 @@ test('barra antiga migra para oito teclas e preserva consumíveis configurados',
 });
 
 test('catálogo lista habilidades e todas as formas com desbloqueios corretos',()=>{
- for(const id of ['skill:heal','skill:ki','skill:dash','skill:kame','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha','form:kaioken','form:ssj','form:ssj2','form:ssj3','form:ssj4','form:gogeta','form:vegito'])assert.ok(TECNICAS.some(t=>t.id===id));
+ // A Rajada de Ki saiu do catálogo no #122; o ramo que a devolve tem teste próprio.
+ for(const id of ['skill:heal','skill:dash','skill:kame','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha','form:kaioken','form:ssj','form:ssj2','form:ssj3','form:ssj4','form:gogeta','form:vegito'])assert.ok(TECNICAS.some(t=>t.id===id));
  assert.equal(TECNICAS.find(t=>t.id==='form:ssj').nivel,100);
  assert.equal(TECNICAS.find(t=>t.id==='form:kaioken').nivel,50);
  assert.equal(TECNICAS.find(t=>t.id==='skill:ryuken').nivel,300);
@@ -22,9 +23,20 @@ test('catálogo lista habilidades e todas as formas com desbloqueios corretos',(
  assert.deepEqual(acaoDaTecnica('skill:superKamehameha'),{type:'skill',skill:'superKamehameha'});
 });
 
+// Desde as vocações Vegeta (#121) e Majin Boo (#134) a aba mostra as técnicas e formas de cada vocação.
 test('aba Técnicas contém só magias e formas, cada uma com seu ícone disponível',()=>{
- assert.deepEqual(MAGIAS_PERSONAGEM.filter(t=>t.id.startsWith('skill:')).map(t=>t.id),['skill:heal','skill:kame','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha']);
- assert.deepEqual(MAGIAS_PERSONAGEM.filter(t=>t.id.startsWith('form:')).map(t=>t.id),['form:kaioken','form:ssj','form:ssj2','form:ssj3','form:ssj4','form:gogeta','form:vegito']);
+ const esperado={
+  goku:['skill:heal','skill:kame','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha','form:kaioken','form:ssj','form:ssj2','form:ssj3','form:ssj4','form:gogeta','form:vegito'],
+  vegeta:['skill:heal','skill:galick','skill:bigBangAttack','skill:finalFlash','form:ssj','form:majin','form:ssj4','form:ssjGod','form:ssjBlue','form:ultraEgo'],
+  boo:['skill:heal','skill:chocolateBeam','skill:cloneSummoning','skill:supernova','skill:angryExplosion','form:evilBoo','form:superBoo','form:buutenks','form:buuhan','form:kidBoo']
+ };
+ const deOutraVocacao={goku:['skill:galick','skill:finalFlash','skill:chocolateBeam','form:majin','form:evilBoo'],vegeta:['skill:kame','skill:genki','form:kaioken','form:gogeta','skill:chocolateBeam'],boo:['skill:kame','skill:galick','form:ssj','form:kaioken']};
+ for(const [vocacao,ids] of Object.entries(esperado)){
+  const perfil=tecnicasDoPerfil(vocacao).map(t=>t.id);
+  for(const id of ids)assert.ok(perfil.includes(id),vocacao+' tem '+id);
+  for(const id of deOutraVocacao[vocacao])assert.ok(!perfil.includes(id),vocacao+' não mostra '+id);
+  assert.ok(perfil.every(id=>id.startsWith('skill:')||id.startsWith('form:')),vocacao+': só magias e formas');
+ }
  assert.ok(MAGIAS_PERSONAGEM.every(t=>Boolean(t.imagem||t.icone)));
  for(const t of MAGIAS_PERSONAGEM)if(t.imagem)assert.ok(existsSync(new URL('../public'+t.imagem,import.meta.url)),t.imagem);
 });
