@@ -17,7 +17,10 @@ export const ABSORCAO_C20 = Object.freeze({ alcance: 110, aviso: 0.9, recarga: 8
 // recarga e multiplicador do ataque. PROVISÓRIO.
 // Cell Perfeito: Kamehameha (alcance, aviso, recarga, multiplicador) e auto-regeneração (uma vez, abaixo de 30%, recupera
 // 35% da vida em 1,6 s parado). PROVISÓRIO.
-export const CELL_PERFEITO = Object.freeze({ kameAlcance: 560, kameAviso: 0.8, kameRecarga: 9, kameDano: 2.2, kameVelocidade: 520, regeneraAbaixo: 0.3, regeneraFracao: 0.35, regeneraTempo: 1.6 });
+export const CELL_PERFEITO = Object.freeze({ kameAlcance: 560, kameAviso: 0.8, kameRecarga: 9, kameDano: 2.2,
+  // Kamehameha com a arte do Goku (Pedro, 01/12/2026): o golpe chega quando o raio fica do tamanho máximo (5 quadros
+  // de 0,08 s depois de sair das mãos) e a pose segura até o último quadro do raio (12 × 0,08 s).
+  kameTempoVoo: 0.4, kamePose: 0.96, regeneraAbaixo: 0.3, regeneraFracao: 0.35, regeneraTempo: 1.6 });
 export const BOLA_CAUDA = Object.freeze({ alcance: 560, carga: 1.0, voo: 0.5, raio: 70, recarga: 7, dano: 1.6 });
 export const AREA_DESERTO = 'terra-deserto', AREA_ILHA = 'terra-ilha';
 export const METAS_SAGA_CELL = Object.freeze({

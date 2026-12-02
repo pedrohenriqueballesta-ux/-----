@@ -564,6 +564,34 @@ Atualizar: salvar → parar servidor → copiar pasta `data` real para backup �
 
 Não foi relatado outro bug de gameplay reproduzido após o reenvio. Ausência de falha nos testes não significa inexistência de bugs.
 
+### Kamehameha do Cell com a arte do Goku — 01/12/2026
+
+- Ramo `fix/kamehameha-do-cell`, a partir da main #155.
+- **DECIDIDO (Pedro):** o Kamehameha do Cell Perfeito usa **a mesma folha e a mesma animação do Kamehameha do Goku**,
+  sem arte nova e sem mudar as cores (antes era um traço azul desenhado por código).
+- **IMPLEMENTADO (apresentação):** `public/render/vfx/kamehameha-cell.mjs`. Carga no aviso (quadros 0–3 da folha nas mãos,
+  como a carga do Goku), raio com o maior estágio do Goku (200) das mãos do Cell até o alvo e a explosão de impacto do
+  Goku no contato. O raio é guardado no cliente até o último quadro, mesmo depois que o golpe some do servidor. Para trás
+  (norte), o raio fica atrás do corpo, como no Goku. `desenharKame` ganhou três ajustes opcionais (`alcanceAlvo`,
+  `escalaCorpo`, `alturaMao`); sem eles (o Goku) o desenho é idêntico ao de antes. O alcance leva o raio até o alvo
+  repetindo o corpo do raio entre a origem e a ponta, sem esticar a arte.
+- **Explosão de contato (ajuste pedido pelo Pedro no print):** a explosão do Goku (192, 16 quadros de 0,08 s) se abre
+  sobre o raio e sumia dentro do raio mais grosso do Cell; passou a escalar pelo corpo (`escalaCorpo` também no impacto) e o
+  contato fica na borda do corpo do alvo (12), como o Goku faz com `distanciaContatoKame`. O raio guardado no cliente só
+  some quando a explosão termina (`fimDoFeixeCell`), como o Kamehameha do Goku no servidor; antes ela era cortada no meio.
+- **Corpo do Cell nas 8 direções:** escala do raio = altura do Cell / altura do Goku (92/70). A origem é a energia que a
+  própria folha da pose do Kamehameha do Cell já mostra nas mãos, **medida em cada uma das 8 direções** (`MAOS_CELL`,
+  medida na prévia `/kamehameha-cell.html?corpo=1`); a escala simples da mão do Goku deixava o raio nascendo abaixo da
+  energia ao sul. Direção: da mão até o alvo. Comprimento: até o alvo.
+- **Servidor:** o golpe continua TARGET (persegue e acerta; regra do Pedro para golpe de chefe) e agora **chega em 0,4 s**
+  (`CELL_PERFEITO.kameTempoVoo`, = 5 quadros, quando o raio da arte fica do tamanho máximo) em vez de voar a 520/s; a
+  pose do Cell segura até o fim do raio (`kamePose` 0,96 s). Dano, aviso, alcance e recarga não mudaram.
+- Prévia nova: `/kamehameha-cell.html` (Goku × Cell nas 8 direções, quadro a quadro). Teste novo
+  `tests/kamehameha-cell.test.mjs`.
+- **VERIFICADO:** `npm run check` passou; `npm test` 1055 testes, falhas = as da main. Navegador: prévia das 8
+  direções e luta de verdade contra o Cell Perfeito (cópia separada, God Mode, Cell parado só para fotografar) com o
+  raio saindo das mãos e explodindo no Dev.
+
 ## 11. Ideias em aberto e alternativas descartadas
 
 | Assunto | Classificação e motivo |

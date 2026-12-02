@@ -17,7 +17,8 @@ import { OBSTACLES, MERCADORES, PLANETS, HOUSES, PORTAIS, RAIO_PORTAL, DECORACAO
 import { deslocar } from '../shared/mundo/passagem.mjs';
 import { frenteDaCasa, zonaSeguraDaHunt } from '../shared/nucleo/config.mjs';
 import { desenharRachaduras } from '../render/vfx/safe-zone.mjs';
-import { carregarKame, carregarImpactoKame, desenharKameComProfundidade } from '../render/vfx/kamehameha.mjs';
+import { carregarKame, carregarImpactoKame, desenharKameComProfundidade, desenharKame, kameSobrePersonagem } from '../render/vfx/kamehameha.mjs';
+import { KAME_CELL, efeitoCargaCell, efeitoFeixeCell, feixesCell, registrarFeixeCell } from '../render/vfx/kamehameha-cell.mjs';
 import { carregarGalick, desenharGalick, desenharImpactoGalick } from '../render/vfx/galick-gun.mjs';
 import { origemGalick } from '../shared/tecnicas/galick-gun.mjs';
 import { colunaCargaBigBang, maoBigBang } from '../shared/tecnicas/big-bang-attack.mjs';
@@ -207,6 +208,7 @@ function aplicarSnapshot(texto){
     carregarBarreira(); carregarRaiosSsj2('frente');
     carregarCura();
     carregarGenki(); carregarRyuken();
+    if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) { carregarKame(KAME_CELL.nivel); carregarImpactoKame(); }
     for (const effect of snapshot.events) {
       if (seenEvents.has(effect.id)) continue;
       seenEvents.add(effect.id);
@@ -999,6 +1001,17 @@ function frame(now) {
       desenharKameSobreInimigos(origem ? { ...k, ...origem } : k, time, dono, pos);
     });
   }
+  // Kamehameha do Cell Perfeito com a mesma folha do Goku (Pedro, 01/12/2026). Para cima, o raio fica atrás do corpo.
+  const camadaKameCell = direcao => kameSobrePersonagem(direcao) ? .02 : -.5;
+  for (const m of snapshot.mobs) if (m.type === 'cellPerfeito' && m.telegraph?.kame) {
+    const pes = renderPositions.get(m.id) || m, carga = efeitoCargaCell(pes, m.telegraph, time);
+    adicionarEfeito(pes, () => desenharKame(ctx, carga.efeito, carga.tempo), camadaKameCell(carga.efeito.direction));
+  }
+  for (const s of snapshot.projectiles || []) if (s.visual === 'kameCell') registrarFeixeCell(s);
+  for (const f of feixesCell(time)) {
+    const efeito = efeitoFeixeCell(f, renderPositions.get(f.alvoId), time);
+    if (efeito) adicionarEfeito(f.emissor, () => desenharKame(ctx, efeito, time), camadaKameCell(efeito.direction));
+  }
   for (const g of snapshot.genkiCharges || []) {
     const dono = snapshot.players.find(p => p.id === g.owner);
     const referencia = renderPositions.get(g.owner) || g;
@@ -1046,17 +1059,8 @@ function frame(now) {
         if (bola) { ctx.strokeStyle = '#ff6a7acc'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { const a = now / 160 + i * 2.1; ctx.beginPath(); ctx.arc(x, y, r * (1.1 + .25 * i), a, a + 1.3); ctx.stroke(); } }
         ctx.restore(); return;
       }
-      if (s.visual === 'kameCell' || s.kind === 'kameCell') {
-        const dx = s.dx || 0, dy = s.dy || 0, x = pos.x, y = pos.y - 34;
-        ctx.save();
-        ctx.lineCap = 'round';
-        for (const [cor, largura] of [['#4fb8ffbb', 22], ['#eafaff', 8]]) {
-          ctx.strokeStyle = cor; ctx.lineWidth = largura;
-          ctx.beginPath(); ctx.moveTo(x - dx * 110, y - dy * 110); ctx.lineTo(x, y); ctx.stroke();
-        }
-        ctx.restore();
-        return;
-      }
+      // Kamehameha do Cell: o raio com a arte do Goku é desenhado à parte (feixesCell), das mãos dele até o alvo.
+      if (s.visual === 'kameCell' || s.kind === 'kameCell') { registrarFeixeCell(s); return; }
       let posVfx = pos;
       if (s.emissorBoo && time - s.started < .20) {
         const d = { x: s.dx, y: s.dy };

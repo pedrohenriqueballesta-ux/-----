@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kamehameha do Cell</title>
+<style>
+body{margin:0;background:#0b1520;color:#eaf2fa;font:15px system-ui}main{max-width:1500px;margin:auto;padding:24px}h1{margin:0 0 8px}p{color:#abbccc}a{color:#7edbff}section{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0}button,input{font:inherit}button{padding:10px 16px;background:#192f43;color:#eef8ff;border:1px solid #41637e;border-radius:8px}canvas{width:100%;background:#182c30;border:1px solid #3a545f;border-radius:12px}#quadro{width:240px}
+</style>
+<main>
+<h1>Kamehameha · Goku × Cell Perfeito nas 8 direções</h1>
+<p>Mesma folha e mesma animação nos dois; no Cell, origem e altura das mãos acompanham o tamanho do corpo e o raio vai até o alvo (círculo). Não altera nenhum save. <a href="/">Voltar ao jogo</a></p>
+<section><button id="tocar">Pausar</button><label>Frame <input id="quadro" type="range" min="0" max="15" value="9"></label><output id="info"></output></section>
+<canvas id="previa" width="1840" height="1840" aria-label="Kamehameha do Goku e do Cell nas oito direções"></canvas>
+</main>
+<script type="module" src="/render/previas/kamehameha-cell-previa.mjs"></script>
+</html>
