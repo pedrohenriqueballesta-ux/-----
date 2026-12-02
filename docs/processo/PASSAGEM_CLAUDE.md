@@ -496,7 +496,8 @@ Kit inicial: 200 Zeni; 5 comidas; 4 poções; 2 sementes15, 1 semente30, 1 semen
   (não ocupa peso nem espaço, não gera "Mochila cheia", não conta no Loot Tracker). Vale para **qualquer item que cai de
   mob** (materiais, consumíveis de loot, cristais, sementes e equipamentos). Lista **por personagem**, salva no save
   (`lootIgnorado`, até 200 ids válidos, sem repetidos). Desfazer pela **aba "Autoloot"** da mochila, com "Voltar a
-  recolher" (necessária porque o item marcado some da mochila).
+  recolher" (necessária porque o item marcado some da mochila). No menu do item, o botão alterna: "Não recolher mais" ou,
+  se o item já estiver marcado, "Voltar a recolher" (pedido do Pedro, 02/12).
 - **IMPLEMENTADO:** ação `autoloot` { item, recolher } no servidor (salva o personagem); `entregarDrop` descarta antes de
   tentar a mochila; snapshot manda `lootIgnorado`. Teste `tests/autoloot.test.mjs`.
 - **VERIFICADO:** `npm test` 1067/1067. Navegador (cópia separada, Dev nível 50, Auto Hunt no Vale): menu com "Não
