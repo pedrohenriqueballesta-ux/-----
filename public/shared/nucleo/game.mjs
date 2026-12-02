@@ -18,7 +18,7 @@ import { montariaValida, velocidadeMovimento, vipMontariaAtiva } from '../sistem
 import { tecnicaPorId } from '../tecnicas/barra-tecnicas.mjs';
 import { CONFIG, OBSTACLES, PLANETS, PORTAIS, RAIO_PORTAL, areaPorId, lugar, mercadorPerto, naZonaSegura, zonaSeguraDaHunt } from './config.mjs';
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
-import { statsFor, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, reterCapacidadeDoExtensor, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
+import { statsFor, fatorArma, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, reterCapacidadeDoExtensor, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, multiplicadorDaForma } from '../tecnicas/formas.mjs';
 import { kiPermiteCombo, validarCombo, RAIO_MOBS_COMBO, ehDefensiva } from '../tecnicas/combo-auto-hunt.mjs';
 import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../tecnicas/barra-tecnicas.mjs';
@@ -671,7 +671,7 @@ export class Game {
         p.charge = { booSoco: true, direction: dir, targetId: target?.id, automated, until: this.time + .18 };
         return {ok:true};
       }
-      if (target && this.distanciaAoCorpo(p, target) <= 70) this.hit(p, target, p.stats.attack * multiplicadorDaForma(p.forma, 'soco'));
+      if (target && this.distanciaAoCorpo(p, target) <= 70) this.hit(p, target, p.stats.attack * multiplicadorDaForma(p.forma, 'soco') * fatorArma(p.stats.atkArma));
       return { ok: true };
     }
     if (skill === 'dash') {
@@ -1325,7 +1325,7 @@ export class Game {
         else {
           const alvo = this.mobs.get(ataque.targetId) || this.players.get(ataque.targetId);
           if (alvo?.hp > 0 && this.mesmoLugar(p, alvo) && !naZonaSegura(alvo) && this.distanciaAoCorpo(p, alvo) <= 70)
-            this.hit(p, alvo, p.stats.attack);
+            this.hit(p, alvo, p.stats.attack * fatorArma(p.stats.atkArma));   // soco do Boo: golpe físico
         }
       }
       return;
@@ -1447,7 +1447,7 @@ export class Game {
       p.targetId = target?.id || null;
     }
     if (p.autoHunt && (p.autoSkills || p.autoAttack) && target && !p.charge && !conjurandoCombo && !this.kamehamehas.some(k => k.owner === p.id && !k.impacto)) {
-      const attackFactor = multiplicadorDaForma(p.forma, 'soco');
+      const attackFactor = multiplicadorDaForma(p.forma, 'soco') * fatorArma(p.stats.atkArma);
       const danoBasico = Math.max(1, Math.round(p.stats.attack * attackFactor * 100 / (100 + (target.defesa ?? 1) * 3)));
       const danoKi = Math.max(1, Math.round(p.stats.attack * multiplicadorDaForma(p.forma, 'rajada') * 100 / (100 + (target.defesa ?? 1) * 3)));
       const basicoPronto = this.time >= p.basicReady;

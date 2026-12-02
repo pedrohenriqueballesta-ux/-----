@@ -90,7 +90,9 @@ test('equipar valida nível, combina sets, aplica atributos e restaura Ki durant
   assert.equal(p.inventory['espada-z'], 1);
   for (const id of ['armadura-shin-elite', 'calca-goku', 'botas-vegeta', 'bastao-magico']) assert.ok(equipar(id).ok);
   assert.equal(p.stats.defense, statsFor(p.level).defense + 35 + 23 + 17 + 1);
-  assert.equal(p.stats.attack, statsFor(p.level).attack + 7);
+  // Arma estilo Tibia (02/12/2026): o Bastão não soma no ataque; fica como Atk 7 (multiplica o ataque físico).
+  assert.equal(p.stats.attack, statsFor(p.level).attack);
+  assert.equal(p.stats.atkArma, 7);
   assert.equal(p.inventory['calca-goku'], 0);
   assert.ok(game.action(p.id, { type: 'transform', forma: 'ssj' }).ok);
   p.ki = 20;

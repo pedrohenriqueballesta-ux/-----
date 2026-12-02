@@ -1,6 +1,7 @@
 ﻿import { TECNICAS_BOO, custoTecnicaBoo, estagioTecnicasBoo } from '../../shared/tecnicas/majin-boo.mjs';
 import { CHOCOLATE_BEAM } from '../../shared/tecnicas/chocolate-beam.mjs';
 import { CONFIG } from '../../shared/nucleo/config.mjs';
+import { fatorArma } from '../../shared/nucleo/characters.mjs';
 import { recargaConsumivel } from './recargas-hud.mjs';
 import { CONSUMIVEIS_LOOT } from '../../shared/tecnicas/consumiveis-loot.mjs';
 import { aplicarRaridadeItem } from './hud-elementos.mjs';
@@ -161,7 +162,7 @@ export function detalhesItem(id, estado, local = 'mochila') {
   if (item.raridade) linhas.push(['Raridade', RARIDADES_ITENS[item.raridade]]);
   if (item.slot) {
     linhas.push(['Nível exigido', item.nivel], ['Defesa', '+' + item.defesa], ['Regeneração de Ki', '+' + numeroItem(item.kiPorSegundo) + ' Ki/s']);
-    if (item.ataque) linhas.push(['Ataque', '+' + item.ataque]);
+    if (item.ataque) linhas.push(item.slot === 'arma' ? ['Ataque da arma', 'Atk ' + item.ataque + ' · ataque físico ×' + numeroItem(fatorArma(item.ataque))] : ['Ataque', '+' + item.ataque]);
     if (local === 'equipado' && estado?.level < item.nivel) linhas.push(['Estado', 'Bônus inativos no nível atual']);
   }
   linhas.push(['Peso', numeroItem(item.peso) + ' kg']);
