@@ -488,6 +488,22 @@ Kit inicial: 200 Zeni; 5 comidas; 4 poções; 2 sementes15, 1 semente30, 1 semen
   separada, Dev nível 50, Auto Hunt no Vale): com espaço, tracker e mochila batem; com a mochila cheia, aviso na tela,
   tracker em 0 e nada no chão.
 
+#### Autoloot: itens que não são mais recolhidos — 02/12/2026
+
+- Ramo `feature/autoloot-ignorar`. Pedido do Discord: "adicionar autoloot remove, para dar opção aos jogadores de não
+  recolher mais certo item".
+- **DECIDIDO (Pedro):** clique direito num item da mochila → **"Não recolher mais"**. O drop desse item **some sem aviso**
+  (não ocupa peso nem espaço, não gera "Mochila cheia", não conta no Loot Tracker). Vale para **qualquer item que cai de
+  mob** (materiais, consumíveis de loot, cristais, sementes e equipamentos). Lista **por personagem**, salva no save
+  (`lootIgnorado`, até 200 ids válidos, sem repetidos). Desfazer pela **aba "Autoloot" do Hunt Analyzer** (painel do Auto Hunt;
+  ficava na mochila e o Pedro pediu para mudar, 02/12), com "Voltar a recolher" (necessária porque o item marcado some da
+  mochila). No menu do item, o botão alterna: "Não recolher mais" ou,
+  se o item já estiver marcado, "Voltar a recolher" (pedido do Pedro, 02/12).
+- **IMPLEMENTADO:** ação `autoloot` { item, recolher } no servidor (salva o personagem); `entregarDrop` descarta antes de
+  tentar a mochila; snapshot manda `lootIgnorado`. Teste `tests/autoloot.test.mjs`.
+- **VERIFICADO:** `npm test` 1067/1067. Navegador (cópia separada, Dev nível 50, Auto Hunt no Vale): menu com "Não
+  recolher mais", aba Autoloot com a Carne de Dinossauro, e mais 25 s de caça com Zeni subindo e a carne parada em 3.
+
 ### 6.5 Mobs, recompensas e mundo
 
 | Mob | HP Campos / Cratera | ATK Campos / Cratera | XP por morte | Velocidade |

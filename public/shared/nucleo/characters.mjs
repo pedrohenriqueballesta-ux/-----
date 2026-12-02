@@ -273,6 +273,13 @@ export function migrarSave(saved) {
 }
 
 // Cria o estado completo de um jogador, aplicando o progresso salvo quando houver.
+// Autoloot (Pedro, 02/12/2026): itens que o personagem escolheu não recolher mais. O drop deles some sem aviso.
+// Só ids de itens que existem e entram na mochila; sem repetidos.
+export const LIMITE_LOOT_IGNORADO = 200;
+export function lootIgnoradoValido(lista) {
+  return [...new Set((Array.isArray(lista) ? lista : []).filter(id => typeof id === 'string' && Object.hasOwn(CONFIG.itemWeights, id)))]
+    .slice(0, LIMITE_LOOT_IGNORADO);
+}
 export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
   if (saved) saved = migrarSave(saved); // sobe saves antigos para a shape atual antes de usar
   const level = clamp(Math.floor(Number(saved?.level) || 1), 1, CONFIG.progression.nivelMaximo);
@@ -373,6 +380,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     autoAttack: false, autoSkills: false, autoHunt: false, targetId: null,
     comboAutoHunt: validarCombo(saved?.comboAutoHunt, vocacao.id),
     hotkeysConsumiveis:hotkeys,barraPersonalizada,barraKameManual,barraTecnicas:barraSalva,
+    lootIgnorado: lootIgnoradoValido(saved?.lootIgnorado),
     moving: false, moveTo: null, seedSelected: CONFIG.seedPotencies.includes(saved?.seedSelected) ? saved.seedSelected : 15, foodUntil: Number(saved?.foodUntil) || 0, foodId: CONSUMIVEIS_LOOT[saved?.foodId]?.tipo === 'comida' ? saved.foodId : 'food',
     seedReady: Number(saved?.seedReady) || 0, kiReady: Number(saved?.kiReady) || 0,
     basicReady: 0, shotReady: 0, kameReady: 0, galickReady: 0, chocolateBeamReady: 0, finalFlashReady: 0, bigBangAttackReady: 0, superKameReady: 0, ryukenReady: 0, dashReady: 0, dashUntil: 0, charge: null,
@@ -413,6 +421,7 @@ export function exportPlayer(p) {
     correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),
     novidades: restaurarNovidades(p.novidades),
     bonusPremium: restaurarBonusPremium(p.bonusPremium), entregasPremium: { ...p.entregasPremium },
+    lootIgnorado: lootIgnoradoValido(p.lootIgnorado),
     hotkeysConsumiveis:hotkeysConsumiveisValidas(p.hotkeysConsumiveis,p.seedSelected),barraPersonalizada:!!p.barraPersonalizada,barraKameManual:!!p.barraKameManual,barraTecnicas:barraValida(p.barraTecnicas),inventory: p.inventory, equipamentos: { ...p.equipamentos }, setInicialProcessado: true, slots: p.slots, kills: p.kills, bossKills: p.bossKills,
     foodUntil: p.foodUntil, foodId: p.foodId, seedReady: p.seedReady, kiReady: p.kiReady,
     healReady: p.healReady, autoHeal: p.autoHeal, healThreshold: p.healThreshold,

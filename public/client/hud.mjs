@@ -139,7 +139,7 @@ ajustarEscala(); addEventListener('resize', ajustarEscala);
 
 export function atualizarHud(snapshot, playerId) {
   const s = snapshot?.self, p = snapshot?.players.find(v => v.id === playerId); if (!s || !p) return;
-  atualizarHuntAnalyzer(s.huntAnalyzer,playerId);
+  atualizarHuntAnalyzer(s.huntAnalyzer,playerId,s.lootIgnorado);
   bestiarioHud?.atualizar();
   const retrato = document.getElementById('playerPortrait');
   if (retrato) atualizarRetratoVocacao(retrato, s.vocacao);
@@ -509,6 +509,12 @@ function abrirMenuItem(e, n, item, qtd) {
     dividir.onclick = () => { fecharMenuItem(); abrirDividir(n, item, qtd); };
     menu.append(dividir);
   }
+  // Autoloot: alterna entre parar de recolher e voltar a recolher este item (lista na aba Autoloot do Hunt Analyzer).
+  const ignorado = (ctx?.snapshot()?.self?.lootIgnorado ?? []).includes(item.key);
+  const ignorar = document.createElement('button'); ignorar.type = 'button';
+  ignorar.textContent = ignorado ? 'Voltar a recolher' : 'Não recolher mais';
+  ignorar.onclick = () => { fecharMenuItem(); action({ type: 'autoloot', item: item.key, recolher: ignorado }); };
+  menu.append(ignorar);
   const excluir = document.createElement('button'); excluir.type = 'button'; excluir.className = 'perigo'; excluir.textContent = 'Excluir';
   excluir.onclick = () => { fecharMenuItem(); confirmarExcluir(n, item, qtd); };
   menu.append(excluir);
@@ -610,6 +616,11 @@ export function ligarHud(contexto) {
   godmodeHud = instalarGodmodeHud(action);
   instalarIconesAnimados();
   instalarHuntAnalyzer();
+  // Aba Autoloot do Hunt Analyzer: 'Voltar a recolher' manda a ação ao servidor.
+  $('huntAnalyzer').addEventListener('click', e => {
+    const b = e.target.closest('[data-autoloot-recolher]');
+    if (b) action({ type: 'autoloot', item: b.dataset.autolootRecolher, recolher: true });
+  });
   atualizarComboAutoHunt = instalarComboAutoHunt($('autoHuntDialog'), dados => ctx.api('action', dados));
   abasHud=instalarAbasHud(ctx,{autoHunt:alternarAutoHunt,avisar:notify});
   atualizarDetalhes = instalarDetalhesHabilidades();

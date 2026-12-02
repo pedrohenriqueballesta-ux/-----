@@ -18,7 +18,7 @@ import { montariaValida, velocidadeMovimento, vipMontariaAtiva } from '../sistem
 import { tecnicaPorId } from '../tecnicas/barra-tecnicas.mjs';
 import { CONFIG, OBSTACLES, PLANETS, PORTAIS, RAIO_PORTAL, areaPorId, lugar, mercadorPerto, naZonaSegura, zonaSeguraDaHunt } from './config.mjs';
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
-import { statsFor, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, atualizarAtributosEquipamento, atualizarCapacidade, reterCapacidadeDoExtensor, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
+import { statsFor, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, reterCapacidadeDoExtensor, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, multiplicadorDaForma } from '../tecnicas/formas.mjs';
 import { kiPermiteCombo, validarCombo, RAIO_MOBS_COMBO } from '../tecnicas/combo-auto-hunt.mjs';
 import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../tecnicas/barra-tecnicas.mjs';
@@ -305,6 +305,20 @@ export class Game {
     if (kind === 'desequiparItem') return this.equiparItem(p, null, { slot: data.slot, esperado: data.item, para: data.para });
     if(kind==='moverSlot') return moverSlotMochila(p,Math.floor(Number(data.de)),Math.floor(Number(data.para)))?{ok:true}:{ok:false};
     if(kind==='dividirSlot') return dividirSlotMochila(p,Math.floor(Number(data.de)),data.quantidade)?{ok:true}:{ok:false};
+    if (kind === 'autoloot') {
+      // Autoloot (Pedro, 02/12/2026): marca ou desmarca um item para não ser recolhido dos drops.
+      if (typeof data.item !== 'string' || !Object.hasOwn(CONFIG.itemWeights, data.item)) return { ok: false, reason: 'Item inválido.' };
+      const nome = ITENS_NEGOCIAVEIS[data.item]?.nome ?? data.item;
+      if (data.recolher === true) {
+        p.lootIgnorado = p.lootIgnorado.filter(id => id !== data.item);
+        this.notify(p, 'Autoloot: ' + nome + ' volta a ser recolhido.');
+      } else if (!p.lootIgnorado.includes(data.item)) {
+        if (p.lootIgnorado.length >= LIMITE_LOOT_IGNORADO) return this.reject(p, 'Lista de itens ignorados cheia.');
+        p.lootIgnorado = [...p.lootIgnorado, data.item];
+        this.notify(p, 'Autoloot: ' + nome + ' não será mais recolhido.');
+      }
+      return { ok: true };
+    }
     if(kind==='descartarSlot') return descartarSlotMochila(p,Math.floor(Number(data.de)))?{ok:true}:{ok:false};
     if(kind === 'huntAnalyzerReset'){p.huntAnalyzer=novaSessao();return {ok:true};}
     if (kind === 'target') {
@@ -460,6 +474,8 @@ export class Game {
   // a qualquer distância. Não existe item no chão: se não couber (peso ou espaço da grade), o item se perde. Isso
   // obriga o jogador a manter capacidade e espaço livres na mochila.
   entregarDrop(p, item, x, y, perdidos) {
+    // Item que o jogador marcou para não recolher (Autoloot): some sem aviso e não conta no Loot Tracker.
+    if (p.lootIgnorado?.includes(item)) return false;
     if (!this.addItem(p, item)) { perdidos.push(ITENS_NEGOCIAVEIS[item]?.nome ?? item); return false; }
     analisar(p, 'drops', 1, item); analisar(p, 'loot', 1, item); registrarMissao(p, 'coleta', 1, this.agora());
     this.emit('pickup', { x, y, playerId: p.id, item });
@@ -2041,7 +2057,7 @@ export class Game {
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
-        hotkeysConsumiveis:{...self.hotkeysConsumiveis},barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorRestante: self.bonusPremium.extensores[self.equipamentos.mochila] ?? 0,
+        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorRestante: self.bonusPremium.extensores[self.equipamentos.mochila] ?? 0,
         autoAttack: self.autoAttack, autoSkills: self.autoSkills, autoHunt: self.autoHunt, comboAutoHunt: self.comboAutoHunt,
         autoHeal: self.autoHeal, healThreshold: self.healThreshold,
         kiThreshold: self.kiThreshold, energyPotionThreshold: self.energyPotionThreshold, seedThreshold: self.seedThreshold,
