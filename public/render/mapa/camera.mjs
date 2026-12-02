@@ -26,14 +26,12 @@ export function baseScale(width, height) {
   const porArea = Math.max(Math.sqrt(width * height / CAMERA.areaVisivel), Math.max(width, height) / CAMERA.ladoMaximo);
   return Math.min(porArea, Math.min(width, height) / CAMERA.ladoMinimo);
 }
-// `limite` (opcional) é o retângulo { x, y, w, h } onde a câmera fica presa: numa área fechada, a tela
-// termina onde a área termina, como na borda do mundo, e o que está fora nunca aparece.
-export function cameraView(position, width, height, zoom, worldWidth, worldHeight, limite = null) {
+// Câmera sempre centralizada no personagem (Pedro, 02/12/2026; substitui a câmera presa à área de 03/11): perto da
+// borda da hunt ou de um portal, o jogador continua no meio da tela e o que fica além da borda (o resto da arte do
+// mapa, que não dá para andar) aparece. Fora do mundo inteiro o cliente pinta a cor de fundo.
+export function cameraView(position, width, height, zoom) {
   const scale = baseScale(width, height) * clampZoom(zoom);
-  const visibleWidth = width / scale, visibleHeight = height / scale;
-  const { x: x0, y: y0, w, h } = limite || { x: 0, y: 0, w: worldWidth, h: worldHeight };
-  const axis = (value, start, extent, visible) => visible >= extent ? start + (extent - visible) / 2 : Math.max(start, Math.min(start + extent - visible, value - visible / 2));
-  return { x: axis(position.x, x0, w, visibleWidth), y: axis(position.y, y0, h, visibleHeight), scale };
+  return { x: position.x - width / scale / 2, y: position.y - height / scale / 2, scale };
 }
 export function worldFromPointer(x, y, rect, camera) {
   return { x: (x - rect.left) / camera.scale + camera.x, y: (y - rect.top) / camera.scale + camera.y };

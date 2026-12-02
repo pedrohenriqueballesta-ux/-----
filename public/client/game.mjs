@@ -881,9 +881,10 @@ function frame(now) {
   }
   const position = self ? renderPositions.get(self.id) : { x: world.w / 2, y: world.h / 2 };
   if (self && !self.dead) verificarPortal(position);
-  const area = comSolo ? areaPorId(snapshot.area) : null;
-  // Câmera presa à área: a tela termina onde a área termina, sem borda nem escurecimento (pedido do Pedro).
-  camera = cameraView(position, width, height, zoom, world.w, world.h, area);
+  const area = comSolo ? areaPorId(snapshot.area) : null;   // usada pelo minimapa
+  // Câmera sempre centralizada no personagem (Pedro, 02/12/2026). Fora do mundo, a cor de fundo do planeta.
+  camera = cameraView(position, width, height, zoom);
+  ctx.fillStyle = world.fundo || '#10161c'; ctx.fillRect(0, 0, width, height);
   ctx.save(); ctx.scale(camera.scale, camera.scale); ctx.translate(-camera.x, -camera.y);
   // Decoração perto da tela (sombra no chão agora; o objeto entra na ordem de profundidade abaixo).
   const decoVisivel = comSolo ? DECORACAO.filter(d => d.planet === world.id && d.x > camera.x - 300 && d.x < camera.x + width / camera.scale + 300
