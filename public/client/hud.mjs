@@ -410,6 +410,7 @@ function atualizarMochila(s) {
   }
   // A grade desenha os ESPAÇOS por índice (s.slots): cada item fica onde o jogador o deixou. A aba só mostra
   // os espaços do tipo filtrado; os demais ocupados ficam ocultos (não recebem arrasto, para não esconder item).
+  if (abaMochila === 'autoloot') { desenharAutoloot(s); return; }
   const slots = Array.isArray(s.slots) ? s.slots : [];
   const visivel = d => d && (abaMochila === 'tudo' || abaMochila === META_ITEM[d.item]?.tipo);
   const assinatura = abaMochila + '|' + Array.from({ length: CONFIG.mochilaSlots }, (_, n) => {
@@ -488,6 +489,29 @@ function ligarDropSlot(slot, n, item) {
   });
 }
 
+// Aba Autoloot (Pedro, 02/12/2026): itens que o personagem marcou para não recolher, com "Voltar a recolher".
+function desenharAutoloot(s) {
+  const lista = Array.isArray(s.lootIgnorado) ? s.lootIgnorado : [];
+  const assinatura = 'autoloot|' + lista.join(',');
+  if (assinatura === mochilaDesenhada) return;
+  mochilaDesenhada = assinatura;
+  const caixa = document.createElement('div'); caixa.className = 'mochila-autoloot';
+  const nota = document.createElement('p');
+  nota.textContent = lista.length ? 'Estes itens não são recolhidos quando caem de um inimigo.'
+    : 'Todos os itens são recolhidos. Para parar de recolher um item, clique com o botão direito nele e escolha "Não recolher mais".';
+  caixa.append(nota);
+  for (const id of lista) {
+    const item = META_ITEM[id], linha = document.createElement('div'); linha.className = 'mochila-autoloot-item';
+    linha.dataset.item = id;
+    const img = document.createElement('img'); img.src = item?.icone ?? ''; img.alt = '';
+    const nome = document.createElement('span'); nome.textContent = item?.nome ?? id;
+    const voltar = document.createElement('button'); voltar.type = 'button'; voltar.textContent = 'Voltar a recolher';
+    voltar.onclick = () => { action({ type: 'autoloot', item: id, recolher: true }); mochilaDesenhada = ''; };
+    linha.append(img, nome, voltar); caixa.append(linha);
+  }
+  $('mochilaGrade').replaceChildren(caixa);
+}
+
 // Menu de botão direito num item: Dividir (abre o seletor de quantidade) e Excluir (descarta a pilha do espaço).
 let menuItemEl = null;
 function fecharMenuItem() { menuItemEl?.remove(); menuItemEl = null; }
@@ -509,6 +533,10 @@ function abrirMenuItem(e, n, item, qtd) {
     dividir.onclick = () => { fecharMenuItem(); abrirDividir(n, item, qtd); };
     menu.append(dividir);
   }
+  // Autoloot: para de recolher este item quando cai de um inimigo (volta pela aba Autoloot).
+  const ignorar = document.createElement('button'); ignorar.type = 'button'; ignorar.textContent = 'Não recolher mais';
+  ignorar.onclick = () => { fecharMenuItem(); action({ type: 'autoloot', item: item.key, recolher: false }); };
+  menu.append(ignorar);
   const excluir = document.createElement('button'); excluir.type = 'button'; excluir.className = 'perigo'; excluir.textContent = 'Excluir';
   excluir.onclick = () => { fecharMenuItem(); confirmarExcluir(n, item, qtd); };
   menu.append(excluir);
