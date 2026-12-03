@@ -90,3 +90,19 @@ test('perto da borda da área ou de um portal o personagem continua no centro da
     assert.ok(Math.abs(cam.x + 700 / cam.scale - pos.x) < 1e-9 && Math.abs(cam.y + 450 / cam.scale - pos.y) < 1e-9);
   }
 });
+
+test('câmera para onde o desenho do mapa acaba: centralizada longe da beira, nunca mostra fora da imagem', async () => {
+  const { retanguloDoDesenho } = await import('../public/render/mapa/camera.mjs');
+  const { PLANETS } = await import('../public/shared/nucleo/config.mjs');
+  const desenho = { x: 1000, y: 0, w: 4000, h: 3000 };
+  const meio = cameraView({ x: 3000, y: 1500 }, 1400, 900, 1, desenho);
+  assert.ok(Math.abs(meio.x + 700 / meio.scale - 3000) < 1e-9 && Math.abs(meio.y + 450 / meio.scale - 1500) < 1e-9, 'centralizada');
+  for (const pos of [{ x: 1000, y: 0 }, { x: 5000, y: 3000 }, { x: 1020, y: 1500 }]) {
+    const cam = cameraView(pos, 1400, 900, CAMERA.zoomMinimo, desenho), vw = 1400 / cam.scale, vh = 900 / cam.scale;
+    assert.ok(cam.x >= desenho.x - 1e-9 && cam.x + vw <= desenho.x + desenho.w + 1e-9, 'horizontal dentro do desenho');
+    assert.ok(cam.y >= desenho.y - 1e-9 && cam.y + vh <= desenho.y + desenho.h + 1e-9, 'vertical dentro do desenho');
+  }
+  // Terra Selvagem: o desenho é o chão da hunt; Namek: o planeta inteiro.
+  assert.deepEqual(retanguloDoDesenho(PLANETS['terra-hunts'], 'terra-floresta'), PLANETS['terra-hunts'].soloPorArea['terra-floresta']);
+  assert.deepEqual(retanguloDoDesenho(PLANETS.namek, 'dificil'), { x: 0, y: 0, w: PLANETS.namek.w, h: PLANETS.namek.h });
+});

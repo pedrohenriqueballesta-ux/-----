@@ -26,12 +26,21 @@ export function baseScale(width, height) {
   const porArea = Math.max(Math.sqrt(width * height / CAMERA.areaVisivel), Math.max(width, height) / CAMERA.ladoMaximo);
   return Math.min(porArea, Math.min(width, height) / CAMERA.ladoMinimo);
 }
-// Câmera sempre centralizada no personagem (Pedro, 02/12/2026; substitui a câmera presa à área de 03/11): perto da
-// borda da hunt ou de um portal, o jogador continua no meio da tela e o que fica além da borda (o resto da arte do
-// mapa, que não dá para andar) aparece. Fora do mundo inteiro o cliente pinta a cor de fundo.
-export function cameraView(position, width, height, zoom) {
+// Câmera centralizada no personagem que PARA ONDE O DESENHO DO MAPA ACABA (Pedro, 02/12/2026; ajusta o #165, que
+// mostrava fundo liso além do desenho em 13 das 18 áreas). `desenho` = retângulo { x, y, w, h } coberto pela imagem do
+// chão: o da área (Terra Selvagem, um chão por hunt) ou o planeta inteiro. Perto dos portais, que ficam longe da beira
+// do desenho, o jogador continua no centro; só na beira da imagem ele sai do centro, sem nada liso na tela.
+export const retanguloDoDesenho = (mundo, area = null) =>
+  (area && mundo?.soloPorArea?.[area]) || { x: 0, y: 0, w: mundo?.w ?? 0, h: mundo?.h ?? 0 };
+export function cameraView(position, width, height, zoom, desenho = null) {
   const scale = baseScale(width, height) * clampZoom(zoom);
-  return { x: position.x - width / scale / 2, y: position.y - height / scale / 2, scale };
+  const vw = width / scale, vh = height / scale;
+  let x = position.x - vw / 2, y = position.y - vh / 2;
+  if (desenho && desenho.w > 0 && desenho.h > 0) {
+    const eixo = (v, ini, ext, vis) => vis >= ext ? ini + (ext - vis) / 2 : Math.max(ini, Math.min(ini + ext - vis, v));
+    x = eixo(x, desenho.x, desenho.w, vw); y = eixo(y, desenho.y, desenho.h, vh);
+  }
+  return { x, y, scale };
 }
 export function worldFromPointer(x, y, rect, camera) {
   return { x: (x - rect.left) / camera.scale + camera.x, y: (y - rect.top) / camera.scale + camera.y };

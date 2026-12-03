@@ -46,7 +46,7 @@ import { $, notify, mensagemChat, atualizarHud, ligarHud, alternarCaca, alternar
 import { instalarStatusPopout } from './stats-popout.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
-import { CAMERA, clampZoom, zoomFromWheel, cameraView, worldFromPointer, advancePose, mobStrikeProgress } from '../render/mapa/camera.mjs';
+import { CAMERA, clampZoom, zoomFromWheel, cameraView, retanguloDoDesenho, worldFromPointer, advancePose, mobStrikeProgress } from '../render/mapa/camera.mjs';
 
 // O mapa e o minimapa são do jogo, não da HUD: o mapa é obrigatório; o minimapa, se existir.
 const canvas = document.getElementById('world'), ctx = canvas.getContext('2d'), mini = document.getElementById('minimap'), mctx = mini?.getContext('2d');
@@ -882,8 +882,8 @@ function frame(now) {
   const position = self ? renderPositions.get(self.id) : { x: world.w / 2, y: world.h / 2 };
   if (self && !self.dead) verificarPortal(position);
   const area = comSolo ? areaPorId(snapshot.area) : null;   // usada pelo minimapa
-  // Câmera sempre centralizada no personagem (Pedro, 02/12/2026). Fora do mundo, a cor de fundo do planeta.
-  camera = cameraView(position, width, height, zoom);
+  // Câmera centralizada que para onde o desenho do mapa acaba (Pedro, 02/12/2026).
+  camera = cameraView(position, width, height, zoom, retanguloDoDesenho(world, snapshot.area));
   ctx.fillStyle = world.fundo || '#10161c'; ctx.fillRect(0, 0, width, height);
   ctx.save(); ctx.scale(camera.scale, camera.scale); ctx.translate(-camera.x, -camera.y);
   // Decoração perto da tela (sombra no chão agora; o objeto entra na ordem de profundidade abaixo).
