@@ -974,6 +974,22 @@ Pedido do Pedro: janelas com cadeado no cabeçalho (na mochila, ao lado de minim
 - Testes: automáticos de espelho/âncora das 4 folhas e `tests/goku-gogeta.test.mjs`. `npm test` 1077/1077. Navegador:
   Dev nível 800 transformado — parado, andando, rajada e caçando com a arte nova.
 
+## Purificador de Almas (Gogeta) — 02/12/2026
+
+- Ramo `feature/purificador-de-almas`, **em cima de `feature/gogeta-aparencia`** (usa a folha 05 do Gogeta).
+- **DECIDIDO (Pedro):** técnica **só na forma Gogeta** do Goku; **×35 do ataque, 60 Ki, recarga de 15 s** (PROVISÓRIO);
+  esfera que **persegue o alvo selecionado** e sempre acerta (alcance 10 tiles); **só dano** por enquanto.
+- **Arte:** pose de carga/lançamento = folha 05 do Gogeta (colunas 0–2 a esfera cresce, 3 lança); esfera em voo
+  (16 quadros, loop) e impacto (16 quadros, partes A e B) do ChatGPT, prompt em `prompts-chatgpt.md`. Vieram em fundo
+  preto: na integração o preto virou transparência (alfa = luz máxima, cor dividida pelo alfa), porque em modo de soma o
+  arco-íris ficava lavado sobre o chão claro. Ícone: esfera na moldura dourada da Cura.
+- **IMPLEMENTADO:** `public/shared/tecnicas/purificador.mjs`; servidor `iniciarPurificador` / `atualizarCargaPurificador` /
+  `atualizarPurificador` (carga 0,75 s, voo 620/s, impacto 1,28 s); cliente `public/render/vfx/purificador.mjs` (voo
+  escala .34, impacto .5 com chão no pé do alvo) e pose no `drawGoku`. Catálogo/aba Técnicas (só Goku, disponível no
+  Gogeta), detalhe, recarga na barra e combo do Auto Hunt.
+- **VERIFICADO:** `npm test` (teste `purificador`); navegador com mobs parados (só na prévia): esfera saindo da mão,
+  voando até o Estegossauro, clarão, espiral e anel.
+
 ## Goku base e espelho das folhas — 09/11/2026
 
 - Branch `feature/espelho-direcoes`, criada a partir de origin/main no repositório solicitado `~/idle-dbz/jogo`; desenvolvimento e prévia em worktree separado, sem copiar o save original.

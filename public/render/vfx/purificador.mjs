@@ -1,5 +1,6 @@
-// Purificador de Almas (Pedro, 02/12/2026): esfera em voo (loop de 16 quadros) e impacto de 16 quadros, desenhados em
-// modo de soma ('lighter'): as folhas têm fundo preto, que some, e o arco-íris fica intacto.
+// Purificador de Almas (Pedro, 02/12/2026): esfera em voo (loop de 16 quadros) e impacto de 16 quadros. As folhas do
+// ChatGPT vieram em fundo preto; na integração o preto virou transparência (alfa pela luz, cor preservada), então o
+// desenho é normal e o arco-íris não fica lavado sobre o chão claro.
 import { PURIFICADOR } from '../../shared/tecnicas/purificador.mjs';
 
 const PASTA = '/assets/skills/purificador/';
@@ -11,14 +12,14 @@ export function carregarPurificador() {
   }
 }
 // Voo: 1024×1024, 4×4 células de 256; esfera no centro, rastro para a esquerda (gira para a direção do voo).
-const VOO = { celula: 256, escala: .2 };
+const VOO = { celula: 256, escala: .34 };
 // Impacto: 1536×2048, 4×4 células de 384×512; chão a 472 px do topo da célula.
-const IMPACTO = { largura: 384, altura: 512, chao: 472, escala: .3 };
+const IMPACTO = { largura: 384, altura: 512, chao: 472, escala: .5 };
 const pronta = img => img?.complete && img.naturalWidth;
 
 export function desenharPurificador(ctx, efeito, tempo, pos) {
   carregarPurificador();
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.save();
   if (efeito.impactoEm !== undefined) {
     const quadro = Math.floor(Math.max(0, tempo - efeito.impactoEm) / (PURIFICADOR.impacto / 16));
     const img = folhas.impacto;
