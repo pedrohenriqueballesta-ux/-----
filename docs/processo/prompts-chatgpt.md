@@ -10,6 +10,15 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
+
+## Purificador de Almas (Gogeta) — esfera em voo e impacto (02/12/2026) — pasta `~/idle-dbz/referencias/gogeta-base/purificador-enviar-ao-chatgpt/`
+
+Três folhas num chat só: esfera em voo (1024×1024, 4×4, loop, rastro para a esquerda), impacto parte A e parte B
+(1536×1024 cada, 4×2, 16 quadros no total, centro no corpo do mob). Anexar a folha 05 do Gogeta, o molde de escala
+(Gogeta + T-Rex do jogo) e o exemplo do Pedro. **Fundo preto**, não magenta: o arco-íris tem rosa/lilás, que o recorte
+de magenta apagaria; o jogo desenha esses efeitos de luz em modo de soma ('lighter'), então o preto some sozinho.
+Prompt completo em `PROMPT.txt` da pasta. A pose de carga/lançamento já existe (folha 05 do Gogeta).
+
 ## Gogeta — Kamehameha e Genki Dama (02/12/2026) — pasta `~/idle-dbz/referencias/gogeta-base/enviar-ao-chatgpt/`
 
 Anexar no mesmo chat: `1-gogeta-referencia.png` (identidade), `2-molde-kamehameha.png` e `3-molde-genki-dama.png`
