@@ -11,6 +11,7 @@ import { GOKU_SSJ3_RYUKEN } from './goku-ssj3-ryuken.mjs';
 import { RYUKEN } from '../../../shared/tecnicas/ryuken.mjs';
 import { FOLHAS_GOKU_SSJ4 } from './goku-ssj4.mjs';
 import { FOLHAS_GOKU_GOGETA } from './goku-gogeta.mjs';
+import { FOLHAS_GOKU_VEGETTO } from './goku-vegetto.mjs';
 import { PURIFICADOR } from '../../../shared/tecnicas/purificador.mjs';
 import { FOLHAS_GOKU_BASE } from './goku-base.mjs';
 import { FOLHAS_GOKU_NATALINO } from './goku-natalino.mjs';
@@ -35,11 +36,11 @@ export function drawGoku(ctx, player, pos, time, strikeProgress = null) {
   // Base, Kaioken e Super Saiyajin usam as mesmas poses (folhas da base como molde), na escala da base.
   if (!player.dead) {
     const ssj4 = player.forma === 'ssj4', ssj3 = player.forma === 'ssj3', ssj2 = player.forma === 'ssj2',
-      // Gogeta com folhas próprias do Pedro (02/12/2026); Vegetto segue nas do Super Saiyajin.
-      gogeta = player.forma === 'gogeta',
-      ssj = !ssj2 && !ssj3 && !ssj4 && !gogeta && (player.transformed || ['ssj', 'vegito'].includes(player.forma));
+      // Gogeta (02/12/2026) e Vegetto (03/12/2026) com folhas próprias do Pedro.
+      gogeta = player.forma === 'gogeta', vegetto = player.forma === 'vegito',
+      ssj = !ssj2 && !ssj3 && !ssj4 && !gogeta && !vegetto && (player.transformed || player.forma === 'ssj');
     const natalino = player.forma === 'natalino';
-    const folhas = natalino ? FOLHAS_GOKU_NATALINO : gogeta ? FOLHAS_GOKU_GOGETA : ssj4 ? FOLHAS_GOKU_SSJ4 : ssj3 ? FOLHAS_GOKU_SSJ3 : ssj2 ? FOLHAS_GOKU_SSJ2 : ssj ? FOLHAS_GOKU_SSJ : player.forma === 'kaioken' ? FOLHAS_GOKU_KAIOKEN : FOLHAS_GOKU_BASE;
+    const folhas = natalino ? FOLHAS_GOKU_NATALINO : gogeta ? FOLHAS_GOKU_GOGETA : vegetto ? FOLHAS_GOKU_VEGETTO : ssj4 ? FOLHAS_GOKU_SSJ4 : ssj3 ? FOLHAS_GOKU_SSJ3 : ssj2 ? FOLHAS_GOKU_SSJ2 : ssj ? FOLHAS_GOKU_SSJ : player.forma === 'kaioken' ? FOLHAS_GOKU_KAIOKEN : FOLHAS_GOKU_BASE;
     const desenhar = (folha,chave,coluna,altura=70) => natalino ? drawNatalino(ctx,folha,art[chave],pos,altura,player.facing,coluna) : drawSheet(ctx,folha,art[chave],pos,altura,player.facing,coluna);
     // O deslocamento acumulado pertence à pose renderizada (`pos`), não ao
     // snapshot autoritativo do jogador. Usá-lo mantém a cadência da caminhada
@@ -76,7 +77,7 @@ export function drawGoku(ctx, player, pos, time, strikeProgress = null) {
     if (natalino && player.montaria === 'rena_natalina' && (estado === 'parado' || estado === 'andar')) { estado = 'montado'; coluna = 0; }
     if (estado === 'andar') {
       const altura = natalino ? 70 : 70 * folhas.andar[0].referenceHeight / FOLHAS_GOKU_BASE.andar[0].referenceHeight;
-      if (natalino ? desenhar(folhas.andar[0],folhas.andar[1],coluna,altura) : drawWalk(ctx,gogeta ? 'gokuGogeta' : ssj4 ? 'gokuSsj4' : ssj3 ? 'gokuSsj3' : ssj2 ? 'gokuSsj2' : ssj ? 'gokuSsj' : player.forma === 'kaioken' ? 'kaioken' : 'goku',pos,altura,player.facing,true)) return true;
+      if (natalino ? desenhar(folhas.andar[0],folhas.andar[1],coluna,altura) : drawWalk(ctx,gogeta ? 'gokuGogeta' : vegetto ? 'gokuVegetto' : ssj4 ? 'gokuSsj4' : ssj3 ? 'gokuSsj3' : ssj2 ? 'gokuSsj2' : ssj ? 'gokuSsj' : player.forma === 'kaioken' ? 'kaioken' : 'goku',pos,altura,player.facing,true)) return true;
     } else {
       const [folha,chave] = folhas[estado];
       // Escala única entre poses: mudar de ação não muda o tamanho do corpo.

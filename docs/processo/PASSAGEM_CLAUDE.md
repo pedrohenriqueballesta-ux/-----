@@ -1,5 +1,18 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Vegetto com arte própria — 03/12/2026
+
+- Pedro mandou 5 folhas do Vegetto (zip no Discord; originais em `~/idle-dbz/referencias/vegetto/`): parado, caminhada
+  revisada, soco, rajada de palma e Big Bang Kamehameha. Recorte limpo (0 px magenta), corpo 266–280 px.
+- **Cabelo preto bem escuro (decisão do Pedro):** veio vinho; escurecido por `ferramentas/escurecer_cabelo.py` (só a
+  mancha do cabelo; `--energia` no Big Bang protege o estouro vermelho). Cópias em `referencias/vegetto/cabelo-preto/`.
+- Ramo `feature/vegetto-aparencia` (empilhado sobre o Purificador): forma `vegito` usa parado, andar, soco e rajada
+  próprios (`FOLHAS_GOKU_VEGETTO`); **Kamehameha e Genki Dama** chegaram no mesmo dia (zip do Pedro, já com cabelo
+  preto) e também são próprias — as seis poses do Vegetto são dele.
+- **Big Bang Kamehameha** (exclusivo da forma Vegetto; ×45 do ataque, 75 Ki, 18 s — PROVISÓRIO, escolhido pelo Pedro):
+  ainda não implementado; espera a esfera e o impacto do ChatGPT (prompts em `referencias/vegetto/bigbang-enviar-ao-chatgpt/`).
+  A folha de pose já está pronta (`cabelo-preto/Vegito em big bag kamehameha.png`).
+
 ## Cratera de Nail — quarta hunt de Namekusei (09/11/2026)
 
 - **DECIDIDO:** quarta hunt na ilha norte, ID `norte`, nome Cratera de Nail,
