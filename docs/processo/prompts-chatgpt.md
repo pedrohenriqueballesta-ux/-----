@@ -9,6 +9,14 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
+
+## Gogeta — Kamehameha e Genki Dama (02/12/2026) — pasta `~/idle-dbz/referencias/gogeta-base/enviar-ao-chatgpt/`
+
+Anexar no mesmo chat: `1-gogeta-referencia.png` (identidade), `2-molde-kamehameha.png` e `3-molde-genki-dama.png`
+(folhas do Goku base como molde de pose). Prompt completo em `PROMPT.txt` da pasta. Integração: recortar com
+`fatiar_caminhada.py` em `public/assets/goku/gogeta/kamehameha|genki.png`, gerar os módulos e trocar as duas linhas
+`kamehameha`/`genki` de `FOLHAS_GOKU_GOGETA` (hoje apontam para as folhas do Super Saiyajin).
+
 ## Ícone da Rajada de Ki (01/12/2026) — anexar `~/idle-dbz/referencias/icones/referencia-cura.png` e `referencia-final-flash.png`
 
 Os ícones de técnica do jogo **não são pixel art**: são ilustrações pintadas, 1254×1254, com moldura dourada arredondada
