@@ -968,8 +968,8 @@ Pedido do Pedro: janelas com cadeado no cabeçalho (na mochila, ao lado de minim
   sobrando) em `public/assets/goku/gogeta/`, módulos `goku-gogeta-*.mjs` e `FOLHAS_GOKU_GOGETA`. `drawGoku` usa essas
   folhas na forma `gogeta` (antes caía nas do Super Saiyajin); Vegetto continua nas do SSJ. Escala pela altura de
   referência (270, como o Goku de 253 → corpo ~7% maior, Gogeta é mais alto).
-- **Pendente de arte (DECIDIDO esperar):** Kamehameha e Genki Dama do Gogeta usam as folhas do Super Saiyajin até chegarem
-  as próprias (prompt em `prompts-chatgpt.md`). A folha **Purificador de Almas** ficou guardada para a técnica futura
+- Kamehameha e Genki Dama do Gogeta chegaram no mesmo dia (prompt em `prompts-chatgpt.md`) e entraram: as seis poses
+  são próprias. A folha **Purificador de Almas** ficou guardada para a técnica futura
   (IDEIA-NÃO-DEFINIDO: dano, custo e efeito a definir pelo Pedro).
 - Testes: automáticos de espelho/âncora das 4 folhas e `tests/goku-gogeta.test.mjs`. `npm test` 1077/1077. Navegador:
   Dev nível 800 transformado — parado, andando, rajada e caçando com a arte nova.

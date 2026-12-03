@@ -9,9 +9,9 @@ const {drawGoku}=await import('../public/art/personagens/goku/goku.mjs');
 const {art}=await import('../public/art/assets.mjs');
 
 // Gogeta (Pedro, 02/12/2026): aparência da transformação Gogeta do Goku com as folhas dele (cabelo preto).
-// Parado, andar, soco e rajada próprios; Kamehameha e Genki Dama nas do Super Saiyajin até as folhas chegarem.
-test('quatro folhas próprias do Gogeta, grade 5×4, e Kamehameha/Genki nas do Super Saiyajin', async () => {
-  for (const estado of ['parado', 'andar', 'soco', 'rajada']) {
+// Seis folhas próprias: parado, andar, soco, rajada, Kamehameha e Genki Dama.
+test('seis folhas próprias do Gogeta, grade 5×4', async () => {
+  for (const estado of ['parado', 'andar', 'soco', 'rajada', 'kamehameha', 'genki']) {
     const [f, chave] = FOLHAS_GOKU_GOGETA[estado];
     assert.equal(f.file, '/assets/goku/gogeta/' + estado + '.png');
     assert.equal(chave, 'gokuGogeta' + estado[0].toUpperCase() + estado.slice(1));
@@ -19,12 +19,11 @@ test('quatro folhas próprias do Gogeta, grade 5×4, e Kamehameha/Genki nas do S
     assert.equal(f.rows, 5); assert.equal(f.columns, 4);
     assert.equal(png.readUInt32BE(16), f.width); assert.equal(png.readUInt32BE(20), f.height);
   }
-  assert.equal(FOLHAS_GOKU_GOGETA.kamehameha, FOLHAS_GOKU_SSJ.kamehameha);
-  assert.equal(FOLHAS_GOKU_GOGETA.genki, FOLHAS_GOKU_SSJ.genki);
 });
 
 test('na forma Gogeta o drawGoku usa as folhas do Gogeta nas oito direções', () => {
-  const casos = [['parado', {}, null], ['andar', { moving: true }, null], ['soco', {}, .6], ['rajada', { rajadaStarted: 9.9 }, null]];
+  const casos = [['parado', {}, null], ['andar', { moving: true }, null], ['soco', {}, .6], ['rajada', { rajadaStarted: 9.9 }, null],
+    ['kamehameha', { charge: { until: 10.4 } }, null], ['kamehameha', { kameStarted: 9.9 }, null]];
   for (const facing of DIRECTIONS) for (const [estado, dados, soco] of casos) {
     const desenhos = [], c = { save() {}, restore() {}, translate() {}, scale() {}, drawImage(...a) { desenhos.push(a); } };
     assert.ok(drawGoku(c, { forma: 'gogeta', transformed: true, facing, ...dados }, { x: 100, y: 200, travelled: 35 }, 10, soco));
