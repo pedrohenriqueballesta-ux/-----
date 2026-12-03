@@ -31,6 +31,7 @@ import { CHOCOLATE_BEAM } from '../tecnicas/chocolate-beam.mjs';
 import { GALICK, estagioGalick, origemGalick } from '../tecnicas/galick-gun.mjs';
 import { FINAL_FLASH, formaFinalFlash, origemFinalFlash, contatoFinalFlash } from '../tecnicas/final-flash.mjs';
 import { BIG_BANG_ATTACK, formaBigBangAttack, maoBigBang } from '../tecnicas/big-bang-attack.mjs';
+import { PURIFICADOR, usaPurificador } from '../tecnicas/purificador.mjs';
 import { TIPOS_SOCA_E_ATIRA, iniciarVooTarget, avancarVooTarget } from '../mundo/projetil-mob.mjs';
 import { Mercado } from '../sistemas/mercado.mjs';
 import { avaliarVendaNpc, itensVendaNpc } from '../sistemas/venda-npc.mjs';
@@ -124,7 +125,7 @@ export class Game {
     if (!preservarForma) { p.forma = 'base'; p.formaAte = 0; }
     atualizarBarraPadrao(p);
     p.genkiLancado = null; p.genkiDirecao = null; p.ryuken = null; p.finalFlashAtivo = null; p.bigBangLancado = null;
-    this.projectiles = this.projectiles.filter(s => !['ryuken', 'bigBangAttack'].includes(s.kind) || s.owner !== p.id);
+    this.projectiles = this.projectiles.filter(s => !['ryuken', 'bigBangAttack', 'purificador'].includes(s.kind) || s.owner !== p.id);
     this.genkiCharges = this.genkiCharges.filter(g => g.owner !== p.id);
     this.projectiles = this.projectiles.filter(s => s.kind !== 'genki' || s.owner !== p.id);
     this.kamehamehas = this.kamehamehas.filter(k => k.owner !== p.id);
@@ -653,11 +654,12 @@ export class Game {
     if (p.vocacao === 'vegeta' && !['heal','basic','ki','galick','finalFlash','bigBangAttack'].includes(skill) && !skill.startsWith('item:') && !['kaioken','transform'].includes(skill)) return automated ? { ok: false } : this.reject(p, 'Esta técnica ainda não foi implementada para o Vegeta.');
     if (skill === 'kaioken' || skill === 'transform') return this.alternarForma(p, skill, automated, formaSolicitada);
     if (skill === 'heal') return this.curarVida(p, automated);
-    if (naZonaSegura(p) && ['basic', 'ki', 'kame', 'superKamehameha', 'ryuken', 'genki', 'galick', 'finalFlash', 'bigBangAttack'].includes(skill)) return automated ? { ok: false } : this.reject(p, 'Saia da safe zone para atacar.');
+    if (naZonaSegura(p) && ['basic', 'ki', 'kame', 'superKamehameha', 'ryuken', 'genki', 'galick', 'finalFlash', 'bigBangAttack', 'purificador'].includes(skill)) return automated ? { ok: false } : this.reject(p, 'Saia da safe zone para atacar.');
     if (p.bigBangLancado && this.time - p.bigBangLancado.started < BIG_BANG_ATTACK.poseDisparo &&
       ['basic', 'ki', 'galick', 'finalFlash', 'bigBangAttack'].includes(skill)) return { ok: false };
     if (skill === 'finalFlash') return this.iniciarFinalFlash(p, automated);
     if (skill === 'bigBangAttack') return this.iniciarBigBangAttack(p, automated);
+    if (skill === 'purificador') return this.iniciarPurificador(p, automated);
     if ((p.finalFlashAtivo && ['basic', 'ki', 'galick'].includes(skill)) || ((p.charge?.finalFlash || p.charge?.bigBangAttack) && skill === 'basic'))
       return { ok: false };
     const target = this.targetOf(p) || this.nearestMob(p, skill === 'basic' ? 70 : 430);
@@ -1330,6 +1332,7 @@ export class Game {
       }
       return;
     }
+    if (p.charge?.purificador) { this.atualizarCargaPurificador(p); return; }
     if (p.charge?.bigBangAttack) {
       const automatica = p.charge.automated;
       this.atualizarCargaBigBangAttack(p);
@@ -1568,6 +1571,53 @@ export class Game {
     p.charge = { bigBangAttack: true, targetId: alvo.id, direction: p.facing, started: this.time,
       until: this.time + BIG_BANG_ATTACK.carga, automated };
     return { ok: true };
+  }
+  // ---- Purificador de Almas (Gogeta) ----
+  iniciarPurificador(p, automated) {
+    const falha = motivo => automated ? { ok: false } : this.reject(p, motivo);
+    if (!usaPurificador(p)) return falha('O Purificador de Almas só sai na forma Gogeta.');
+    if (p.charge || p.finalFlashAtivo || this.time < (p.purificadorReady || 0) || p.ki < PURIFICADOR.custo)
+      return falha('Purificador de Almas em recarga, outra conjuração ativa ou Ki insuficiente.');
+    const alvo = this.mobs.get(p.targetId) || (automated ? this.alvoMaisProximo(p, PURIFICADOR.alcance) : null);
+    if (!this.alvoValidoFeixe(p, alvo)) return falha('Selecione um mob vivo para o Purificador de Almas.');
+    if (this.distanciaAoCorpo(p, alvo) > PURIFICADOR.alcance) return falha('Alvo fora do alcance do Purificador de Almas.');
+    p.targetId = alvo.id;
+    p.facing = norm(alvo.x - p.x, alvo.y - p.y);
+    p.ki -= PURIFICADOR.custo;
+    p.purificadorReady = this.time + this.recarga(p, PURIFICADOR.recarga);
+    p.charge = { purificador: true, targetId: alvo.id, direction: p.facing, started: this.time, until: this.time + PURIFICADOR.carga, automated };
+    return { ok: true };
+  }
+  atualizarCargaPurificador(p) {
+    const carga = p.charge, alvo = this.mobs.get(carga.targetId);
+    if (!usaPurificador(p) || naZonaSegura(p) || !this.alvoValidoFeixe(p, alvo)) { p.charge = null; return; }
+    p.facing = carga.direction = norm(alvo.x - p.x, alvo.y - p.y);
+    if (this.time + 1e-9 < carga.until) return;
+    const d = carga.direction;
+    p.purificadorLancado = { started: this.time, direction: d };
+    this.projectiles.push({ id: this.uid('s'), kind: 'purificador', ownerType: 'player', owner: p.id,
+      planet: p.planet, area: p.area, targetId: alvo.id, x: p.x + d.x * PURIFICADOR.mao, y: p.y + d.y * PURIFICADOR.mao,
+      altura: PURIFICADOR.alturaMao, dx: d.x, dy: d.y, started: this.time, speed: PURIFICADOR.velocidade,
+      restante: PURIFICADOR.alcance * 1.5, damage: p.stats.attack * PURIFICADOR.dano, ttl: 1 });
+    p.charge = null;
+  }
+  atualizarPurificador(s, dt) {
+    const p = this.players.get(s.owner);
+    if (!p?.connected || p.hp <= 0 || !this.mesmoLugar(p, s)) { s.ttl = 0; return; }
+    if (s.impactoEm !== undefined) { if (this.time - s.impactoEm >= PURIFICADOR.impacto) s.ttl = 0; return; }
+    const alvo = this.mobs.get(s.targetId);
+    if (!alvo || alvo.hp <= 0 || !this.mesmoLugar(s, alvo)) { s.ttl = 0; return; }
+    // Persegue o alvo (golpe TARGET): sempre acerta se o alvo continuar vivo na área.
+    const dist = Math.hypot(alvo.x - s.x, alvo.y - s.y), d = norm(alvo.x - s.x, alvo.y - s.y);
+    s.dx = d.x; s.dy = d.y;
+    const contato = Math.max(0, dist - this.raioMob(alvo));
+    const passo = s.started === this.time ? 0 : Math.min(contato, s.speed * dt);
+    s.x += d.x * passo; s.y += d.y * passo; s.restante -= passo;
+    s.altura = Math.max(0, s.altura - PURIFICADOR.alturaMao * passo / Math.max(1, contato + passo) * .5);
+    if (contato - passo <= 1e-6 || s.restante <= 0) {
+      this.hit(p, alvo, s.damage);
+      s.impactoEm = this.time; s.pesAlvo = { x: alvo.x, y: alvo.y }; s.alvoId = alvo.id;
+    }
   }
   atualizarCargaBigBangAttack(p) {
     const carga = p.charge, alvo = this.mobs.get(carga.targetId);
@@ -2014,6 +2064,7 @@ export class Game {
       if (s.kind === 'genki' || s.kind === 'ryuken') continue;
       if (s.kind === 'chocolateBeam') { this.atualizarRaioChocolate(s, dt); continue; }
       if (s.kind === 'bigBangAttack') { this.atualizarBigBangAttack(s, dt); continue; }
+      if (s.kind === 'purificador') { this.atualizarPurificador(s, dt); continue; }
       if (s.kind === 'mobKiTarget') {
         const alvo=this.alvoDoCombate(s.alvoId),dono=this.mobs.get(s.owner);
         if(!dono || !alvo?.connected || alvo.hp<=0 || !this.mesmoLugar(s,alvo) || !this.mesmoLugar(dono,alvo) || this.protegido(alvo)) {s.ttl=0;continue;}
@@ -2061,6 +2112,7 @@ export class Game {
         // O Goku segura o soco até o impacto, ou até retomar a caminhada na caça automática.
         ryukenVoando: !(p.ryukenAutomatizado && p.moving) && this.projectiles.some(s => s.kind === 'ryuken' && s.ttl > 0 && s.owner === p.id),
         genkiDirecao: p.genkiDirecao || null,
+        purificadorLancado: p.purificadorLancado && this.time - p.purificadorLancado.started < PURIFICADOR.poseDisparo ? p.purificadorLancado : null,
         bigBangLancado: p.bigBangLancado && !(p.bigBangLancado.automated && p.moving) && this.time - p.bigBangLancado.started < BIG_BANG_ATTACK.poseDisparo ? p.bigBangLancado : null,
         chocolateLancado: p.hp > 0 && !naZonaSegura(p) && p.chocolateLancado && !(p.chocolateLancado.automated && p.moving) && this.time - p.chocolateLancado.started < .24 ? p.chocolateLancado : null,
         booLancado: p.hp > 0 && p.booLancado && this.time - p.booLancado.started < .32 ? p.booLancado : null,
@@ -2079,7 +2131,7 @@ export class Game {
         kiRemaining: Math.max(0, self.kiReady - this.time), shotRemaining: Math.max(0, self.shotReady - this.time), basicRemaining: Math.max(0, self.basicReady - this.time), seedSelected: self.seedSelected,
         ...Object.fromEntries(Object.keys(TECNICAS_BOO).map(id => [id + 'Remaining', Math.max(0, (self[id + 'Ready'] || 0) - this.time)])),
         chocolateBeamRemaining: Math.max(0, self.chocolateBeamReady - this.time),
-        kameRemaining: Math.max(0, self.kameReady - this.time), galickRemaining: Math.max(0, (self.galickReady || 0) - this.time), finalFlashRemaining: Math.max(0, self.finalFlashReady - this.time), bigBangAttackRemaining: Math.max(0, self.bigBangAttackReady - this.time), galickVersao: self.vocacao === 'vegeta' ? estagioGalick(self.level)?.versao ?? null : null, superKameRemaining: Math.max(0, (self.superKameReady || 0) - this.time), dashRemaining: Math.max(0, self.dashReady - this.time),
+        kameRemaining: Math.max(0, self.kameReady - this.time), purificadorRemaining: Math.max(0, (self.purificadorReady || 0) - this.time), galickRemaining: Math.max(0, (self.galickReady || 0) - this.time), finalFlashRemaining: Math.max(0, self.finalFlashReady - this.time), bigBangAttackRemaining: Math.max(0, self.bigBangAttackReady - this.time), galickVersao: self.vocacao === 'vegeta' ? estagioGalick(self.level)?.versao ?? null : null, superKameRemaining: Math.max(0, (self.superKameReady || 0) - this.time), dashRemaining: Math.max(0, self.dashReady - this.time),
         kaiokenRemaining: 0, kaiokenActive: self.forma === 'kaioken', forma: self.forma,
         barrierRemaining: Math.max(0, self.barrierReady - this.time), barrierActive: this.time < self.barrierUntil,
         genkiRemaining: Math.max(0, self.genkiReady - this.time), transformRemaining: self.forma === 'gogeta' ? Math.max(0, self.formaAte - this.time) : 0,
