@@ -960,6 +960,23 @@ Pedido do Pedro: janelas com cadeado no cabeçalho (na mochila, ao lado de minim
 - **VERIFICADO:** 364 testes passaram, `npm run check` passou e servidor reiniciado em http://localhost:3000. Testes novos confirmam aquisição a 600 unidades com técnicas ligadas/desligadas e rejeição de mobs fora do raio, mortos, em safe zone ou de outra hunt.
 
 
+## Gogeta com arte própria — 02/12/2026
+
+- Ramo `feature/gogeta-aparencia`. **DECIDIDO (Pedro):** as folhas `Gogeta_Base_5_Folhas.zip` (Gogeta de cabelo preto)
+  são a aparência da **transformação Gogeta do Goku** (nível 700, 1 h). Originais em `~/idle-dbz/referencias/gogeta-base/`.
+- **IMPLEMENTADO:** parado, andar, soco e rajada recortados com `fatiar_caminhada.py` (halo, magenta; 0 pixel magenta
+  sobrando) em `public/assets/goku/gogeta/`, módulos `goku-gogeta-*.mjs` e `FOLHAS_GOKU_GOGETA`. `drawGoku` usa essas
+  folhas na forma `gogeta` (antes caía nas do Super Saiyajin); Vegetto continua nas do SSJ. Escala pela altura de
+  referência (270, como o Goku de 253 → corpo ~7% maior, Gogeta é mais alto).
+- **Caminhada refeita (02–03/12):** a primeira folha repetia o mesmo pé nos quadros 2 e 4 (parecia pular num pé só);
+  a nova (`02_Caminhada_v2.png`, prompt com o Goku base como molde) alterna contato direito, passagem, contato esquerdo,
+  passagem.
+- Kamehameha e Genki Dama do Gogeta chegaram no mesmo dia (prompt em `prompts-chatgpt.md`) e entraram: as seis poses
+  são próprias. A folha **Purificador de Almas** ficou guardada para a técnica futura
+  (IDEIA-NÃO-DEFINIDO: dano, custo e efeito a definir pelo Pedro).
+- Testes: automáticos de espelho/âncora das 4 folhas e `tests/goku-gogeta.test.mjs`. `npm test` 1077/1077. Navegador:
+  Dev nível 800 transformado — parado, andando, rajada e caçando com a arte nova.
+
 ## Goku base e espelho das folhas — 09/11/2026
 
 - Branch `feature/espelho-direcoes`, criada a partir de origin/main no repositório solicitado `~/idle-dbz/jogo`; desenvolvimento e prévia em worktree separado, sem copiar o save original.
