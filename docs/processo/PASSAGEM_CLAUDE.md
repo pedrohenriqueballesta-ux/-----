@@ -687,6 +687,15 @@ Câmera e zoom (desde 28/10/2026): todos os valores ficam em `CAMERA`, em `publi
 
 O campo de visão é medido em **unidades do mundo**, não em pixels de tela: com zoom 100%, qualquer tela mostra a mesma área de mundo (1200×750 = 900 mil unidades²), com teto de 1300 no lado maior e piso de 600 no lado menor; o piso vence o teto. Escala = `min(max(√(largura·altura/900000), ladoMaior/1300), ladoMenor/600) * zoom`. Clique converte pela câmera e escala atuais.
 
+**DECIDIDO (Pedro, 02/12/2026, ajusta o parágrafo abaixo): a câmera PARA ONDE O DESENHO DO MAPA ACABA.** A câmera
+sempre centralizada (#165) mostrava fundo liso além do desenho em 13 das 18 áreas (auditoria em todos os pontos
+andáveis, tela 1920×1080: Floresta do Sudeste até 71% da tela, Vila Namekiana e Porunga ~45%, Clareira, Floresta Seca,
+Planícies Vermelhas, Campos de Lava, Neve, Cratera de Nail, Cânions, Campo de Batalha, Descampado, Deserto). Agora:
+centralizada no personagem e presa ao retângulo da imagem do chão (`retanguloDoDesenho`: o chão da área na Terra
+Selvagem, o planeta inteiro em Namek/Vegeta). Auditoria depois: 0 pontos com faixa lisa em telas de computador (zoom
+100% e 80%) e todas as chegadas centralizadas. Única exceção: celular em pé na Clareira do Centro (desenho de 982 de
+altura, mais baixo que a tela), que já acontecia antes; celular fica para depois.
+
 **DECIDIDO (Pedro, 02/12/2026), substitui a câmera presa à área de 03/11:** a câmera fica **sempre centralizada no
 personagem**. Antes ela parava na borda da área da hunt; como os portais de chegada ficam perto da borda, o personagem
 saía do centro e o portal sumia da visão (relato no Discord, Planalto do Porunga). Agora, perto da borda, aparece o resto
