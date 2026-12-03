@@ -18,6 +18,7 @@ import { ESTAGIOS_GALICK, estagioGalick } from '../../shared/tecnicas/galick-gun
 import { BIG_BANG_ATTACK, formaBigBangAttack } from '../../shared/tecnicas/big-bang-attack.mjs';
 import { FINAL_FLASH, formaFinalFlash } from '../../shared/tecnicas/final-flash.mjs';
 import { PURIFICADOR } from '../../shared/tecnicas/purificador.mjs';
+import { BIG_BANG_KAME } from '../../shared/tecnicas/bigbang-kame.mjs';
 
 const NOMES = { heal: 'Cura de Vida', kame: 'Kamehameha', galick: 'Galick Gun', kaioken: 'Kaioken', barrier: 'Barreira de Ki', transform: 'Super Saiyajin', genki: 'Genki Dama' };
 const segundos = n => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s';
@@ -102,6 +103,15 @@ export function detalhesHabilidade(chave, estado) {
       ['Dano', '×' + P.dano + ' do ataque'], ['Alcance', (P.alcance / 32) + ' tiles'], ['Alvo', 'Mob selecionado; a esfera persegue e acerta'],
       ['Estado', estado.level < P.nivel ? 'Bloqueada · requer nível ' + P.nivel : estado.forma !== P.forma ? 'Transforme-se em Gogeta'
         : restante > 0 ? 'Em recarga · ' + segundos(restante) : estado.ki < P.custo ? 'Ki insuficiente' : 'Disponível']
+    ] };
+  }
+  if (chave === 'bigBangKame') {
+    const restante = estado.bigBangKameRemaining || 0, B = BIG_BANG_KAME;
+    return { nome: B.nome, linhas: [
+      ['Desbloqueia', 'Nível ' + B.nivel], ['Forma', 'Só na forma Vegetto'], ['Custo', B.custo + ' Ki'], ['Cooldown', segundos(B.recarga)],
+      ['Dano', '×' + B.dano + ' do ataque'], ['Alcance', (B.alcance / 32) + ' tiles'], ['Alvo', 'Mob selecionado; a esfera persegue e acerta'],
+      ['Estado', estado.level < B.nivel ? 'Bloqueada · requer nível ' + B.nivel : estado.forma !== B.forma ? 'Transforme-se em Vegetto'
+        : restante > 0 ? 'Em recarga · ' + segundos(restante) : estado.ki < B.custo ? 'Ki insuficiente' : 'Disponível']
     ] };
   }
   if (chave === 'superKamehameha') {
