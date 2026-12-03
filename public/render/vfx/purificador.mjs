@@ -1,4 +1,4 @@
-// Purificador de Almas (Pedro, 02/12/2026): esfera em voo (loop de 16 quadros) e impacto de 16 quadros. As folhas do
+// Purificador de Almas (Pedro, 02/12/2026): esfera em voo (loop de 16 quadros) e impacto de 8 quadros (só a parte A). As folhas do
 // ChatGPT vieram em fundo preto; na integração o preto virou transparência (alfa pela luz, cor preservada), então o
 // desenho é normal e o arco-íris não fica lavado sobre o chão claro.
 import { PURIFICADOR } from '../../shared/tecnicas/purificador.mjs';
@@ -13,7 +13,7 @@ export function carregarPurificador() {
 }
 // Voo: 1024×1024, 4×4 células de 256; esfera no centro, rastro para a esquerda (gira para a direção do voo).
 const VOO = { celula: 256, escala: .34 };
-// Impacto: 1536×2048, 4×4 células de 384×512; chão a 472 px do topo da célula.
+// Impacto: 1536×1024, 4×2 células de 384×512 (só a parte A; a parte B, do pilar de luz, saiu a pedido do Pedro).
 const IMPACTO = { largura: 384, altura: 512, chao: 472, escala: .5 };
 const pronta = img => img?.complete && img.naturalWidth;
 
@@ -21,9 +21,9 @@ export function desenharPurificador(ctx, efeito, tempo, pos) {
   carregarPurificador();
   ctx.save();
   if (efeito.impactoEm !== undefined) {
-    const quadro = Math.floor(Math.max(0, tempo - efeito.impactoEm) / (PURIFICADOR.impacto / 16));
+    const quadro = Math.floor(Math.max(0, tempo - efeito.impactoEm) / (PURIFICADOR.impacto / 8));
     const img = folhas.impacto;
-    if (quadro < 16 && pronta(img)) {
+    if (quadro < 8 && pronta(img)) {
       const { largura: w, altura: h, chao, escala: e } = IMPACTO;
       ctx.drawImage(img, (quadro % 4) * w, Math.floor(quadro / 4) * h, w, h, pos.x - w * e / 2, pos.y - chao * e, w * e, h * e);
     }

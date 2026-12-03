@@ -11,7 +11,7 @@ export const PURIFICADOR = Object.freeze({
   carga: 0.75,           // colunas 0–2 da folha 05 (a esfera cresce na mão)
   poseDisparo: 0.3,      // coluna 3 (lançamento)
   velocidade: 620,
-  impacto: 1.28,         // 16 quadros de 0,08 s
+  impacto: 0.64,         // 8 quadros de 0,08 s (só a parte A: estouro, espiral e anel; Pedro, 02/12)
   mao: 22, alturaMao: 44,
   icone: '/assets/skills/purificador/icone.png'
 });
