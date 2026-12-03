@@ -7,8 +7,8 @@
 - **Cabelo preto bem escuro (decisão do Pedro):** veio vinho; escurecido por `ferramentas/escurecer_cabelo.py` (só a
   mancha do cabelo; `--energia` no Big Bang protege o estouro vermelho). Cópias em `referencias/vegetto/cabelo-preto/`.
 - Ramo `feature/vegetto-aparencia` (empilhado sobre o Purificador): forma `vegito` usa parado, andar, soco e rajada
-  próprios (`FOLHAS_GOKU_VEGETTO`); **Kamehameha e Genki Dama seguem nas poses do SSJ** até chegarem as do Vegetto
-  (prompts em `referencias/vegetto/poses-enviar-ao-chatgpt/`).
+  próprios (`FOLHAS_GOKU_VEGETTO`); **Kamehameha e Genki Dama** chegaram no mesmo dia (zip do Pedro, já com cabelo
+  preto) e também são próprias — as seis poses do Vegetto são dele.
 - **Big Bang Kamehameha** (exclusivo da forma Vegetto; ×45 do ataque, 75 Ki, 18 s — PROVISÓRIO, escolhido pelo Pedro):
   ainda não implementado; espera a esfera e o impacto do ChatGPT (prompts em `referencias/vegetto/bigbang-enviar-ao-chatgpt/`).
   A folha de pose já está pronta (`cabelo-preto/Vegito em big bag kamehameha.png`).
