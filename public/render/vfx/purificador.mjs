@@ -14,18 +14,23 @@ export function carregarPurificador() {
 // Voo: 1024×1024, 4×4 células de 256; esfera no centro, rastro para a esquerda (gira para a direção do voo).
 const VOO = { celula: 256, escala: .34 };
 // Impacto: 1536×1024, 4×2 células de 384×512 (só a parte A; a parte B, do pilar de luz, saiu a pedido do Pedro).
-const IMPACTO = { largura: 384, altura: 512, chao: 472, escala: .5 };
+// O efeito fica EM VOLTA DO CORPO do mob (Pedro, 03/12): o centro do desenho (192, 250 na célula, medido nos 8
+// quadros) vai no meio da altura do mob, e a largura do efeito (~330 px na célula) acompanha o tamanho dele.
+const IMPACTO = { largura: 384, altura: 512, centroX: 192, centroY: 250, larguraEfeito: 330, porAltura: 1.6, min: .18, max: .7 };
 const pronta = img => img?.complete && img.naturalWidth;
 
-export function desenharPurificador(ctx, efeito, tempo, pos) {
+// `alturaAlvo`: altura do mob no jogo (topoDoMob no cliente); padrão 60.
+export function desenharPurificador(ctx, efeito, tempo, pos, alturaAlvo = 60) {
   carregarPurificador();
   ctx.save();
   if (efeito.impactoEm !== undefined) {
     const quadro = Math.floor(Math.max(0, tempo - efeito.impactoEm) / (PURIFICADOR.impacto / 8));
     const img = folhas.impacto;
     if (quadro < 8 && pronta(img)) {
-      const { largura: w, altura: h, chao, escala: e } = IMPACTO;
-      ctx.drawImage(img, (quadro % 4) * w, Math.floor(quadro / 4) * h, w, h, pos.x - w * e / 2, pos.y - chao * e, w * e, h * e);
+      const { largura: w, altura: h, centroX, centroY } = IMPACTO;
+      const e = Math.min(IMPACTO.max, Math.max(IMPACTO.min, alturaAlvo * IMPACTO.porAltura / IMPACTO.larguraEfeito));
+      const cx = pos.x, cy = pos.y - alturaAlvo / 2;
+      ctx.drawImage(img, (quadro % 4) * w, Math.floor(quadro / 4) * h, w, h, cx - centroX * e, cy - centroY * e, w * e, h * e);
     }
   } else if (pronta(folhas.voo)) {
     const quadro = Math.floor(Math.max(0, tempo - efeito.started) * 20) % 16, c = VOO.celula, e = VOO.escala;

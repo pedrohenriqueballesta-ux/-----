@@ -1617,6 +1617,7 @@ export class Game {
     if (contato - passo <= 1e-6 || s.restante <= 0) {
       this.hit(p, alvo, s.damage);
       s.impactoEm = this.time; s.pesAlvo = { x: alvo.x, y: alvo.y }; s.alvoId = alvo.id;
+      s.alvoTipo = alvo.type; s.alvoForma = alvo.forma;   // o cliente centraliza o efeito no corpo do mob
     }
   }
   atualizarCargaBigBangAttack(p) {

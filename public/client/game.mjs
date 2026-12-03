@@ -1042,7 +1042,11 @@ function frame(now) {
     }
     if (s.kind === 'purificador') {
       const pos = posicaoPurificador(s, (now - receivedAt) / 1000);
-      adicionarEfeito(s.impactoEm === undefined ? pos : s.pesAlvo, () => desenharPurificador(ctx, s, time, pos), .03);
+      // No impacto, o efeito acompanha o mob (se ainda vivo) e se centraliza no corpo dele.
+      const mob = s.impactoEm !== undefined && snapshot.mobs.find(m => m.id === s.alvoId);
+      const pes = s.impactoEm === undefined ? pos : (mob && renderPositions.get(mob.id)) || s.pesAlvo;
+      const altura = s.impactoEm === undefined ? 60 : topoDoMob(mob || { type: s.alvoTipo, forma: s.alvoForma });
+      adicionarEfeito(pes, () => desenharPurificador(ctx, s, time, pes, altura), .03);
       continue;
     }
     if (s.kind === 'bigBangAttack') {

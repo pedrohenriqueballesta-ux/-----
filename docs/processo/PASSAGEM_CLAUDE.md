@@ -988,7 +988,7 @@ Pedido do Pedro: janelas com cadeado no cabeçalho (na mochila, ao lado de minim
   arco-íris ficava lavado sobre o chão claro. Ícone: esfera na moldura dourada da Cura.
 - **IMPLEMENTADO:** `public/shared/tecnicas/purificador.mjs`; servidor `iniciarPurificador` / `atualizarCargaPurificador` /
   `atualizarPurificador` (carga 0,75 s, voo 620/s, impacto 0,64 s); cliente `public/render/vfx/purificador.mjs` (voo
-  escala .34, impacto .5 com chão no pé do alvo) e pose no `drawGoku`. Catálogo/aba Técnicas (só Goku, disponível no
+  escala .34; impacto centrado no meio do corpo do mob e no tamanho dele — Pedro, 03/12: antes saía em cima da cabeça) e pose no `drawGoku`. Catálogo/aba Técnicas (só Goku, disponível no
   Gogeta), detalhe, recarga na barra e combo do Auto Hunt.
 - **VERIFICADO:** `npm test` (teste `purificador`); navegador com mobs parados (só na prévia): esfera saindo da mão,
   voando até o Estegossauro, clarão, espiral e anel.
