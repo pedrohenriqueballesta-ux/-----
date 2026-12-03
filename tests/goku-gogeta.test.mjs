@@ -29,8 +29,8 @@ test('na forma Gogeta o drawGoku usa as folhas do Gogeta nas oito direções', (
     assert.ok(drawGoku(c, { forma: 'gogeta', transformed: true, facing, ...dados }, { x: 100, y: 200, travelled: 35 }, 10, soco));
     assert.equal(desenhos[0][0], art[FOLHAS_GOKU_GOGETA[estado][1]], estado + ' ' + facing.label);
   }
-  // Vegetto segue nas folhas do Super Saiyajin.
+  // Super Saiyajin continua nas folhas dele.
   const desenhos = [], c = { save() {}, restore() {}, translate() {}, scale() {}, drawImage(...a) { desenhos.push(a); } };
-  drawGoku(c, { forma: 'vegito', transformed: true, facing: DIRECTIONS[0] }, { x: 0, y: 0 }, 10, null);
+  drawGoku(c, { forma: 'ssj', transformed: true, facing: DIRECTIONS[0] }, { x: 0, y: 0 }, 10, null);
   assert.equal(desenhos[0][0], art[FOLHAS_GOKU_SSJ.parado[1]]);
 });
