@@ -18,16 +18,16 @@ const recursos = [
   ["cristal-esmeralda","Cristal Esmeralda",0.1,112,"incomum",{"piccoloDaimaoh":0.23,"neva":1,"boss":1,"porunga":0.16,"nail":0.16,"androide18":0.18,"androide17":0.24,"androide16":0.3,"cellImperfeito":0.13}],
   ["cristal-vermelho","Cristal Vermelho",0.13,210,"raro",{"hatchiyack":0.035,"oozaruDourado":1,"freezaBoss":1,"oozaru":0.035,"oozaruGuerreiro":0.1,"boss":0.42,"neva":0.52,"maquinaPilaf":0.12,"c20":0.25,"androide16":0.12,"c17Infernal":0.6,"superC17":1,"reiVegeta":0.17,"broly":0.24,"cellPerfeito":1}],
   ["ferrao-namek","Ferrão de Inseto de Namek",0.07,9,"comum",{"inseto":0.24}],
-  ["fragmento-saiyajin","Fragmento de Armadura Saiyajin",0.23,72,"comum",{"nappa":0.32,"raditz":0.36,"bardock":0.42,"reiVegeta":0.62,"broly":0.57,"dodoria":0.24,"zarbon":0.3,"freezaBoss":0.74,"oozaru":0.2,"oozaruGuerreiro":0.34,"oozaruDourado":0.82}],
+  ["fragmento-saiyajin","Fragmento de Armadura Saiyajin",0.23,72,"comum",{"nappa":0.32,"raditz":0.36,"bardock":0.42,"reiVegeta":0.62,"broly":0.57,"dodoria":0.24,"taoPaiPai":0.24,"zarbon":0.3,"freezaBoss":0.74,"oozaru":0.2,"oozaruGuerreiro":0.34,"oozaruDourado":0.82}],
   ["fruta-namek","Fruta de Namek",0.08,7,"comum",{"passaro":0.36,"inseto":0.15,"guerreiro":0.22}],
   ["manto-rasgado","Manto Branco Rasgado",0.18,144,"raro",{"piccoloDaimaoh":0.07,"nail":0.03,"neva":0.72}],
   ["pele-oozaru","Pele de Oozaru",0.31,118,"incomum",{"oozaru":0.31,"oozaruGuerreiro":0.46,"oozaruDourado":1}],
   ["carne-porunga","Carne de Porunga",0.24,19,"comum",{"porunga":0.34,"boss":0.9}],
   ["garra-porunga","Garra de Porunga",0.12,102,"incomum",{"porunga":0.24,"boss":1}],
   // Yamcha (Vale da Cachoeira, 25/11/2026): drop PROVISÓRIO.
-  ["pocao-energia","Poção de Energia",0.10,25,"incomum",{"yamcha":0.2,"veterano":0.11,"tsufuruGeneral":0.16,"subboss":0.24,"dodoria":0.12,"zarbon":0.19}],
+  ["pocao-energia","Poção de Energia",0.10,25,"incomum",{"yamcha":0.2,"veterano":0.11,"tsufuruGeneral":0.16,"subboss":0.24,"dodoria":0.12,"taoPaiPai":0.12,"zarbon":0.19}],
   ["presa-oozaru","Presa de Oozaru",0.2,255,"raro",{"oozaru":0.085,"oozaruGuerreiro":0.15,"oozaruDourado":1}],
-  ["scouter-danificado","Scouter Saiyajin Danificado",0.08,96,"incomum",{"raditz":0.21,"bardock":0.25,"reiVegeta":0.3,"dodoria":0.13,"zarbon":0.18,"freezaBoss":0.48,"oozaruGuerreiro":0.13,"oozaruDourado":0.44}],
+  ["scouter-danificado","Scouter Saiyajin Danificado",0.08,96,"incomum",{"raditz":0.21,"bardock":0.25,"reiVegeta":0.3,"dodoria":0.13,"taoPaiPai":0.13,"zarbon":0.18,"freezaBoss":0.48,"oozaruGuerreiro":0.13,"oozaruDourado":0.44}],
 ];
 
 // ID, nome, kg, preço base, raridade, slot, nível, defesa, Ki/s, ataque, fonte.

@@ -29,6 +29,7 @@ import { ROBO_SHU_PARADO } from './personagens/robos-pilaf/robo-shu-parado.mjs';
 import { ROBO_MAI_PARADO } from './personagens/robos-pilaf/robo-mai-parado.mjs';
 import { MAQUINA_PILAF_PARADO } from './personagens/robos-pilaf/maquina-pilaf-parado.mjs';
 import { YAMCHA_PARADO } from './personagens/yamcha/yamcha-parado.mjs';
+import { TAO_PAI_PAI_PARADO } from './personagens/tao-pai-pai/tao-pai-pai-parado.mjs';
 import { ANDROIDE_18_PARADO } from './personagens/androides/androide-18-parado.mjs';
 import { ANDROIDE_17_PARADO } from './personagens/androides/androide-17-parado.mjs';
 import { ANDROIDE_16_PARADO } from './personagens/androides/androide-16-parado.mjs';
@@ -69,6 +70,7 @@ export const PARADO = {
   roboMai: [ROBO_MAI_PARADO, 'roboMaiParado'],
   maquinaPilaf: [MAQUINA_PILAF_PARADO, 'maquinaPilafParado'],
   yamcha: [YAMCHA_PARADO, 'yamchaParado'],
+  taoPaiPai: [TAO_PAI_PAI_PARADO, 'taoPaiPaiParado'],
   androide18: [ANDROIDE_18_PARADO, 'androide18Parado'],
   androide17: [ANDROIDE_17_PARADO, 'androide17Parado'],
   androide16: [ANDROIDE_16_PARADO, 'androide16Parado'],

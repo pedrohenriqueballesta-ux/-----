@@ -62,7 +62,10 @@ const ATRIBUTOS = {
   // Planícies, um degrau acima: um nível 36 NÃO mata com facilidade. (Nappa, Raditz e Bardock foram para a Floresta.)
   'vegeta-canions': {
     dodoria: { level:62, nivelBase:36, hp: 2400, attack: 78, xp: 320, defesa: 28, speed: 104, corpo: 10, name: 'Dodoria' },
-    zarbon: { level:68, nivelBase:42, hp: 4300, attack: 118, xp: 1200, defesa: 40, speed: 112, corpo: 10, name: 'Zarbon' }
+    zarbon: { level:68, nivelBase:42, hp: 4300, attack: 118, xp: 1200, defesa: 40, speed: 112, corpo: 10, name: 'Zarbon' },
+    // Tao Pai Pai (Pedro, 03/12/2026): só nasce na Floresta do Sudeste (que lê esta tabela), no lugar do Dodoria e com os
+    // mesmos números dele (PROVISÓRIO). Mesmo nível do Dodoria: não mexe no equilíbrio dos Cânions.
+    taoPaiPai: { level:62, nivelBase:36, hp: 2400, attack: 78, xp: 320, defesa: 28, speed: 104, corpo: 10, name: 'Tao Pai Pai' }
   },
   // Floresta Seca (decisão do Pedro, 06/11/2026): Nappa (o mais fraco), Raditz (o mediano) e Bardock (o mais forte),
   // vindos dos Cânions, mais fortes: um nível 42 NÃO mata com facilidade.
@@ -339,7 +342,7 @@ export function spawnPoints(random) {
     // Ilha da Arena: mobs da Grande Cratera PROVISÓRIOS (Pedro, 25/11/2026).
     // Ilha da Arena: última task da Saga do Cell — só C17, C18 (pós-batalha) e Cell Imperfeito (Pedro, 25/11/2026).
     ...espalhar(random, 'terra-ilha', 12, i => ['androide18Pos', 'androide17Pos', 'cellImperfeito'][i % 3]),
-    // Floresta do Sudeste: mobs dos Cânions PROVISÓRIOS (Pedro, 25/11/2026).
-    ...espalhar(random, 'terra-floresta', 12, i => CANIONS[i % CANIONS.length])
+    // Floresta do Sudeste: mobs dos Cânions PROVISÓRIOS (Pedro, 25/11/2026), com o Tao Pai Pai no lugar do Dodoria (03/12/2026).
+    ...espalhar(random, 'terra-floresta', 12, i => CANIONS[i % CANIONS.length] === 'dodoria' ? 'taoPaiPai' : CANIONS[i % CANIONS.length])
   ];
 }
