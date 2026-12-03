@@ -3,6 +3,7 @@ import { CONSUMIVEIS_LOOT } from '../../shared/tecnicas/consumiveis-loot.mjs';
 const campos = {
   'skill:basic': 'basicRemaining',
   'skill:ki': 'shotRemaining',
+  'skill:purificador': 'purificadorRemaining',
   'skill:dash': 'dashRemaining',
   'skill:kame': 'kameRemaining',
   'skill:cloneSummoning': 'cloneSummoningRemaining',

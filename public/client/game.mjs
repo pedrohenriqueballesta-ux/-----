@@ -23,6 +23,7 @@ import { carregarGalick, desenharGalick, desenharImpactoGalick } from '../render
 import { origemGalick } from '../shared/tecnicas/galick-gun.mjs';
 import { colunaCargaBigBang, maoBigBang } from '../shared/tecnicas/big-bang-attack.mjs';
 import { avancoOrbeBigBang, carregarBigBangAttack, desenharCargaBigBang, desenharBigBang, posicaoBigBang } from '../render/vfx/big-bang-attack.mjs';
+import { carregarPurificador, desenharPurificador, posicaoPurificador } from '../render/vfx/purificador.mjs';
 import { carregarFinalFlash, desenharFinalFlash, desenharImpactoFinalFlash, maoVisualFinalFlash } from '../render/vfx/final-flash.mjs';
 import { PREDIOS_TERRA } from '../shared/mundo/terra.mjs';
 import { desenharPredioTerra, desenharNpcTerra, desenharNpcEstatico } from '../render/mapa/terra.mjs';
@@ -208,6 +209,7 @@ function aplicarSnapshot(texto){
     carregarBarreira(); carregarRaiosSsj2('frente');
     carregarCura();
     carregarGenki(); carregarRyuken();
+    if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) { carregarKame(KAME_CELL.nivel); carregarImpactoKame(); }
     for (const effect of snapshot.events) {
       if (seenEvents.has(effect.id)) continue;
@@ -948,7 +950,7 @@ function frame(now) {
     const local = p.charge.booTecnica === CLONES_BOO.id ? p.charge.origem : pos;
     adicionarEfeito(local, () => desenharCargaBoo(ctx, p.charge, pos, time), p.charge.booTecnica === CLONES_BOO.id ? 66 : .04);
   }
-  for (const p of snapshot.players) if (p.charge && !p.charge.booTecnica && !p.charge.chocolateBeam && !p.charge.booKi && !p.charge.booSoco) {
+  for (const p of snapshot.players) if (p.charge && !p.charge.booTecnica && !p.charge.chocolateBeam && !p.charge.booKi && !p.charge.booSoco && !p.charge.purificador) {
     const pos = renderPositions.get(p.id) || p;
     adicionarEfeito(pos, () => {
       const alvo = snapshot.mobs.find(m => m.id === p.charge.targetId);
@@ -1036,6 +1038,15 @@ function frame(now) {
       const origem = pontaAntenaChocolate(pose, s.direction, s.forma, time - s.started);
       const destino = {x:centro.x,y:centro.y - topoDoMob(alvo) * .52,pes:centro,raio:alvo.raioContato ?? 19};
       adicionarEfeito(centro, () => desenharRaioChocolate(ctx, { ...s, snapshotEm: snapshot.time }, time, origem, destino));
+      continue;
+    }
+    if (s.kind === 'purificador') {
+      const pos = posicaoPurificador(s, (now - receivedAt) / 1000);
+      // No impacto, o efeito acompanha o mob (se ainda vivo) e se centraliza no corpo dele.
+      const mob = s.impactoEm !== undefined && snapshot.mobs.find(m => m.id === s.alvoId);
+      const pes = s.impactoEm === undefined ? pos : (mob && renderPositions.get(mob.id)) || s.pesAlvo;
+      const altura = s.impactoEm === undefined ? 60 : topoDoMob(mob || { type: s.alvoTipo, forma: s.alvoForma });
+      adicionarEfeito(pes, () => desenharPurificador(ctx, s, time, pes, altura), .03);
       continue;
     }
     if (s.kind === 'bigBangAttack') {

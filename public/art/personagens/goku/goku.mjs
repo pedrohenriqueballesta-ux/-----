@@ -11,6 +11,7 @@ import { GOKU_SSJ3_RYUKEN } from './goku-ssj3-ryuken.mjs';
 import { RYUKEN } from '../../../shared/tecnicas/ryuken.mjs';
 import { FOLHAS_GOKU_SSJ4 } from './goku-ssj4.mjs';
 import { FOLHAS_GOKU_GOGETA } from './goku-gogeta.mjs';
+import { PURIFICADOR } from '../../../shared/tecnicas/purificador.mjs';
 import { FOLHAS_GOKU_BASE } from './goku-base.mjs';
 import { FOLHAS_GOKU_NATALINO } from './goku-natalino.mjs';
 import { colunaGenki } from '../../../render/vfx/genki-personagem.mjs';
@@ -59,7 +60,10 @@ export function drawGoku(ctx, player, pos, time, strikeProgress = null) {
       const altura = 70 * folha.referenceHeight / FOLHAS_GOKU_BASE.andar[0].referenceHeight;
       if (drawSheet(ctx, folha, imagem, pos, altura, player.ryuken?.direction || player.facing, ssj4 ? Math.min(coluna, 2) : coluna)) return true;
     }
-    if (genki !== null) { estado = 'genki';coluna = genki; }
+    // Purificador de Almas (só Gogeta): carga nas colunas 0–2 (a esfera cresce na mão) e lançamento na coluna 3.
+    if (gogeta && player.charge?.purificador) { estado = 'purificador'; coluna = Math.min(2, Math.floor(Math.max(0, time - player.charge.started) * 3 / PURIFICADOR.carga)); }
+    else if (gogeta && player.purificadorLancado) estado = 'purificador', coluna = 3;
+    else if (genki !== null) { estado = 'genki';coluna = genki; }
     else if (player.charge) {
       estado = 'kamehameha';
       const inicio = player.charge.until - KAME.carga;

@@ -17,6 +17,7 @@ import { KAME, SUPER_KAME } from '../../shared/tecnicas/kamehameha.mjs';
 import { ESTAGIOS_GALICK, estagioGalick } from '../../shared/tecnicas/galick-gun.mjs';
 import { BIG_BANG_ATTACK, formaBigBangAttack } from '../../shared/tecnicas/big-bang-attack.mjs';
 import { FINAL_FLASH, formaFinalFlash } from '../../shared/tecnicas/final-flash.mjs';
+import { PURIFICADOR } from '../../shared/tecnicas/purificador.mjs';
 
 const NOMES = { heal: 'Cura de Vida', kame: 'Kamehameha', galick: 'Galick Gun', kaioken: 'Kaioken', barrier: 'Barreira de Ki', transform: 'Super Saiyajin', genki: 'Genki Dama' };
 const segundos = n => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s';
@@ -92,6 +93,15 @@ export function detalhesHabilidade(chave, estado) {
       ['Desbloqueia', 'Nível ' + nivel], ['Forma', 'Só no Super Saiyajin 3 e 4'], ['Custo', RYUKEN.custo + ' Ki'], ['Cooldown', segundos(RYUKEN.recarga)],
       ['Dano', '×' + String(RYUKEN.dano).replace('.', ',') + ' do ataque (SSJ3) · ×' + String(danoRyuken('ssj4')).replace('.', ',') + ' (SSJ4)'], ['Alvo', 'Mob selecionado; o dragão acompanha e acerta só ele'],
       ['Estado', estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : !RYUKEN.formas.includes(estado.forma) ? 'Transforme-se em Super Saiyajin 3 ou 4' : 'Disponível']
+    ] };
+  }
+  if (chave === 'purificador') {
+    const restante = estado.purificadorRemaining || 0, P = PURIFICADOR;
+    return { nome: P.nome, linhas: [
+      ['Desbloqueia', 'Nível ' + P.nivel], ['Forma', 'Só na forma Gogeta'], ['Custo', P.custo + ' Ki'], ['Cooldown', segundos(P.recarga)],
+      ['Dano', '×' + P.dano + ' do ataque'], ['Alcance', (P.alcance / 32) + ' tiles'], ['Alvo', 'Mob selecionado; a esfera persegue e acerta'],
+      ['Estado', estado.level < P.nivel ? 'Bloqueada · requer nível ' + P.nivel : estado.forma !== P.forma ? 'Transforme-se em Gogeta'
+        : restante > 0 ? 'Em recarga · ' + segundos(restante) : estado.ki < P.custo ? 'Ki insuficiente' : 'Disponível']
     ] };
   }
   if (chave === 'superKamehameha') {
