@@ -13,6 +13,7 @@ import { FOLHAS_GOKU_SSJ4 } from './goku-ssj4.mjs';
 import { FOLHAS_GOKU_GOGETA } from './goku-gogeta.mjs';
 import { FOLHAS_GOKU_VEGETTO } from './goku-vegetto.mjs';
 import { PURIFICADOR } from '../../../shared/tecnicas/purificador.mjs';
+import { BIG_BANG_KAME } from '../../../shared/tecnicas/bigbang-kame.mjs';
 import { FOLHAS_GOKU_BASE } from './goku-base.mjs';
 import { FOLHAS_GOKU_NATALINO } from './goku-natalino.mjs';
 import { colunaGenki } from '../../../render/vfx/genki-personagem.mjs';
@@ -64,6 +65,9 @@ export function drawGoku(ctx, player, pos, time, strikeProgress = null) {
     // Purificador de Almas (só Gogeta): carga nas colunas 0–2 (a esfera cresce na mão) e lançamento na coluna 3.
     if (gogeta && player.charge?.purificador) { estado = 'purificador'; coluna = Math.min(2, Math.floor(Math.max(0, time - player.charge.started) * 3 / PURIFICADOR.carga)); }
     else if (gogeta && player.purificadorLancado) estado = 'purificador', coluna = 3;
+    // Big Bang Kamehameha (só Vegetto): carga nas colunas 0–2 (braços abertos, esferas nas mãos, juntas no peito); disparo na 3.
+    else if (vegetto && player.charge?.bigBangKame) { estado = 'bigbang'; coluna = Math.min(2, Math.floor(Math.max(0, time - player.charge.started) * 3 / BIG_BANG_KAME.carga)); }
+    else if (vegetto && player.bigBangKameLancado) estado = 'bigbang', coluna = 3;
     else if (genki !== null) { estado = 'genki';coluna = genki; }
     else if (player.charge) {
       estado = 'kamehameha';

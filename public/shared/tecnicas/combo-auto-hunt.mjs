@@ -6,18 +6,19 @@ import { GALICK } from './galick-gun.mjs';
 import { RYUKEN } from './ryuken.mjs';
 import { KAME, SUPER_KAME } from './kamehameha.mjs';
 import { PURIFICADOR } from './purificador.mjs';
+import { BIG_BANG_KAME } from './bigbang-kame.mjs';
 
 const ofensivas = {
   boo: ['chocolateBeam', ...Object.keys(TECNICAS_BOO)],
   vegeta: ['galick', 'finalFlash', 'bigBangAttack'],
-  goku: ['kame', 'superKamehameha', 'ryuken', 'genki', 'purificador', 'barrier']
+  goku: ['kame', 'superKamehameha', 'ryuken', 'genki', 'purificador', 'bigBangKame', 'barrier']
 };
 // Técnicas defensivas do combo (Pedro, 02/12/2026): disparam por % de vida, com prioridade sobre as de ataque e sem
 // respeitar a reserva de Ki. Hoje só a Barreira de Ki do Goku.
 export const DEFENSIVAS_COMBO = Object.freeze(['barrier']);
 export const VIDA_PADRAO_BARREIRA = 50;
 export const ehDefensiva = id => DEFENSIVAS_COMBO.includes(id);
-const custos = { ...CONFIG.skillCosts, galick: GALICK.custo, chocolateBeam:CHOCOLATE_BEAM.custo, ryuken: RYUKEN.custo, superKamehameha: SUPER_KAME.custo, purificador: PURIFICADOR.custo };
+const custos = { ...CONFIG.skillCosts, galick: GALICK.custo, chocolateBeam:CHOCOLATE_BEAM.custo, ryuken: RYUKEN.custo, superKamehameha: SUPER_KAME.custo, purificador: PURIFICADOR.custo, bigBangKame: BIG_BANG_KAME.custo };
 
 export const MAX_MINIMO_MOBS_COMBO = 4;
 export const RAIO_MOBS_COMBO = 4 * KAME.tile;

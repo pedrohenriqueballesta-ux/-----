@@ -9,6 +9,7 @@ import {consumivelValido,acaoConsumivel} from './consumiveis-hotkeys.mjs';
 import {RYUKEN} from './ryuken.mjs';
 import {SUPER_KAME} from './kamehameha.mjs';
 import {PURIFICADOR} from './purificador.mjs';
+import {BIG_BANG_KAME} from './bigbang-kame.mjs';
 import {GALICK} from './galick-gun.mjs';
 import {FINAL_FLASH,formaFinalFlash} from './final-flash.mjs';
 import {BIG_BANG_ATTACK,formaBigBangAttack} from './big-bang-attack.mjs';
@@ -37,6 +38,7 @@ export const TECNICAS=Object.freeze([
  {id:'skill:genki',nome:'Genki Dama',nivel:CONFIG.skills.genki,icone:'sprite-genki',custo:`${CONFIG.skillCosts.genki} Ki`,recarga:`${CONFIG.skillCooldowns.genki} s`},
  {id:'skill:ryuken',nome:'Ryuken',nivel:CONFIG.skills.ryuken,icone:'sprite-ryuken',custo:`${RYUKEN.custo} Ki`,recarga:`${RYUKEN.recarga} s`},
  {id:'skill:purificador',nome:PURIFICADOR.nome,nivel:PURIFICADOR.nivel,imagem:PURIFICADOR.icone,custo:`${PURIFICADOR.custo} Ki`,recarga:`${PURIFICADOR.recarga} s`},
+ {id:'skill:bigBangKame',nome:BIG_BANG_KAME.nome,nivel:BIG_BANG_KAME.nivel,imagem:BIG_BANG_KAME.icone,custo:`${BIG_BANG_KAME.custo} Ki`,recarga:`${BIG_BANG_KAME.recarga} s`},
  {id:'skill:superKamehameha',nome:'Super Kamehameha',nivel:CONFIG.skills.superKamehameha,icone:'sprite-super-kame',custo:`${SUPER_KAME.custo} Ki`,recarga:`${SUPER_KAME.recarga} s`},
  {id:'item:food',nome:'Presunto',nivel:1,imagem:'/assets/inventario/comida.png',custo:'1 item',recarga:'Durante o efeito'},
  {id:'item:ki',nome:'Poção de Ki',nivel:1,imagem:'/assets/inventario/pocao_ki.png',custo:'1 item',recarga:'0,7 s'},
@@ -53,14 +55,14 @@ export const TECNICAS=Object.freeze([
 const ids=new Set(TECNICAS.map(t=>t.id));
 // A lista do Profile mostra apenas magias e transformações do personagem.
 // Ataques básicos, movimento e itens continuam utilizáveis por seus outros controles.
-export const MAGIAS_PERSONAGEM=Object.freeze(TECNICAS.filter(t=>['skill:ki','skill:chocolateBeam','skill:heal','skill:kame','skill:galick','skill:bigBangAttack','skill:finalFlash','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha','skill:purificador'].includes(t.id)||Object.hasOwn(TECNICAS_BOO,t.id.slice(6))||(t.id.startsWith('form:')&&t.id!=='form:auto')));
+export const MAGIAS_PERSONAGEM=Object.freeze(TECNICAS.filter(t=>['skill:ki','skill:chocolateBeam','skill:heal','skill:kame','skill:galick','skill:bigBangAttack','skill:finalFlash','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha','skill:purificador','skill:bigBangKame'].includes(t.id)||Object.hasOwn(TECNICAS_BOO,t.id.slice(6))||(t.id.startsWith('form:')&&t.id!=='form:auto')));
 export const NOMES_TECNICAS_VEGETA=Object.freeze({'skill:heal':'Cura de Vida','skill:kame':'Kamehameha','skill:barrier':'Barreira de Ki','skill:ryuken':'Golpe do Orgulho'});
 export const tecnicaPorId=id=>TECNICAS.find(t=>t.id===id)||null;
 export function tecnicaDaVocacao(id, vocacao = 'goku') {
  if(id==='skill:chocolateBeam'||(id?.startsWith('skill:')&&Object.hasOwn(TECNICAS_BOO,id.slice(6))))return vocacao==='boo';
  if(vocacao==='boo'&&!id?.startsWith('form:'))return ['skill:heal','skill:basic','skill:ki'].includes(id) || Boolean(id?.startsWith('item:'));
  if(id==='skill:galick'||id==='skill:finalFlash'||id==='skill:bigBangAttack')return vocacao==='vegeta';
- if(id==='skill:purificador')return vocacao==='goku';
+ if(id==='skill:purificador'||id==='skill:bigBangKame')return vocacao==='goku';
  if(!id?.startsWith('form:')||id==='form:auto')return true;
  return formasDaVocacao(vocacao).some(f=>f.forma===id.slice(5));
 }
@@ -102,7 +104,8 @@ export function tecnicaDisponivel(id,estado){
    (id!=='skill:bigBangAttack'||(formaBigBangAttack(estado.forma)&&estado.ki>=BIG_BANG_ATTACK.custo&&!(estado.bigBangAttackRemaining>0)))&&
    (id!=='skill:ryuken'||RYUKEN.formas.includes(estado.forma))&&
    (id!=='skill:superKamehameha'||estado.forma===SUPER_KAME.forma)&&
-   (id!=='skill:purificador'||(estado.forma===PURIFICADOR.forma&&estado.ki>=PURIFICADOR.custo&&!(estado.purificadorRemaining>0))));
+   (id!=='skill:purificador'||(estado.forma===PURIFICADOR.forma&&estado.ki>=PURIFICADOR.custo&&!(estado.purificadorRemaining>0)))&&
+   (id!=='skill:bigBangKame'||(estado.forma===BIG_BANG_KAME.forma&&estado.ki>=BIG_BANG_KAME.custo&&!(estado.bigBangKameRemaining>0))));
 }
 export function barraValida(valor,hotkeys={},semente=15){
  if(!Array.isArray(valor)||valor.length!==8)return barraPadrao(hotkeys,semente);

@@ -9,9 +9,13 @@
 - Ramo `feature/vegetto-aparencia` (empilhado sobre o Purificador): forma `vegito` usa parado, andar, soco e rajada
   próprios (`FOLHAS_GOKU_VEGETTO`); **Kamehameha e Genki Dama** chegaram no mesmo dia (zip do Pedro, já com cabelo
   preto) e também são próprias — as seis poses do Vegetto são dele.
-- **Big Bang Kamehameha** (exclusivo da forma Vegetto; ×45 do ataque, 75 Ki, 18 s — PROVISÓRIO, escolhido pelo Pedro):
-  ainda não implementado; espera a esfera e o impacto do ChatGPT (prompts em `referencias/vegetto/bigbang-enviar-ao-chatgpt/`).
-  A folha de pose já está pronta (`cabelo-preto/Vegito em big bag kamehameha.png`).
+- **Big Bang Kamehameha** (ramo `feature/big-bang-kamehameha`, empilhado sobre o Vegetto): exclusivo da forma Vegetto;
+  ×45 do ataque, 75 Ki, 18 s, alcance 10 tiles — PROVISÓRIO, escolhido pelo Pedro. Id `bigBangKame` (não confundir com
+  o `bigBangAttack` do Vegeta). Mesmo fluxo do Purificador: carga 0,9 s nas colunas 0–2 da folha do Vegetto (braços
+  abertos, uma esfera em cada mão, juntas no peito), disparo na coluna 3, esfera persegue e acerta, impacto de 8
+  quadros (0,64 s) com o **anel nos pés do mob e a explosão no meio do corpo**, escala pela altura dele.
+  Efeitos do ChatGPT em fundo VERDE (o efeito tem preto); `ferramentas/chroma_verde.py` tira o verde e o contorno
+  amarelado da borda. Originais em `~/idle-dbz/referencias/vegetto/bigbang-efeitos/`.
 
 ## Cratera de Nail — quarta hunt de Namekusei (09/11/2026)
 
