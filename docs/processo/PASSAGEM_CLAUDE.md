@@ -13,7 +13,7 @@ Floresta lia a dos Cânions). Três chefes, regras em `public/shared/sistemas/ch
 - **Mestre Tsuru BOSS** (pessoal): só aparece para quem venceu o Cyborg **e** o Tenshinhan. Vencido, as duas
   vitórias zeram; para ele voltar, vença os dois de novo (a ideia é segurar o jogador na hunt).
 - Os três estão no God Mode (invocar chefe). Números, drops (Cristal Vermelho 60% e Minério) e alturas: PROVISÓRIOS.
-- **Arte emprestada** em `ARTE_PROVISORIA` (`atlas.mjs`): Chaos, Tenshinhan e Tenshinhan BOSS com a do Yamcha;
+- **Arte**: Tenshinhan e Chaos com as folhas do Pedro (recorte padrão, sem `conectado`); o Tenshinhan BOSS usa as do Tenshinhan. Ainda **emprestada** em `ARTE_PROVISORIA` (`atlas.mjs`):
   Cyborg e Tsuru com a do Tao. O Pedro vai mandar as folhas; troque cada linha pela folha própria.
 
 ## Vegetto com arte própria — 03/12/2026

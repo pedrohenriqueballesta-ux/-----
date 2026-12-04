@@ -66,3 +66,17 @@ test('Mestre Tsuru BOSS: só depois de vencer o Cyborg e o Tenshinhan; vencido, 
   assert.deepEqual([p.chefesFloresta.cyborg, p.chefesFloresta.tenshinhan, p.chefesFloresta.tsuruVencidos], [false, false, 1]);
   sincronizar(g); assert.equal(pessoal(g, p, 'mestreTsuru'), undefined, 'precisa vencer os dois de novo');
 });
+
+test('Tenshinhan e Chaos com folhas próprias (5×4, no tamanho do PNG); o Tenshinhan BOSS usa as do Tenshinhan', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const [pasta, nome] of [['tenshinhan', 'TENSHINHAN'], ['chaos', 'CHAOS']]) for (const [arq, sufixo] of [['parado', 'PARADO'], ['andar', 'PASSO'], ['soco', 'SOCO'], ['ki', 'KI']]) {
+    const f = (await import('../public/art/personagens/' + pasta + '/' + pasta + '-' + arq + '.mjs'))[nome + '_' + sufixo];
+    const png = await readFile(new URL('../public' + f.file, import.meta.url));
+    assert.equal(f.rows, 5); assert.equal(f.columns, 4);
+    assert.equal(png.readUInt32BE(16), f.width, f.file); assert.equal(png.readUInt32BE(20), f.height, f.file);
+  }
+  globalThis.Image ??= class { complete = true; naturalWidth = 1024; };
+  const { ARTE_PROVISORIA } = await import('../public/art/atlas.mjs');
+  assert.equal(ARTE_PROVISORIA.chaos, undefined); assert.equal(ARTE_PROVISORIA.tenshinhan, undefined);
+  assert.equal(ARTE_PROVISORIA.tenshinhanBoss, 'tenshinhan');
+});
