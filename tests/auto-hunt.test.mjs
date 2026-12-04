@@ -306,10 +306,11 @@ test('Auto Hunt não desliza na pose do soco: fica parado ~0,36 s e depois conti
   alvo.hp = alvo.maxHp = 1e9; alvo.agressivo = false;
   g.updateMob = () => {};
   g.steer = (e, m, dt, velocidade) => { e.x += Math.min(m.x - e.x, velocidade * dt); e.moving = true; return true; };
+  const ponto = p.x;
   g.tick(.01);
   const soco = g.events.find(e => e.type === 'punch' && e.playerId === p.id);
   assert.ok(soco, 'socou ao chegar perto');
-  const ponto = p.x;
+  assert.equal(p.x, ponto, 'nem o passo em que o soco sai desliza');
   while (g.time - soco.at < .34) { g.tick(.02); assert.equal(p.x, ponto); assert.equal(p.moving, false); }
   for (let i = 0; i < 5; i++) g.tick(.02);
   assert.ok(p.x > ponto, 'volta a andar quando a pose acaba');

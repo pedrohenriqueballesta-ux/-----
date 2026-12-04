@@ -73,7 +73,7 @@ test('somente cura aceita gera timestamp; snapshots e ativações consecutivas n
   assert.equal(p.ki, 60); assert.ok(Math.abs(p.hp - 24.8) < 1e-9);
 });
 
-test('autocura anima em movimento e junto ao ataque; outros lugares não recebem o personagem/efeito', () => {
+test('autocura anima na caça e junto ao ataque; outros lugares não recebem o personagem/efeito', () => {
   const g = new Game({ now: 1000, populate: false }), p = g.addPlayer('p'), distante = g.addPlayer('longe');
   p.level = 20; p.stats = statsFor(20); p.hp = 100; p.ki = 200;
   g.levar(p, lugar('inicial')); p.x += 180; p.seguroAte = 0;
@@ -81,7 +81,8 @@ test('autocura anima em movimento e junto ao ataque; outros lugares não recebem
   const m = g.addMob('melee', p.x + 60, p.y, p.area); m.hp = m.maxHp = 10000; m.agressivo = false;
   p.targetId = m.id;
   const x = p.x; g.tick(.05);
-  assert.ok(p.x > x); assert.ok(m.hp < m.maxHp); assert.ok(p.hp > 100);
+  // No passo do soco o Auto Hunt não anda (a pose do soco não desliza, Pedro 03/12/2026).
+  assert.equal(p.x, x); assert.ok(m.hp < m.maxHp); assert.ok(p.hp > 100);
   const jogador = g.snapshot(p.id).players.find(a => a.id === p.id);
   assert.equal(jogador.heal.started, g.time);
   assert.equal(quadroCura(jogador.heal, g.time), 0);

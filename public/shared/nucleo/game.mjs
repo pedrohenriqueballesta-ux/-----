@@ -1378,6 +1378,7 @@ export class Game {
       if (p.montariaPreferida === 'nimbus-vip') p.montariaPreferida = 'nimbus';
     }
     const velocidade = velocidadeMovimento(p, agora);
+    const inicioDoPasso = { x: p.x, y: p.y };
     if (this.time - p.inputAt > 0.35) p.input = { x: 0, y: 0 };
     if (this.time < p.dashUntil) this.move(p, p.dashDirection.x, p.dashDirection.y, dt, 620);
     else if (p.input.x || p.input.y) this.move(p, p.input.x, p.input.y, dt, velocidade * (p.charge ? 0.35 : 1));
@@ -1502,6 +1503,11 @@ export class Game {
     if (p.vocacao === 'boo' && p.autoHunt && p.autoAttack && !p.charge && target && this.distanciaAoCorpo(p, target) < 70)
       this.cast(p, 'basic', true);
     if (p.charge?.galick || p.charge?.kame) this.atualizarCargaFeixe(p);
+    // O soco/rajada/técnica saiu neste passo, depois do movimento: o corpo volta ao ponto do começo do passo, senão a
+    // pose aparece um quadro deslizando. Cargas longas ficam de fora (o alcance delas foi medido no ponto já andado);
+    // o soco e a rajada do Boo começam por uma carga curta e entram.
+    const cargaCurta = !p.charge || p.charge.booKi || p.charge.booSoco;
+    if (p.autoHunt && p.moving && cargaCurta && this.emPoseDeDisparo(p)) { p.x = inicioDoPasso.x; p.y = inicioDoPasso.y; p.moving = false; }
   }
   alvoValidoFeixe(p, alvo) {
     return alvo?.hp > 0 && this.mesmoLugar(p, alvo) && this.podeEnfrentarMob(p, alvo) && !naZonaSegura(alvo);
