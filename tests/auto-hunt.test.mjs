@@ -25,7 +25,7 @@ for (const [skill, vocacao, forma] of [
   ['finalFlash', 'vegeta', 'ssj'], ['bigBangAttack', 'vegeta', 'ssj'],
   ['ryuken', 'goku', 'ssj3'], ['genki', 'goku', 'base']
 ]) {
-  test(skill + ': Auto Hunt fica parado até o lançamento e volta a avançar', () => {
+  test(skill + ': Auto Hunt fica parado até o fim da pose de disparo e volta a avançar', () => {
     const { g, p } = cena({ level: 500, vocacao });
     Object.assign(p, { forma, x: 3100, y: 2200, autoAttack: false, autoSkills: true });
     const alvo = g.addMob('saibaman', p.x + 160, p.y, p.area);
@@ -48,8 +48,11 @@ for (const [skill, vocacao, forma] of [
     const saiu = g.kamehamehas.length || g.projectiles.some(s => s.kind === skill)
       || p.ryukenLancado || p.genkiLancado || (p.booLancado?.tipo === 'supernova');
     assert.ok(saiu, 'a técnica foi lançada');
+    // Pose de disparo na tela: segue parado até ela acabar (Pedro, 03/12/2026: antes a pose deslizava).
+    for (let i = 0; i < 100 && g.emPoseDeDisparo(p); i++) { assert.deepEqual({ x: p.x, y: p.y }, ponto); g.tick(.01); }
+    assert.ok(!g.emPoseDeDisparo(p), 'a pose de disparo termina');
     g.tick(.01);
-    assert.ok(p.x > ponto.x && p.moving, 'retoma a aproximação no próximo passo');
+    assert.ok(p.x > ponto.x && p.moving, 'retoma a aproximação quando a pose acaba');
     if (skill === 'finalFlash') {
       assert.deepEqual(g.kamehamehas[0].emissor, ponto);
       assert.ok(!g.kamehamehas[0].impacto, 'não espera o feixe atingir o alvo');
@@ -294,4 +297,20 @@ test('Auto Hunt prioriza o chefe que mira o jogador e ignora o chefe pessoal alh
   perto.hp = 0;
   ameaca.hp = 0;
   assert.equal(g.alvoMaisProximo(p), null);
+});
+
+test('Auto Hunt não desliza na pose do soco: fica parado ~0,36 s e depois continua a aproximação', () => {
+  const { g, p } = cena({ level: 100 });
+  Object.assign(p, { autoAttack: true, autoSkills: false });
+  const alvo = g.addMob('melee', p.x + 65, p.y, p.area);
+  alvo.hp = alvo.maxHp = 1e9; alvo.agressivo = false;
+  g.updateMob = () => {};
+  g.steer = (e, m, dt, velocidade) => { e.x += Math.min(m.x - e.x, velocidade * dt); e.moving = true; return true; };
+  g.tick(.01);
+  const soco = g.events.find(e => e.type === 'punch' && e.playerId === p.id);
+  assert.ok(soco, 'socou ao chegar perto');
+  const ponto = p.x;
+  while (g.time - soco.at < .34) { g.tick(.02); assert.equal(p.x, ponto); assert.equal(p.moving, false); }
+  for (let i = 0; i < 5; i++) g.tick(.02);
+  assert.ok(p.x > ponto, 'volta a andar quando a pose acaba');
 });
