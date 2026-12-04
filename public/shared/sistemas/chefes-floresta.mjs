@@ -12,6 +12,13 @@ export const TAOS_POR_CYBORG = 300;
 export const CHEFE_CYBORG = Object.freeze({ type: 'taoCyborg', area: AREA_FLORESTA, distancia: 240 });
 export const CHEFE_TSURU = Object.freeze({ type: 'mestreTsuru', area: AREA_FLORESTA, distancia: 300 });
 export const CHEFE_TENSHINHAN = 'tenshinhanBoss';
+// Especial de cada chefe (folha 5 do Pedro, 04/12/2026), no mesmo sistema dos chefes dos Androides: aviso curto com a pose
+// do golpe e, ao soltar, o projétil PERSEGUE o alvo e acerta (golpe de chefe é target). Números PROVISÓRIOS.
+export const ESPECIAIS_FLORESTA = Object.freeze({
+  taoCyborg: Object.freeze({ golpe: 'superDodonpa', visual: 'superDodonpa', alcance: 520, aviso: 0.7, recarga: 8, dano: 2.0, velocidade: 540 }),
+  tenshinhanBoss: Object.freeze({ golpe: 'kikoho', visual: 'kikoho', alcance: 520, aviso: 0.9, recarga: 9, dano: 2.2, velocidade: 420 }),
+  mestreTsuru: Object.freeze({ golpe: 'dodonpaTsuru', visual: 'dodonpaTsuru', alcance: 560, aviso: 0.6, recarga: 7, dano: 2.4, velocidade: 640 })
+});
 
 const inteiro = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
 export function restaurarChefesFloresta(v) {

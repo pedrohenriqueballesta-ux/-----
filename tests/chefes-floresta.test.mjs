@@ -67,16 +67,36 @@ test('Mestre Tsuru BOSS: só depois de vencer o Cyborg e o Tenshinhan; vencido, 
   sincronizar(g); assert.equal(pessoal(g, p, 'mestreTsuru'), undefined, 'precisa vencer os dois de novo');
 });
 
-test('Tenshinhan e Chaos com folhas próprias (5×4, no tamanho do PNG); o Tenshinhan BOSS usa as do Tenshinhan', async () => {
+test('folhas próprias de toda a Floresta (5×4, no tamanho do PNG): 4 por mob comum, 5 por chefe (com o especial)', async () => {
   const { readFile } = await import('node:fs/promises');
-  for (const [pasta, nome] of [['tenshinhan', 'TENSHINHAN'], ['chaos', 'CHAOS']]) for (const [arq, sufixo] of [['parado', 'PARADO'], ['andar', 'PASSO'], ['soco', 'SOCO'], ['ki', 'KI']]) {
+  const comuns = [['tenshinhan', 'TENSHINHAN'], ['chaos', 'CHAOS']], chefes = [['tao-cyborg', 'TAO_CYBORG'], ['tenshinhan-boss', 'TENSHINHAN_BOSS'], ['mestre-tsuru', 'MESTRE_TSURU']];
+  const folhas = [['parado', 'PARADO'], ['andar', 'PASSO'], ['soco', 'SOCO'], ['ki', 'KI']];
+  for (const [[pasta, nome], extra] of [...comuns.map(c => [c, []]), ...chefes.map(c => [c, [['especial', 'ESPECIAL']]])]) for (const [arq, sufixo] of [...folhas, ...extra]) {
     const f = (await import('../public/art/personagens/' + pasta + '/' + pasta + '-' + arq + '.mjs'))[nome + '_' + sufixo];
     const png = await readFile(new URL('../public' + f.file, import.meta.url));
     assert.equal(f.rows, 5); assert.equal(f.columns, 4);
     assert.equal(png.readUInt32BE(16), f.width, f.file); assert.equal(png.readUInt32BE(20), f.height, f.file);
   }
   globalThis.Image ??= class { complete = true; naturalWidth = 1024; };
-  const { ARTE_PROVISORIA } = await import('../public/art/atlas.mjs');
-  assert.equal(ARTE_PROVISORIA.chaos, undefined); assert.equal(ARTE_PROVISORIA.tenshinhan, undefined);
-  assert.equal(ARTE_PROVISORIA.tenshinhanBoss, 'tenshinhan');
+  const { ARTE_PROVISORIA, GOLPE } = await import('../public/art/atlas.mjs');
+  assert.deepEqual(ARTE_PROVISORIA, {}, 'sem arte emprestada');
+  for (const tipo of ['taoCyborg', 'tenshinhanBoss', 'mestreTsuru']) assert.ok(GOLPE[tipo] && GOLPE[tipo + 'Ki'] && GOLPE[tipo + 'Especial'], tipo);
+});
+
+test('especial de cada chefe da Floresta: aviso com a pose e projétil que persegue o alvo', async () => {
+  const { ESPECIAIS_FLORESTA } = await import('../public/shared/sistemas/chefes-floresta.mjs');
+  for (const [tipo, E] of Object.entries(ESPECIAIS_FLORESTA)) {
+    const g = new Game({ now: 1000, populate: false }), p = g.addPlayer('p', 'Goku', { level: 900 }); p.connected = true;
+    g.levar(p, lugar(AREA));
+    const m = g.addMob(tipo, p.x + 300, p.y + 250, AREA); m.attackReady = 0;
+    p.x = m.x + 200; p.y = m.y; p.seguroAte = 0;
+    g.updateMob(m, .05);
+    assert.equal(m.telegraph?.especial, E.golpe, tipo + ' começa o especial'); assert.equal(m.strike.kind, E.golpe);
+    assert.ok(m.especialReady > g.time, 'tem recarga');
+    g.time = m.telegraph.until + .01; g.updateMob(m, .05);
+    const s = g.projectiles.find(s => s.visual === E.visual && s.owner === m.id);
+    assert.ok(s, tipo + ' soltou o projétil'); assert.equal(s.kind, 'mobKiTarget', 'persegue o alvo'); assert.equal(s.alvoId, p.id);
+    const hp = p.hp; for (let i = 0; i < 80 && s.ttl !== 0; i++) { p.x += 4; g.tick(.05); }
+    assert.ok(p.hp < hp, tipo + ': acertou mesmo com o alvo andando');
+  }
 });

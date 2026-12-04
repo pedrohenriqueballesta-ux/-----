@@ -1,5 +1,6 @@
 import { carregarEfeitosBoo, desenharCargaBoo, desenharEfeitoBoo } from '../render/vfx/majin-boo.mjs';
 import { SUPERNOVA_BOO, CLONES_BOO } from '../shared/tecnicas/majin-boo.mjs';
+import { ESPECIAIS_FLORESTA } from '../shared/sistemas/chefes-floresta.mjs';
 import { alturaBoo, carregarBoo, drawBoo, palmaRajadaBoo, pontaAntenaChocolate } from '../art/personagens/majin-boo/boo.mjs';
 import { carregarRaioChocolate, desenharRaioChocolate, desenharChocolateAtordoado } from '../render/vfx/chocolate-beam.mjs';
 import { NOVOS_ITENS } from '../shared/sistemas/catalogo-itens.mjs';
@@ -49,6 +50,13 @@ import { instalarStatusPopout } from './stats-popout.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
 import { CAMERA, clampZoom, zoomFromWheel, cameraView, retanguloDoDesenho, worldFromPointer, advancePose, mobStrikeProgress } from '../render/mapa/camera.mjs';
+// Especiais dos chefes da Floresta do Sudeste: folha 'Especial' durante o golpe e cor de cada projétil.
+const GOLPES_ESPECIAIS_FLORESTA = new Set(Object.values(ESPECIAIS_FLORESTA).map(e => e.golpe));
+const CORES_ESPECIAIS_FLORESTA = {
+  superDodonpa: { raio: 11, nucleo: '#fff0fa', meio: '#ff3fb4', borda: '#c0008a88' },
+  kikoho: { raio: 15, nucleo: '#fffbe0', meio: '#ffd43a', borda: '#e0a00088' },
+  dodonpaTsuru: { raio: 8, nucleo: '#ffffff', meio: '#ffe36a', borda: '#ffb00088' }
+};
 
 // O mapa e o minimapa são do jogo, não da HUD: o mapa é obrigatório; o minimapa, se existir.
 const canvas = document.getElementById('world'), ctx = canvas.getContext('2d'), mini = document.getElementById('minimap'), mctx = mini?.getContext('2d');
@@ -534,7 +542,7 @@ function drawMob(m, pos, time) {
   const drawn = (voa && drawVoador(ctx, m.type, pos.x, pos.y, time, facing, phase, attackProgress))
     || (m.type === 'guerreiro' && drawGuerreiro(ctx, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, time))
     || (m.type === 'freezaBoss' && drawFreezaBoss(ctx, m.forma || 'pe', pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, time))
-    || (m.type in LUTADORES && drawLutador(ctx, m.type, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot' || (m.strike?.kind === 'absorcao' && 'Absorcao') || (m.strike?.kind === 'cauda' && 'Cauda') || (m.strike?.kind === 'kameCell' && 'Kame') || (m.strike?.kind === 'regeneracao' && 'Regeneracao') || (m.strike?.kind === 'rajadasBrancas' && 'Rajadas') || (m.strike?.kind === 'deathBall' && 'Deathball'), time))
+    || (m.type in LUTADORES && drawLutador(ctx, m.type, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot' || (m.strike?.kind === 'absorcao' && 'Absorcao') || (m.strike?.kind === 'cauda' && 'Cauda') || (m.strike?.kind === 'kameCell' && 'Kame') || (m.strike?.kind === 'regeneracao' && 'Regeneracao') || (m.strike?.kind === 'rajadasBrancas' && 'Rajadas') || (m.strike?.kind === 'deathBall' && 'Deathball') || (GOLPES_ESPECIAIS_FLORESTA.has(m.strike?.kind) && 'Especial'), time))
     || (m.type === 'veterano' && drawVeterano(ctx, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot', time)) || (m.type === 'boss'
     ? drawFreeza(ctx, pos.x, pos.y, size + 8, h + 5, time, m.moving, facing, phase, attackProgress, pos.travelled)
     : corpoACorpo
@@ -1072,6 +1080,17 @@ function frame(now) {
     const avanco = Math.min(s.speed * Math.min(.07, (now - receivedAt) / 1000), distancia);
     const pos = s.kind === 'mobKiTarget' ? { x: s.x + s.dx * avanco, y: s.y + s.dy * avanco } : { x: px, y: py };
     adicionarEfeito(pos, () => {
+      // Chefes da Floresta do Sudeste (04/12/2026): Super Dodonpa (rosa), Kikoho (amarelo, maior) e Dodonpa do Tsuru
+      // (amarelo, fino e rápido). Projéteis target, como os dos Androides.
+      const cores = CORES_ESPECIAIS_FLORESTA[s.visual];
+      if (cores) {
+        const x = pos.x, y = pos.y - 36, r = cores.raio * (1 + .12 * Math.sin(now / 60));
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
+        g.addColorStop(0, cores.nucleo); g.addColorStop(.3, cores.meio); g.addColorStop(.65, cores.borda); g.addColorStop(1, '#0000');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore(); return;
+      }
       // Saga dos Androides: rajada branca do C17 Infernal e Shocking Death Ball do Super C17 (projéteis target).
       if (s.visual === 'rajadaBranca' || s.visual === 'deathBall') {
         const bola = s.visual === 'deathBall', x = pos.x, y = pos.y - (bola ? 40 : 34), r = bola ? 17 : 9, pulso = 1 + .12 * Math.sin(now / 70);

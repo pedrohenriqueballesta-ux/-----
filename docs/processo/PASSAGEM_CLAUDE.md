@@ -13,8 +13,13 @@ Floresta lia a dos Cânions). Três chefes, regras em `public/shared/sistemas/ch
 - **Mestre Tsuru BOSS** (pessoal): só aparece para quem venceu o Cyborg **e** o Tenshinhan. Vencido, as duas
   vitórias zeram; para ele voltar, vença os dois de novo (a ideia é segurar o jogador na hunt).
 - Os três estão no God Mode (invocar chefe). Números, drops (Cristal Vermelho 60% e Minério) e alturas: PROVISÓRIOS.
-- **Arte**: Tenshinhan e Chaos com as folhas do Pedro (recorte padrão, sem `conectado`); o Tenshinhan BOSS usa as do Tenshinhan. Ainda **emprestada** em `ARTE_PROVISORIA` (`atlas.mjs`):
-  Cyborg e Tsuru com a do Tao. O Pedro vai mandar as folhas; troque cada linha pela folha própria.
+- **Arte**: todas com folhas do Pedro. Tenshinhan e Chaos: 4 folhas, recorte padrão. Chefes: 5 folhas (a 5ª é o
+  especial). Tenshinhan BOSS e Mestre Tsuru no recorte padrão; **Tao Pai Pai Cyborg no `conectado`** (a túnica rosa some no
+  padrão), com tolerância **220** (o fundo escurecido sob os pés ficava) e **160 no Super Dodonpa** (com 220 o brilho rosa
+  do raio, da mesma cor do fundo, sumia). Próximos efeitos rosa: pedir ao ChatGPT fundo verde (`chroma_verde.py`).
+- **Especiais** (`ESPECIAIS_FLORESTA`, mesmo sistema do C17 Infernal): Super Dodonpa (Cyborg, rosa), Kikoho (Tenshinhan
+  BOSS, amarelo maior) e Dodonpa (Tsuru, amarelo fino e rápido); aviso com a pose da folha 5 e projétil que persegue o
+  alvo. Números PROVISÓRIOS.
 
 ## Vegetto com arte própria — 03/12/2026
 
