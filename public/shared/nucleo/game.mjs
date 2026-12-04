@@ -8,6 +8,7 @@ import {preferenciasValidas} from '../sistemas/preferencias.mjs';
 import {perfilPersonagem} from '../sistemas/perfil.mjs';
 import {registrarMissao,listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
 import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,tempoAteSuperC17,SUPER_C17,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
+import {registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
 import {registrarAbateSaga,chefePendente,ilhaLiberada,AREA_ILHA,ABSORCAO_C20,BOLA_CAUDA,CELL_PERFEITO} from '../sistemas/saga-cell.mjs';
 import {acaoCorreio} from '../sistemas/correio.mjs';
 import {restaurarNovidades} from '../sistemas/novidades.mjs';
@@ -1117,6 +1118,7 @@ export class Game {
           // Chefe invocado pelo God Mode (teste) não conta para as sagas.
           const avisoSaga = !target.teste && registrarAbateSaga(attacker, target); if (avisoSaga) this.notify(attacker, avisoSaga);
           const avisoAndroides = !target.teste && registrarAbateAndroides(attacker, target); if (avisoAndroides) this.notify(attacker, avisoAndroides);
+          const avisoFloresta = !target.teste && registrarAbateFloresta(attacker, target); if (avisoFloresta) this.notify(attacker, avisoFloresta);
           if (!target.teste && target.type === SUPER_C17.type && target.dono === attacker.id) attacker.proximoSuperC17 = this.time + tempoAteSuperC17(this.random, this.chefeJa);
           const perdidos = [];
           if (this.random() < attacker.stats.lootChance * fracaoCristalAzul(target.type)) {
@@ -1978,7 +1980,7 @@ export class Game {
   // Super C17 (raro pessoal): só para quem venceu o C17 Infernal; o relógio começa ao entrar no jogo e recomeça a
   // cada vitória; quando vence, ele espera num ponto sorteado da hunt até ser derrotado.
   chefesPendentes(p) {
-    const lista = [chefePendente(p), chefeInfernalPendente(p)].filter(Boolean);
+    const lista = [chefePendente(p), chefeInfernalPendente(p), ...chefesFlorestaPendentes(p)].filter(Boolean);
     if (superC17Liberado(p)) {
       p.proximoSuperC17 ??= this.time + tempoAteSuperC17(this.random, this.chefeJa);
       if (this.time >= p.proximoSuperC17) {
@@ -2027,7 +2029,7 @@ export class Game {
     if (m.telegraph) {
       if (this.time >= m.telegraph.until) {
         const t = m.telegraph;
-        if (t.kind === 'shot' && t.especial) { const E = ESPECIAIS_ANDROIDES[m.type]; if (E) this.dispararProjetilMob(m, t.alvoId, { visual: E.visual, damage: m.attack * E.dano, speed: E.velocidade }); }
+        if (t.kind === 'shot' && t.especial) { const E = ESPECIAIS_ANDROIDES[m.type] || ESPECIAIS_FLORESTA[m.type]; if (E) this.dispararProjetilMob(m, t.alvoId, { visual: E.visual, damage: m.attack * E.dano, speed: E.velocidade }); }
         else if (t.kind === 'shot' && t.kame) { const a = this.alvoDoCombate(t.alvoId); this.dispararProjetilMob(m, t.alvoId, { visual: 'kameCell', damage: m.attack * CELL_PERFEITO.kameDano, speed: Math.max(1, a ? distance(m, a) / CELL_PERFEITO.kameTempoVoo : 520), emissor: { x: m.x, y: m.y } }); }
         else if (t.kind === 'shot' && !t.beam) this.dispararProjetilMob(m,t.alvoId);
         else if (t.kind === 'shot') this.projectiles.push({ id: this.uid('s'), x: m.x, y: m.y, planet: m.planet, area: m.area, dx: t.dx, dy: t.dy, speed: t.beam ? FREEZA.beamVelocidade : 250, owner: m.id, ownerType: 'mob', damage: m.attack * (t.dano || 1), ttl: t.beam ? 0.75 : 2, kind: t.kame ? 'kameCell' : t.beam ? 'deathbeam' : undefined });
@@ -2086,7 +2088,7 @@ export class Game {
     // Saga dos Androides: C17 Infernal (rajadas brancas) e Super C17 (Shocking Death Ball). Os dois são TARGET: aviso curto
     // com a animação do golpe e, ao soltar, o projétil persegue o alvo e acerta. Sem distância mínima (lição da cauda do
     // Semiperfeito: o mob que persegue chega perto antes). Números PROVISÓRIOS em ESPECIAIS_ANDROIDES.
-    const especial = ESPECIAIS_ANDROIDES[m.type];
+    const especial = ESPECIAIS_ANDROIDES[m.type] || ESPECIAIS_FLORESTA[m.type];
     if (especial && target && closest <= especial.alcance && this.time >= m.attackReady && this.time >= (m.especialReady || 0)) {
       m.facing = norm(target.x - m.x, target.y - m.y); m.especialReady = this.time + especial.recarga;
       m.telegraph = { kind: 'shot', especial: especial.golpe, alvoId: target.id, x: m.x, y: m.y, dx: m.facing.x, dy: m.facing.y, until: this.time + especial.aviso, started: this.time, radius: 30 };

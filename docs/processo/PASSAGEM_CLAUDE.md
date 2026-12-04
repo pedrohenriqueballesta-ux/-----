@@ -1,5 +1,26 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Floresta do Sudeste: Tao Pai Pai, Tenshinhan, Chaos e três chefes — 04/12/2026
+
+Decisão do Pedro. A Floresta do Sudeste (Terra) passa a ter só **Tao Pai Pai, Chaos e Tenshinhan** (5 / 4 / 3, nessa
+ordem de força: Chaos < Tao < Tenshinhan); o Zarbon sai. Tabela própria `terra-floresta` em `enemies.mjs` (antes a
+Floresta lia a dos Cânions). Três chefes, regras em `public/shared/sistemas/chefes-floresta.mjs`:
+
+- **Tao Pai Pai Cyborg BOSS** (pessoal): aparece a cada **300 Tao Pai Pai** derrotados na Floresta. A task da hunt
+  passou a ser "300 Tao Pai Pai" (recompensa igual: Botas do Batedor), então a primeira vez coincide com a task.
+- **Tenshinhan BOSS** (raro do mundo): ponto sorteado da Floresta, respawn de chefe raro (45–90 min). **Tempo
+  PROVISÓRIO**, o Pedro vai definir no balanceamento. A vitória conta para quem recebe o crédito do abate.
+- **Mestre Tsuru BOSS** (pessoal): só aparece para quem venceu o Cyborg **e** o Tenshinhan. Vencido, as duas
+  vitórias zeram; para ele voltar, vença os dois de novo (a ideia é segurar o jogador na hunt).
+- Os três estão no God Mode (invocar chefe). Números, drops (Cristal Vermelho 60% e Minério) e alturas: PROVISÓRIOS.
+- **Arte**: todas com folhas do Pedro. Tenshinhan e Chaos: 4 folhas, recorte padrão. Chefes: 5 folhas (a 5ª é o
+  especial). Tenshinhan BOSS e Mestre Tsuru no recorte padrão; **Tao Pai Pai Cyborg no `conectado`** (a túnica rosa some no
+  padrão), com tolerância **220** (o fundo escurecido sob os pés ficava) e **160 no Super Dodonpa** (com 220 o brilho rosa
+  do raio, da mesma cor do fundo, sumia). Próximos efeitos rosa: pedir ao ChatGPT fundo verde (`chroma_verde.py`).
+- **Especiais** (`ESPECIAIS_FLORESTA`, mesmo sistema do C17 Infernal): Super Dodonpa (Cyborg, rosa), Kikoho (Tenshinhan
+  BOSS, amarelo maior) e Dodonpa (Tsuru, amarelo fino e rápido); aviso com a pose da folha 5 e projétil que persegue o
+  alvo. Números PROVISÓRIOS.
+
 ## Vegetto com arte própria — 03/12/2026
 
 - Pedro mandou 5 folhas do Vegetto (zip no Discord; originais em `~/idle-dbz/referencias/vegetto/`): parado, caminhada

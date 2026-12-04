@@ -30,6 +30,11 @@ import { ROBO_MAI_PARADO } from './personagens/robos-pilaf/robo-mai-parado.mjs';
 import { MAQUINA_PILAF_PARADO } from './personagens/robos-pilaf/maquina-pilaf-parado.mjs';
 import { YAMCHA_PARADO } from './personagens/yamcha/yamcha-parado.mjs';
 import { TAO_PAI_PAI_PARADO } from './personagens/tao-pai-pai/tao-pai-pai-parado.mjs';
+import { TENSHINHAN_PARADO } from './personagens/tenshinhan/tenshinhan-parado.mjs';
+import { CHAOS_PARADO } from './personagens/chaos/chaos-parado.mjs';
+import { TAO_CYBORG_PARADO } from './personagens/tao-cyborg/tao-cyborg-parado.mjs';
+import { TENSHINHAN_BOSS_PARADO } from './personagens/tenshinhan-boss/tenshinhan-boss-parado.mjs';
+import { MESTRE_TSURU_PARADO } from './personagens/mestre-tsuru/mestre-tsuru-parado.mjs';
 import { ANDROIDE_18_PARADO } from './personagens/androides/androide-18-parado.mjs';
 import { ANDROIDE_17_PARADO } from './personagens/androides/androide-17-parado.mjs';
 import { ANDROIDE_16_PARADO } from './personagens/androides/androide-16-parado.mjs';
@@ -71,6 +76,11 @@ export const PARADO = {
   maquinaPilaf: [MAQUINA_PILAF_PARADO, 'maquinaPilafParado'],
   yamcha: [YAMCHA_PARADO, 'yamchaParado'],
   taoPaiPai: [TAO_PAI_PAI_PARADO, 'taoPaiPaiParado'],
+  tenshinhan: [TENSHINHAN_PARADO, 'tenshinhanParado'],
+  chaos: [CHAOS_PARADO, 'chaosParado'],
+  taoCyborg: [TAO_CYBORG_PARADO, 'taoCyborgParado'],
+  tenshinhanBoss: [TENSHINHAN_BOSS_PARADO, 'tenshinhanBossParado'],
+  mestreTsuru: [MESTRE_TSURU_PARADO, 'mestreTsuruParado'],
   androide18: [ANDROIDE_18_PARADO, 'androide18Parado'],
   androide17: [ANDROIDE_17_PARADO, 'androide17Parado'],
   androide16: [ANDROIDE_16_PARADO, 'androide16Parado'],
