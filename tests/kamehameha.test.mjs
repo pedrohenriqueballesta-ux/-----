@@ -261,6 +261,8 @@ for(const nivel of [80,120,160,200])test('Auto Hunt nível '+nivel+': Kamehameha
   }
   assert.ok(disparo);
   assert.deepEqual(disparo.emissor,ponto);
+  // Fica parado só no quadro de soltar (0,5 s); depois volta a andar e o feixe segue do ponto de saída.
+  for(let i=0;i<100&&g.emPoseDeDisparo(p);i++){assert.equal(p.x,ponto.x);g.tick(.01);}
   g.tick(.01);
   assert.ok(p.x>ponto.x);
   assert.deepEqual(disparo.emissor,ponto);
