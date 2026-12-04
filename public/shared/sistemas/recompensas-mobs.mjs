@@ -1,7 +1,8 @@
 // Valores compartilhados pela simulação, pelo Bestiário e pela projeção das hunts.
 export const TIPOS_CHEFE = new Set([
   'neva', 'boss', 'subboss', 'oozaruSuper', 'oozaruDourado', 'freezaBoss',
-  'maquinaPilaf', 'c20', 'cellSemiperfeito', 'cellPerfeito', 'c17Infernal', 'superC17'
+  'maquinaPilaf', 'c20', 'cellSemiperfeito', 'cellPerfeito', 'c17Infernal', 'superC17',
+  'taoCyborg', 'tenshinhanBoss', 'mestreTsuru'
 ]);
 
 export const RECOMPENSAS_MOBS = Object.freeze({

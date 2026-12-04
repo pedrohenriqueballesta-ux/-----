@@ -244,7 +244,9 @@ export const GOLPE = { ...Object.fromEntries(Object.entries(FOLHAS_NAMEK_NORTE).
   cellPerfeito: [CELL_PERFEITO_SOCO, 'cellPerfeitoGolpe'], cellPerfeitoKi: [CELL_PERFEITO_KI, 'cellPerfeitoKi'], cellPerfeitoKame: [CELL_PERFEITO_KAME, 'cellPerfeitoKame'], cellPerfeitoRegeneracao: [CELL_PERFEITO_REGENERACAO, 'cellPerfeitoRegeneracao'] };
 // Saga do Cell (Pedro, 25/11/2026): chefes e mobs ainda SEM folha própria desenham com a folha de outro mob, em todas
 // as tabelas (andar, parado, golpe, ki), para o jogo, o minimapa e o Bestiário. PROVISÓRIO: sai quando a folha chegar.
-export const ARTE_PROVISORIA = {};
+// Floresta do Sudeste (Pedro, 04/12/2026): arte EMPRESTADA até chegarem as folhas do Pedro (Chaos, Tenshinhan, Tenshinhan
+// BOSS, Tao Pai Pai Cyborg e Mestre Tsuru). Trocar cada linha pela folha própria quando ela chegar.
+export const ARTE_PROVISORIA = { chaos: 'yamcha', tenshinhan: 'yamcha', tenshinhanBoss: 'yamcha', taoCyborg: 'taoPaiPai', mestreTsuru: 'taoPaiPai' };
 for (const [tipo, arte] of Object.entries(ARTE_PROVISORIA)) {
   PASSO[tipo] = PASSO[arte]; GOLPE[tipo] = GOLPE[arte]; GOLPE[tipo + 'Ki'] = GOLPE[arte + 'Ki'];
   if (PARADO[arte]) PARADO[tipo] = PARADO[arte];

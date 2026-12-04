@@ -4,7 +4,7 @@ import { CONSUMIVEIS_LOOT } from '../tecnicas/consumiveis-loot.mjs';
 // Chances-base independentes por abate. O catálogo aplica os multiplicadores globais antes de expor as chances ao jogo.
 const recursos = [
   // Materiais temáticos e recompensas de chefes usam os itens e ícones do catálogo.
-  ["minerio","Aglomerado de Minério",0.22,27,"comum",{"guerreiro":0.22,"veterano":0.26,"ranged":0.22,"subboss":0.4,"broly":0.35,"tsufuruGuerreiro":0.27,"tsufuruGeneral":0.32,"roboMai":0.3,"roboShu":0.34,"roboPilaf":0.42,"maquinaPilaf":1,"androide18":0.43,"androide17":0.5,"androide16":0.6,"cellJr":0.3,"cellImperfeito":0.38,"c20":1,"cellSemiperfeito":0.6,"cellPerfeito":0.8,"androide17Pos":0.38,"androide18Pos":0.32}],
+  ["minerio","Aglomerado de Minério",0.22,27,"comum",{"guerreiro":0.22,"veterano":0.26,"ranged":0.22,"subboss":0.4,"broly":0.35,"tsufuruGuerreiro":0.27,"tsufuruGeneral":0.32,"roboMai":0.3,"roboShu":0.34,"roboPilaf":0.42,"maquinaPilaf":1,"androide18":0.43,"androide17":0.5,"androide16":0.6,"cellJr":0.3,"cellImperfeito":0.38,"taoCyborg":1,"tenshinhanBoss":1,"mestreTsuru":1,"c20":1,"cellSemiperfeito":0.6,"cellPerfeito":0.8,"androide17Pos":0.38,"androide18Pos":0.32}],
   // Saga do Cell (25/11/2026): o C20 derruba o Bilhete de Ouro do Dr. Gero (50%), que libera a primeira task. Leve e sem valor de venda alto.
   ["bilhete-laboratorio","Bilhete de Ouro do Dr. Gero",0.01,5,"raro",{"c20":0.5}],
   ["antenas-namek","Antenas Namekuseijins",0.05,13,"comum",{"guerreiro":0.33,"veterano":0.34,"nail":0.42,"piccoloDaimaoh":0.38}],
@@ -16,18 +16,18 @@ const recursos = [
   ["circuito-tsufu","Circuito Tsufu",0.08,56,"incomum",{"tsufuruGuerreiro":0.27,"tsufuruGeneral":0.33,"hatchiyack":0.45}],
   ["cristal-azul","Cristal Azul",0.09,21,"comum",{}],
   ["cristal-esmeralda","Cristal Esmeralda",0.1,112,"incomum",{"piccoloDaimaoh":0.23,"neva":1,"boss":1,"porunga":0.16,"nail":0.16,"androide18":0.18,"androide17":0.24,"androide16":0.3,"cellImperfeito":0.13}],
-  ["cristal-vermelho","Cristal Vermelho",0.13,210,"raro",{"hatchiyack":0.035,"oozaruDourado":1,"freezaBoss":1,"oozaru":0.035,"oozaruGuerreiro":0.1,"boss":0.42,"neva":0.52,"maquinaPilaf":0.12,"c20":0.25,"androide16":0.12,"c17Infernal":0.6,"superC17":1,"reiVegeta":0.17,"broly":0.24,"cellPerfeito":1}],
+  ["cristal-vermelho","Cristal Vermelho",0.13,210,"raro",{"hatchiyack":0.035,"oozaruDourado":1,"freezaBoss":1,"oozaru":0.035,"oozaruGuerreiro":0.1,"boss":0.42,"neva":0.52,"maquinaPilaf":0.12,"taoCyborg":0.6,"tenshinhanBoss":0.6,"mestreTsuru":0.6,"c20":0.25,"androide16":0.12,"c17Infernal":0.6,"superC17":1,"reiVegeta":0.17,"broly":0.24,"cellPerfeito":1}],
   ["ferrao-namek","Ferrão de Inseto de Namek",0.07,9,"comum",{"inseto":0.24}],
-  ["fragmento-saiyajin","Fragmento de Armadura Saiyajin",0.23,72,"comum",{"nappa":0.32,"raditz":0.36,"bardock":0.42,"reiVegeta":0.62,"broly":0.57,"dodoria":0.24,"taoPaiPai":0.24,"zarbon":0.3,"freezaBoss":0.74,"oozaru":0.2,"oozaruGuerreiro":0.34,"oozaruDourado":0.82}],
+  ["fragmento-saiyajin","Fragmento de Armadura Saiyajin",0.23,72,"comum",{"nappa":0.32,"raditz":0.36,"bardock":0.42,"reiVegeta":0.62,"broly":0.57,"dodoria":0.24,"taoPaiPai":0.24,"chaos":0.24,"zarbon":0.3,"tenshinhan":0.3,"freezaBoss":0.74,"oozaru":0.2,"oozaruGuerreiro":0.34,"oozaruDourado":0.82}],
   ["fruta-namek","Fruta de Namek",0.08,7,"comum",{"passaro":0.36,"inseto":0.15,"guerreiro":0.22}],
   ["manto-rasgado","Manto Branco Rasgado",0.18,144,"raro",{"piccoloDaimaoh":0.07,"nail":0.03,"neva":0.72}],
   ["pele-oozaru","Pele de Oozaru",0.31,118,"incomum",{"oozaru":0.31,"oozaruGuerreiro":0.46,"oozaruDourado":1}],
   ["carne-porunga","Carne de Porunga",0.24,19,"comum",{"porunga":0.34,"boss":0.9}],
   ["garra-porunga","Garra de Porunga",0.12,102,"incomum",{"porunga":0.24,"boss":1}],
   // Yamcha (Vale da Cachoeira, 25/11/2026): drop PROVISÓRIO.
-  ["pocao-energia","Poção de Energia",0.10,25,"incomum",{"yamcha":0.2,"veterano":0.11,"tsufuruGeneral":0.16,"subboss":0.24,"dodoria":0.12,"taoPaiPai":0.12,"zarbon":0.19}],
+  ["pocao-energia","Poção de Energia",0.10,25,"incomum",{"yamcha":0.2,"veterano":0.11,"tsufuruGeneral":0.16,"subboss":0.24,"dodoria":0.12,"taoPaiPai":0.12,"chaos":0.12,"zarbon":0.19,"tenshinhan":0.19}],
   ["presa-oozaru","Presa de Oozaru",0.2,255,"raro",{"oozaru":0.085,"oozaruGuerreiro":0.15,"oozaruDourado":1}],
-  ["scouter-danificado","Scouter Saiyajin Danificado",0.08,96,"incomum",{"raditz":0.21,"bardock":0.25,"reiVegeta":0.3,"dodoria":0.13,"taoPaiPai":0.13,"zarbon":0.18,"freezaBoss":0.48,"oozaruGuerreiro":0.13,"oozaruDourado":0.44}],
+  ["scouter-danificado","Scouter Saiyajin Danificado",0.08,96,"incomum",{"raditz":0.21,"bardock":0.25,"reiVegeta":0.3,"dodoria":0.13,"taoPaiPai":0.13,"chaos":0.13,"zarbon":0.18,"tenshinhan":0.18,"freezaBoss":0.48,"oozaruGuerreiro":0.13,"oozaruDourado":0.44}],
 ];
 
 // ID, nome, kg, preço base, raridade, slot, nível, defesa, Ki/s, ataque, fonte.

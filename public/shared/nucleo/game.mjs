@@ -8,6 +8,7 @@ import {preferenciasValidas} from '../sistemas/preferencias.mjs';
 import {perfilPersonagem} from '../sistemas/perfil.mjs';
 import {registrarMissao,listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
 import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,tempoAteSuperC17,SUPER_C17,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
+import {registrarAbateFloresta,chefesFlorestaPendentes} from '../sistemas/chefes-floresta.mjs';
 import {registrarAbateSaga,chefePendente,ilhaLiberada,AREA_ILHA,ABSORCAO_C20,BOLA_CAUDA,CELL_PERFEITO} from '../sistemas/saga-cell.mjs';
 import {acaoCorreio} from '../sistemas/correio.mjs';
 import {restaurarNovidades} from '../sistemas/novidades.mjs';
@@ -1117,6 +1118,7 @@ export class Game {
           // Chefe invocado pelo God Mode (teste) não conta para as sagas.
           const avisoSaga = !target.teste && registrarAbateSaga(attacker, target); if (avisoSaga) this.notify(attacker, avisoSaga);
           const avisoAndroides = !target.teste && registrarAbateAndroides(attacker, target); if (avisoAndroides) this.notify(attacker, avisoAndroides);
+          const avisoFloresta = !target.teste && registrarAbateFloresta(attacker, target); if (avisoFloresta) this.notify(attacker, avisoFloresta);
           if (!target.teste && target.type === SUPER_C17.type && target.dono === attacker.id) attacker.proximoSuperC17 = this.time + tempoAteSuperC17(this.random, this.chefeJa);
           const perdidos = [];
           if (this.random() < attacker.stats.lootChance * fracaoCristalAzul(target.type)) {
@@ -1978,7 +1980,7 @@ export class Game {
   // Super C17 (raro pessoal): só para quem venceu o C17 Infernal; o relógio começa ao entrar no jogo e recomeça a
   // cada vitória; quando vence, ele espera num ponto sorteado da hunt até ser derrotado.
   chefesPendentes(p) {
-    const lista = [chefePendente(p), chefeInfernalPendente(p)].filter(Boolean);
+    const lista = [chefePendente(p), chefeInfernalPendente(p), ...chefesFlorestaPendentes(p)].filter(Boolean);
     if (superC17Liberado(p)) {
       p.proximoSuperC17 ??= this.time + tempoAteSuperC17(this.random, this.chefeJa);
       if (this.time >= p.proximoSuperC17) {

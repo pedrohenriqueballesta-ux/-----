@@ -1,0 +1,55 @@
+// Floresta do Sudeste (Pedro, 04/12/2026): mobs comuns Tao Pai Pai, Tenshinhan e Chaos e três chefes.
+//   1. Tao Pai Pai Cyborg BOSS: chefe PESSOAL da task de Tao Pai Pai. A cada 300 Tao Pai Pai derrotados na Floresta ele
+//      aparece só para este personagem (a primeira vez coincide com a task da hunt, que também pede 300).
+//   2. Tenshinhan BOSS: chefe raro do mundo, num ponto sorteado da Floresta, com respawn por tempo (o de chefe raro,
+//      45–90 min, PROVISÓRIO: Pedro vai definir no balanceamento).
+//   3. Mestre Tsuru BOSS: chefe final da hunt, PESSOAL. Só aparece para quem venceu o Cyborg e o Tenshinhan; vencido o
+//      Tsuru, as duas vitórias zeram e é preciso vencer os dois de novo para ele voltar (força ficar na hunt).
+// Os chefes pessoais seguem o padrão das sagas (campo `dono` do mob, Game.sincronizarChefesPessoais).
+// QUANTIDADES E NÚMEROS SÃO PROVISÓRIOS.
+export const AREA_FLORESTA = 'terra-floresta';
+export const TAOS_POR_CYBORG = 300;
+export const CHEFE_CYBORG = Object.freeze({ type: 'taoCyborg', area: AREA_FLORESTA, distancia: 240 });
+export const CHEFE_TSURU = Object.freeze({ type: 'mestreTsuru', area: AREA_FLORESTA, distancia: 300 });
+export const CHEFE_TENSHINHAN = 'tenshinhanBoss';
+
+const inteiro = n => Number.isSafeInteger(n) && n >= 0 ? n : 0;
+export function restaurarChefesFloresta(v) {
+  return { taos: Math.min(inteiro(v?.taos), TAOS_POR_CYBORG), cyborg: v?.cyborg === true, tenshinhan: v?.tenshinhan === true,
+    tsuruVencidos: Math.min(inteiro(v?.tsuruVencidos), 1e6) };
+}
+const cyborgPendente = s => s.taos >= TAOS_POR_CYBORG;
+const tsuruLiberado = s => s.cyborg && s.tenshinhan;
+
+// Chefes pessoais da Floresta que o personagem deve encontrar agora.
+export function chefesFlorestaPendentes(p) {
+  const s = p.chefesFloresta; if (!s) return [];
+  return [cyborgPendente(s) && CHEFE_CYBORG, tsuruLiberado(s) && CHEFE_TSURU].filter(Boolean);
+}
+
+const faltaTsuru = s => s.cyborg && s.tenshinhan ? ' O Mestre Tsuru veio atrás de você na Floresta do Sudeste!'
+  : s.cyborg ? ' Vença também o Tenshinhan BOSS para enfrentar o Mestre Tsuru.'
+  : ' Vença também o Tao Pai Pai Cyborg BOSS para enfrentar o Mestre Tsuru.';
+
+// Abate feito pelo personagem (o chefe invocado pelo God Mode não chega aqui). Devolve um aviso quando algo mudou.
+export function registrarAbateFloresta(p, mob) {
+  const s = p.chefesFloresta; if (!s || p.godmode || mob.area !== AREA_FLORESTA) return null;
+  if (mob.dono === p.id && mob.type === CHEFE_CYBORG.type && cyborgPendente(s)) {
+    s.taos = 0; s.cyborg = true;
+    return 'Tao Pai Pai Cyborg derrotado!' + faltaTsuru(s);
+  }
+  if (!mob.dono && mob.type === CHEFE_TENSHINHAN) {
+    if (s.tenshinhan) return null;
+    s.tenshinhan = true;
+    return 'Tenshinhan BOSS derrotado!' + faltaTsuru(s);
+  }
+  if (mob.dono === p.id && mob.type === CHEFE_TSURU.type && tsuruLiberado(s)) {
+    s.cyborg = false; s.tenshinhan = false; s.tsuruVencidos++;
+    return 'Mestre Tsuru derrotado! Para ele voltar, vença de novo o Tao Pai Pai Cyborg e o Tenshinhan.';
+  }
+  if (!mob.dono && mob.type === 'taoPaiPai' && !cyborgPendente(s)) {
+    s.taos++;
+    if (cyborgPendente(s)) return TAOS_POR_CYBORG + ' Tao Pai Pai derrotados! O Tao Pai Pai Cyborg BOSS está vindo atrás de você.';
+  }
+  return null;
+}

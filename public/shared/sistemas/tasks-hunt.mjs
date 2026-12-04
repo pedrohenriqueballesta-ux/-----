@@ -13,7 +13,8 @@ const objetivos = [
   ['terra-ilha', 'androide18Pos', 600, 'armadura-c17'],
   ['dificil', 'porunga', 700, 'espada-z'],
   ['vegeta-floresta', 'nappa', 800, 'manoplas-fronteira'],
-  ['terra-floresta', 'zarbon', 900, 'botas-batedor'],
+  // Floresta do Sudeste (Pedro, 04/12/2026): task de Tao Pai Pai; o contador de 300 também chama o Cyborg BOSS (chefes-floresta.mjs).
+  ['terra-floresta', 'taoPaiPai', 300, 'botas-batedor'],
   ['vegeta-lava', 'oozaru', 1000, 'gi-goku'],
   ['norte', 'nail', 1150, 'calca-guardiao-cratera'],
   ['terra-neve', 'androide17', 1300, 'botas-montanhista'],

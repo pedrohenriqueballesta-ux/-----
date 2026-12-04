@@ -8,21 +8,21 @@ import { TAO_PAI_PAI_PASSO } from '../public/art/personagens/tao-pai-pai/tao-pai
 import { TAO_PAI_PAI_SOCO } from '../public/art/personagens/tao-pai-pai/tao-pai-pai-soco.mjs';
 import { TAO_PAI_PAI_KI } from '../public/art/personagens/tao-pai-pai/tao-pai-pai-ki.mjs';
 
-// Tao Pai Pai (Pedro, 03/12/2026): mob comum da Floresta do Sudeste, no lugar do Dodoria, com os números dele.
-test('Floresta do Sudeste: Tao Pai Pai no lugar do Dodoria (7 / 5 com o Zarbon); Cânions sem mudança', () => {
+// Floresta do Sudeste (Pedro, 04/12/2026): Tao Pai Pai, Chaos e Tenshinhan; o Zarbon sai. Cânions sem mudança.
+test('Floresta do Sudeste: Tao Pai Pai, Chaos e Tenshinhan (5 / 4 / 3); Cânions sem mudança', () => {
   const game = new Game({ now: 1000, random: () => 0.5 });
   const n = (area, t) => [...game.mobs.values()].filter(m => m.area === area && m.type === t).length;
-  assert.deepEqual([n('terra-floresta', 'taoPaiPai'), n('terra-floresta', 'zarbon'), n('terra-floresta', 'dodoria')], [7, 5, 0]);
+  assert.deepEqual(['taoPaiPai', 'chaos', 'tenshinhan', 'zarbon', 'dodoria'].map(t => n('terra-floresta', t)), [5, 4, 3, 0, 0]);
   assert.deepEqual([n('vegeta-canions', 'dodoria'), n('vegeta-canions', 'zarbon'), n('vegeta-canions', 'taoPaiPai')], [6, 4, 0]);
 });
 
-test('Tao Pai Pai tem os mesmos números do Dodoria, soca de perto e atira o Dodonpa (amarelo) que persegue', async () => {
+test('Chaos < Tao Pai Pai < Tenshinhan; os três socam e atiram (Tao com o Dodonpa amarelo)', async () => {
   const { SOCA_E_ATIRA } = await import('../public/shared/nucleo/game.mjs');
-  const tao = mobStats('taoPaiPai', 'terra-floresta'), dodoria = mobStats('dodoria', 'terra-floresta');
-  assert.equal(tao.name, 'Tao Pai Pai');
-  for (const k of ['level', 'hp', 'attack', 'defesa', 'xp', 'speed']) assert.equal(tao[k], dodoria[k], k);
-  assert.ok(SOCA_E_ATIRA.has('taoPaiPai'));
-  assert.equal(tao.projetil.cor, 50);
+  const [c, t, s] = ['chaos', 'taoPaiPai', 'tenshinhan'].map(x => mobStats(x, 'terra-floresta'));
+  assert.deepEqual([c.name, t.name, s.name], ['Chaos', 'Tao Pai Pai', 'Tenshinhan']);
+  assert.ok(c.hp < t.hp && t.hp < s.hp && c.attack < t.attack && t.attack < s.attack);
+  for (const x of ['chaos', 'taoPaiPai', 'tenshinhan']) assert.ok(SOCA_E_ATIRA.has(x), x);
+  assert.equal(t.projetil.cor, 50);
 });
 
 test('quatro folhas do Tao Pai Pai, grade 5×4, no tamanho do PNG', async () => {
