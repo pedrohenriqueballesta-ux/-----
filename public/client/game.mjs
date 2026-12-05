@@ -1,11 +1,12 @@
+import { ORANGE_PICCOLO } from '../shared/tecnicas/formas.mjs';
 import { MYSTIC_ATTACK } from '../shared/tecnicas/mystic-attack.mjs';
 import { carregarMysticAttack, desenharMysticAttack } from '../render/vfx/mystic-attack.mjs';
 import { MAKANKOSAPPO } from '../shared/tecnicas/makankosappo.mjs';
-import { carregarMakankosappo, desenharMakankosappo, desenharImpactoMakankosappo } from '../render/vfx/makankosappo.mjs';
+import { carregarMakankosappo, desenharCargaMakankosappo, desenharMakankosappo, desenharImpactoMakankosappo } from '../render/vfx/makankosappo.mjs';
 import { HELLZONE, LIGHT_GRENADE, GRANADAS_PICCOLO } from '../shared/tecnicas/granadas-piccolo.mjs';
 import { REGENERACAO_NAMEKUSEIJIN } from '../shared/tecnicas/regeneracao-namekuseijin.mjs';
 import { carregarGranadaPiccolo, carregarRegeneracaoPiccolo, desenharCargaGranadaPiccolo, desenharVooGranadaPiccolo, desenharImpactoGranadaPiccolo, desenharRegeneracaoPiccolo } from '../render/vfx/granadas-piccolo.mjs';
-import { maosLightGrenade, colunaGranadaPiccolo, carregarPiccolo, drawPiccolo, palmaRajadaPiccolo, dedosMakankosappo, punhoMystic, colunaMystic } from '../art/personagens/piccolo/piccolo.mjs';
+import { ALTURA_PICCOLO, maosLightGrenade, colunaGranadaPiccolo, carregarPiccolo, drawPiccolo, palmaRajadaPiccolo, dedosMakankosappo, testaMakankosappoOrange, punhoMystic, colunaMystic } from '../art/personagens/piccolo/piccolo.mjs';
 import { carregarEfeitosBoo, desenharCargaBoo, desenharEfeitoBoo } from '../render/vfx/majin-boo.mjs';
 import { SUPERNOVA_BOO, CLONES_BOO } from '../shared/tecnicas/majin-boo.mjs';
 import { ESPECIAIS_FLORESTA } from '../shared/sistemas/chefes-floresta.mjs';
@@ -219,7 +220,10 @@ function aplicarSnapshot(texto){
       carregarEfeitosBoo();
     }
     const nivelPiccolo=snapshot.players.reduce((nivel,p)=>p.vocacao==='piccolo' ? Math.max(nivel,p.level) : nivel,0);
-    if (nivelPiccolo) carregarPiccolo();
+    if (nivelPiccolo) {
+      const formas = new Set(snapshot.players.filter(p => p.vocacao === 'piccolo').map(p => p.forma));
+      for (const forma of formas) carregarPiccolo(forma);
+    }
     for (const t of Object.values(GRANADAS_PICCOLO)) if (nivelPiccolo>=t.nivel) carregarGranadaPiccolo(t.id);
     if (nivelPiccolo>=REGENERACAO_NAMEKUSEIJIN.nivel) carregarRegeneracaoPiccolo();
     if (snapshot.players.some(p => p.vocacao === 'piccolo' && p.level >= MYSTIC_ATTACK.nivel)) carregarMysticAttack();
@@ -525,14 +529,14 @@ function drawPlayer(p, pos, time, somenteCorpo = false) {
   const alturaSsj2 = 70 * moldeRaios.parado[0].referenceHeight / alturaBase;
   if (!somenteCorpo) desenharRaiosSsj2(ctx, p, pos, time, alturaSsj2, 'atras');
   // Atrás da silhueta para manter o rosto legível em qualquer pose.
-  if (!somenteCorpo) desenharRaiosTransformacao(ctx, p, pos, time, p.vocacao === 'boo' ? alturaBoo(p.forma) : 70, RAIOS_POR_FORMA);
+  if (!somenteCorpo) desenharRaiosTransformacao(ctx, p, pos, time, p.vocacao === 'boo' ? alturaBoo(p.forma) : p.vocacao === 'piccolo' ? ALTURA_PICCOLO : 70, RAIOS_POR_FORMA);
   ctx.save(); if (hit) ctx.filter = 'brightness(1.7) saturate(.6)';
   const mystic = !somenteCorpo && !p.dead && p.charge?.mysticAttack ? p.charge : null;
-  const punho = mystic && punhoMystic(pos,mystic.direction,colunaMystic(time-mystic.started));
+  const punho = mystic && punhoMystic(pos,mystic.direction,colunaMystic(time-mystic.started),p.forma);
   const atras = mystic && mystic.direction.y < -.3;
-  if (atras) desenharMysticAttack(ctx,mystic,time,punho);
+  if (atras) desenharMysticAttack(ctx,mystic,time,punho,false,p.forma);
   const desenhouPersonagem = desenhar(ctx, p, pos, time, strikeProgress);
-  if (mystic) desenharMysticAttack(ctx,mystic,time,punho,atras);
+  if (mystic) desenharMysticAttack(ctx,mystic,time,punho,atras,p.forma);
   if (!desenhouPersonagem && !['boo', 'piccolo'].includes(p.vocacao)) ctx.drawImage(image, Math.round(pos.x - 21), Math.round(pos.y - 49 + bob), 42, 56);
   ctx.restore();
   if (!somenteCorpo && usaCamadasRena && !p.dead) {
@@ -985,12 +989,19 @@ function frame(now) {
   for (const p of snapshot.players) {
     if (p.dead || !p.charge) continue;
     const carga=p.charge, pos=renderPositions.get(p.id) || p;
-    if (carga.regeneracaoNamekuseijin) {
+    if (carga.makankosappo && p.forma === ORANGE_PICCOLO) {
+      const idade = time-carga.started;
+      if (idade >= .12 && idade < MAKANKOSAPPO.carga-.14) {
+        const corpo = posicaoComMontaria(p,pos,carga.direction);
+        const testa = testaMakankosappoOrange(corpo,carga.direction);
+        adicionarEfeito(pos,()=>desenharCargaMakankosappo(ctx,testa,idade),carga.direction.y<-.18 ? -.02 : .03);
+      }
+    } else if (carga.regeneracaoNamekuseijin) {
       adicionarEfeito(pos,()=>desenharRegeneracaoPiccolo(ctx,carga,time,posicaoComMontaria(p,pos,carga.direction)),.03);
     } else if (carga.granadaPiccolo) {
       const mao=carga.granadaPiccolo===LIGHT_GRENADE.id;
       const corpo=posicaoComMontaria(p,pos,carga.direction);
-      const origem=mao ? maosLightGrenade(corpo,carga.direction,colunaGranadaPiccolo(carga,time)) : corpo;
+      const origem=mao ? maosLightGrenade(corpo,carga.direction,colunaGranadaPiccolo(carga,time),p.forma) : corpo;
       adicionarEfeito(pos,()=>desenharCargaGranadaPiccolo(ctx,carga,time,origem),mao && carga.direction.y<-.18 ? -.02 : .03);
     }
   }
@@ -1027,7 +1038,7 @@ function frame(now) {
     const pos = renderPositions.get(k.owner);
     if (k.makankosappo) {
       const origem = posicaoComMontaria(dono, k.emissor, k.direction, k.started);
-      const dedos = dedosMakankosappo(origem,k.direction);
+      const dedos = dedosMakankosappo(origem,k.direction,k.emissor.forma ?? dono?.forma);
       adicionarEfeito({ x:k.x, y:Math.min(k.y,k.fim?.y ?? k.y) }, () => desenharMakankosappo(ctx,k,time,dedos),.02);
       if (k.impacto) adicionarEfeito({ x:k.impacto.x, y:k.impacto.ordemY }, () => desenharImpactoMakankosappo(ctx,k.impacto,time),.04);
       continue;
@@ -1095,7 +1106,7 @@ function frame(now) {
       const pos={x:s.x+s.dx*avanco,y:s.y+s.dy*avanco};
       const corpo=posicaoComMontaria({...dono,montaria:s.montaria},s.emissor,direcao,s.started);
       const radial=s.tecnica===HELLZONE.id;
-      const inicio=radial ? {x:corpo.x+s.dx*28,y:corpo.y-37+(s.dy<0 ? 0 : s.dy*18)} : maosLightGrenade(corpo,direcao,3);
+      const inicio=radial ? {x:corpo.x+s.dx*28,y:corpo.y-37+(s.dy<0 ? 0 : s.dy*18)} : maosLightGrenade(corpo,direcao,3,s.emissor.forma ?? dono?.forma);
       const fator=1-Math.min(1,Math.max(0,time-s.started)/(radial ? .13 : .20));
       const visual={x:pos.x+(inicio.x-s.emissor.x)*fator,y:pos.y-36+(inicio.y-s.emissor.y+36)*fator};
       adicionarEfeito(pos,()=>desenharVooGranadaPiccolo(ctx,s,time,visual),s.dy<-.18 ? -.02 : .03);
@@ -1183,7 +1194,7 @@ function frame(now) {
         const d = { x: s.dx, y: s.dy };
         const dono = snapshot.players.find(p => p.id === s.owner);
         const origem = posicaoComMontaria(dono, emissor, d, s.started);
-        const palma = s.emissorPiccolo ? palmaRajadaPiccolo(origem, d) : palmaRajadaBoo(origem, d, emissor.forma);
+        const palma = s.emissorPiccolo ? palmaRajadaPiccolo(origem, d, emissor.forma ?? dono?.forma) : palmaRajadaBoo(origem, d, emissor.forma);
         const fase = 1 - Math.max(0, time - s.started) / .20;
         if (palma) posVfx = { x: pos.x + (palma.x - emissor.x) * fase,
           y: pos.y + (palma.y + 28 - emissor.y) * fase };

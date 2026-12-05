@@ -1,5 +1,5 @@
 import { restaurarAbatesBestiario } from '../sistemas/progresso-bestiario.mjs';
-import { FORMAS_BOO } from '../tecnicas/formas.mjs';
+import { FORMAS_BOO, FORMAS_PICCOLO } from '../tecnicas/formas.mjs';
 import { DURACAO_EXTENSOR, ITENS_PREMIUM } from '../sistemas/itens-premium.mjs';
 import { restaurarBonusPremium } from '../sistemas/bonus-premium.mjs';
 import { CONSUMIVEIS_LOOT } from '../tecnicas/consumiveis-loot.mjs';
@@ -343,9 +343,15 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     const anterior = ['skill:heal', 'skill:chocolateBeam', null, null, null, null, 'item:food', 'item:ki'];
     if (barraSalva.every((id, i) => id === anterior[i])) barraSalva.splice(0, 8, ...padrao);
   }
-  if (possuiBarra && vocacao.id === 'piccolo' && saved.barraPersonalizada !== true &&
-      barraSalva.every((id,i)=>id===padrao[i] || (id===null && [1,2,3,4,5].includes(i)))) {
-    barraSalva.splice(0,8,...padrao);
+  if (possuiBarra && vocacao.id === 'piccolo' && saved.barraPersonalizada !== true) {
+    // Reconhece o preset anterior e as barras antigas com técnicas ainda vazias.
+    const anterior = ['skill:heal','skill:makankosappo','skill:mysticAttack','skill:hellzoneGrenade',
+      'skill:regeneracaoNamekuseijin','skill:lightGrenade',padrao[6],padrao[7]];
+    const eraPadrao = barraSalva.every((id,i) =>
+      id === padrao[i] || (id === null && i >= 1 && i <= 5));
+    const eraPadraoAnterior = barraSalva.every((id,i) =>
+      id === anterior[i] || (id === null && i >= 1 && i <= 5));
+    if (eraPadrao || eraPadraoAnterior) barraSalva.splice(0,8,...padrao);
   }
   if (possuiBarra && vocacao.id !== 'boo' && vocacao.id !== 'piccolo' && saved.barraPersonalizada !== true) {
     // Migra a ordem anterior apenas quando ela corresponde à barra padrão da vocação.
@@ -415,7 +421,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     seedThreshold: Number.isInteger(saved?.seedThreshold) && saved.seedThreshold >= 1 && saved.seedThreshold <= 100 ? saved.seedThreshold : 30,
     barrierReady: 0, barrierUntil: 0, genkiReady: 0,
     // Forma transitória única; o alias mantém os consumidores antigos de SSJ compatíveis.
-    forma: 'base', formaAte: 0, get transformed() { return ['ssj', 'ssj2', 'ssj3', 'majin', 'ssj4', 'ssjGod', 'ssjBlue', 'ultraEgo', 'gogeta', 'vegito'].includes(this.forma) || (this.vocacao === 'boo' && FORMAS_BOO.some(f => f.forma === this.forma)); },
+    forma: 'base', formaAte: 0, get transformed() { return ['ssj', 'ssj2', 'ssj3', 'majin', 'ssj4', 'ssjGod', 'ssjBlue', 'ultraEgo', 'gogeta', 'vegito'].includes(this.forma) || (this.vocacao === 'boo' && FORMAS_BOO.some(f => f.forma === this.forma)) || (this.vocacao === 'piccolo' && FORMAS_PICCOLO.some(f => f.forma === this.forma)); },
     set transformed(ativa) { this.forma = ativa ? 'ssj' : 'base'; },
     respawnAt: 0, connected: true, autoFood: saved?.autoFood !== false, autoKi: saved?.autoKi === true, autoEnergyPotion: saved?.autoEnergyPotion === true, autoSeed: saved?.autoSeed === true,
     // TODO (dev): jogador NOVO (sem preferências salvas) começa com a música DESLIGADA, só pra facilitar o teste.

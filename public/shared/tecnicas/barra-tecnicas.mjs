@@ -8,7 +8,7 @@ import {CHOCOLATE_BEAM} from './chocolate-beam.mjs';
 import {NOVOS_ITENS} from '../sistemas/catalogo-itens.mjs';
 import {ITENS_NEGOCIAVEIS} from '../sistemas/itens-negociaveis.mjs';
 import {CONFIG} from '../nucleo/config.mjs';
-import {FORMAS_BOO,FORMAS,formaDisponivel,formasDaVocacao} from './formas.mjs';
+import {FORMAS_BOO,FORMAS_PICCOLO,FORMAS,formaDisponivel,formasDaVocacao,formaValidaPiccolo} from './formas.mjs';
 import {consumivelValido,acaoConsumivel} from './consumiveis-hotkeys.mjs';
 import {RYUKEN,usaRyuken} from './ryuken.mjs';
 import {SUPER_KAME} from './kamehameha.mjs';
@@ -43,7 +43,7 @@ export const TECNICAS=Object.freeze([
  {id:'skill:bigBangAttack',nome:'Big Bang Attack',nivel:BIG_BANG_ATTACK.nivel,imagem:BIG_BANG_ATTACK.icone,custo:`${BIG_BANG_ATTACK.custo} Ki`,recarga:`${BIG_BANG_ATTACK.recarga} s`},
  {id:'skill:finalFlash',nome:'Final Flash',nivel:FINAL_FLASH.nivel,imagem:FINAL_FLASH.icone,custo:`${FINAL_FLASH.custo} Ki`,recarga:`${FINAL_FLASH.recarga} s`},
  {id:'form:auto',nome:'Melhor transformação',nivel:FORMAS[0].nivel,icone:'sprite-kaioken',custo:`${CONFIG.transformacao.drenoKi} Ki/s`,recarga:'Sem recarga'},
- ...[...FORMAS, ...FORMAS_BOO].map(f=>({id:'form:'+f.forma,nome:f.nome,nivel:f.nivel,imagem:f.icone||null,icone:'sprite-kaioken',custo:`${CONFIG.transformacao.drenoKi} Ki/s`,recarga:'Sem recarga',duracao:f.duracao})),
+ ...[...FORMAS, ...FORMAS_BOO, ...FORMAS_PICCOLO].map(f=>({id:'form:'+f.forma,nome:f.nome,nivel:f.nivel,imagem:f.icone||null,icone:FORMAS_PICCOLO.includes(f)?'sprite-transform':'sprite-kaioken',custo:`${CONFIG.transformacao.drenoKi} Ki/s`,recarga:'Sem recarga',duracao:f.duracao})),
  {id:'skill:barrier',nome:'Barreira de Ki',nivel:CONFIG.skills.barrier,icone:'sprite-barrier',custo:`${CONFIG.skillCosts.barrier} Ki`,recarga:`${CONFIG.skillCooldowns.barrier} s`},
  {id:'skill:genki',nome:'Genki Dama',nivel:CONFIG.skills.genki,icone:'sprite-genki',custo:`${CONFIG.skillCosts.genki} Ki`,recarga:`${CONFIG.skillCooldowns.genki} s`},
  {id:'skill:ryuken',nome:'Ryuken',nivel:CONFIG.skills.ryuken,icone:'sprite-ryuken',custo:`${RYUKEN.custo} Ki`,recarga:`${RYUKEN.recarga} s`},
@@ -72,7 +72,7 @@ const tecnicasPiccolo = new Set(['skill:heal', 'skill:ki', 'skill:basic', 'skill
 export function tecnicaDaVocacao(id, vocacao = 'goku') {
  if(id?.startsWith('skill:') && Object.hasOwn(GRANADAS_PICCOLO,id.slice(6)))return vocacao==='piccolo';
  if(['skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin'].includes(id))return vocacao==='piccolo';
- if(vocacao==='piccolo')return tecnicasPiccolo.has(id) || Boolean(id?.startsWith('item:'));
+ if(vocacao==='piccolo'&&!id?.startsWith('form:'))return tecnicasPiccolo.has(id) || Boolean(id?.startsWith('item:'));
  if(id==='skill:chocolateBeam'||(id?.startsWith('skill:')&&Object.hasOwn(TECNICAS_BOO,id.slice(6))))return vocacao==='boo';
  if(vocacao==='boo'&&!id?.startsWith('form:'))return ['skill:heal','skill:basic','skill:ki'].includes(id) || Boolean(id?.startsWith('item:'));
  if(id==='skill:galick'||id==='skill:finalFlash'||id==='skill:bigBangAttack')return vocacao==='vegeta';
@@ -87,14 +87,23 @@ export function tecnicasDoPerfil(vocacao) {
 }
 
 export const acaoDaTecnica=(id, estado)=>id?.startsWith('skill:')?{type:'skill',skill:id.slice(6)}:id==='form:auto'?{type:'transform', ...(estado ? { forma: formaDisponivel(estado.level, estado.vocacao)?.forma } : {})}:id?.startsWith('form:')?{type:'transform',forma:id.slice(5)}:id?.startsWith('item:')?acaoConsumivel(id.slice(5)):null;
+const SLOT_ALTERNADO_PICCOLO = ['skill:mysticAttack','skill:'+LIGHT_GRENADE.id];
+const tecnicaAlternadaPiccolo = nivel => SLOT_ALTERNADO_PICCOLO[Number(nivel>=LIGHT_GRENADE.nivel)];
+
 export function barraPadrao(hotkeys={},semente=15,nivel=1,forma='base',vocacao='goku'){
  if(vocacao==='boo')return ['skill:heal','skill:chocolateBeam','skill:cloneSummoning','skill:supernova','form:auto','skill:angryExplosion','item:food','item:ki'];
  if(vocacao==='vegeta')return ['skill:heal','skill:galick','skill:bigBangAttack',null,'form:auto','skill:finalFlash','item:food','item:ki'];
  const item=n=>consumivelValido(hotkeys[n])?'item:'+hotkeys[n]:hotkeys[n]===null?null:n===7?'item:seed'+(CONFIG.seedPotencies.includes(semente)?semente:15):'item:ki';
- if(vocacao==='piccolo')return ['skill:heal','skill:makankosappo','skill:mysticAttack','skill:'+HELLZONE.id,'skill:regeneracaoNamekuseijin','skill:'+LIGHT_GRENADE.id,item(7),item(8)];
+ if(vocacao==='piccolo')return ['skill:heal','skill:makankosappo',tecnicaAlternadaPiccolo(nivel),'skill:'+HELLZONE.id,'form:auto','skill:regeneracaoNamekuseijin',item(7),item(8)];
  return ['skill:heal',nivel>=CONFIG.skills.superKamehameha&&forma==='ssj4'?'skill:superKamehameha':'skill:kame','skill:ryuken','skill:barrier','form:auto','skill:genki',item(7),item(8)];
 }
 export function atualizarBarraPadrao(p){
+ if(p.vocacao==='piccolo'){
+  if(p.barraPersonalizada || !SLOT_ALTERNADO_PICCOLO.includes(p.barraTecnicas?.[2]))return;
+  const proxima=tecnicaAlternadaPiccolo(p.level);
+  if(!p.barraTecnicas.includes(proxima))p.barraTecnicas[2]=proxima;
+  return;
+ }
  if(p.barraKameManual||!['skill:kame','skill:superKamehameha'].includes(p.barraTecnicas?.[1]))return;
  const proxima=barraPadrao(p.hotkeysConsumiveis,p.seedSelected,p.level,p.forma)[1];
  if(!p.barraTecnicas.includes(proxima))p.barraTecnicas[1]=proxima;
@@ -110,7 +119,7 @@ export function nivelDaTecnica(tecnica, vocacao) {
 export function tecnicaDisponivel(id,estado){
  const tecnica=tecnicaPorId(id);
  const granada=GRANADAS_PICCOLO[id?.slice(6)];
- if(granada&&estado) return estado.vocacao==='piccolo'&&estado.forma==='base'&&estado.level>=granada.nivel&&
+ if(granada&&estado) return estado.vocacao==='piccolo'&&formaValidaPiccolo(estado.forma)&&estado.level>=granada.nivel&&
   estado.ki>=custoGranadaPiccolo(granada,estado.stats?.ki)&&!(estado[granada.id+'Remaining']>0);
  const boo=TECNICAS_BOO[id?.slice(6)];
  if(boo&&estado) return estado.vocacao==='boo'&&estado.level>=boo.nivel&&
@@ -118,9 +127,9 @@ export function tecnicaDisponivel(id,estado){
  return Boolean(tecnica&&estado&&estado.level>=nivelDaTecnica(tecnica,estado.vocacao)&&tecnicaDaVocacao(id,estado.vocacao)&&
    (id!=='skill:ki'||(estado.ki>=CONFIG.skillCosts.ki&&!(estado.shotRemaining>0)))&&
    (id!=='skill:chocolateBeam'||(estado.ki>=CHOCOLATE_BEAM.custo&&!(estado.chocolateBeamRemaining>0)))&&
-   (id!=='skill:regeneracaoNamekuseijin'||(estado.forma==='base'&&estado.ki>=custoRegeneracaoNamekuseijin(estado.stats?.ki)&&!(estado.regeneracaoNamekuseijinRemaining>0)))&&
-   (id!=='skill:mysticAttack'||(estado.forma==='base'&&estado.ki>=custoMysticAttack(estado.stats?.ki)&&!(estado.mysticAttackRemaining>0)))&&
-   (id!=='skill:makankosappo'||(estado.forma==='base'&&estado.ki>=MAKANKOSAPPO.custo&&!(estado.makankosappoRemaining>0)))&&
+   (id!=='skill:regeneracaoNamekuseijin'||(formaValidaPiccolo(estado.forma)&&estado.ki>=custoRegeneracaoNamekuseijin(estado.stats?.ki)&&!(estado.regeneracaoNamekuseijinRemaining>0)))&&
+   (id!=='skill:mysticAttack'||(formaValidaPiccolo(estado.forma)&&estado.ki>=custoMysticAttack(estado.stats?.ki)&&!(estado.mysticAttackRemaining>0)))&&
+   (id!=='skill:makankosappo'||(formaValidaPiccolo(estado.forma)&&estado.ki>=MAKANKOSAPPO.custo&&!(estado.makankosappoRemaining>0)))&&
    (id!=='skill:galick'||(estado.ki>=GALICK.custo&&!(estado.galickRemaining>0)))&&
    (id!=='skill:finalFlash'||(formaFinalFlash(estado.forma)&&estado.ki>=FINAL_FLASH.custo&&!(estado.finalFlashRemaining>0)))&&
    (id!=='skill:bigBangAttack'||(formaBigBangAttack(estado.forma)&&estado.ki>=BIG_BANG_ATTACK.custo&&!(estado.bigBangAttackRemaining>0)))&&

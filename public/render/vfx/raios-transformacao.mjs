@@ -34,6 +34,13 @@ function texturaDaPaleta(config) {
   for (let i = 0; i < data.length; i += 4) {
     const alpha = data[i + 3];
     if (!alpha) continue;
+    if (config.paleta) {
+      const indice = alpha / 255 * (config.paleta.length - 1);
+      const baixo = Math.floor(indice);
+      const de = config.paleta[baixo], ate = config.paleta[Math.ceil(indice)];
+      for (let canal = 0; canal < 3; canal++) data[i + canal] = de[canal] + (ate[canal] - de[canal]) * (indice - baixo);
+      continue;
+    }
     // O alfa da fonte branca distingue a borda do núcleo na recoloração.
     const camada = Math.min(1, alpha / 128);
     const nucleo = Math.max(0, (alpha - 128) / 127) * config.intensidade * .82;

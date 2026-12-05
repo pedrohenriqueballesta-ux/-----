@@ -6,6 +6,12 @@ const PERFIL_GOD = {
 };
 
 export const RAIOS_POR_FORMA = {
+  piccolo: {
+    fusaoKami: {
+      ...PERFIL_GOD, ganhoAlpha: 1,
+      paleta: [[32,184,75],[57,255,20],[140,255,50],[217,255,179],[255,255,255]]
+    }
+  },
   boo: { kidBoo: { ...PERFIL_GOD, cor: [252, 129, 164], brilho: [214, 61, 118] } },
   vegeta: {
     ssj: {

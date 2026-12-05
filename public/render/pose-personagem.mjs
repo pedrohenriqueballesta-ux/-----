@@ -1,7 +1,7 @@
 import { FINAL_FLASH } from '../shared/tecnicas/final-flash.mjs';
 
 export function poseCombate(jogador, snapshot, tempo, eventos = snapshot.events || []) {
-  const recente = tipo => eventos.find(e => e.playerId === jogador.id && e.type === tipo && tempo >= e.at && tempo - e.at < .36);
+  const recente = tipo => eventos.find(e => e.playerId === jogador.id && e.type === tipo && (e.forma === undefined || e.forma === jogador.forma) && tempo >= e.at && tempo - e.at < .36);
   const rajada = recente('kiShot'), soco = recente('punch');
   const direcao = evento => evento && { x: evento.dx, y: evento.dy };
   const kamehamehas = snapshot.kamehamehas || [];

@@ -1,6 +1,6 @@
 """Prepara as folhas aprovadas do Piccolo, mantendo escala e pixels da arte.
 
-Uso: python3 ferramentas/preparar_piccolo.py <Piccolo_Base_Dragon_Ball_Idle.zip>
+Uso: python3 ferramentas/preparar_piccolo.py <pacote.zip> [--nail | --potencial | --orange]
 Dependências de autoria: Pillow, NumPy, SciPy. O jogo só carrega os derivados.
 """
 import io
@@ -48,8 +48,18 @@ def remover_fundo(rgb):
     return rgba
 
 
-def recortes(nome, rgba):
-    limites = Y_HELLZONE if nome == 'hellzoneGrenade' else Y_PADRAO
+def limpar_contorno_orange(rgba):
+    r, g, b, alfa = rgba.astype(np.int16).transpose(2, 0, 1)
+    magenta = (r >= 190) & (g <= 90) & (b >= 145) & (abs(r - b) < 65)
+    vazios = alfa == 0
+    # Só retira o magenta acessível pelo fundo. As cores do corpo opaco ficam intactas.
+    borda = ndi.binary_propagation(vazios, mask=vazios | magenta)
+    rgba[borda] = 0
+
+
+def recortes(nome, rgba, pivos=PIVO_X, limites=None):
+    if limites is None:
+        limites = Y_HELLZONE if nome == 'hellzoneGrenade' else Y_PADRAO
     alfa = rgba[:, :, 3]
     linhas = []
     for linha, (y0, y1) in enumerate(zip(limites, limites[1:])):
@@ -62,15 +72,22 @@ def recortes(nome, rgba):
                 raise ValueError(f'{nome}: quadro vazio ou encostado na divisão ({linha}, {coluna})')
             pe = y0 + int(ys.max()) + 1
             # Recorte da célula inteira para preservar os deslocamentos e manter as células independentes.
-            quadros.append([x0, y0, 256, y1 - y0, x0 + PIVO_X[linha], pe])
+            quadros.append([x0, y0, 256, y1 - y0, x0 + pivos[linha], pe])
         linhas.append(quadros)
     return linhas
 
 
 def main():
     repo = Path(__file__).resolve().parents[1]
-    publico = repo / 'public/assets/piccolo'
-    manifesto = repo / 'public/art/personagens/piccolo/folhas.mjs'
+    formas = {
+        (): ('piccolo', 'folhas', 'FOLHAS_PICCOLO', PIVO_X),
+        ('--nail',): ('piccolo/nail', 'folhas-nail', 'FOLHAS_PICCOLO_NAIL', [126, 122, 129, 123, 128]),
+        ('--orange',): ('piccolo/orange', 'folhas-orange', 'FOLHAS_PICCOLO_ORANGE', [128, 132, 128, 126, 128]),
+        ('--potencial',): ('piccolo/potencial', 'folhas-potencial', 'FOLHAS_PICCOLO_POTENCIAL', [126, 130, 128, 126, 128]),
+    }
+    pasta, modulo, exportacao, pivos = formas[tuple(sys.argv[2:])]
+    publico = repo / 'public/assets' / pasta
+    manifesto = repo / 'public/art/personagens/piccolo' / (modulo + '.mjs')
     publico.mkdir(parents=True, exist_ok=True)
     manifesto.parent.mkdir(parents=True, exist_ok=True)
     folhas = {}
@@ -81,14 +98,20 @@ def main():
                 if fonte.size != (1024, 1536):
                     raise ValueError(f'{arquivo}: tamanho inesperado {fonte.size}')
                 rgba = remover_fundo(np.asarray(fonte.convert('RGB')))
-            folhas[pose] = recortes(pose, rgba)
+            limites = None
+            if modulo == 'folhas-orange':
+                limpar_contorno_orange(rgba)
+                if pose == 'lightGrenade':
+                    # A antena da vista NE começa em y=921 no primeiro quadro.
+                    limites = [0, 307, 614, 920, 1229, 1536]
+            folhas[pose] = recortes(pose, rgba, pivos, limites)
             imagem = Image.fromarray(rgba)
             imagem.save(publico / arquivo, optimize=True)
     mod = '// Gerado por ferramentas/preparar_piccolo.py. Cinco direções, quatro poses por direção.\n'
     mod += 'function folha(nome, frames) {\n'
-    mod += "  return { file: '/assets/piccolo/' + nome + '.png', width: 1024, height: 1536,\n"
+    mod += "  return { file: '/assets/" + pasta + "/' + nome + '.png', width: 1024, height: 1536,\n"
     mod += f'    rows: 5, columns: 4, referenceHeight: {ALTURA_REFERENCIA}, frames }};\n'
-    mod += '}\n\nexport const FOLHAS_PICCOLO = Object.freeze({\n'
+    mod += '}\n\nexport const ' + exportacao + ' = Object.freeze({\n'
     for pose, linhas in folhas.items():
         corpo = ''.join('    ' + json.dumps(linha) + ',\n' for linha in linhas)
         mod += f"  {pose}: folha('{FOLHAS[pose]}', [\n{corpo}  ]),\n"

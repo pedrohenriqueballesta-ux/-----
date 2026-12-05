@@ -51,6 +51,16 @@ export function segmentosMakankosappo(comprimento, quadro) {
   return segmentos;
 }
 
+export function desenharCargaMakankosappo(ctx, origem, idade) {
+  if (!feixeImagem?.complete || !feixeImagem.naturalWidth) return;
+  const largura = QUADROS[0][0], escala = ESCALA * .65;
+  ctx.save();
+  ctx.globalAlpha *= Math.min(1,(idade-.12)/.09);
+  ctx.drawImage(feixeImagem, 0, 0, largura, QUADRO_ALTURA,
+    origem.x-PIVO_X*escala, origem.y-PIVO_Y*escala, largura*escala, QUADRO_ALTURA*escala);
+  ctx.restore();
+}
+
 export function desenharMakankosappo(ctx, efeito, tempo, origem) {
   if (!efeito.fim || !feixeImagem?.complete || !feixeImagem.naturalWidth) return;
   const idade = tempo-efeito.started;

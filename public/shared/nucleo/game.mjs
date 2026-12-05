@@ -20,7 +20,7 @@ import { tecnicaPorId, nivelRajadaKi } from '../tecnicas/barra-tecnicas.mjs';
 import { CONFIG, OBSTACLES, PLANETS, PORTAIS, RAIO_PORTAL, areaPorId, lugar, mercadorPerto, naZonaSegura, zonaSeguraDaHunt } from './config.mjs';
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
 import { statsFor, fatorArma, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, reterCapacidadeDoExtensor, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
-import { FORMAS, formaDisponivel, formasDaVocacao, multiplicadorDaForma } from '../tecnicas/formas.mjs';
+import { FORMAS, formaDisponivel, formasDaVocacao, multiplicadorDaForma, danoDaFormaPiccolo, formaValidaPiccolo, POTENCIAL_PICCOLO, ORANGE_PICCOLO } from '../tecnicas/formas.mjs';
 import { kiPermiteCombo, validarCombo, RAIO_MOBS_COMBO, ehDefensiva } from '../tecnicas/combo-auto-hunt.mjs';
 import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../tecnicas/barra-tecnicas.mjs';
 import { mobStats, renasceEm, spawnPoints, pontoNoCirculo, CHEFES_RAROS, CHEFES_TESTE, pontoDeSpawnForaDaSafeZone, TIPOS_CHEFE } from './enemies.mjs';
@@ -128,6 +128,7 @@ export class Game {
   }
   // Portais preservam a forma; renascimento e deslocamentos internos a encerram.
   levar(p, destino, {preservarForma = false} = {}) {
+    this.limparEfeitosFormaPiccolo(p);
     if (!preservarForma) { p.forma = 'base'; p.formaAte = 0; }
     atualizarBarraPadrao(p);
     p.granadaPiccoloLancada = null; p.makankosappoAtivo = null;
@@ -683,7 +684,7 @@ export class Game {
     if (skill === MAKANKOSAPPO.id) return this.iniciarMakankosappo(p, automated);
     if (Object.hasOwn(GRANADAS_PICCOLO,skill)) return this.iniciarGranadaPiccolo(p, GRANADAS_PICCOLO[skill], automated);
     if (p.vocacao === 'piccolo') {
-      if (skill !== 'ki' && !tecnicaDaVocacao('skill:' + skill, p.vocacao))
+      if (skill !== 'transform' && !tecnicaDaVocacao('skill:' + skill, p.vocacao))
         return automated ? { ok:false } : this.reject(p, 'Técnica indisponível para o Piccolo.');
       if ((p.charge?.piccoloBasico || p.charge?.makankosappo || p.charge?.mysticAttack || p.charge?.regeneracaoNamekuseijin || p.charge?.granadaPiccolo) && skill !== 'heal') return { ok:false };
     }
@@ -707,7 +708,7 @@ export class Game {
       if (this.time < p.basicReady) return { ok: false };
       p.basicReady = this.time + 0.45;
       const dir = this.aimDirection(p, target); if (p.autoHunt) p.facing = dir;
-      this.emit('punch', { x: p.x, y: p.y, dx: dir.x, dy: dir.y, playerId: p.id });
+      this.emit('punch', { x: p.x, y: p.y, dx: dir.x, dy: dir.y, playerId: p.id, ...(p.vocacao === 'piccolo' ? { forma:p.forma } : {}) });
       if (p.vocacao === 'boo') {
         p.facing = dir;
         p.charge = { booSoco: true, direction: dir, targetId: target?.id, automated, until: this.time + .18 };
@@ -734,7 +735,7 @@ export class Game {
       p.ki -= CONFIG.skillCosts.ki; p.shotReady = this.time + CONFIG.skillCooldowns.ki;
       const dir = this.aimDirection(p, target); if (p.autoHunt) p.facing = dir;
       this.emit('kiShot', {x:p.x,y:p.y,playerId:p.id,
-        ...(p.vocacao === 'piccolo' ? { dx:dir.x, dy:dir.y } : {})});
+        ...(p.vocacao === 'piccolo' ? { dx:dir.x, dy:dir.y, forma:p.forma } : {})});
       if (p.vocacao === 'boo') {
         p.facing = dir;
         const norte = dir.y < 0 && Math.abs(dir.x) < -dir.y * (Math.SQRT2 - 1);
@@ -817,7 +818,7 @@ export class Game {
       owner: p.id, ownerType: 'player', damage: p.stats.attack * multiplicadorDaForma(p.forma, 'rajada'),
       ttl: 0.95, kind: 'ki', started: this.time,
       ...(p.vocacao === 'boo' ? { emissorBoo: { forma: p.forma, x: p.x, y: p.y } } : {}),
-      ...(p.vocacao === 'piccolo' ? { emissorPiccolo: { x: p.x, y: p.y } } : {}), cor: 285, corHex: cores[p.vocacao], tamanho: 48, fps: 12 });
+      ...(p.vocacao === 'piccolo' ? { emissorPiccolo: { x: p.x, y: p.y, forma: p.forma } } : {}), cor: 285, corHex: cores[p.vocacao], tamanho: 48, fps: 12 });
   }
 
   alvoValidoChocolate(p, alvo) {
@@ -886,6 +887,21 @@ export class Game {
     s.ttl = s.percorrido >= CHOCOLATE_BEAM.alcance ? 0 : s.ttl - dt;
   }
 
+  limparEfeitosFormaPiccolo(p, proximaForma = 'base') {
+    if (p.vocacao !== 'piccolo' ||
+      ![p.forma, proximaForma].some(forma => forma === POTENCIAL_PICCOLO || forma === ORANGE_PICCOLO)) return;
+    if (p.charge?.mysticAttack) {
+      const alvo = this.mobs.get(p.charge.targetId);
+      if (alvo?.mysticDono === p.id) delete alvo.mysticDono;
+    }
+    p.charge = null;
+    p.granadaPiccoloLancada = null;
+    p.makankosappoAtivo = null;
+    this.kamehamehas = this.kamehamehas.filter(k => !k.makankosappo || k.owner !== p.id);
+    this.projectiles = this.projectiles.filter(s => s.owner !== p.id || (!s.emissorPiccolo && s.kind !== 'granadaPiccolo'));
+    this.events = this.events.filter(e => e.playerId !== p.id || !['kiShot', 'punch', 'granadaPiccoloImpacto'].includes(e.type));
+  }
+
   alternarForma(p, tecnica, automatica = false, formaSolicitada = null) {
     const disponivel = formaSolicitada===null?formaDisponivel(p.level,p.vocacao):formasDaVocacao(p.vocacao).find(f=>f.forma===formaSolicitada);
     if (formaSolicitada !== null && (!disponivel || p.level < disponivel.nivel))
@@ -893,8 +909,9 @@ export class Game {
     // A automação mantém uma forma já ativa e espera o Ki se recuperar antes de reativar.
     if (automatica && (p.forma === disponivel?.forma || (formaSolicitada === null && p.forma !== 'base') ||
       p.ki <= p.stats.ki * CONFIG.transformacao.limiteAutomatico)) return { ok: false };
-    if (p.forma !== 'base' && (formaSolicitada===null||p.forma===formaSolicitada)) { const formaAnterior=p.forma; p.forma = 'base'; p.formaAte = 0; if (p.skin===formaAnterior) p.skin='base'; atualizarBarraPadrao(p); this.notify(p, 'Forma base.'); return { ok: true }; }
+    if (p.forma !== 'base' && (formaSolicitada===null||p.forma===formaSolicitada)) { this.limparEfeitosFormaPiccolo(p); const formaAnterior=p.forma; p.forma = 'base'; p.formaAte = 0; if (p.skin===formaAnterior) p.skin='base'; atualizarBarraPadrao(p); this.notify(p, 'Forma base.'); return { ok: true }; }
     if (!disponivel) return automatica ? { ok: false } : this.reject(p, 'Transformação libera no nível ' + formasDaVocacao(p.vocacao)[0].nivel + '.');
+    this.limparEfeitosFormaPiccolo(p, disponivel.forma);
     p.forma = disponivel.forma;
     atualizarBarraPadrao(p);
     p.formaAte = disponivel.duracao ? this.time + disponivel.duracao : 0;
@@ -956,6 +973,7 @@ export class Game {
   }
   verificarKiDaForma(p) {
     if (p.forma !== 'base' && p.ki <= 0 && !p.godmode) {
+      this.limparEfeitosFormaPiccolo(p);
       p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); this.notify(p, 'Ki esgotado. Forma base.');
     }
   }
@@ -1092,7 +1110,7 @@ export class Game {
   }
   regenerarNamekuseijin(p, automated) {
     const t=REGENERACAO_NAMEKUSEIJIN, falha=motivo=>automated?{ok:false}:this.reject(p,motivo);
-    if (p.vocacao !== 'piccolo' || p.forma !== 'base' || p.level < t.nivel)
+    if (p.vocacao !== 'piccolo' || !formaValidaPiccolo(p.forma) || p.level < t.nivel)
       return falha('Regeneração Namekuseijin libera no nível '+t.nivel+' do Piccolo.');
     const custo=custoRegeneracaoNamekuseijin(p.stats.ki);
     if (p.hp>=p.stats.hp) return falha('Sua vida já está cheia.');
@@ -1190,6 +1208,7 @@ export class Game {
     return true;
   }
   derrotarJogador(p) {
+    this.limparEfeitosFormaPiccolo(p);
     this.telemetria?.('morte', { personagem: p.personagemId ?? p.id, nivel: p.level, planeta: p.planet, area: p.area ?? null });
     p.respawnAt = this.time + CONFIG.respawnDelay;
     p.autoHunt = false;
@@ -1231,7 +1250,7 @@ export class Game {
     while (p.level < CONFIG.progression.nivelMaximo && p.xp >= xpForLevel(p.level)) {
       p.xp -= xpForLevel(p.level); p.level++; const old = p.stats; p.stats = statsFor(p.level, p.vocacao, p.equipamentos);
       atualizarCapacidade(p);
-      if(p.level===CONFIG.skills.superKamehameha)atualizarBarraPadrao(p);
+      if(p.level===CONFIG.skills.superKamehameha || (p.vocacao==='piccolo' && p.level===LIGHT_GRENADE.nivel)) atualizarBarraPadrao(p);
       p.hp = Math.min(p.stats.hp, p.hp + p.stats.hp - old.hp); p.ki = Math.min(p.stats.ki, p.ki + p.stats.ki - old.ki);
       this.emit('level', { playerId: p.id, x: p.x, y: p.y, level: p.level });
       this.telemetria?.('nivel_up', { personagem: p.personagemId ?? p.id, nivel: p.level, vocacao: p.vocacao });
@@ -1349,7 +1368,7 @@ export class Game {
   updatePlayer(p, dt) {
     analisar(p,'segundos',dt);
     p.moving = false;
-    if (!p.connected) { if (p.charge?.booTecnica || p.charge?.bigBangAttack || p.charge?.chocolateBeam || p.charge?.booKi || p.charge?.booSoco || p.charge?.piccoloBasico || p.charge?.makankosappo || p.charge?.mysticAttack || p.charge?.regeneracaoNamekuseijin || p.charge?.granadaPiccolo) p.charge = null; p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); return; }
+    if (!p.connected) { this.limparEfeitosFormaPiccolo(p); if (p.charge?.booTecnica || p.charge?.bigBangAttack || p.charge?.chocolateBeam || p.charge?.booKi || p.charge?.booSoco || p.charge?.piccoloBasico || p.charge?.makankosappo || p.charge?.mysticAttack || p.charge?.regeneracaoNamekuseijin || p.charge?.granadaPiccolo) p.charge = null; p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); return; }
     const extensor = p.equipamentos.mochila;
     if (extensor && p.bonusPremium.extensores[extensor] !== undefined) {
       p.bonusPremium.extensores[extensor] -= dt;
@@ -1363,6 +1382,7 @@ export class Game {
       if (p.godmodeOptions?.kiInfinite !== false) p.ki = p.stats.ki;
     }
     if (p.hp <= 0) {
+      this.limparEfeitosFormaPiccolo(p);
       if (p.charge?.bigBangAttack || p.charge?.booTecnica || p.charge?.granadaPiccolo || p.charge?.regeneracaoNamekuseijin) p.charge = null;
       p.forma = 'base'; p.formaAte = 0;
       atualizarBarraPadrao(p);
@@ -1420,7 +1440,7 @@ export class Game {
         else {
           const alvo = this.mobs.get(ataque.targetId) || this.players.get(ataque.targetId);
           if (alvo?.hp > 0 && this.mesmoLugar(p, alvo) && !naZonaSegura(alvo) && this.distanciaAoCorpo(p, alvo) <= 70)
-            this.hit(p, alvo, p.stats.attack * fatorArma(p.stats.atkArma));   // Socos com animação de preparo também usam a arma.
+            this.hit(p, alvo, p.stats.attack * fatorArma(p.stats.atkArma) * danoDaFormaPiccolo(p.forma));   // Socos com animação de preparo também usam a arma.
         }
       }
       return;
@@ -1908,7 +1928,7 @@ export class Game {
   }
   iniciarGranadaPiccolo(p, t, automated) {
     const falha=motivo=>automated?{ok:false}:this.reject(p,motivo);
-    if (p.vocacao!=='piccolo' || p.forma!=='base' || p.level<t.nivel)
+    if (p.vocacao!=='piccolo' || !formaValidaPiccolo(p.forma) || p.level<t.nivel)
       return falha(t.nome+' libera no nível '+t.nivel+' do Piccolo.');
     const custo=custoGranadaPiccolo(t,p.stats.ki);
     if (p.charge || this.time<(p[t.id+'Ready'] ?? 0) || p.ki<custo)
@@ -1931,7 +1951,7 @@ export class Game {
     const carga=p.charge, t=GRANADAS_PICCOLO[carga.granadaPiccolo];
     const radial=t===HELLZONE;
     const direcao=radial ? carga.direction : this.miraLightGrenade(p,t.alcance,this.mobs.get(carga.targetId));
-    if (this.protegido(p) || p.forma!=='base' || !direcao) { p.charge=null; return; }
+    if (this.protegido(p) || !formaValidaPiccolo(p.forma) || !direcao) { p.charge=null; return; }
     p.facing=carga.direction=direcao;
     if (this.time+1e-9<carga.until) return;
 
@@ -1939,9 +1959,9 @@ export class Game {
     const direcoes=radial ? DIRECOES_HELLZONE : [direcao];
     for (const d of direcoes) {
       const s={id:this.uid('s'),kind:'granadaPiccolo',tecnica:t.id,castId:carga.id,owner:p.id,ownerId:p.id,ownerType:'player',
-        planet:p.planet,area:p.area,x:p.x,y:p.y,emissor:{x:p.x,y:p.y},montaria:p.montaria,
+        planet:p.planet,area:p.area,x:p.x,y:p.y,emissor:{x:p.x,y:p.y,forma:p.forma},montaria:p.montaria,
         targetId:carga.targetId,direcaoLancamento:d,
-        dx:d.x,dy:d.y,started:this.time,restante:t.alcance,speed:t.velocidade,damage:p.stats.attack*t.dano,ttl:1};
+        dx:d.x,dy:d.y,started:this.time,restante:t.alcance,speed:t.velocidade,damage:p.stats.attack*t.dano*danoDaFormaPiccolo(p.forma),ttl:1};
       Object.defineProperty(s,'atingidos',{value:atingidos});
       this.projectiles.push(s);
     }
@@ -1990,7 +2010,7 @@ export class Game {
   }
   iniciarMysticAttack(p, automated) {
     const t=MYSTIC_ATTACK, falha=mensagem=>automated?{ok:false}:this.reject(p,mensagem);
-    if (p.vocacao !== 'piccolo' || p.forma !== 'base') return falha('Mystic Attack é exclusivo do Piccolo Base.');
+    if (p.vocacao !== 'piccolo' || !formaValidaPiccolo(p.forma)) return falha('Mystic Attack é exclusivo do Piccolo.');
     if (p.level < t.nivel) return falha('Mystic Attack libera no nível '+t.nivel+'.');
     if (p.charge || (p.mysticAttackReady ?? 0)>this.time || p.ki<custoMysticAttack(p.stats.ki)) return falha('Mystic Attack em recarga ou Ki insuficiente.');
     if (naZonaSegura(p)) return falha('Saia da safe zone para atacar.');
@@ -2017,7 +2037,7 @@ export class Game {
     const carga=p.charge, t=MYSTIC_ATTACK, idade=this.time-carga.started;
     const alvo=this.mobs.get(carga.targetId);
     const expirou=this.time>=carga.until;
-    if ((expirou && (!carga.puxando || carga.retracaoCompleta)) || p.forma!=='base' || naZonaSegura(p)) {
+    if ((expirou && (!carga.puxando || carga.retracaoCompleta)) || !formaValidaPiccolo(p.forma) || naZonaSegura(p)) {
       p.charge=null;
       return;
     }
@@ -2028,7 +2048,7 @@ export class Game {
       carga.fim=fim;
       p.facing=carga.direction=direction;
       if (idade+1e-8<t.contato) return;
-      if (!this.hit(p,alvo,p.stats.attack*t.dano)) { p.charge=null; return; }
+      if (!this.hit(p,alvo,p.stats.attack*t.dano*danoDaFormaPiccolo(p.forma))) { p.charge=null; return; }
       carga.liberada=true;
       if (alvo.hp>0 && !alvo.raro && !CHEFES.has(alvo.type) && !this.mobPresoPorMystic(alvo)) {
         carga.puxando=true;
@@ -2058,7 +2078,7 @@ export class Game {
   }
   iniciarMakankosappo(p, automated) {
     const falha = mensagem => automated ? { ok:false } : this.reject(p, mensagem);
-    if (p.vocacao !== 'piccolo' || p.forma !== 'base') return falha('Makankosappo é exclusivo do Piccolo Base.');
+    if (p.vocacao !== 'piccolo' || !formaValidaPiccolo(p.forma)) return falha('Makankosappo é exclusivo do Piccolo.');
     const estagio = estagioMakankosappo(p.level);
     if (!estagio) return falha('Makankosappo libera no nível ' + MAKANKOSAPPO.nivel + '.');
     if (p.charge || this.time < (p.makankosappoReady ?? 0) || p.ki < MAKANKOSAPPO.custo) return falha('Makankosappo indisponível agora.');
@@ -2078,7 +2098,7 @@ export class Game {
     const carga = p.charge;
     const alvo = this.mobs.get(carga.targetId);
     const estagio = ESTAGIOS_MAKANKOSAPPO[carga.versao-1];
-    if (!estagio || p.forma !== 'base' || naZonaSegura(p) || !this.alvoValidoFeixe(p, alvo) ||
+    if (!estagio || !formaValidaPiccolo(p.forma) || naZonaSegura(p) || !this.alvoValidoFeixe(p, alvo) ||
         this.distanciaAoCorpo(p, alvo) > estagio.alcance) {
       p.charge = null;
       return;
@@ -2087,8 +2107,8 @@ export class Game {
     if (this.time + 1e-9 < carga.until) return;
     p.charge = null;
     const feixe={ makankosappo:true, id:this.uid('mak'), owner:p.id, planet:p.planet, area:p.area,
-      x:p.x, y:p.y, emissor:{ x:p.x, y:p.y }, direction:carga.direction, targetId:alvo.id, versao:estagio.versao,
-      alcance:estagio.alcance, automated:carga.automated, started:this.time, damage:p.stats.attack*estagio.dano };
+      x:p.x, y:p.y, emissor:{ x:p.x, y:p.y, forma:p.forma }, direction:carga.direction, targetId:alvo.id, versao:estagio.versao,
+      alcance:estagio.alcance, automated:carga.automated, started:this.time, damage:p.stats.attack*estagio.dano*danoDaFormaPiccolo(p.forma) };
     p.makankosappoAtivo=feixe;
     this.kamehamehas.push(feixe);
   }
@@ -2105,7 +2125,7 @@ export class Game {
   atualizarMakankosappo(feixe, p) {
     if (feixe.impacto) return this.time - feixe.impacto.started < MAKANKOSAPPO.impactoQuadros * MAKANKOSAPPO.impactoQuadro;
     if (feixe.bloqueadoEm != null) return this.time - feixe.bloqueadoEm < MAKANKOSAPPO.dissipacao;
-    if (!p?.connected || p.hp <= 0 || p.forma !== 'base' || !this.mesmoLugar(p, feixe) || naZonaSegura(p)) return false;
+    if (!p?.connected || p.hp <= 0 || !formaValidaPiccolo(p.forma) || !this.mesmoLugar(p, feixe) || naZonaSegura(p)) return false;
     const marcado = this.mobs.get(feixe.targetId);
     if (!this.alvoValidoFeixe(p, marcado) || distance(feixe, marcado) - this.raioMob(marcado) > feixe.alcance) return false;
     if (distance(feixe, marcado)) feixe.direction = this.aimDirection(feixe, marcado);
