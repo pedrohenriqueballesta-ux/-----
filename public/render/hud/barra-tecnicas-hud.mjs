@@ -11,7 +11,7 @@ import {TECNICAS,tecnicaPorId,barraValida,acaoDaTecnica,tecnicaDisponivel,tecnic
 import {formasDaVocacao,formaDisponivel,iconeDaForma} from '../../shared/tecnicas/formas.mjs';
 import { atualizarContadorRecarga, recargaTecnica } from './recargas-hud.mjs';
 import {curaPorNivel} from '../../shared/tecnicas/cura.mjs';
-import {RYUKEN} from '../../shared/tecnicas/ryuken.mjs';
+import {usaRyuken} from '../../shared/tecnicas/ryuken.mjs';
 import {SUPER_KAME} from '../../shared/tecnicas/kamehameha.mjs';
 
 let slots=[],acao=null,estado=null,instalado=false;
@@ -50,7 +50,7 @@ function desenhar(){
   const restante = recargaTecnica(estado, id);
   atualizarContadorRecarga(b.querySelector('.tecnica-icone'), restante);
   const formaRequerida = (finalFlash && !formaFinalFlash(estado?.forma)) || (bigBang && !formaBigBangAttack(estado?.forma)) ? 'SSJ1 ou superior'
-    : id==='skill:ryuken' && !RYUKEN.formas.includes(estado?.forma) ? 'SSJ3 ou SSJ4'
+    : id==='skill:ryuken' && !usaRyuken(estado) ? 'SSJ3 ou superior'
     : id==='skill:superKamehameha' && estado?.forma!==SUPER_KAME.forma ? 'SSJ4' : null;
   const formaIncorreta = Boolean(formaRequerida);
   b.classList.toggle('locked',bloqueada||semKi);b.classList.toggle('cooling',Boolean(restante>0));b.classList.toggle('consumivel-vazio',!id);b.classList.toggle('consumivel-indisponivel',Boolean(item&&(!quantidade||restante>0)));

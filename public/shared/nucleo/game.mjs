@@ -49,7 +49,7 @@ import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../sistemas/r
 import { validarNovidade } from '../sistemas/novidades.mjs';
 import { GENKI } from '../tecnicas/genki.mjs';
 import { duracaoBarreira } from '../tecnicas/barreira-ki.mjs';
-import { RYUKEN, usaRyuken, danoRyuken } from '../tecnicas/ryuken.mjs';
+import { RYUKEN, usaRyuken, danoRyuken, estaNaBaseDoRyuken } from '../tecnicas/ryuken.mjs';
 import { fatorCombateAleatorio, variarExperiencia } from '../tecnicas/variacao-combate.mjs';
 import { DURACAO_EXTENSOR, ITENS_PREMIUM } from '../sistemas/itens-premium.mjs';
 import { avancarPocaoXp, bonusXpPremium, DURACAO_POCAO_XP } from '../sistemas/bonus-premium.mjs';
@@ -745,10 +745,10 @@ export class Game {
       } else this.dispararRajada(p, dir);
       return { ok: true };
     }
-    // Ryuken (Pedro, 16/11/2026): técnica própria do Super Saiyajin 3 e 4; o Kamehameha continua disponível.
+    // Ryuken (Pedro, 16/11/2026): técnica do Goku a partir do Super Saiyajin 3; o Kamehameha continua disponível.
     if (skill === 'ryuken') {
       if (p.level < CONFIG.skills.ryuken) return automated ? { ok: false } : this.reject(p, 'Ryuken libera no nível ' + CONFIG.skills.ryuken + '.');
-      if (!usaRyuken(p)) return automated ? { ok: false } : this.reject(p, 'O Ryuken só sai no Super Saiyajin 3 ou 4.');
+      if (!usaRyuken(p)) return automated ? { ok: false } : this.reject(p, 'Transforme-se em Super Saiyajin 3 ou em uma forma superior para usar o Ryuken.');
       return this.lancarRyuken(p, automated);
     }
     // Super Kamehameha (Pedro, 16/11/2026): técnica própria do SSJ4, atribuível à barra, mesma mecânica do Kamehameha,
@@ -973,7 +973,7 @@ export class Game {
     this.verificarKiDaForma(p);
     return { ok: true };
   }
-  // Ryuken: lançamento (pose + energia no punho), depois o dragão persegue o alvo e explode só nele.
+  // Ryuken: lançamento (pose + energia no punho), depois o dragão persegue o alvo e causa dano na base da erupção.
   atualizarRyukens(dt) {
     this.ryukenExplosoes = this.ryukenExplosoes.filter(e => this.time - e.started < RYUKEN.impacto);
     const ativo = p => p && p.connected && p.hp > 0 && !naZonaSegura(p);
@@ -988,13 +988,11 @@ export class Game {
         p.ryuken = null;
         continue;
       }
-      const d = p.ryuken.direction, origem = { ...origemKame(p, d) };
+      const d = p.ryuken.direction, origem = origemKame(p,d,alvo);
       origem.y -= KAME.alturaMao;
-      // Continua de onde o lançamento terminou (sem passar do alvo, se ele estiver mais perto que isso).
-      const avanco = Math.min(RYUKEN.cabecaAFrente, Math.max(0, Math.hypot(alvo.x - origem.x, alvo.y - RYUKEN.alturaAlvo - origem.y) - RYUKEN.colisao));
-      origem.x += d.x * avanco; origem.y += d.y * avanco;
       this.projectiles.push({ id: this.uid('s'), kind: 'ryuken', owner: p.id, ownerType: 'player', ...origem, planet: p.planet, area: p.area,
-        dx: d.x, dy: d.y, speed: RYUKEN.velocidade, targetId: alvo.id, damage: p.ryuken.damage, started: this.time, ttl: 1 });
+        dx: d.x, dy: d.y, speed: RYUKEN.velocidade, targetId: alvo.id, damage: p.ryuken.damage, started: this.time, ttl: 1,
+        emissor: {x:p.x,y:p.y,forma:p.forma,montaria:p.montaria,direcao:d}, inicioVoo: origem });
       p.ryukenAutomatizado = p.ryuken.automated;
       p.ryukenLancado = this.time; p.ryuken = null;
     }
@@ -1004,12 +1002,18 @@ export class Game {
       if (!ativo(p) || !alvoValido(alvo, s)) { s.ttl = 0; continue; }
       const ax = alvo.x, ay = alvo.y - RYUKEN.alturaAlvo, falta = Math.hypot(ax - s.x, ay - s.y);
       const d = norm(ax - s.x, ay - s.y); s.dx = d.x; s.dy = d.y;
-      const passo = s.speed * dt;
-      // Só o alvo: o dragão atravessa os outros mobs (decisão do Pedro: sem dano em área).
+      const passo = s.started === this.time ? 0 : s.speed * dt;
+      // O voo atravessa outros mobs. O dano em área acontece apenas no contato.
       if (falta <= passo + RYUKEN.colisao + (alvo.corpo || 0)) {
         s.x = ax - d.x * Math.min(falta, RYUKEN.colisao); s.y = ay - d.y * Math.min(falta, RYUKEN.colisao);
-        this.hit(p, alvo, s.damage);
-        this.ryukenExplosoes.push({ id: this.uid('rx'), x: ax, y: ay, dx: d.x, dy: d.y, planet: s.planet, area: s.area, started: this.time });
+        const pesAlvo = {x:ax,y:alvo.y};
+        if (this.hit(p, alvo, s.damage)) {
+          for (const mob of this.mobs.values()) {
+            if (mob===alvo || !estaNaBaseDoRyuken(mob,pesAlvo) || !this.alvoValidoFeixe(p,mob)) continue;
+            this.hit(p,mob,s.damage);
+          }
+          this.ryukenExplosoes.push({id:this.uid('rx'),...pesAlvo,planet:s.planet,area:s.area,started:this.time});
+        }
         s.ttl = 0;
       } else { s.x += d.x * passo; s.y += d.y * passo; }
     }

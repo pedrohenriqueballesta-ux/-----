@@ -64,7 +64,7 @@ export const CONFIG = Object.freeze({
   // Marcos atuais das formas de Goku; parâmetros e comportamento compartilhados em shared/formas.mjs.
   // Habilidades implementadas progridem até a Genki Dama, alinhada ao marco do SSJ2.
   // Transformações atuais permanecem inalteradas até a implementação da nova escada.
-  // ryuken (SSJ3 e SSJ4) e superKamehameha (SSJ4): técnicas próprias nos oito slots configuráveis (Pedro, 12 e
+  // ryuken (SSJ3 em diante) e superKamehameha (SSJ4): técnicas próprias nos oito slots configuráveis (Pedro, 12 e
   // 16/11/2026); o Kamehameha continua em todas as formas (shared/ryuken.mjs, shared/kamehameha.mjs).
   // Rajada de Ki: nível 30 por padrão. Piccolo libera no nível 1 (nivelRajadaKi em barra-tecnicas.mjs).
   // Goku (Pedro, 01/12/2026): Kamehameha passa para o nível 80 e a Barreira de Ki para o 40 (antes 40 e 80).

@@ -17,7 +17,7 @@ import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
 import { CURA, curaPorNivel } from '../../shared/tecnicas/cura.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, nomeDaForma } from '../../shared/tecnicas/formas.mjs';
 import { duracaoBarreira } from '../../shared/tecnicas/barreira-ki.mjs';
-import { RYUKEN, danoRyuken } from '../../shared/tecnicas/ryuken.mjs';
+import { RYUKEN, danoRyuken, usaRyuken } from '../../shared/tecnicas/ryuken.mjs';
 import { KAME, SUPER_KAME } from '../../shared/tecnicas/kamehameha.mjs';
 import { ESTAGIOS_GALICK, estagioGalick } from '../../shared/tecnicas/galick-gun.mjs';
 import { BIG_BANG_ATTACK, formaBigBangAttack } from '../../shared/tecnicas/big-bang-attack.mjs';
@@ -134,9 +134,9 @@ export function detalhesHabilidade(chave, estado) {
   if (chave === 'ryuken') {
     const restante = estado.ryukenRemaining || 0, nivel = CONFIG.skills.ryuken;
     return { nome: 'Ryuken (Punho do Dragão)', linhas: [
-      ['Desbloqueia', 'Nível ' + nivel], ['Forma', 'Só no Super Saiyajin 3 e 4'], ['Custo', RYUKEN.custo + ' Ki'], ['Cooldown', segundos(RYUKEN.recarga)],
-      ['Dano', '×' + String(RYUKEN.dano).replace('.', ',') + ' do ataque (SSJ3) · ×' + String(danoRyuken('ssj4')).replace('.', ',') + ' (SSJ4)'], ['Alvo', 'Mob selecionado; o dragão acompanha e acerta só ele'],
-      ['Estado', estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : !RYUKEN.formas.includes(estado.forma) ? 'Transforme-se em Super Saiyajin 3 ou 4' : 'Disponível']
+      ['Desbloqueia', 'Nível ' + nivel], ['Forma', 'Super Saiyajin 3 ou superior'], ['Custo', RYUKEN.custo + ' Ki'], ['Cooldown', segundos(RYUKEN.recarga)],
+      ['Dano', '×' + String(RYUKEN.dano).replace('.', ',') + ' do ataque (SSJ3) · ×' + String(danoRyuken('ssj4')).replace('.', ',') + ' (SSJ4 em diante)'], ['Alvo', 'O dragão persegue o mob selecionado'], ['Impacto', 'Um acerto por inimigo dentro da base da erupção'],
+      ['Estado', estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : !usaRyuken(estado) ? 'Transforme-se em Super Saiyajin 3 ou superior' : 'Disponível']
     ] };
   }
   if (chave === 'purificador') {
@@ -161,7 +161,7 @@ export function detalhesHabilidade(chave, estado) {
     const restante = estado.superKameRemaining || 0, nivel = CONFIG.skills.superKamehameha;
     return { nome: 'Super Kamehameha', linhas: [
       ['Desbloqueia', 'Nível ' + nivel], ['Forma', 'Só no Super Saiyajin 4'], ['Custo', SUPER_KAME.custo + ' Ki'], ['Cooldown', segundos(SUPER_KAME.recarga)],
-      ['Dano', '×' + SUPER_KAME.dano.toLocaleString('pt-BR') + ' do ataque'], ['Alvo', 'Mob selecionado; feixe carmesim do último nível, com área no impacto'],
+      ['Dano', '×' + SUPER_KAME.dano.toLocaleString('pt-BR', {maximumFractionDigits:4}) + ' do ataque (+25% sobre o Kamehameha no SSJ4)'], ['Alvo', 'Mob selecionado; feixe carmesim do último nível, com área no impacto'],
       ['Estado', estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : estado.forma !== SUPER_KAME.forma ? 'Transforme-se em Super Saiyajin 4' : 'Disponível']
     ] };
   }

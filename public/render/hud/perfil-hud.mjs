@@ -169,7 +169,7 @@ export function montarPerfil(container,{acao}={}){
   const requerForma = !liberada ? ''
     : (t.id==='skill:finalFlash' && !formaFinalFlash(s.self.forma)) || (t.id==='skill:bigBangAttack' && !formaBigBangAttack(s.self.forma)) ? ' · requer SSJ1 ou superior'
     : !tecnicaDisponivel(t.id,s.self) && t.id==='skill:superKamehameha' ? ' · requer SSJ4'
-    : !tecnicaDisponivel(t.id,s.self) && t.id==='skill:ryuken' ? ' · requer SSJ3 ou SSJ4' : '';
+    : !tecnicaDisponivel(t.id,s.self) && t.id==='skill:ryuken' ? ' · requer SSJ3 ou superior' : '';
   card.draggable=liberada;card.classList.toggle('bloqueada',!liberada);
   detalhes.textContent=t.planejada?'Nv. '+nivel+' · Em desenvolvimento':`Nv. ${nivel} · ${d.custo} · recarga ${d.recarga}${t.duracao?' · duração '+Math.round(t.duracao/60)+' min':''}`;
   estado.textContent=t.planejada?'':(slot>=0?'Na barra: tecla '+(slot+1):liberada?'Disponível':'Libera no nível '+nivel)+requerForma;
