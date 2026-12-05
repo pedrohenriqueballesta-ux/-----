@@ -1,5 +1,6 @@
 import { SILHUETA_IMPACTO_KAME } from './kamehameha-impacto-dados.mjs';
 import { QUADROS_KAME } from './kamehameha-dados.mjs';
+import { multiplicadorDaForma } from './formas.mjs';
 
 // Tiles dos pacotes = 32 unidades do mundo; a escala da imagem do mapa não altera técnicas.
 export const KAME = Object.freeze({ tile: 32, quadro: .08, quadros: 16, carga: .65, primeiroFeixe: 4, mao: 20, alturaMao: 28, escalaVisual: .5 });
@@ -13,8 +14,8 @@ export const ESTAGIOS_KAME = NIVEIS_ESTAGIO_KAME.map((nivel, i) => {
 // Super Kamehameha (Pedro, 16/11/2026): técnica própria do Super Saiyajin 4, atribuível à barra, vermelho-carmesim e sempre
 // no visual e no alcance do último nível; o Kamehameha azul continua disponível. Mesma mecânica do Kamehameha
 // (carga, feixe, dano completo no alvo e área no impacto). Mesmo desenho da folha azul do nivel-150, só a cor muda.
-// Custo, recarga e dano (SSJ4 Kamehameha × 1,5) são PROVISÓRIOS.
-export const SUPER_KAME = Object.freeze({ forma: 'ssj4', custo: 50, recarga: 12, dano: 30.375, cor: 'carmesim',
+// O “10×” é temático. O dano fica 25% acima do Kamehameha normal no SSJ4.
+export const SUPER_KAME = Object.freeze({ forma: 'ssj4', custo: 50, recarga: 12, dano: multiplicadorDaForma('ssj4', 'kame') * 1.25, cor: 'carmesim',
   imagem: '/assets/skills/kamehameha/carmesim/spritesheet.png', impacto: '/assets/skills/kamehameha/impacto-carmesim/spritesheet.png',
   icone: '/assets/skills/kamehameha/carmesim/icone.png' });
 export const usaSuperKame = p => p?.forma === SUPER_KAME.forma;

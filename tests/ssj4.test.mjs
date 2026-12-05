@@ -42,7 +42,7 @@ test('Super Kamehameha: só no SSJ4, carmesim, último nível, custo/recarga/dan
   assert.ok(g.snapshot(p.id).self.superKameRemaining>0);assert.equal(g.snapshot(p.id).self.kameRemaining,0,'a recarga do Kamehameha é outra');
   passar(g,2);
   const def=100/(100+(m.defesa??1)*3);assert.equal(m.maxHp-m.hp,Math.round(p.stats.attack*SUPER_KAME.dano*def));
-  assert.ok(SUPER_KAME.dano>multiplicadorDaForma('ssj4','kame'));
+  assert.equal(SUPER_KAME.dano,multiplicadorDaForma('ssj4','kame')*1.25);
   assert.equal(g.cast(p,'superKamehameha').ok,false,'ainda em recarga');assert.ok(g.cast(p,'kame').ok,'o Kamehameha azul sai na recarga do Super');
 });
 test('o Super Kamehameha exige o nível 500',()=>{

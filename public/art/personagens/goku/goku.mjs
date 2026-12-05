@@ -8,7 +8,7 @@ import { FOLHAS_GOKU_SSJ } from './goku-ssj.mjs';
 import { FOLHAS_GOKU_SSJ2 } from './goku-ssj2.mjs';
 import { FOLHAS_GOKU_SSJ3 } from './goku-ssj3.mjs';
 import { GOKU_SSJ3_RYUKEN } from './goku-ssj3-ryuken.mjs';
-import { RYUKEN } from '../../../shared/tecnicas/ryuken.mjs';
+import { RYUKEN, usaRyuken } from '../../../shared/tecnicas/ryuken.mjs';
 import { FOLHAS_GOKU_SSJ4 } from './goku-ssj4.mjs';
 import { FOLHAS_GOKU_GOGETA } from './goku-gogeta.mjs';
 import { FOLHAS_GOKU_VEGETTO } from './goku-vegetto.mjs';
@@ -53,14 +53,14 @@ export function drawGoku(ctx, player, pos, time, strikeProgress = null) {
     const passo = player.moving && natalino ? (time * 96) : distanciaPercorrida;
     let estado = player.moving ? 'andar' : 'parado', coluna = player.moving ? Math.floor(walkStep(passo, 96) * 4) % 4 : 0;
     const genki = colunaGenki(player,time);
-    // Ryuken (SSJ3 e SSJ4): postura e carga durante o lançamento; soco e sustentação enquanto o dragão sai.
+    // Ryuken: postura e carga durante o lançamento; soco e sustentação enquanto o dragão sai.
     const lancado = Number.isFinite(player.ryukenLancado) ? time - player.ryukenLancado : Infinity;
-    if ((ssj3 || ssj4) && (player.ryuken || player.ryukenVoando || lancado < RYUKEN.sustentacao)) {
+    if (usaRyuken(player) && (player.ryuken || player.ryukenVoando || lancado < RYUKEN.sustentacao)) {
       const coluna = player.ryuken ? (time - player.ryuken.started < RYUKEN.lancamento * .5 ? 0 : time - player.ryuken.started < RYUKEN.lancamento * .85 ? 1 : 2) : lancado < .2 ? 2 : 3;
-      // SSJ4 ainda sem folha própria do Ryuken: usa a folha de soco dele (preparação, avanço, impacto segurado).
-      const [folha, imagem] = ssj4 ? [FOLHAS_GOKU_SSJ4.soco[0], art[FOLHAS_GOKU_SSJ4.soco[1]]] : [GOKU_SSJ3_RYUKEN, art.gokuSsj3Ryuken];
+      // Nas formas sem folha própria do Ryuken, use a pose de soco da forma ativa.
+      const [folha, chave] = ssj3 ? [GOKU_SSJ3_RYUKEN, 'gokuSsj3Ryuken'] : folhas.soco;
       const altura = 70 * folha.referenceHeight / FOLHAS_GOKU_BASE.andar[0].referenceHeight;
-      if (drawSheet(ctx, folha, imagem, pos, altura, player.ryuken?.direction || player.facing, ssj4 ? Math.min(coluna, 2) : coluna)) return true;
+      if (drawSheet(ctx, folha, art[chave], pos, altura, player.ryuken?.direction || player.facing, ssj3 ? coluna : Math.min(coluna, 2))) return true;
     }
     // Purificador de Almas (só Gogeta): carga nas colunas 0–2 (a esfera cresce na mão) e lançamento na coluna 3.
     if (gogeta && player.charge?.purificador) { estado = 'purificador'; coluna = Math.min(2, Math.floor(Math.max(0, time - player.charge.started) * 3 / PURIFICADOR.carga)); }

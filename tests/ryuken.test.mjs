@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../public/shared/nucleo/game.mjs';
 import {CONFIG,lugar} from '../public/shared/nucleo/config.mjs';
-import {RYUKEN} from '../public/shared/tecnicas/ryuken.mjs';
+import {RYUKEN,estaNaBaseDoRyuken} from '../public/shared/tecnicas/ryuken.mjs';
 
-// Ryuken / Punho do Dragão (Pedro, 12/11/2026): só no SSJ3, alvo único, ×13,5, 40 Ki, 10 s.
+// Ryuken / Punho do Dragão (Pedro, 12/11/2026): dano base ×13,5, 40 Ki, 10 s.
 // Desde 16/11/2026 é técnica própria (tecla 8): no SSJ3 o Kamehameha continua na tecla 2.
 function cena(level=CONFIG.skills.ssj3){
   const g=new Game({now:1000,populate:false}),p=g.addPlayer('p','Goku',{level});
@@ -16,7 +16,7 @@ const passar=(g,s)=>{for(let i=0;i<Math.round(s/.05);i++)g.tick(.05);};
 const ateAcertar=(g,m,max=3)=>{let t=0;while(m.hp===m.maxHp&&t<max){g.tick(.05);t+=.05;}return t;};
 const mob=(g,p,dx)=>{const m=g.addMob('melee',p.x+dx,p.y);m.hp=m.maxHp=1e7;m.speed=0;m.aggro=0;return m;};
 
-test('no SSJ3 o Kamehameha continua na tecla 2 e o Ryuken é outra técnica; fora do SSJ3 o Ryuken não sai',()=>{
+test('no SSJ3 o Kamehameha continua na tecla 2 e o Ryuken é outra técnica; o Ryuken exige SSJ3 ou superior',()=>{
   const {g,p}=cena(),m=mob(g,p,120);p.targetId=m.id;
   g.cast(p,'transform');assert.equal(p.forma,'ssj3');
   assert.ok(g.cast(p,'kame').ok);assert.ok(p.charge);assert.equal(p.ryuken,null);
@@ -32,15 +32,56 @@ test('o Auto Hunt no SSJ3 usa o Ryuken quando está pronto',()=>{
   p.autoHunt=true;p.autoSkills=true;p.autoAttack=false;g.tick(.05);
   assert.ok(p.ryuken,'lançou o Ryuken');assert.equal(p.charge,null);
 });
-test('custo 40 Ki, recarga 10 s e dano ×13,5 só no alvo, mesmo com outro mob no caminho',()=>{
-  const {g,p}=cena(),alvo=mob(g,p,180),noCaminho=mob(g,p,90);p.targetId=alvo.id;g.cast(p,'transform');
+test('Gogeta e Vegetto usam o Ryuken manualmente e no Auto Hunt, inclusive no combo configurado',async()=>{
+  const {tecnicaDisponivel}=await import('../public/shared/tecnicas/barra-tecnicas.mjs');
+  const {detalhesHabilidade}=await import('../public/render/hud/detalhes-habilidades.mjs');
+  for (const [forma,nivel] of [['gogeta',CONFIG.skills.gogeta],['vegito',CONFIG.skills.vegito]]) {
+    for (const modo of ['manual','autoHunt','combo']) {
+      const {g,p}=cena(nivel),alvo=mob(g,p,150);p.targetId=alvo.id;
+      assert.ok(g.cast(p,'transform').ok);
+      assert.equal(p.forma,forma);
+      assert.ok(tecnicaDisponivel('skill:ryuken',p));
+      assert.equal(Object.fromEntries(detalhesHabilidade('ryuken',p).linhas).Estado,'Disponível');
+      if (modo==='manual') {
+        assert.ok(g.cast(p,'ryuken').ok);
+      } else {
+        if (modo==='combo') {
+          assert.ok(g.action(p.id,{type:'configurarComboAutoHunt',combo:{ordem:[{id:'ryuken',ki:0}],reserva:20,buff:null}}).ok);
+        }
+        p.autoHunt=true;p.autoSkills=true;p.autoAttack=false;g.tick(.05);
+      }
+      assert.ok(p.ryuken,forma+' lançou no modo '+modo);
+      ateAcertar(g,alvo);
+      assert.ok(alvo.hp<alvo.maxHp);
+    }
+  }
+  const {g,p}=cena(CONFIG.skills.gogeta),alvo=mob(g,p,150);p.targetId=alvo.id;
+  assert.ok(g.cast(p,'transform',false,'ssj2').ok);
+  assert.equal(g.cast(p,'ryuken').ok,false);
+  assert.equal(tecnicaDisponivel('skill:ryuken',p),false);
+});
+
+test('custo 40 Ki, recarga 10 s e dano ×13,5 uma vez por mob dentro da base do dragão',()=>{
+  const {g,p}=cena(),alvo=mob(g,p,300),noCaminho=mob(g,p,45);
+  const vizinho=mob(g,p,400),acimaDaBase=mob(g,p,300),privado=mob(g,p,200);
+  acimaDaBase.y-=95;
+  privado.dono='outra-conta';
+  const pes={x:alvo.x,y:alvo.y};
+  assert.equal(estaNaBaseDoRyuken(vizinho,pes),true);
+  assert.equal(estaNaBaseDoRyuken(acimaDaBase,pes),false);
+  assert.equal(estaNaBaseDoRyuken(noCaminho,pes),false);
+  p.targetId=alvo.id;g.cast(p,'transform');
   const ki=p.ki;assert.ok(g.cast(p,'ryuken').ok);assert.equal(p.ki,ki-40);
   assert.equal(g.cast(p,'ryuken').ok,false,'não lança outro enquanto o primeiro está saindo');
   const gasto=ateAcertar(g,alvo);assert.ok(gasto>=RYUKEN.lancamento,'o dragão só sai depois do lançamento');
   assert.equal(g.ryukenExplosoes.length,1);
   const def=100/(100+(alvo.defesa??1)*3);
   assert.equal(alvo.maxHp-alvo.hp,Math.round(p.stats.attack*13.5*def));
-  assert.equal(noCaminho.hp,noCaminho.maxHp,'o dragão não acerta quem não é o alvo');
+  assert.equal(vizinho.maxHp-vizinho.hp,Math.round(p.stats.attack*13.5*def));
+  for (const m of [noCaminho,acimaDaBase,privado]) assert.equal(m.hp,m.maxHp);
+  const hp=vizinho.hp;
+  g.atualizarRyukens(.1);
+  assert.equal(vizinho.hp,hp,'o impacto visual não causa um segundo acerto');
   passar(g,10-gasto-.1);assert.equal(g.cast(p,'ryuken').ok,false,'ainda em recarga');
   passar(g,.2);assert.equal(g.cast(p,'ryuken').ok,true);
 });
@@ -51,7 +92,13 @@ test('o dragão acompanha o alvo que se move e o snapshot leva lançamento, voo 
   const voo=g.snapshot(obs.id).projectiles.find(s=>s.kind==='ryuken');assert.ok(voo);
   alvo.y+=60;ateAcertar(g,alvo);
   assert.ok(alvo.hp<alvo.maxHp,'alcançou o alvo depois que ele se moveu');
-  assert.equal(g.snapshot(obs.id).ryukenExplosoes.length,1);
+  const [impacto]=g.snapshot(obs.id).ryukenExplosoes;
+  assert.deepEqual([impacto.x,impacto.y],[alvo.x,alvo.y]);
+  alvo.x+=30;alvo.y+=40;
+  g.time=impacto.started+RYUKEN.impacto-.01;g.atualizarRyukens(0);
+  assert.deepEqual(g.snapshot(obs.id).ryukenExplosoes,[impacto],'efeito permanece no ponto de contato');
+  g.time+=.02;g.atualizarRyukens(0);
+  assert.equal(g.ryukenExplosoes.length,0);
 });
 test('sem alvo ou fora do alcance não lança; sair do SSJ3 ou morrer cancela',()=>{
   {const {g,p}=cena();g.cast(p,'transform');assert.equal(g.cast(p,'ryuken').ok,false);}
@@ -78,12 +125,21 @@ test('Ryuken começa no slot 3, que pode receber outras técnicas',async()=>{
   assert.deepEqual(barraValida(nova),nova);
 });
 
-test('voo começa onde o lançamento terminou (cabeça à frente do punho) e o último quadro fica até o voo chegar',async()=>{
+test('voo começa no punho e percorre todo o trajeto na nova velocidade',async()=>{
   const {g,p}=cena(),alvo=mob(g,p,240);p.targetId=alvo.id;g.cast(p,"transform");assert.ok(g.cast(p,"ryuken").ok);
-  passar(g,RYUKEN.lancamento+.05);
+  g.time=p.ryuken.until;
+  g.atualizarRyukens(.05);
   const s=g.projectiles.find(x=>x.kind==='ryuken');assert.ok(s);
-  const punhoX=p.x+20;assert.ok(s.x-punhoX>=RYUKEN.cabecaAFrente-1,'cabeça já à frente do punho');
+  assert.ok(s.x>p.x && s.x-p.x<40,'começa no punho');
+  assert.equal(s.speed,250);
+  const {x,y}=s;
+  g.time+=.1;
+  g.atualizarRyukens(.1);
+  assert.ok(Math.abs(Math.hypot(s.x-x,s.y-y)-25)<1e-8);
+  assert.equal(alvo.hp,alvo.maxHp);
   globalThis.Image=globalThis.Image||class{complete=true;naturalWidth=1024;};
   const {quadroRyuken}=await import('../public/render/vfx/ryuken.mjs');
   assert.equal(quadroRyuken('lancamento',RYUKEN.lancamento+.2),-1,'sem segurar, o lançamento some');
+  assert.deepEqual([0,.05,.10,.15,.2,.98].map(t=>quadroRyuken('voo',t)),[0,1,2,3,4,4]);
+  assert.deepEqual([0,.28,.62,1.1,1.22,1.47,RYUKEN.impacto].map(t=>quadroRyuken('impacto',t)),[0,4,8,12,13,15,-1]);
 });

@@ -1,20 +1,31 @@
-// Ryuken / Punho do Dragão (decisões do Pedro, 12/11/2026): técnica do Super Saiyajin 3 e, desde 16/11/2026, também do 4
-// (tecla 8; o Kamehameha continua na 2).
-// O dragão dourado sai do soco, voa até o alvo selecionado acompanhando-o e explode nele: alvo único, sem área.
+// Ryuken / Punho do Dragão: técnica do Goku a partir do Super Saiyajin 3.
+import { CONFIG } from '../nucleo/config.mjs';
+import { formasDaVocacao } from './formas.mjs';
+
+const formas = formasDaVocacao('goku').filter(f => f.nivel >= CONFIG.skills.ssj3).map(f => f.forma);
+// O dragão dourado sai do soco, voa até o alvo selecionado acompanhando-o e causa dano na área da erupção ancorada aos pés do alvo.
 // Dano ×13,5 do ataque (1,5× o Kamehameha), 40 Ki, 10 s de recarga, alcance = o do Kamehameha no nível.
-// Tempos casam com a arte v2 da equipe (16 quadros a 60 ms): o dragão nasce no fim do lançamento.
+// O lançamento preserva o tempo da pose corporal. As fases do impacto são apenas visuais.
+// A escala é compartilhada para que a base da erupção e a área de dano coincidam.
+export const ALTURA_IMPACTO_RYUKEN = 74*6;
+export const ESCALA_IMPACTO_RYUKEN = ALTURA_IMPACTO_RYUKEN/266;
+export const RYUKEN_IMPACTO_FASES = Object.freeze([.28,.34,.60,.375]);
 export const RYUKEN = Object.freeze({
-  formas: Object.freeze(['ssj3', 'ssj4']), custo: 40, recarga: 10, dano: 13.5,
+  formas: Object.freeze(formas), custo: 40, recarga: 10, dano: 13.5,
   quadro: 0.06, quadros: 16,
   lancamento: 16 * 0.06,     // aura + energia no punho; o voo começa no último quadro
-  impacto: 16 * 0.06,        // duração da explosão no alvo
-  velocidade: 430, colisao: 26, alturaAlvo: 22,
-  // No último quadro do lançamento a cabeça do dragão já está 90 unidades à frente do punho (487 px × 74/400):
-  // o voo começa ali, senão o dragão "volta" para o punho e parece sumir e reaparecer.
-  cabecaAFrente: 90,
+  impacto: RYUKEN_IMPACTO_FASES.reduce((total, fase) => total + fase, 0),
+  velocidade: 250, colisao: 26, alturaAlvo: 22,
   sustentacao: 0.6           // segundos com o braço esticado depois que o dragão sai
 });
-// Só no SSJ3 e no SSJ4 (o SSJ3 libera no mesmo marco, CONFIG.skills.ryuken = 300).
-export const usaRyuken = p => RYUKEN.formas.includes(p?.forma);
-// Dano no SSJ4 um degrau acima (×1,5, como a escada de formas) — valor PROVISÓRIO (16/11/2026).
-export const danoRyuken = forma => forma === 'ssj4' ? RYUKEN.dano * 1.5 : RYUKEN.dano;
+export const usaRyuken = p => (p?.vocacao ?? 'goku') === 'goku' && RYUKEN.formas.includes(p?.forma);
+// As formas posteriores ao SSJ3 mantêm o bônus de dano do SSJ4.
+export const danoRyuken = forma => RYUKEN.formas.indexOf(forma) > 0 ? RYUKEN.dano * 1.5 : RYUKEN.dano;
+
+export function estaNaBaseDoRyuken(mob, impacto) {
+  // No quadro de pico a base cobre uma elipse de ~278 × 56 px, centrada 13 px
+  // acima do pivô (256,416). A cabeça e o restante do corpo não entram na área.
+  const x=(mob.x-impacto.x)/(139*ESCALA_IMPACTO_RYUKEN);
+  const y=(mob.y-impacto.y+13*ESCALA_IMPACTO_RYUKEN)/(28*ESCALA_IMPACTO_RYUKEN);
+  return x*x+y*y<=1;
+}

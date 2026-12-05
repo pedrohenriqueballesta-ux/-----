@@ -1,10 +1,31 @@
 {
   "skill": "ryuken-impacto",
-  "direction": "right",
+  "direction": "ground",
   "frame_count": 16,
   "frame_width": 512,
   "frame_height": 512,
-  "frame_duration_ms": 60,
   "spritesheet_columns": 4,
-  "spritesheet_rows": 4
+  "spritesheet_rows": 4,
+  "anchor": [
+    256,
+    416
+  ],
+  "frame_durations_ms": [
+    70,
+    70,
+    70,
+    70,
+    85,
+    85,
+    85,
+    85,
+    120,
+    120,
+    120,
+    120,
+    120,
+    125,
+    125,
+    125
+  ]
 }

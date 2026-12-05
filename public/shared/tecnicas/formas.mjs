@@ -40,7 +40,7 @@ export const iconeDaForma = (forma, vocacao = 'goku') => { const f = formaPorId(
 
 // Multiplicador do ataque por golpe e forma. Base, Kaioken (base × 1,4) e SSJ são os valores que já existiam;
 // SSJ2 = SSJ × 1,5 e SSJ3 = SSJ2 × 1,5 (decisões do Pedro, 11–12/11/2026). Bônus não acumulam: uma forma por vez.
-// O Kamehameha vale em todas as formas; Ryuken (SSJ3/SSJ4) e Super Kamehameha (SSJ4) são técnicas à parte.
+// O Kamehameha vale em todas as formas; Ryuken (SSJ3 em diante) e Super Kamehameha (SSJ4) são técnicas à parte.
 const BASE = { soco: 1, rajada: 1.4, kame: 4.2, genki: 10 };
 const SSJ = { soco: 1.5, rajada: 2.1, kame: 6, genki: 14 };
 const vezes = (t, k) => Object.fromEntries(Object.entries(t).map(([g, v]) => [g, Math.round(v * k * 1000) / 1000]));

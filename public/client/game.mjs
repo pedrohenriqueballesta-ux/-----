@@ -51,7 +51,8 @@ import { criarTransicaoTeleport } from '../render/vfx/teleporte.mjs';
 import { carregarCura, desenharCura } from '../render/vfx/cura.mjs';
 import { carregarProjetilMob, desenharProjetilMob } from '../render/vfx/projetil-mob.mjs';
 import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
-import { carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
+import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
+import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
 import { art, soloDe, objetoVegeta, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
 import { $, notify, mensagemChat, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, COR_DESTINO, encaixarAutoHunt } from './hud.mjs';
 import { instalarStatusPopout } from './stats-popout.mjs';
@@ -961,8 +962,8 @@ function frame(now) {
   // Uma habilidade presa ao jogador usa os pés dele; projéteis e impactos usam
   // a própria posição. Assim, uma casa à frente também oculta a animação.
   const efeitosHabilidades = [];
-  const adicionarEfeito = (pos, draw, camada = .02) => {
-    if (pos) efeitosHabilidades.push({ y: profundidade(pos, casas, world.escala, vulcoesAqui) + camada, draw });
+  const adicionarEfeito = (pos, draw, camada = .02, extensaoAcima = 0) => {
+    if (pos) efeitosHabilidades.push({ y: profundidade(pos, casas, world.escala, vulcoesAqui) + camada, draw, extensaoAcima });
   };
   const posicaoComMontaria = (p, pos, direcao, instante = time) => {
     const montado = p?.montaria && !p.dead && nimbusCarregada()
@@ -1082,7 +1083,8 @@ function frame(now) {
   }
   for (const j of snapshot.players) if (j.ryuken) {
     const pos = renderPositions.get(j.id) || j;
-    adicionarEfeito(pos, () => { desenharAuraRyuken(ctx, j, pos, time); desenharLancamentoRyuken(ctx, j, pos, time); });
+    const corpo = posicaoComMontaria(j, pos, j.ryuken.direction);
+    adicionarEfeito(pos, () => { desenharAuraRyuken(ctx, j, corpo, time); desenharLancamentoRyuken(ctx, j, corpo, time); });
   }
   for (const s of snapshot.projectiles) {
     if (s.kind==='granadaPiccolo') {
@@ -1133,6 +1135,19 @@ function frame(now) {
       adicionarEfeito(profundidade, () => desenharBigBang(ctx, s, time, pos), .03);
       continue;
     }
+    if (s.kind === 'ryuken') {
+      const alvo = snapshot.mobs.find(m => m.id === s.targetId);
+      const contato = RYUKEN.colisao + Math.max(0,(alvo?.raioContato ?? 22)-22);
+      const falta = alvo ? Math.hypot(alvo.x-s.x,alvo.y-RYUKEN.alturaAlvo-s.y)-contato : 0;
+      const passo = Math.min(Math.max(0,falta),s.speed*Math.max(0,Math.min(.07,(now-receivedAt)/1000)));
+      const pos = {x:s.x+s.dx*passo,y:s.y+s.dy*passo};
+      const dono = snapshot.players.find(p => p.id===s.owner);
+      const emissor = s.emissor;
+      const corpo = emissor && posicaoComMontaria({...dono,montaria:emissor.montaria},emissor,emissor.direcao,s.started);
+      const punho = corpo && punhoRyuken(corpo,emissor.direcao,emissor.forma);
+      adicionarEfeito(pos,()=>desenharVooRyuken(ctx,s,time,pos,punho));
+      continue;
+    }
     const px = s.x + s.dx * s.speed * Math.min(0.07, (now - receivedAt) / 1000), py = s.y + s.dy * s.speed * Math.min(0.07, (now - receivedAt) / 1000);
     const alvo = s.kind === 'mobKiTarget' ? renderPositions.get(s.alvoId) : null;
     const distancia = alvo ? Math.hypot(alvo.x - s.x, alvo.y - s.y) : Infinity;
@@ -1176,12 +1191,11 @@ function frame(now) {
       if ((s.kind === 'ki' || s.kind === 'mobKiTarget') && desenharProjetilMob(ctx, s, posVfx, time, camera.scale)) return;
       if (s.kind === 'deathbeam') { ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#d65cffaa'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(px - s.dx * 70, py - 30 - s.dy * 70); ctx.lineTo(px, py - 30); ctx.stroke(); ctx.strokeStyle = '#fff3ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px - s.dx * 70, py - 30 - s.dy * 70); ctx.lineTo(px, py - 30); ctx.stroke(); ctx.restore(); return; }
       if (s.kind === 'genki') desenharGenki(ctx, 'voo', s, time, pos);
-      else if (s.kind === 'ryuken') desenharVooRyuken(ctx, s, time, pos);
       else { ctx.strokeStyle = s.ownerType === 'player' ? '#b7edff' : '#f3ba8d'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px - s.dx * 12, py - s.dy * 12); ctx.lineTo(px, py); ctx.stroke(); ctx.lineCap = 'butt'; }
     });
   }
   for (const g of snapshot.genkiExplosions || []) adicionarEfeito(g, () => desenharGenki(ctx, 'explosao', g, time));
-  for (const e of snapshot.ryukenExplosoes || []) adicionarEfeito(e, () => desenharImpactoRyuken(ctx, e, time));
+  for (const e of snapshot.ryukenExplosoes || []) adicionarEfeito(e, () => desenharImpactoRyuken(ctx, e, time), -.02, ALTURA_IMPACTO_RYUKEN);
   // Oclusão dos objetos do Vegeta: o jogador está ATRÁS do objeto quando o objeto desenha por cima dele
   // (base do objeto mais pra baixo que a profundidade do jogador) E os pés do jogador caem dentro da
   // silhueta do recorte. Nesse caso o objeto fica translúcido (fade suave) para o personagem aparecer.
@@ -1223,7 +1237,7 @@ function frame(now) {
     }),
     ...efeitosHabilidades
   ].sort((a, b) => a.y - b.y);
-  for (const d of drawables) if (d.y > camera.y - 150 && d.y < camera.y + height / camera.scale + 350) d.draw();
+  for (const d of drawables) if (d.y > camera.y - 150 && d.y < camera.y + height / camera.scale + Math.max(350,d.extensaoAcima ?? 0)) d.draw();
   if (world.id === 'terra') for (const npc of npcPontosTerra()) desenharBalaoNpc(ctx, npc, position);
   for (const m of snapshot.mobs) if (m.telegraph?.kind === 'supernova') bolaSupernova(m, m.telegraph, time);
   for (const m of snapshot.mobs) if (m.telegraph?.kind === 'bolaNegra') bolaNegra(m, m.telegraph, time);

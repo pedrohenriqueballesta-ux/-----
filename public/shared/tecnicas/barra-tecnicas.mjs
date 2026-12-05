@@ -10,7 +10,7 @@ import {ITENS_NEGOCIAVEIS} from '../sistemas/itens-negociaveis.mjs';
 import {CONFIG} from '../nucleo/config.mjs';
 import {FORMAS_BOO,FORMAS,formaDisponivel,formasDaVocacao} from './formas.mjs';
 import {consumivelValido,acaoConsumivel} from './consumiveis-hotkeys.mjs';
-import {RYUKEN} from './ryuken.mjs';
+import {RYUKEN,usaRyuken} from './ryuken.mjs';
 import {SUPER_KAME} from './kamehameha.mjs';
 import {PURIFICADOR} from './purificador.mjs';
 import {BIG_BANG_KAME} from './bigbang-kame.mjs';
@@ -124,7 +124,7 @@ export function tecnicaDisponivel(id,estado){
    (id!=='skill:galick'||(estado.ki>=GALICK.custo&&!(estado.galickRemaining>0)))&&
    (id!=='skill:finalFlash'||(formaFinalFlash(estado.forma)&&estado.ki>=FINAL_FLASH.custo&&!(estado.finalFlashRemaining>0)))&&
    (id!=='skill:bigBangAttack'||(formaBigBangAttack(estado.forma)&&estado.ki>=BIG_BANG_ATTACK.custo&&!(estado.bigBangAttackRemaining>0)))&&
-   (id!=='skill:ryuken'||RYUKEN.formas.includes(estado.forma))&&
+   (id!=='skill:ryuken'||usaRyuken(estado))&&
    (id!=='skill:superKamehameha'||estado.forma===SUPER_KAME.forma)&&
    (id!=='skill:purificador'||(estado.forma===PURIFICADOR.forma&&estado.ki>=PURIFICADOR.custo&&!(estado.purificadorRemaining>0)))&&
    (id!=='skill:bigBangKame'||(estado.forma===BIG_BANG_KAME.forma&&estado.ki>=BIG_BANG_KAME.custo&&!(estado.bigBangKameRemaining>0))));
