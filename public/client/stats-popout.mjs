@@ -3,8 +3,9 @@ import { apresentarGenkiJogador } from '../render/vfx/genki-personagem.mjs';
 
 function dadosPose(pose) {
   if (!pose) return null;
-  const { started, until, direction, chocolateBeam, booTecnica, bigBangAttack, castStarted, carga, impacto, origem } = pose;
-  return { started, until, direction, chocolateBeam, booTecnica, bigBangAttack, castStarted, carga,
+  const { started, until, direction, chocolateBeam, booTecnica, bigBangAttack, granadaPiccolo, liberada, liberadaEm, castStarted, carga, impacto, origem } = pose;
+  return { ...(pose.mysticAttack ? { mysticAttack:true } : {}), ...(pose.regeneracaoNamekuseijin ? { regeneracaoNamekuseijin:true } : {}), started, until, direction, chocolateBeam, booTecnica, bigBangAttack, castStarted, carga,
+    ...(granadaPiccolo ? {granadaPiccolo,liberadaEm} : {}), ...(pose.regeneracaoNamekuseijin ? {liberada} : {}),
     impacto: impacto ? { started: impacto.started } : null, origem: Boolean(origem) };
 }
 
@@ -33,7 +34,8 @@ export function resumirStatusPopout(snapshot) {
       moving: Boolean(jogador.moving), facing: jogador.facing || { x: 0, y: 1 },
       montaria: jogador.montaria || null, reduzirAnimacoes: Boolean(self.preferencias?.reduzirAnimacoes),
       dead: Boolean(jogador.dead || hp <= 0), transformed: Boolean(jogador.transformed), forma: jogador.forma || self.forma || 'base',
-      charge: dadosPose(jogador.charge), dashing: Boolean(jogador.dashing),
+      charge: dadosPose(jogador.charge),
+      ...(jogador.granadaPiccoloLancada ? {granadaPiccoloLancada:dadosPose(jogador.granadaPiccoloLancada)} : {}), dashing: Boolean(jogador.dashing),
       genkiLancado: jogador.genkiLancado, genkiCarga: dadosPose(jogador.genkiCarga),
       ryuken: dadosPose(jogador.ryuken), ryukenLancado: jogador.ryukenLancado, ryukenVoando: jogador.ryukenVoando,
       chocolateLancado: dadosPose(jogador.chocolateLancado), booLancado: jogador.booLancado ? {

@@ -1,10 +1,11 @@
 import { drawGoku } from '../../art/personagens/goku/goku.mjs';
 import { drawVegeta } from '../../art/personagens/vegeta/vegeta.mjs';
+import { drawPiccolo } from '../../art/personagens/piccolo/piccolo.mjs';
 import { drawBoo } from '../../art/personagens/majin-boo/boo.mjs';
 import { desenharNimbus } from '../vfx/nimbus.mjs';
 import { progressoDoSoco } from '../pose-personagem.mjs';
 
-const desenhistas = { goku: drawGoku, vegeta: drawVegeta, boo: drawBoo };
+const desenhistas = { goku: drawGoku, vegeta: drawVegeta, boo: drawBoo, piccolo: drawPiccolo };
 
 export function desenharPersonagemPopout(ctx, sprite, tempo, travelled = 0) {
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);

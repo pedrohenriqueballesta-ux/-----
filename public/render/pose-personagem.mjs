@@ -1,15 +1,23 @@
 import { FINAL_FLASH } from '../shared/tecnicas/final-flash.mjs';
 
 export function poseCombate(jogador, snapshot, tempo, eventos = snapshot.events || []) {
-  const inicio = tipo => eventos.find(e => e.playerId === jogador.id && e.type === tipo && tempo >= e.at && tempo - e.at < .36)?.at;
+  const recente = tipo => eventos.find(e => e.playerId === jogador.id && e.type === tipo && tempo >= e.at && tempo - e.at < .36);
+  const rajada = recente('kiShot'), soco = recente('punch');
+  const direcao = evento => evento && { x: evento.dx, y: evento.dy };
   const kamehamehas = snapshot.kamehamehas || [];
   const peloJogador = k => k.owner === jogador.id && !(k.emissor && jogador.moving);
-  const kame = kamehamehas.find(k => peloJogador(k) && !k.galick && !k.finalFlash && (!k.impacto || tempo - k.impacto.started < .25));
+  const kame = kamehamehas.find(k => peloJogador(k) && !k.galick && !k.finalFlash && !k.makankosappo && (!k.impacto || tempo - k.impacto.started < .25));
   const galick = jogador.charge?.galick ? jogador.charge : kamehamehas.find(k => peloJogador(k) && k.galick);
   const finalFlash = jogador.charge?.finalFlash ? { ...jogador.charge, carga: true }
     : kamehamehas.find(k => peloJogador(k) && k.finalFlash && (!k.impacto || tempo - k.impacto.started < FINAL_FLASH.sustentacao));
   const bigBang = jogador.charge?.bigBangAttack ? jogador.charge : jogador.bigBangLancado;
-  return { rajadaStarted: inicio('kiShot'), socoStarted: inicio('punch'), kameStarted: kame?.started, galick, finalFlash, bigBang };
+  const cargaMaka = jogador.charge?.makankosappo ? jogador.charge : null;
+  const feixeMaka = jogador.vocacao === 'piccolo' ? kamehamehas.find(k => k.owner===jogador.id && k.makankosappo &&
+    !jogador.dead && !k.impacto && k.bloqueadoEm==null) : null;
+  const maka = cargaMaka || feixeMaka;
+  return { ...(maka ? { makankosappo:{started:maka.started,direction:maka.direction,disparado:!cargaMaka} } : {}),
+    rajadaStarted: rajada?.at, socoStarted: soco?.at,
+    ...(jogador.vocacao === 'piccolo' ? { direcaoRajada: direcao(rajada), direcaoSoco: direcao(soco) } : {}), kameStarted: kame?.started, galick, finalFlash, bigBang };
 }
 
 export function progressoDoSoco(inicio, tempo) {

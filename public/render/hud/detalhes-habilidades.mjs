@@ -1,4 +1,9 @@
-﻿import { TECNICAS_BOO, custoTecnicaBoo, estagioTecnicasBoo } from '../../shared/tecnicas/majin-boo.mjs';
+import { nivelRajadaKi } from '../../shared/tecnicas/barra-tecnicas.mjs';
+import { REGENERACAO_NAMEKUSEIJIN, custoRegeneracaoNamekuseijin } from '../../shared/tecnicas/regeneracao-namekuseijin.mjs';
+import { MYSTIC_ATTACK, custoMysticAttack } from '../../shared/tecnicas/mystic-attack.mjs';
+import { GRANADAS_PICCOLO, HELLZONE, custoGranadaPiccolo } from '../../shared/tecnicas/granadas-piccolo.mjs';
+import { MAKANKOSAPPO, estagioMakankosappo } from '../../shared/tecnicas/makankosappo.mjs';
+import { TECNICAS_BOO, custoTecnicaBoo, estagioTecnicasBoo } from '../../shared/tecnicas/majin-boo.mjs';
 import { CHOCOLATE_BEAM } from '../../shared/tecnicas/chocolate-beam.mjs';
 import { CONFIG } from '../../shared/nucleo/config.mjs';
 import { fatorArma } from '../../shared/nucleo/characters.mjs';
@@ -31,7 +36,7 @@ export function detalhesHabilidade(chave, estado) {
     chave = chave.slice(6);
     // Rajada de Ki de volta à barra (Pedro, 01/12/2026): mesmo nível, custo e recarga do servidor.
     if (chave === 'ki') {
-      const nivel = CONFIG.skills.ki, restante = estado.shotRemaining || 0, custo = CONFIG.skillCosts.ki;
+      const nivel = nivelRajadaKi(estado.vocacao), restante = estado.shotRemaining || 0, custo = CONFIG.skillCosts.ki;
       return { nome: 'Rajada de Ki', linhas: [
         ['Desbloqueia', 'Nível ' + nivel], ['Custo', custo + ' Ki'], ['Cooldown', segundos(CONFIG.skillCooldowns.ki)],
         ['Efeito', 'Disparo de ki à distância, de todas as vocações. O Ataque automático do Auto Hunt também usa.'],
@@ -61,6 +66,44 @@ export function detalhesHabilidade(chave, estado) {
       : estado.ki < custoTecnicaBoo(t, estado.stats.ki) ? 'Ki insuficiente' : 'Disponível';
     return {nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo',t.ki+'% do Ki máximo'],
       ['Cooldown',segundos(t.recarga)],['Conjuração',segundos(t.carga)],['Efeito',t.descricao],...atributos[chave],['Estado',situacao]]};
+  }
+  const granada = Object.hasOwn(GRANADAS_PICCOLO,chave) ? GRANADAS_PICCOLO[chave] : null;
+  if (granada) {
+    if (estado.vocacao!=='piccolo') return null;
+    const t=granada, restante=estado[t.id+'Remaining'] ?? 0;
+    const situacao=estado.level<t.nivel ? 'Requer nível '+t.nivel
+      : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<custoGranadaPiccolo(t,estado.stats?.ki) ? 'Ki insuficiente' : 'Disponível';
+    return {nome:t.nome,linhas:[['Desbloqueia','Nível '+t.nivel],['Conjuração',segundos(t.carga)],['Alcance',t.alcance/KAME.tile+' tiles'],
+      ['Dano',t.dano*100+'% do ataque'],['Custo',t.ki+'% do Ki máximo'],['Cooldown',segundos(t.recarga)],
+      ['Efeito',t===HELLZONE ? 'Oito esferas em direções diferentes' : 'Segue o alvo marcado e explode num raio de '+t.raio/KAME.tile+' tiles'],['Estado',situacao]]};
+  }
+  if (chave === REGENERACAO_NAMEKUSEIJIN.id) {
+    if (estado.vocacao !== 'piccolo') return null;
+    const t=REGENERACAO_NAMEKUSEIJIN, custo=custoRegeneracaoNamekuseijin(estado.stats?.ki), restante=estado.regeneracaoNamekuseijinRemaining ?? 0;
+    const situacao=estado.level<t.nivel ? 'Requer nível '+t.nivel
+      : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<custo ? 'Ki insuficiente' : 'Disponível';
+    return { nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Cura',Math.round(t.cura*100)+'% do HP máximo'],
+      ['Custo',Math.round(t.ki*100)+'% do Ki máximo'],['Cooldown',segundos(t.recarga)],
+      ['Estado',situacao]] };
+  }
+  if (chave === MYSTIC_ATTACK.id) {
+    if (estado.vocacao !== 'piccolo') return null;
+    const t=MYSTIC_ATTACK, custo=custoMysticAttack(estado.stats?.ki), restante=estado.mysticAttackRemaining ?? 0;
+    const situacao=estado.level<t.nivel ? 'Requer nível '+t.nivel
+      : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<custo ? 'Ki insuficiente' : 'Disponível';
+    return { nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo','8% do Ki máximo'],
+      ['Cooldown',segundos(t.recarga)],['Alcance',t.alcance/KAME.tile+' tiles'],
+      ['Dano físico','150% do ataque'],['Controle','Imobiliza e puxa inimigos comuns. Chefes recebem apenas dano.'],['Estado',situacao]] };
+  }
+  if (chave === MAKANKOSAPPO.id) {
+    if (estado.vocacao !== 'piccolo') return null;
+    const t = MAKANKOSAPPO, restante = estado.makankosappoRemaining ?? 0;
+    const situacao = estado.level < t.nivel ? 'Requer nível '+t.nivel
+      : restante > 0 ? 'Em recarga · '+segundos(restante) : estado.ki < t.custo ? 'Ki insuficiente' : 'Disponível';
+    const estagio=estagioMakankosappo(estado.level) ?? estagioMakankosappo(t.nivel);
+    return { nome:t.nome+' V'+estagio.versao, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo',t.custo+' Ki'],['Cooldown',segundos(t.recarga)],
+      ['Conjuração',segundos(t.carga)],['Alcance',estagio.alcance / KAME.tile+' tiles'],
+      ['Dano',Math.round(estagio.dano*100)+'% do ataque'],['Impacto','Um acerto no primeiro inimigo atingido'],['Estado',situacao]] };
   }
   if (chave === 'chocolateBeam') {
     const {nivel,custo,recarga,carga,alcance,nome} = CHOCOLATE_BEAM;

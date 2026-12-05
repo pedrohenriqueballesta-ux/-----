@@ -20,6 +20,7 @@ import {restaurarChefesFloresta} from '../sistemas/chefes-floresta.mjs';
 import { clamp } from './math.mjs';
 import { CONFIG, PLANETS, GODMODE } from './config.mjs';
 import { restaurarNovidades } from '../sistemas/novidades.mjs';
+import { REGENERACAO_NAMEKUSEIJIN } from '../tecnicas/regeneracao-namekuseijin.mjs';
 import { CURA } from '../tecnicas/cura.mjs';
 import { xpForLevel } from '../sistemas/progressao.mjs';
 export { xpForLevel } from '../sistemas/progressao.mjs';
@@ -342,7 +343,11 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     const anterior = ['skill:heal', 'skill:chocolateBeam', null, null, null, null, 'item:food', 'item:ki'];
     if (barraSalva.every((id, i) => id === anterior[i])) barraSalva.splice(0, 8, ...padrao);
   }
-  if (possuiBarra && vocacao.id !== 'boo' && saved.barraPersonalizada !== true) {
+  if (possuiBarra && vocacao.id === 'piccolo' && saved.barraPersonalizada !== true &&
+      barraSalva.every((id,i)=>id===padrao[i] || (id===null && [1,2,3,4,5].includes(i)))) {
+    barraSalva.splice(0,8,...padrao);
+  }
+  if (possuiBarra && vocacao.id !== 'boo' && vocacao.id !== 'piccolo' && saved.barraPersonalizada !== true) {
     // Migra a ordem anterior apenas quando ela corresponde à barra padrão da vocação.
     const vegeta = vocacao.id === 'vegeta';
     const anterior = vegeta
@@ -374,6 +379,11 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
   // Saves anteriores não tinham este indicador: só uma barra diferente do padrão antigo revela edição manual.
   const barraPersonalizada=saved?.barraPersonalizada===true||(saved?.barraPersonalizada!==false&&Array.isArray(saved?.barraTecnicas)&&barraSalva.some((id,i)=>id!==padrao[i]));
   const barraKameManual=saved?.barraKameManual===true||(saved?.barraKameManual!==false&&Array.isArray(saved?.barraTecnicas)&&!['skill:kame','skill:superKamehameha'].includes(barraSalva[1]));
+  const healThreshold = Number.isInteger(saved?.healThreshold) && saved.healThreshold >= 1 && saved.healThreshold <= 100
+    ? saved.healThreshold : CURA.limitePadrao;
+  const ofereceCuraExtra = tecnicaDaVocacao('skill:'+REGENERACAO_NAMEKUSEIJIN.id,vocacao.id);
+  const curaExtraLegada = level>=REGENERACAO_NAMEKUSEIJIN.nivel && saved?.autoHeal !== false;
+  const limiteExtraPadrao = Math.round(REGENERACAO_NAMEKUSEIJIN.limiteAuto*100);
   const p = { montaria:montariaValida(saved?.montaria), montariaPreferida:montariaValida(saved?.montariaPreferida)||montariaValida(saved?.montaria)||'nimbus', battlePass:restaurarBattlePass(saved?.battlePass), id, mercadoId: typeof saved?.mercadoId === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(saved.mercadoId) ? saved.mercadoId : id, name: String(name).trim().slice(0, 18) || 'Guerreiro', character:vocacao.personagem,vocacao:vocacao.id, level,
     bonusPremium, entregasPremium, vipAte: 0,
     levelReal: null, xpReal: null, zeniReal: null, hpReal: null, kiReal: null, godmode: false,
@@ -395,7 +405,11 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     basicReady: 0, shotReady: 0, kameReady: 0, galickReady: 0, chocolateBeamReady: 0, finalFlashReady: 0, bigBangAttackReady: 0, superKameReady: 0, ryukenReady: 0, dashReady: 0, dashUntil: 0, charge: null,
     healReady: Number.isFinite(saved?.healReady) ? Math.max(0, saved.healReady) : 0,
     autoHeal: saved?.autoHeal !== false,
-    healThreshold: Number.isInteger(saved?.healThreshold) && saved.healThreshold >= 1 && saved.healThreshold <= 100 ? saved.healThreshold : CURA.limitePadrao,
+    healThreshold,
+    autoHealExtra: ofereceCuraExtra && (typeof saved?.autoHealExtra === 'boolean' ? saved.autoHealExtra : curaExtraLegada),
+    healExtraThreshold: ofereceCuraExtra && Number.isInteger(saved?.healExtraThreshold) && saved.healExtraThreshold >= 1 && saved.healExtraThreshold <= 100
+      ? saved.healExtraThreshold : ofereceCuraExtra && curaExtraLegada && saved?.autoHealExtra === undefined
+        ? Math.min(healThreshold,limiteExtraPadrao) : limiteExtraPadrao,
     kiThreshold: Number.isInteger(saved?.kiThreshold) && saved.kiThreshold >= 1 && saved.kiThreshold <= 100 ? saved.kiThreshold : 25,
     energyPotionThreshold: Number.isInteger(saved?.energyPotionThreshold) && saved.energyPotionThreshold >= 1 && saved.energyPotionThreshold <= 100 ? saved.energyPotionThreshold : 50,
     seedThreshold: Number.isInteger(saved?.seedThreshold) && saved.seedThreshold >= 1 && saved.seedThreshold <= 100 ? saved.seedThreshold : 30,
@@ -434,6 +448,7 @@ export function exportPlayer(p) {
     hotkeysConsumiveis:hotkeysConsumiveisValidas(p.hotkeysConsumiveis,p.seedSelected),barraPersonalizada:!!p.barraPersonalizada,barraKameManual:!!p.barraKameManual,barraTecnicas:barraValida(p.barraTecnicas),inventory: p.inventory, equipamentos: { ...p.equipamentos }, setInicialProcessado: true, slots: p.slots, kills: p.kills, bossKills: p.bossKills,
     foodUntil: p.foodUntil, foodId: p.foodId, seedReady: p.seedReady, kiReady: p.kiReady,
     healReady: p.healReady, autoHeal: p.autoHeal, healThreshold: p.healThreshold,
+    autoHealExtra: p.autoHealExtra, healExtraThreshold: p.healExtraThreshold,
     kiThreshold: p.kiThreshold, energyPotionThreshold: p.energyPotionThreshold, seedThreshold: p.seedThreshold, seedSelected: p.seedSelected,
     autoFood: p.autoFood, autoKi: p.autoKi, autoEnergyPotion: p.autoEnergyPotion, autoSeed: p.autoSeed, comboAutoHunt: p.comboAutoHunt };
 }

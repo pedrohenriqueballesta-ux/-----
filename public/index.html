@@ -178,6 +178,13 @@
       <fieldset><legend>Recuperação</legend>
         <label class="auto-hunt-option"><span><strong>Cura de Vida automática</strong><small>Funciona somente com Auto Hunt ligado.</small></span><input id="autoHeal" type="checkbox" checked></label>
         <label class="auto-hunt-threshold">Curar abaixo de <span><input id="healThreshold" type="number" min="1" max="100" step="1" value="70" inputmode="numeric" aria-label="Limite de HP para autocura">% HP</span></label>
+        <div id="autoHealExtraOpcao" hidden>
+          <label class="auto-hunt-threshold">Outra magia de cura <select id="autoHealExtra"><option value="">Nenhuma</option><option value="regeneracaoNamekuseijin">Regeneração Namekuseijin</option></select></label>
+          <div id="autoHealExtraConfig" hidden>
+            <label class="auto-hunt-threshold">Usar Regeneração abaixo de <span><input id="healExtraThreshold" type="number" min="1" max="100" step="1" value="60" inputmode="numeric" aria-label="Limite de HP para Regeneração Namekuseijin">% HP</span></label>
+            <p id="autoHealExtraNota" class="auto-hunt-note"></p>
+          </div>
+        </div>
         <label class="auto-hunt-option"><span><strong>Poção de Energia automática</strong><small id="autoEnergyPotionInfo">Usa poções da mochila.</small></span><input id="autoEnergyPotion" type="checkbox"></label>
         <label class="auto-hunt-threshold">Usar Poção de Energia abaixo de <span><input id="energyPotionThreshold" type="number" min="1" max="100" step="1" value="50" inputmode="numeric" aria-label="Limite de HP para usar Poção de Energia">% HP</span></label>
         <label class="auto-hunt-option"><span><strong>Poção de Ki automática</strong><small id="autoKiInfo">Usa poções do inventário.</small></span><input id="autoKi" type="checkbox"></label>

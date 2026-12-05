@@ -4,7 +4,8 @@ import { vocacaoDoPersonagem } from '../../shared/sistemas/vocacoes.mjs';
 const retratos = {
   goku: '/assets/hud/vocacoes/goku.png',
   vegeta: '/assets/hud/vocacoes/vegeta.png',
-  boo: RETRATO_MAJIN_BOO
+  boo: RETRATO_MAJIN_BOO,
+  piccolo: '/assets/hud/vocacoes/profile_piccolo.png'
 };
 
 export function atualizarRetratoVocacao(imagem, valor) {
@@ -24,7 +25,8 @@ export function retratoVocacao(valor) {
 const desenhistas = {
   goku: () => import('../../art/personagens/goku/goku.mjs').then(m => m.drawGoku),
   vegeta: () => import('../../art/personagens/vegeta/vegeta.mjs').then(m => m.drawVegeta),
-  boo: () => import('../../art/personagens/majin-boo/boo.mjs').then(m => m.drawBoo)
+  boo: () => import('../../art/personagens/majin-boo/boo.mjs').then(m => m.drawBoo),
+  piccolo: () => import('../../art/personagens/piccolo/piccolo.mjs').then(m => m.drawPiccolo)
 };
 
 export function spriteVocacao(valor) {

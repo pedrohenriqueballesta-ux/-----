@@ -4,7 +4,8 @@ import { NOVOS_ITENS } from '../shared/sistemas/catalogo-itens.mjs';
 import { ITENS_PREMIUM } from '../shared/sistemas/itens-premium.mjs';
 import { ITENS_NEGOCIAVEIS } from '../shared/sistemas/itens-negociaveis.mjs';
 import { nomeDaForma } from '../shared/tecnicas/formas.mjs';
-import { nivelDaTecnica, tecnicasDoPerfil } from '../shared/tecnicas/barra-tecnicas.mjs';
+import { REGENERACAO_NAMEKUSEIJIN } from '../shared/tecnicas/regeneracao-namekuseijin.mjs';
+import { nivelDaTecnica, tecnicaDaVocacao, tecnicasDoPerfil } from '../shared/tecnicas/barra-tecnicas.mjs';
 import {instalarIconesAnimados} from '../render/hud/icones-animados.mjs';
 import {instalarStore} from '../render/hud/store.mjs';
 import {instalarBattlePass} from '../render/hud/battle-pass-hud.mjs';
@@ -153,7 +154,7 @@ export function atualizarHud(snapshot, playerId) {
   $('xpBar').style.width = xpPct + '%';
   $('hudXpBar').style.width = xpPct + '%'; $('hudXpText').textContent = 'EXP ' + Math.round(xpPct) + '%';
   $('formLabel').textContent = !s.forma || s.forma === 'base' ? 'FORMA BASE' : nomeDaForma(s.forma).toUpperCase();
-  const proximosDesbloqueios = tecnicasDoPerfil(s.vocacao)
+  const proximosDesbloqueios = tecnicasDoPerfil(s.vocacao).filter(t=>!t.planejada)
     .map(tecnica => [tecnica.nome, nivelDaTecnica(tecnica, s.vocacao)]);
   if (s.vocacao === 'goku') proximosDesbloqueios.push(['Imagem Residual', CONFIG.skills.dash]);
   const pendentes = proximosDesbloqueios.filter(([, nivel]) => nivel > s.level).sort((a, b) => a[1] - b[1]);
@@ -165,8 +166,14 @@ export function atualizarHud(snapshot, playerId) {
   $('stats').replaceChildren(...stats.map(pair => { const div = document.createElement('div'); div.className = 'stat'; const label = document.createElement('span'), value = document.createElement('b'); label.textContent = pair[0]; value.textContent = pair[1]; div.append(label, value); return div; }));
   for (const key of ['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).checked = s[key];
   $('autoHeal').checked = s.autoHeal;
+  const curaExtra = REGENERACAO_NAMEKUSEIJIN;
+  $('autoHealExtraOpcao').hidden = !tecnicaDaVocacao('skill:'+curaExtra.id,s.vocacao);
+  $('autoHealExtra').value = s.autoHealExtra ? curaExtra.id : '';
+  $('autoHealExtraConfig').hidden = !s.autoHealExtra;
+  if (s.autoHealExtra) $('autoHealExtraNota').textContent = s.level<curaExtra.nivel ? 'Disponível a partir do nível '+curaExtra.nivel+'.'
+    : 'Usada primeiro quando as duas curas atingem o limite de HP.';
   atualizarComboAutoHunt?.(s, snapshot.selfId);
-  for (const key of ['healThreshold', 'kiThreshold', 'energyPotionThreshold', 'seedThreshold']) {
+  for (const key of ['healThreshold', 'healExtraThreshold', 'kiThreshold', 'energyPotionThreshold', 'seedThreshold']) {
     if (document.activeElement !== $(key)) $(key).value = s[key];
   }
   $('autoHuntSummary').textContent = s.autoHunt ? 'ON' : 'OFF';
@@ -661,7 +668,8 @@ export function ligarHud(contexto) {
   for (const btn of document.querySelectorAll('[data-toggle]')) btn.onclick = () => action({ type: 'toggle', key: btn.dataset.toggle, value: !ctx.snapshot()?.self?.[btn.dataset.toggle] });
   for (const key of ['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).addEventListener('change', () => action({ type: 'toggle', key, value: $(key).checked }));
   $('autoHeal').onchange = () => action({ type: 'toggle', key: 'autoHeal', value: $('autoHeal').checked });
-  for (const key of ['healThreshold', 'kiThreshold', 'energyPotionThreshold', 'seedThreshold']) $(key).onchange = () => {
+  $('autoHealExtra').onchange = () => action({type:'toggle',key:'autoHealExtra',value:$('autoHealExtra').value===REGENERACAO_NAMEKUSEIJIN.id});
+  for (const key of ['healThreshold', 'healExtraThreshold', 'kiThreshold', 'energyPotionThreshold', 'seedThreshold']) $(key).onchange = () => {
     const input = $(key), value = Number(input.value);
     if (!input.checkValidity() || !Number.isInteger(value)) { input.reportValidity(); return; }
     action({ type: 'automationThreshold', key, value });

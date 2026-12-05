@@ -28,10 +28,10 @@ test('Atk 30 bate mais que Atk 12: o fator é 1 + Atk ÷ 50', () => {
   assert.equal(comEspada.atkArma, NOVOS_ITENS['espada-z'].ataque);
 });
 
-test('soco com arma: dano multiplicado pelo fator da arma, nas três vocações', () => {
-  for (const vocacao of ['goku', 'vegeta', 'boo']) {
+test('soco com arma: dano multiplicado pelo fator da arma, nas quatro vocações', () => {
+  for (const vocacao of ['goku', 'vegeta', 'boo', 'piccolo']) {
     const sem = cena(300, vocacao), com = cena(300, vocacao, ['espada-z']);
-    if (vocacao === 'boo') { // soco do Boo sai após uma carga curta
+    if (['boo','piccolo'].includes(vocacao)) { // Socos com carga curta.
       for (const c of [sem, com]) { c.g.cast(c.p, 'basic'); c.g.time = c.p.charge.until; c.g.updatePlayer(c.p, .01); }
       const dSem = 1e9 - sem.m.hp, dCom = 1e9 - com.m.hp;
       assert.ok(Math.abs(dCom / dSem - fatorArma(53)) < .02, vocacao + ': ' + dSem + ' → ' + dCom);

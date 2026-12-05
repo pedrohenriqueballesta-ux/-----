@@ -1,3 +1,11 @@
+import { MYSTIC_ATTACK } from '../shared/tecnicas/mystic-attack.mjs';
+import { carregarMysticAttack, desenharMysticAttack } from '../render/vfx/mystic-attack.mjs';
+import { MAKANKOSAPPO } from '../shared/tecnicas/makankosappo.mjs';
+import { carregarMakankosappo, desenharMakankosappo, desenharImpactoMakankosappo } from '../render/vfx/makankosappo.mjs';
+import { HELLZONE, LIGHT_GRENADE, GRANADAS_PICCOLO } from '../shared/tecnicas/granadas-piccolo.mjs';
+import { REGENERACAO_NAMEKUSEIJIN } from '../shared/tecnicas/regeneracao-namekuseijin.mjs';
+import { carregarGranadaPiccolo, carregarRegeneracaoPiccolo, desenharCargaGranadaPiccolo, desenharVooGranadaPiccolo, desenharImpactoGranadaPiccolo, desenharRegeneracaoPiccolo } from '../render/vfx/granadas-piccolo.mjs';
+import { maosLightGrenade, colunaGranadaPiccolo, carregarPiccolo, drawPiccolo, palmaRajadaPiccolo, dedosMakankosappo, punhoMystic, colunaMystic } from '../art/personagens/piccolo/piccolo.mjs';
 import { carregarEfeitosBoo, desenharCargaBoo, desenharEfeitoBoo } from '../render/vfx/majin-boo.mjs';
 import { SUPERNOVA_BOO, CLONES_BOO } from '../shared/tecnicas/majin-boo.mjs';
 import { ESPECIAIS_FLORESTA } from '../shared/sistemas/chefes-floresta.mjs';
@@ -209,6 +217,12 @@ function aplicarSnapshot(texto){
       carregarRaioChocolate();
       carregarEfeitosBoo();
     }
+    const nivelPiccolo=snapshot.players.reduce((nivel,p)=>p.vocacao==='piccolo' ? Math.max(nivel,p.level) : nivel,0);
+    if (nivelPiccolo) carregarPiccolo();
+    for (const t of Object.values(GRANADAS_PICCOLO)) if (nivelPiccolo>=t.nivel) carregarGranadaPiccolo(t.id);
+    if (nivelPiccolo>=REGENERACAO_NAMEKUSEIJIN.nivel) carregarRegeneracaoPiccolo();
+    if (snapshot.players.some(p => p.vocacao === 'piccolo' && p.level >= MYSTIC_ATTACK.nivel)) carregarMysticAttack();
+    if (snapshot.players.some(p => p.vocacao === 'piccolo' && p.level >= MAKANKOSAPPO.nivel)) carregarMakankosappo();
     if (snapshot.players.some(p => p.vocacao === 'vegeta')) {
       carregarFinalFlash();
       carregarBigBangAttack();
@@ -480,6 +494,8 @@ function placa(x, y, texto, hp, max, cor, largura = 52) {
   ctx.fillStyle = cor; ctx.beginPath(); ctx.roundRect(x - largura / 2, y + 6, Math.max(0, largura * hp / max), 5, 3); ctx.fill();
   ctx.restore();
 }
+const desenhistasJogador = { goku: drawGoku, vegeta: drawVegeta, boo: drawBoo, piccolo: drawPiccolo };
+
 function drawPlayer(p, pos, time, somenteCorpo = false) {
   const transicaoRena=montariaTransicoes.get(p.id);
   if(transicaoRena&&time-transicaoRena.inicio>.65)montariaTransicoes.delete(p.id);
@@ -499,7 +515,7 @@ function drawPlayer(p, pos, time, somenteCorpo = false) {
   if (p.bigBang) p.facing = p.bigBang.direction;
   const strikeProgress = progressoDoSoco(p.socoStarted, time);
   const hit = floating.some(e => e.targetId === p.id && e.type === 'damage' && time - e.at >= 0 && time - e.at < 0.12);
-  const desenhar = p.vocacao === 'boo' ? drawBoo : p.vocacao === 'vegeta' ? drawVegeta : drawGoku;
+  const desenhar = desenhistasJogador[p.vocacao] ?? drawGoku;
   if (p.dashing && !somenteCorpo) { ctx.globalAlpha = 0.3; desenhar(ctx, p, { ...pos, x: pos.x - p.facing.x * 23, y: pos.y - p.facing.y * 23 }, time, strikeProgress); ctx.globalAlpha = 1; }
   // Camada de trás dos raios do Super Saiyajin 2 (passam por trás do corpo).
   // Altura do Goku desenhado na forma (com o cabelo): os raios encaixam no corpo do SSJ2 e do SSJ3.
@@ -510,8 +526,13 @@ function drawPlayer(p, pos, time, somenteCorpo = false) {
   // Atrás da silhueta para manter o rosto legível em qualquer pose.
   if (!somenteCorpo) desenharRaiosTransformacao(ctx, p, pos, time, p.vocacao === 'boo' ? alturaBoo(p.forma) : 70, RAIOS_POR_FORMA);
   ctx.save(); if (hit) ctx.filter = 'brightness(1.7) saturate(.6)';
+  const mystic = !somenteCorpo && !p.dead && p.charge?.mysticAttack ? p.charge : null;
+  const punho = mystic && punhoMystic(pos,mystic.direction,colunaMystic(time-mystic.started));
+  const atras = mystic && mystic.direction.y < -.3;
+  if (atras) desenharMysticAttack(ctx,mystic,time,punho);
   const desenhouPersonagem = desenhar(ctx, p, pos, time, strikeProgress);
-  if (!desenhouPersonagem && p.vocacao !== 'boo') ctx.drawImage(image, Math.round(pos.x - 21), Math.round(pos.y - 49 + bob), 42, 56);
+  if (mystic) desenharMysticAttack(ctx,mystic,time,punho,atras);
+  if (!desenhouPersonagem && !['boo', 'piccolo'].includes(p.vocacao)) ctx.drawImage(image, Math.round(pos.x - 21), Math.round(pos.y - 49 + bob), 42, 56);
   ctx.restore();
   if (!somenteCorpo && usaCamadasRena && !p.dead) {
     desenharNimbus(ctx,{...p,renaCamadas:true,renaCamada:'front'},origemMontaria,time,opcoesNimbus);
@@ -960,7 +981,24 @@ function frame(now) {
     const local = p.charge.booTecnica === CLONES_BOO.id ? p.charge.origem : pos;
     adicionarEfeito(local, () => desenharCargaBoo(ctx, p.charge, pos, time), p.charge.booTecnica === CLONES_BOO.id ? 66 : .04);
   }
-  for (const p of snapshot.players) if (p.charge && !p.charge.booTecnica && !p.charge.chocolateBeam && !p.charge.booKi && !p.charge.booSoco && !p.charge.purificador && !p.charge.bigBangKame) {
+  for (const p of snapshot.players) {
+    if (p.dead || !p.charge) continue;
+    const carga=p.charge, pos=renderPositions.get(p.id) || p;
+    if (carga.regeneracaoNamekuseijin) {
+      adicionarEfeito(pos,()=>desenharRegeneracaoPiccolo(ctx,carga,time,posicaoComMontaria(p,pos,carga.direction)),.03);
+    } else if (carga.granadaPiccolo) {
+      const mao=carga.granadaPiccolo===LIGHT_GRENADE.id;
+      const corpo=posicaoComMontaria(p,pos,carga.direction);
+      const origem=mao ? maosLightGrenade(corpo,carga.direction,colunaGranadaPiccolo(carga,time)) : corpo;
+      adicionarEfeito(pos,()=>desenharCargaGranadaPiccolo(ctx,carga,time,origem),mao && carga.direction.y<-.18 ? -.02 : .03);
+    }
+  }
+  for (const e of snapshot.events || []) if (e.type==='granadaPiccoloImpacto') {
+    if (time<e.at || time-e.at>=16*GRANADAS_PICCOLO[e.tecnica].impactoQuadro) continue;
+    if (!snapshot.players.some(p=>p.id===e.playerId && !p.dead)) continue;
+    adicionarEfeito({x:e.x,y:e.ordemY},()=>desenharImpactoGranadaPiccolo(ctx,e,time),.04);
+  }
+  for (const p of snapshot.players) if (p.charge && !p.charge.granadaPiccolo && !p.charge.booTecnica && !p.charge.chocolateBeam && !p.charge.booKi && !p.charge.booSoco && !p.charge.purificador && !p.charge.bigBangKame && !p.charge.piccoloBasico && !p.charge.makankosappo && !p.charge.mysticAttack && !p.charge.regeneracaoNamekuseijin) {
     const pos = renderPositions.get(p.id) || p;
     adicionarEfeito(pos, () => {
       const alvo = snapshot.mobs.find(m => m.id === p.charge.targetId);
@@ -986,6 +1024,13 @@ function frame(now) {
   for (const k of snapshot.kamehamehas || []) {
     const dono = snapshot.players.find(p => p.id === k.owner);
     const pos = renderPositions.get(k.owner);
+    if (k.makankosappo) {
+      const origem = posicaoComMontaria(dono, k.emissor, k.direction, k.started);
+      const dedos = dedosMakankosappo(origem,k.direction);
+      adicionarEfeito({ x:k.x, y:Math.min(k.y,k.fim?.y ?? k.y) }, () => desenharMakankosappo(ctx,k,time,dedos),.02);
+      if (k.impacto) adicionarEfeito({ x:k.impacto.x, y:k.impacto.ordemY }, () => desenharImpactoMakankosappo(ctx,k.impacto,time),.04);
+      continue;
+    }
     if (k.finalFlash) {
       const origem = posicaoComMontaria(dono, k.emissor, k.direction, k.started);
       const mao = maoVisualFinalFlash(origem, k.direction);
@@ -1040,6 +1085,20 @@ function frame(now) {
     adicionarEfeito(pos, () => { desenharAuraRyuken(ctx, j, pos, time); desenharLancamentoRyuken(ctx, j, pos, time); });
   }
   for (const s of snapshot.projectiles) {
+    if (s.kind==='granadaPiccolo') {
+      const dono=snapshot.players.find(p=>p.id===s.owner);
+      if (!dono || dono.dead) continue;
+      const direcao=s.direcaoLancamento;
+      const avanco=Math.min(s.restante,s.speed*Math.max(0,Math.min(.07,(now-receivedAt)/1000)));
+      const pos={x:s.x+s.dx*avanco,y:s.y+s.dy*avanco};
+      const corpo=posicaoComMontaria({...dono,montaria:s.montaria},s.emissor,direcao,s.started);
+      const radial=s.tecnica===HELLZONE.id;
+      const inicio=radial ? {x:corpo.x+s.dx*28,y:corpo.y-37+(s.dy<0 ? 0 : s.dy*18)} : maosLightGrenade(corpo,direcao,3);
+      const fator=1-Math.min(1,Math.max(0,time-s.started)/(radial ? .13 : .20));
+      const visual={x:pos.x+(inicio.x-s.emissor.x)*fator,y:pos.y-36+(inicio.y-s.emissor.y+36)*fator};
+      adicionarEfeito(pos,()=>desenharVooGranadaPiccolo(ctx,s,time,visual),s.dy<-.18 ? -.02 : .03);
+      continue;
+    }
     if (s.kind === 'chocolateBeam') {
       const dono = snapshot.players.find(p => p.id === s.owner), alvo = snapshot.mobs.find(m => m.id === s.targetId);
       if (!dono || dono.dead || !alvo) continue;
@@ -1104,14 +1163,15 @@ function frame(now) {
       // Kamehameha do Cell: o raio com a arte do Goku é desenhado à parte (feixesCell), das mãos dele até o alvo.
       if (s.visual === 'kameCell' || s.kind === 'kameCell') { registrarFeixeCell(s); return; }
       let posVfx = pos;
-      if (s.emissorBoo && time - s.started < .20) {
+      const emissor = s.emissorPiccolo ?? s.emissorBoo;
+      if (emissor && time - s.started < .20) {
         const d = { x: s.dx, y: s.dy };
         const dono = snapshot.players.find(p => p.id === s.owner);
-        const origem = posicaoComMontaria(dono, s.emissorBoo, d, s.started);
-        const palma = palmaRajadaBoo(origem, d, s.emissorBoo.forma);
+        const origem = posicaoComMontaria(dono, emissor, d, s.started);
+        const palma = s.emissorPiccolo ? palmaRajadaPiccolo(origem, d) : palmaRajadaBoo(origem, d, emissor.forma);
         const fase = 1 - Math.max(0, time - s.started) / .20;
-        if (palma) posVfx = { x: pos.x + (palma.x - s.emissorBoo.x) * fase,
-          y: pos.y + (palma.y + 28 - s.emissorBoo.y) * fase };
+        if (palma) posVfx = { x: pos.x + (palma.x - emissor.x) * fase,
+          y: pos.y + (palma.y + 28 - emissor.y) * fase };
       }
       if ((s.kind === 'ki' || s.kind === 'mobKiTarget') && desenharProjetilMob(ctx, s, posVfx, time, camera.scale)) return;
       if (s.kind === 'deathbeam') { ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#d65cffaa'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(px - s.dx * 70, py - 30 - s.dy * 70); ctx.lineTo(px, py - 30); ctx.stroke(); ctx.strokeStyle = '#fff3ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px - s.dx * 70, py - 30 - s.dy * 70); ctx.lineTo(px, py - 30); ctx.stroke(); ctx.restore(); return; }
