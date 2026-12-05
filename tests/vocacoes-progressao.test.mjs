@@ -6,9 +6,8 @@ import { createPlayer, xpForLevel, statsFor } from '../public/shared/nucleo/char
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { perfilPersonagem } from '../public/shared/sistemas/perfil.mjs';
 
-// Vegeta (#121) e Majin Boo (#134) viraram vocações jogáveis; desconhecidas continuam caindo no Goku.
 test('o catálogo tem as vocações jogáveis e desconhecidas preservam o fallback Goku', () => {
-  assert.deepEqual(Object.keys(VOCACOES), ['goku', 'vegeta', 'boo']);
+  assert.deepEqual(Object.keys(VOCACOES), ['goku', 'vegeta', 'boo', 'piccolo']);
   assert.equal(vocacaoDoPersonagem('vegeta').id, 'vegeta');
   assert.equal(vocacaoDoPersonagem({ vocacao: 'gohan' }).id, 'goku');
 });
