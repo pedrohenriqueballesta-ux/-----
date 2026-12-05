@@ -15,7 +15,7 @@ import { RARIDADES_ITENS } from '../../shared/sistemas/catalogo-itens.mjs';
 import { ITENS_PREMIUM } from '../../shared/sistemas/itens-premium.mjs';
 import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
 import { CURA, curaPorNivel } from '../../shared/tecnicas/cura.mjs';
-import { FORMAS, formaDisponivel, formasDaVocacao, nomeDaForma } from '../../shared/tecnicas/formas.mjs';
+import { FORMAS, formaDisponivel, formasDaVocacao, nomeDaForma, danoDaFormaPiccolo } from '../../shared/tecnicas/formas.mjs';
 import { duracaoBarreira } from '../../shared/tecnicas/barreira-ki.mjs';
 import { RYUKEN, danoRyuken, usaRyuken } from '../../shared/tecnicas/ryuken.mjs';
 import { KAME, SUPER_KAME } from '../../shared/tecnicas/kamehameha.mjs';
@@ -74,7 +74,7 @@ export function detalhesHabilidade(chave, estado) {
     const situacao=estado.level<t.nivel ? 'Requer nível '+t.nivel
       : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<custoGranadaPiccolo(t,estado.stats?.ki) ? 'Ki insuficiente' : 'Disponível';
     return {nome:t.nome,linhas:[['Desbloqueia','Nível '+t.nivel],['Conjuração',segundos(t.carga)],['Alcance',t.alcance/KAME.tile+' tiles'],
-      ['Dano',t.dano*100+'% do ataque'],['Custo',t.ki+'% do Ki máximo'],['Cooldown',segundos(t.recarga)],
+      ['Dano',Math.round(t.dano*danoDaFormaPiccolo(estado.forma)*100)+'% do ataque'],['Custo',t.ki+'% do Ki máximo'],['Cooldown',segundos(t.recarga)],
       ['Efeito',t===HELLZONE ? 'Oito esferas em direções diferentes' : 'Segue o alvo marcado e explode num raio de '+t.raio/KAME.tile+' tiles'],['Estado',situacao]]};
   }
   if (chave === REGENERACAO_NAMEKUSEIJIN.id) {
@@ -93,7 +93,7 @@ export function detalhesHabilidade(chave, estado) {
       : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<custo ? 'Ki insuficiente' : 'Disponível';
     return { nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo','8% do Ki máximo'],
       ['Cooldown',segundos(t.recarga)],['Alcance',t.alcance/KAME.tile+' tiles'],
-      ['Dano físico','150% do ataque'],['Controle','Imobiliza e puxa inimigos comuns. Chefes recebem apenas dano.'],['Estado',situacao]] };
+      ['Dano físico',Math.round(t.dano*danoDaFormaPiccolo(estado.forma)*100)+'% do ataque'],['Controle','Imobiliza e puxa inimigos comuns. Chefes recebem apenas dano.'],['Estado',situacao]] };
   }
   if (chave === MAKANKOSAPPO.id) {
     if (estado.vocacao !== 'piccolo') return null;
@@ -103,7 +103,7 @@ export function detalhesHabilidade(chave, estado) {
     const estagio=estagioMakankosappo(estado.level) ?? estagioMakankosappo(t.nivel);
     return { nome:t.nome+' V'+estagio.versao, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo',t.custo+' Ki'],['Cooldown',segundos(t.recarga)],
       ['Conjuração',segundos(t.carga)],['Alcance',estagio.alcance / KAME.tile+' tiles'],
-      ['Dano',Math.round(estagio.dano*100)+'% do ataque'],['Impacto','Um acerto no primeiro inimigo atingido'],['Estado',situacao]] };
+      ['Dano',Math.round(estagio.dano*danoDaFormaPiccolo(estado.forma)*100)+'% do ataque'],['Impacto','Um acerto no primeiro inimigo atingido'],['Estado',situacao]] };
   }
   if (chave === 'chocolateBeam') {
     const {nivel,custo,recarga,carga,alcance,nome} = CHOCOLATE_BEAM;

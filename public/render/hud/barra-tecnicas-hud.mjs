@@ -21,7 +21,8 @@ const icone=(t,s)=>{
  const f=t.id==='form:auto'?formaMostrada(s):null;
  const forma = f?.forma || (t.id.startsWith('form:') ? t.id.slice(5) : null);
  const imagem=forma?iconeDaForma(forma,s?.vocacao||'goku'):t.imagem;
- const span=document.createElement('span');span.className='tecnica-icone '+(imagem?'consumivel-personalizado':t.icone||'sprite-kame');span.setAttribute('aria-hidden','true');
+ const classe = forma && s?.vocacao==='piccolo' ? 'sprite-transform' : t.icone || 'sprite-kame';
+ const span=document.createElement('span');span.className='tecnica-icone '+(imagem?'consumivel-personalizado':classe);span.setAttribute('aria-hidden','true');
  if(imagem)span.style.backgroundImage=`url("${imagem}")`;
  return span;
 };

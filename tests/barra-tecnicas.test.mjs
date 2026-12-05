@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../public/shared/nucleo/game.mjs';
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
+import {iconeDaForma} from '../public/shared/tecnicas/formas.mjs';
 import {barraPadrao,barraValida,acaoDaTecnica,tecnicaDisponivel,TECNICAS,MAGIAS_PERSONAGEM,tecnicasDoPerfil} from '../public/shared/tecnicas/barra-tecnicas.mjs';
 import {xpForLevel,statsFor,aplicarGodmode} from '../public/shared/nucleo/characters.mjs';
 
@@ -149,4 +150,66 @@ test('restauração de save migra a ordem antiga padrão de Goku e preserva a an
  const personalizado = game.addPlayer('goku-personalizado', 'Goku', { barraTecnicas: anterior, barraPersonalizada: true });
  assert.deepEqual(padrao.barraTecnicas, barraPadrao());
  assert.deepEqual(personalizado.barraTecnicas, anterior);
+});
+
+
+test('preset do Piccolo tem dois slots de cura e substitui Mystic Attack somente na barra padrão no nível 400', () => {
+ const game=new Game({populate:false});
+ const p=game.addPlayer('piccolo-padrao','Piccolo',{vocacao:'piccolo',level:399});
+ assert.deepEqual(p.barraTecnicas.slice(0,6),[
+  'skill:heal','skill:makankosappo','skill:mysticAttack','skill:hellzoneGrenade','form:auto','skill:regeneracaoNamekuseijin'
+ ]);
+ game.awardXp(p,xpForLevel(399));
+ assert.equal(p.level,400);
+ assert.equal(p.barraTecnicas[2],'skill:lightGrenade');
+ assert.ok(tecnicasDoPerfil('piccolo').some(t=>t.id==='skill:mysticAttack'));
+
+ const custom=game.addPlayer('piccolo-custom','Piccolo',{vocacao:'piccolo',level:399});
+ const slots=['skill:lightGrenade','skill:makankosappo',null,'skill:hellzoneGrenade','form:auto',
+  'skill:regeneracaoNamekuseijin','skill:mysticAttack','item:ki'];
+ assert.ok(game.action(custom.id,{type:'configurarBarra',slots}).ok);
+ game.awardXp(custom,xpForLevel(399));
+ assert.equal(custom.level,400);
+ assert.deepEqual(custom.barraTecnicas,slots);
+ const voltou=game.addPlayer('piccolo-reconectado','Piccolo',game.exportPlayer(custom));
+ assert.deepEqual(voltou.barraTecnicas,slots);
+ assert.ok(game.action(voltou.id,{type:'restaurarBarraPadrao'}).ok);
+ assert.deepEqual(voltou.barraTecnicas,p.barraTecnicas);
+});
+
+test('preset anterior do Piccolo é atualizado ao reconectar, com os consumíveis preservados',()=>{
+ const game=new Game({populate:false});
+ const anterior=['skill:heal','skill:makankosappo','skill:mysticAttack','skill:hellzoneGrenade',
+  'skill:regeneracaoNamekuseijin','skill:lightGrenade','item:food','item:ki'];
+ const dados={vocacao:'piccolo',level:500,barraTecnicas:anterior,hotkeysConsumiveis:{7:'food',8:'ki'}};
+ const p=game.addPlayer('piccolo-antigo','Piccolo',dados);
+ const custom=game.addPlayer('piccolo-antigo-editado','Piccolo',{...dados,barraPersonalizada:true});
+ assert.deepEqual(p.barraTecnicas,['skill:heal','skill:makankosappo','skill:lightGrenade','skill:hellzoneGrenade','form:auto',
+  'skill:regeneracaoNamekuseijin','item:food','item:ki']);
+ assert.deepEqual(custom.barraTecnicas,anterior);
+ aplicarGodmode(p,true,{level:399});
+ assert.equal(p.barraTecnicas[2],'skill:mysticAttack');
+ aplicarGodmode(p,false);
+ assert.equal(p.barraTecnicas[2],'skill:lightGrenade');
+});
+
+test('ícones do slot automático do Piccolo correspondem à forma liberada e são PNGs quadrados',()=>{
+ const formas=[
+  [100,'fusaoNail','fusao-nail'],
+  [300,'fusaoKami','fusao-kami'],
+  [500,'potencialDespertado','potencial-despertado'],
+  [900,'orangePiccolo','orange-piccolo']
+ ];
+ assert.equal(tecnicaDisponivel('form:auto',{vocacao:'piccolo',level:99,forma:'base'}),false);
+ for(const [level,forma,arquivo] of formas){
+  const p={vocacao:'piccolo',level,forma:'base'};
+  assert.equal(tecnicaDisponivel('form:auto',p),true);
+  assert.deepEqual(acaoDaTecnica('form:auto',p),{type:'transform',forma});
+  const caminho='/assets/skills/transformacoes/piccolo/'+arquivo+'.png';
+  assert.equal(iconeDaForma(forma,p.vocacao),caminho);
+  const png=readFileSync(new URL('../public'+caminho,import.meta.url));
+  assert.equal(png.toString('ascii',1,4),'PNG');
+  assert.equal(png.readUInt32BE(16),1024);
+  assert.equal(png.readUInt32BE(20),1024);
+ }
 });

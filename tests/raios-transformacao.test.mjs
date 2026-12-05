@@ -14,7 +14,7 @@ test('a folha única é RGBA em grade 6 × 6 de células 211 × 206', async () =
 });
 
 test('descargas variam por jogador e forma, com cadência estável e os 36 quadros', () => {
-  assert.deepEqual(Object.keys(RAIOS_POR_FORMA).sort(), ['boo', 'vegeta']);
+  assert.deepEqual(Object.keys(RAIOS_POR_FORMA).sort(), ['boo', 'piccolo', 'vegeta']);
   assert.deepEqual(Object.keys(RAIOS_POR_FORMA.boo), ['kidBoo']);
   assert.deepEqual(Object.keys(RAIOS_POR_FORMA.vegeta), ['ssj', 'ssjGod', 'ssjBlue', 'ultraEgo']);
   const { cor: rosa, brilho: magenta, ...perfilKid } = RAIOS_POR_FORMA.boo.kidBoo;
@@ -22,7 +22,7 @@ test('descargas variam por jogador e forma, com cadência estável e os 36 quadr
   assert.deepEqual(perfilKid, perfilGod);
   assert.notDeepEqual(rosa, corGod);
   assert.notDeepEqual(magenta, brilhoGod);
-  const perfis = { ...RAIOS_POR_FORMA.vegeta, ...RAIOS_POR_FORMA.boo };
+  const perfis = { ...RAIOS_POR_FORMA.vegeta, ...RAIOS_POR_FORMA.boo, ...RAIOS_POR_FORMA.piccolo };
   for (const [forma, config] of Object.entries(perfis)) {
     const semPausa = { ...config, pausa: 0 };
     const quadros = new Set();
@@ -105,6 +105,18 @@ test('reutiliza a textura e aplica o reforço de cada paleta em uma passada', t 
   assert.ok(desenhos[3].alpha >= .5 * .92 && desenhos[3].alpha <= .5);
   assert.ok(desenhos[4].alpha >= .5 * .92 && desenhos[4].alpha <= .5);
   assert.equal(ctx.globalAlpha, .5);
+
+  const kami = RAIOS_POR_FORMA.piccolo.fusaoKami;
+  const ativos = id => Array.from({ length: 20 }, (_, i) => i / 10)
+    .find(tempo => descargaTransformacao(id, 'fusaoKami', tempo, kami));
+  for (const id of ['p1','p2']) assert.ok(desenhar({ id, vocacao:'piccolo', forma:'fusaoKami' }, undefined, ativos(id)));
+  for (const forma of ['base','fusaoNail']) assert.equal(desenhar({ vocacao:'piccolo', forma }),false);
+  assert.equal(texturas.length, 5);
+  assert.equal(imagens.length, 1);
+  assert.equal(desenhos.at(-1).args[0], desenhos.at(-2).args[0]);
+  assert.deepEqual(texturas[4].pixels.slice(8), [255,255,255,255]);
+  assert.deepEqual(texturas[4].pixels.filter((_, i) => i % 4 === 3), [0,64,255]);
+  assert.ok(texturas[4].pixels[5] > texturas[4].pixels[4]);
 
   const god = RAIOS_POR_FORMA.vegeta.ssjGod;
   const medirAncora = quadro => {

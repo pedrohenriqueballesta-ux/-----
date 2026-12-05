@@ -118,7 +118,7 @@ export function montarPerfil(container,{acao}={}){
  const cards=[...MAGIAS_PERSONAGEM].sort((a,b)=>(a.nivel??1001)-(b.nivel??1001)).map(t=>{
   const formaId=t.id.startsWith('form:')?t.id.slice(5):null;
   const card=el('article',null,'perfil-tecnica'),img=t.imagem?el('img',null,'perfil-tecnica-icone'):el('span',null,'tecnica-icone '+t.icone);
-  if(t.imagem){if(t.imagem.startsWith('/assets/skills/piccolo/'))img.loading='lazy';img.src=t.imagem;img.alt='';img.draggable=false;}
+  if(t.imagem){if(t.imagem.startsWith('/assets/skills/piccolo/')||t.imagem.startsWith('/assets/skills/transformacoes/piccolo/'))img.loading='lazy';img.src=t.imagem;img.alt='';img.draggable=false;}
   const texto=el('div'),titulo=el('strong',t.nome),detalhes=el('small'),estado=el('small'),seletor=el('select');seletor.setAttribute('aria-label','Colocar '+t.nome+' no slot');
   seletor.append(new Option('Colocar no slot…',''));for(let i=1;i<=8;i++)seletor.append(new Option('Tecla '+i,String(i)));
   card.addEventListener('dragstart',e=>{if(!card.draggable){e.preventDefault();return;}e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('application/x-dbi-tecnica',t.id);});
