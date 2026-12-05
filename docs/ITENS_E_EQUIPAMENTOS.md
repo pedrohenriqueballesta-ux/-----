@@ -59,7 +59,7 @@ O inventário de anúncio aceita itens da mochila e das entregas pendentes da St
 | Manto de Piccolo | 40 | +9 | 1,30 | Nail, Piccolo Daimaoh e Neva |
 | Armadura Saiyajin | 65 | +12 | 0,70 | Nappa, Raditz, Bardock e Rei Vegeta |
 | Armadura de Bardock | 96 | +20 | 1,40 | Bardock e Rei Vegeta |
-| Proteção de Cintura da Força Freeza | 116 | +10 | 1,32 | Freeza BOSS 22%, Zarbon 0,55%, Dodoria 0,30% |
+| Proteção de Cintura da Força Freeza | 116 | +10 | 1,32 | Freeza BOSS 22% |
 | Capacete da Força Freeza | 121 | +13 | 1,72 | Freeza BOSS 25% |
 | Botas da Força Freeza | 122 | +14 | 1,80 | Freeza BOSS 24% |
 | Armadura da Força Freeza | 140 | +26 | 2,55 | Freeza BOSS 20% |

@@ -349,6 +349,54 @@ O XP é subtraído a cada nível dentro de um `while`; nível máximo atual 100.
 
 Durante carga, movimento manual usa `0.35*VELOCIDADE`. A carga não impõe esse fator no ramo de condução automática: é comportamento do código, não promessa de regra final. Dash usa direção da entrada se seu módulo >0.1; senão usa mira/direção disponível. Não há treino de técnica por repetição, upgrades compráveis de técnicas ou árvore de talentos.
 
+#### Começar só com o soco; Rajada de Ki no nível 30 — 01/12/2026
+
+- Ramo `feature/rajada-ki-nivel-30`, a partir da main #155.
+- **DECIDIDO (Pedro):** todas as vocações começam só com o **soco** como ataque; a **Rajada de Ki libera no nível 30**
+  para Goku, Vegeta e Majin Boo (`CONFIG.skills.ki = 30`). **Valor a rever no balanceamento futuro.** A Cura de Vida
+  continua no nível 1 e a Imagem Residual do Goku no 20 (só a rajada muda).
+- **DECIDIDO (Pedro):** personagens abaixo do nível 30 que já usavam a rajada (Vegeta e Boo de 1 a 29, Goku de 20 a 29)
+  **perdem a rajada até chegar ao 30**. O save não guarda técnica aprendida, só o nível: não há migração.
+- **IMPLEMENTADO:** antes a trava só valia para o Goku (nível 20); Vegeta e Boo tinham a rajada no nível 1. A trava é
+  no servidor (`executarTecnica`, skill `ki`): o Auto Hunt (#84) dispara a rajada por `cast(…, true)` e esbarra nela, e
+  o pedido manual recebe "Rajada de Ki libera no nível 30.". A rajada da vocação nova (#82) usa o mesmo caminho. O
+  aviso de subir de nível já anuncia "Rajada de Ki" no 30 para as três vocações.
+- **DECIDIDO (Pedro), reverte o #122:** o #122 (Final Flash, 22/11) tinha tirado a rajada do catálogo e da barra (ficou
+  só no Ataque automático). A rajada **volta à aba Técnicas das três vocações e à action bar**, e o Ataque automático
+  continua usando a rajada como antes.
+- **IMPLEMENTADO:** ícone `public/assets/skills/rajada-ki/icone.png` com a **arte do Pedro** (efeito de ki em fundo
+  magenta, `~/idle-dbz/referencias/icones/rajada-ki-original.png`): magenta removido com borda suave e desmistura, cores
+  preservadas, dentro da **moldura dourada da Cura** sobre fundo azul-escuro em degradê (opção B escolhida pelo Pedro;
+  a A era só o efeito sem moldura). `TECNICA_RAJADA_KI` no catálogo (`RAJADA_KI_NA_BARRA = true`), na aba Técnicas de
+  Goku, Vegeta e Boo; disponibilidade confere nível, Ki (7) e recarga (`shotRemaining`); detalhe da técnica em
+  `detalhes-habilidades.mjs`; a barra salva do Vegeta passou a aceitar `skill:ki` (`characters.mjs`). O prompt de ícone
+  em `prompts-chatgpt.md` fica como modelo; o Pedro já tinha a arte.
+- Testes: `skills-desbloqueio` (29 recusa, 30 libera, nas três vocações; Auto Hunt não usa antes do 30); o teste do
+  #122 "Rajada de Ki sai do catálogo e da barra" virou "volta ao catálogo e à barra das três vocações"; ajustados
+  `kamehameha`, `vegeta-transformacoes-hud` e a lista de técnicas do Boo em `majin-boo`.
+- **VERIFICADO:** `npm run check` passou; `npm test` 1052 testes, 35 falhas, todas da main #155 (o "catálogo lista
+  habilidades…" da main passou a passar). Navegador (cópia separada, Dev nível 50): rajada na aba Técnicas com o ícone,
+  "Nv. 30 · 7 Ki · recarga 0,7 s · Disponível", e na action bar (tecla 3).
+
+#### Goku: Barreira de Ki no 40, Kamehameha no 80 e barreira mais longa por forma — 01/12/2026
+
+- Ramo `feature/goku-kame-barreira`, **em cima de `feature/rajada-ki-nivel-30`** (os dois mudam a linha de
+  `CONFIG.skills`; o PR da rajada entra primeiro).
+- **DECIDIDO (Pedro):** níveis invertidos: **Barreira de Ki libera no 40** e **Kamehameha no 80** (antes 80 e 40).
+- **DECIDIDO (Pedro):** a barreira dura **+2 s por transformação**: Base 4 s · Kaioken 6 · SSJ 8 · SSJ2 10 · SSJ3 12 ·
+  SSJ4 14 · Gogeta 16 · Vegetto 18 (antes 2,5 s em todas). A **recarga de 8 s começa quando a barreira acaba**, para
+  nunca ficar ligada sem parar. Valores PROVISÓRIOS para o balanceamento. A redução de dano (28%) e o custo (30 Ki) não
+  mudaram.
+- **IMPLEMENTADO:** `public/shared/tecnicas/barreira-ki.mjs` (`duracaoBarreira(forma, vocacao)` pela ordem das formas
+  da vocação); `executarTecnica` usa a duração da forma atual no momento da ativação e põe `barrierReady` = fim + 8 s.
+  A animação já repetia o laço enquanto durasse. Detalhe da técnica mostra a duração na forma atual. Os estágios
+  visuais do Kamehameha continuam em 40/80/120/160/200: como ele libera no 80, o primeiro disparo já sai no estágio 80 e
+  o estágio 40 deixa de aparecer.
+- Testes: `barreira-ki` (4 s + recarga após o fim; durações por forma), `skills-desbloqueio`, `game`,
+  `detalhes-habilidades` e os de mecânica do `kamehameha` passaram a usar o nível de liberação (80).
+- **VERIFICADO:** `npm run check` passou; `npm test` 1052 testes, falhas = as da main. Navegador (cópia separada, Dev
+  nível 50): aba Técnicas com Barreira "Nv. 40" liberada e Kamehameha "Nv. 80" bloqueado; na barra, Kamehameha apagado.
+
 ### 6.3 Combate e automação
 
 Dano aplicado:
@@ -378,6 +426,19 @@ if (autoSkills && target) {
 ```
 
 Alvo auxiliar no update: mais próximo até 320; no `cast`, até 70 para básico e 430 para outras técnicas. Não há interface de prioridade arbitrária nem configuração de todas as técnicas; isso permanece ideia.
+
+#### Barreira de Ki no combo do Auto Hunt — 02/12/2026
+
+- Ramo `feature/barreira-no-combo`. Pedido do Pedro: barreira no combo com % de vida, por ser defensiva.
+- **DECIDIDO (Pedro):** só no Goku (é a única vocação com a barreira); campo **"Vida abaixo de X%"**, padrão **50%**;
+  **prioridade** sobre as técnicas de ataque (sai antes, em qualquer posição da lista); **não respeita a reserva de Ki**
+  (basta o custo de 30). Precisa de "Técnicas automáticas" ligado; nível, recarga e Ki o próprio cast confere.
+- **IMPLEMENTADO:** `DEFENSIVAS_COMBO` em `combo-auto-hunt.mjs` (linha `{ id: 'barrier', ki: 0, vida }`, vida 1–100);
+  `Game.defesaDoCombo` roda no laço do Auto Hunt antes do buff/ataque, fora das cargas; o laço de ataque pula as
+  defensivas. Combo padrão do Goku já traz a barreira a 50%; combos salvos antes não ganham a barreira sozinhos (o
+  jogador adiciona em "Adicionar técnica…"). Painel: linha com "Vida abaixo de %" e nota, sem setas de ordem.
+- **VERIFICADO:** `npm test` 1069/1069. Simulação (Goku nível 230 no Planalto do Porunga, vida 70%): sai a 69% e
+  depois a cada 12 s (4 s + 8 s). Navegador: painel com a linha e "Barreira de Ki ativada!" a 67% de vida.
 
 ### 6.4 Recuperação, itens e mochila
 
@@ -415,6 +476,46 @@ Peso: `PESO = Σ(inventory[item]*itemWeights[item])`; entrada bloqueada se peso 
 | Cristal | 0.45 | Não comprável; vende por 15 |
 
 Kit inicial: 200 Zeni; 5 comidas; 4 poções; 2 sementes15, 1 semente30, 1 semente50, 1 semente100; sucata/cristal zero. Loja NPC em `(430,300)` exige distância ≤180. Venda: `8*scrap + 15*crystal`; esvazia os dois estoques. Não há equipamentos, crafting, mercado entre jogadores ou raridades de equipamentos definidos.
+
+#### Loot caindo no chão com cap livre — 01/12/2026
+
+- Ramo `fix/loot-direto-na-mochila`, a partir da main #155. Bug do Discord: personagem nível 92 com 51,61/138,3 kg
+  matou de longe com Kamehameha e a carne ficou no chão.
+- **Causa:** o drop sempre caía no chão (`this.loot`) e só entrava na mochila se o jogador passasse a menos de
+  `CONFIG.pickupRadius` (60) dele em 45 s; o Auto Hunt não vai buscar loot. Não era cap, espaço nem empilhamento.
+  **Não veio do #81 nem do #88/#90:** a regra é da reorganização em módulos (`b12194a`). O #88 só tornou visível (o
+  Loot Tracker contava o drop quando caía, não quando entrava na mochila) e o #129 multiplicou os drops por espécie.
+- **DECIDIDO (Pedro, 01/12/2026):** matou o mob, a qualquer distância, e tem peso **e** espaço livres → o loot vai direto
+  para a mochila, com as chances de sempre. **Não existe mais item no chão**, em nenhuma ocasião: se não couber (falta
+  peso ou espaço na grade), o item **se perde** e não há como pegá-lo depois. Objetivo: obrigar o jogador a manter
+  capacidade e espaço livres.
+- **IMPLEMENTADO:** `Game.entregarDrop` põe o drop na mochila de quem matou ou o descarta; `avisarLootPerdido` dá um aviso
+  por abate listando o que se perdeu ("Mochila cheia: … se perdeu. Libere peso e espaço para não perder loot."), no máximo
+  a cada 8 s (`lastBagNotice` começa em `-Infinity` para o primeiro aviso sempre sair). A coleta por proximidade saiu do
+  `updatePlayer`; `this.loot` fica sempre vazio (o cliente ainda desenha `snapshot.loot`, que chega vazio). O Loot
+  Tracker passa a contar só o que entrou na mochila (texto da janela atualizado).
+- Testes: `tests/loot-mochila.test.mjs` (morto a 450 unidades com espaço → mochila e tracker; sem peso → perde, nada no
+  chão, aviso, e liberar peso depois não devolve; grade cheia → item novo perde, item com pilha empilha) — falham na
+  main e passam no ramo. Atualizados os testes que procuravam o drop no chão (`novos-itens`, `bestiario`, `hunt-analyzer`).
+- **VERIFICADO:** `npm run check` passou; `npm test` 1054 testes, 37 falhas = as mesmas da main #155. Navegador (cópia
+  separada, Dev nível 50, Auto Hunt no Vale): com espaço, tracker e mochila batem; com a mochila cheia, aviso na tela,
+  tracker em 0 e nada no chão.
+
+#### Autoloot: itens que não são mais recolhidos — 02/12/2026
+
+- Ramo `feature/autoloot-ignorar`. Pedido do Discord: "adicionar autoloot remove, para dar opção aos jogadores de não
+  recolher mais certo item".
+- **DECIDIDO (Pedro):** clique direito num item da mochila → **"Não recolher mais"**. O drop desse item **some sem aviso**
+  (não ocupa peso nem espaço, não gera "Mochila cheia", não conta no Loot Tracker). Vale para **qualquer item que cai de
+  mob** (materiais, consumíveis de loot, cristais, sementes e equipamentos). Lista **por personagem**, salva no save
+  (`lootIgnorado`, até 200 ids válidos, sem repetidos). Desfazer pela **aba "Autoloot" do Hunt Analyzer** (painel do Auto Hunt;
+  ficava na mochila e o Pedro pediu para mudar, 02/12), com "Voltar a recolher" (necessária porque o item marcado some da
+  mochila). No menu do item, o botão alterna: "Não recolher mais" ou,
+  se o item já estiver marcado, "Voltar a recolher" (pedido do Pedro, 02/12).
+- **IMPLEMENTADO:** ação `autoloot` { item, recolher } no servidor (salva o personagem); `entregarDrop` descarta antes de
+  tentar a mochila; snapshot manda `lootIgnorado`. Teste `tests/autoloot.test.mjs`.
+- **VERIFICADO:** `npm test` 1067/1067. Navegador (cópia separada, Dev nível 50, Auto Hunt no Vale): menu com "Não
+  recolher mais", aba Autoloot com a Carne de Dinossauro, e mais 25 s de caça com Zeni subindo e a carne parada em 3.
 
 ### 6.5 Mobs, recompensas e mundo
 
@@ -466,9 +567,47 @@ Como está no código:
 - **Veterano de Namek se aproxima enquanto ataca** (relato: "não segue o personagem"): parava no alcance do tiro (235) e só atirava; agora avança até a distância do soco entre um ataque e outro.
 - **Trava na quina (corrigida em 03/11):** a condução por clique travava na quina de casa e em recortes de penhasco. Causa: o caminho passava rente ao obstáculo e cortava quina na diagonal; o personagem entrava num cantinho com os dois eixos bloqueados. Correção em duas camadas: `caminhoPorTerra` prefere grade com folga 24 (cai para o raio 15 se não houver caminho) e não corta quina na diagonal; `Game.steer` tenta desviar 45° e 90° quando o passo não sai do lugar. Medido em 240 destinos sorteados (60 por área): 7 travas → 0 (a 1 restante é um bolsão da máscara só ligado por fresta mais estreita que o pé). Testes de regressão protegem os casos.
 
+#### Drops de Dodoria e Zarbon sem peças do Freeza e do Janemba — 01/12/2026
+
+- Ramo `fix/drops-dodoria-zarbon`, a partir da main #155.
+- **DECIDIDO (Pedro):** Dodoria e Zarbon não derrubam peças do Freeza nem do Janemba. Ficam só com Fragmento de Armadura
+  Saiyajin, Poção de Energia e Scouter Saiyajin Danificado (chances sem mudança).
+- **DECIDIDO (Pedro):** `botas-blindadas-roxas` e `capacete-chifres` são do **set do Janemba** e passam a se chamar
+  **Botas do Janemba** e **Chifres do Janemba**. Como a Espada de Janemba, viram fonte futura `@Janemba`: saíram também
+  do Freeza BOSS e ficam **sem fonte até o mob Janemba entrar** (o Pedro escolheu assim). Ids mantidos para não mexer no
+  save de quem já tem as peças; mercado e save guardam só o id e leem o nome do catálogo.
+- **IMPLEMENTADO:** a Proteção de Cintura da Força Freeza saiu de Dodoria (0,30%) e Zarbon (0,55%) e continua só no
+  Freeza BOSS (22% → 9,9% calibrado). Freeza BOSS fica com 4 peças (armadura, botas, capacete e cintura da Força Freeza).
+  Teste em `novos-itens` confere as tabelas, os nomes e a fonte futura. `docs/ITENS_E_EQUIPAMENTOS.md` e as linhas de
+  Dodoria, Zarbon, Freeza e Janemba de `docs/AUDITORIA_LOOT_E_RECOMPENSAS.md` atualizados; os totais em texto da
+  auditoria já estavam desatualizados antes (diz 55 com sorteio e 35 futuros; a main #155 tem 62 e 30) e não foram
+  mexidos.
+- **VERIFICADO:** `npm run check` passou; `npm test` 1051 testes, 37 falhas = as mesmas da main #155. Navegador (cópia
+  separada): fichas do Bestiário de Dodoria, Zarbon e Freeza BOSS com os drops acima; aba Itens mostra Botas do Janemba,
+  Chifres do Janemba e Espada de Janemba.
+
 ### 6.6 Sistemas sem implementação
 
 Treino separado da caça, prestígio/rebirth, missões, conquistas, crafting, equipamentos, pets, guildas, ranking, história, eventos, recompensa diária e monetização: **não implementados; regras e fórmulas não definidas**. Não inventar custos ou apresentar como compromissos. Poderes futuros como Kaioken e Genkidama foram sugestões de repertório, não conteúdo pronto.
+
+#### Armadura do Goku no lugar da Couraça Vulcânica — 01/12/2026
+
+- Ramo `feature/armadura-do-goku`, a partir da main #155.
+- **DECIDIDO (Pedro):** a Couraça Vulcânica deixa de existir. A recompensa da task dos Oozarus (Campos de Lava, 1000
+  Oozarus) passa a ser a **Armadura do Goku**: é o antigo "Gi de Goku" (id `gi-goku` e arte mantidos), renomeado e com
+  os atributos da Couraça (nível 470, +42 de defesa, 5,2 Ki/s, épica, 6,8 kg, preço base 9.600). Deixa de ser drop
+  futuro do mob Goku. **Fontes exclusivas:** a task e o **Oozaru Dourado BOSS, 2% por abate** (valor do Pedro,
+  PROVISÓRIO para o balanceamento; no catálogo `.044445`, que a escala de chefe `.45` leva a 2%).
+- **IMPLEMENTADO:** save versão 2 (`SAVE_SCHEMA = 2`): `migrarSave` troca `couraca-vulcanica` por `gi-goku` em todo o
+  save (mochila somando quantidades, equipados, espaços da grade e qualquer registro com o id). O mercado restaura
+  anúncios antigos da Couraça como Armadura do Goku (`ITENS_RENOMEADOS`, mesma tabela). Peça épica não é vendida ao NPC,
+  então o preço de venda não muda. Teste novo `tests/armadura-goku.test.mjs`; contagens do catálogo em `novos-itens`
+  (105 → 104 itens, 85 → 84 equipamentos). Auditoria: Gi de Goku saiu da lista "Goku" e o Oozaru Dourado BOSS conta 4
+  equipamentos (a linha dizia 0, já desatualizada).
+- **Pendência vista:** o ícone do "Gi de Goku com Kanji" (`gi-goku-costas`) é o traje do Goku Black (cinza e preto, faixa
+  vermelha), não combina com o nome. Avisado ao Pedro; não mexido.
+- **VERIFICADO:** `npm run check` passou; `npm test` 1054 testes, 36 falhas = as da main #155. Navegador (cópia
+  separada): ficha do Oozaru Dourado com Armadura do Goku 2%, aba Itens e task do Campos de Lava com "1 × Armadura do Goku".
 
 ## 7. Balanceamento
 
@@ -487,6 +626,35 @@ Exemplos verificáveis da curva atual:
 | 100 | 2298 | 1070 | 289.2 | 66.35 | 8.92 | 148.7 | 80.0% | 235 | 15036 |
 
 Mobilidade atinge235 no nível31; loot atinge80% no nível58. Metas de tempo para níveis, primeiro SSJ, chefe, primeira hora ou primeiro dia: **não definidas**. O teste de caça de60 s com RNG fixo valida progressão funcional (≥10 mortes, nível≥3 e vivo), não uma meta universal nem um balanceamento de produção.
+
+### Arma estilo Tibia — 02/12/2026 (substitui o bônus fixo de 01/12)
+
+- Ramo `feature/arma-estilo-tibia`. Pedido do Pedro: "uma sword 30 tem que bater mais que uma 12", como no Tibia (lá o Atk
+  da arma multiplica o skill: dano máx ≈ 0,085 × modo × Atk × skill + nível ÷ 5).
+- **DECIDIDO (Pedro):** sem skill no jogo ainda, a base é o **ataque do personagem**: dano físico = ataque × forma ×
+  **(1 + Atk ÷ 50)** (`fatorArma`, `DIVISOR_ATK_ARMA`). Atk 30 → ×1,6; Atk 12 → ×1,24. **Só golpes físicos** (soco do
+  Goku/Vegeta e do Boo, e a estimativa do Auto Hunt); técnicas de Ki não usam a arma. **Variação continua ±10%.**
+  **Atk das armas mantido** (Bastão 7, Espada de Janemba 49, Espada Z 53, Lâmina 80), PROVISÓRIO para o balanceamento.
+  **Luvas/manoplas (braço) continuam somando ataque fixo.** Crítico, roubo de vida e demais atributos: rodada futura.
+- **IMPLEMENTADO:** `statsFor` guarda `atkArma` (arma do nível alcançado) e não soma mais a arma em `attack`; perfil
+  mostra "Ataque físico" com o fator e o efeito "Arma: Atk N · ataque físico ×F"; descrição da arma mostra o fator.
+- **Efeito medido (soco, variação no meio):** nível 30 Bastão 40 → 46 (+15%); nível 300 Espada Z 366 → 754 (+106%);
+  nível 830 Lâmina 1006 → 2615 (+160%). Com os números atuais a arma mais que dobra o soco — conferir no balanceamento.
+- **VERIFICADO:** `npm test` 1070/1070; navegador: perfil com Ataque físico 1.749 (849 × 2,06) e a linha da arma.
+
+### Arma equipada e dano — 01/12/2026
+
+- Ramo `test/dano-da-arma`, a partir da main #155 (só teste e registro; nenhuma mudança de jogo).
+- Relato: "com a espada (ou qualquer arma) equipada, o dano base não sobe". **Conferido: não é erro de cálculo.** Desde o
+  #129 (24/11) `statsFor` soma o ataque da arma (se o nível do personagem alcança o da arma) e todos os golpes usam
+  `p.stats.attack`; a janela de stats (#86) mostra o mesmo valor. Os #86 e #92 são de 12/11, de antes das armas.
+- **Causa da impressão:** o bônus é fixo e pequeno perto da variação de ±10% do dano (#92). Medido (variação no meio):
+  soco no Oozaru nível 300, 366 sem arma → 389 com a Espada Z (+53 de ataque, +6%); nível 830, 1006 → 1040 com a Lâmina
+  da Grande Cratera (+3%). No nível 1000 do God Mode a Espada Z vale +1,9% de ataque.
+- **DECIDIDO (Pedro):** deixar o equilíbrio das armas como está por agora. **IDEIA-NÃO-DEFINIDO** para a rodada de
+  balanceamento: arma em % do ataque (ex.: Bastão 10%, Manoplas/Luvas 5%, Espadas 20%, Lâmina 25%) ou números fixos
+  maiores.
+- Teste `tests/dano-arma.test.mjs`: sem arma → com arma soma o bônus no ataque e aumenta o dano (366 → 389 registrado).
 
 ## 8. Arte e animação
 
@@ -519,6 +687,12 @@ Câmera e zoom (desde 28/10/2026): todos os valores ficam em `CAMERA`, em `publi
 
 O campo de visão é medido em **unidades do mundo**, não em pixels de tela: com zoom 100%, qualquer tela mostra a mesma área de mundo (1200×750 = 900 mil unidades²), com teto de 1300 no lado maior e piso de 600 no lado menor; o piso vence o teto. Escala = `min(max(√(largura·altura/900000), ladoMaior/1300), ladoMenor/600) * zoom`. Clique converte pela câmera e escala atuais.
 
+**DECIDIDO (Pedro, 02/12/2026), substitui a câmera presa à área de 03/11:** a câmera fica **sempre centralizada no
+personagem**. Antes ela parava na borda da área da hunt; como os portais de chegada ficam perto da borda, o personagem
+saía do centro e o portal sumia da visão (relato no Discord, Planalto do Porunga). Agora, perto da borda, aparece o resto
+da arte do mapa além dela (que não dá para andar) e, fora do mundo inteiro, a cor de fundo do planeta (`PLANETS[].fundo`).
+`cameraView(position, width, height, zoom)` não recebe mais limite; o minimapa continua recortado na área.
+
 **DECIDIDO (Pedro, 28/10):** câmera mais próxima da ação e limitada: monitor grande não vê mais mapa que notebook, e o jogador descobre o cenário avançando nas hunts, sem ver uma região inteira afastando a câmera. **DECIDIDO:** piso de 600 no lado menor, para nenhum ataque vir de fora da tela (Sentinela ataca de 235, mob percebe a 300). Efeito aceito: celular e tablet passaram a ver um pouco mais de mapa do que na versão anterior. Os demais números (área 1200×750, teto 1300, zoom 0,8–2) são calibração provisória.
 
 | Tela | Zoom 100% | Zoom 80% (máximo afastamento) |
@@ -529,6 +703,21 @@ O campo de visão é medido em **unidades do mundo**, não em pixels de tela: co
 | Celular em pé 390×844 | 601×1300 | 751×1625 |
 
 **Falta:** sequências próprias de16quadros para morte, esquiva, item, interação e habilidades especiais; demais personagens; arte exclusiva de chefe; polimento de alinhamento/consistência; integração de `idle-dbz-assets`. Não confundir efeitos de energia já desenhados no Canvas com sequência completa de16sprites para cada técnica.
+
+### Ícone da Carne de Dinossauro — 01/12/2026
+
+- Ramo `feature/icone-carne-dinossauro`, a partir da main #155.
+- **DECIDIDO (Pedro):** o ícone do item `carne-dinossauro` é a arte do Pedro (`Dinosaur_Meat.png`, 1254×1254, fundo
+  magenta). Substitui o ícone provisório recortado da folha do T-Rex.
+- **IMPLEMENTADO:** a arte foi só recortada (fundo magenta conectado à borda vira transparente; na franja de 2 px o
+  magenta é desmisturado) e reduzida para 144×144 com a mesma margem dos outros ícones (lado maior de 134 px). Cores
+  preservadas. Arquivo: `public/assets/inventario/novos/carne-dinossauro.png`. O caminho continua saindo do catálogo
+  (`icone` = `/assets/inventario/novos/<id>.png`), então mochila, loot no chão, Loot Tracker, Hunt Analyzer, Bestiário
+  e barra de consumíveis usam a arte nova sem outra mudança de código.
+- **VERIFICADO no navegador** (cópia separada, conta dev nível 50, Vale da Cachoeira): mochila, Loot Tracker e carne
+  caída no chão (mochila cheia para o drop ficar no chão), com e sem zoom.
+- `npm run check` passou. `npm test`: 36 falhas, as **mesmas que já existem na main #155** (formas/God Mode, catálogo de
+  técnicas, vegeta-lava etc.); nenhuma tem relação com este ícone.
 
 ## 9. Salvamento
 
@@ -545,6 +734,22 @@ Navegador: `sessionStorage['dbi-session']`; `localStorage['dbi-last-session']` e
 Atualizar: salvar → parar servidor → copiar pasta `data` real para backup → extrair novo código separado → copiar `data` para a raiz nova → abrir no mesmo navegador/origem. Transferir `save.json` ao Mac não transfere automaticamente token do navegador do Windows. Procedimento seguro de importação entre dispositivos ainda não implementado.
 
 ## 10. Funcionamento, problemas e bugs conhecidos
+
+### Suíte verde de novo — 01/12/2026
+
+- Ramo `fix/testes-da-main`, a partir da main #155: as 37 falhas que a main tinha (36 fixas + 1 intermitente) eram
+  **testes que não acompanharam o jogo**, não erros de jogo. `npm test` 1051/1051.
+- Formas por vocação: `FORMAS` tem as formas do Vegeta (#121/#122); os testes de transformação usam a vocação de cada
+  forma e a escada é a do Goku (`formasDaVocacao`). Vocações jogáveis: Goku, Vegeta e Boo; o Vegeta tem atributos
+  próprios. Aba Técnicas conferida por vocação (inclui e exclui), tolerando técnicas novas. `drawGoku` sem `forma` usa a
+  skin (o snapshot sempre manda `forma`). God Mode só entrega item premium em desenvolvimento (`beneficiosDeTeste`) e o
+  peso compara com tolerância. Passe: o nível 1 gratuito dá a skin Goku Natalino, não 50 Zeni. Testes de HUD: `dataset`
+  no diálogo falso e `Image` simulado. Cura concorrente: o laço do servidor fica congelado durante a medição (a
+  regeneração de Ki entrava sob carga).
+- **Pendência real (IDEIA-NÃO-DEFINIDO):** no Campos de Lava, um poço de lava encosta no sul da zona segura da chegada e o
+  único corredor entre o bolsão a oeste e o resto da hunt tem ~30–45 unidades, menos que a célula da grade de busca (~43,
+  `PASSO_GRADE` 4). O Auto Hunt não acha rota leste→oeste em volta da chegada. O teste passou a usar norte↔sul nessa hunt.
+  Corrigir pede grade mais fina (custo de CPU) ou repintar a máscara; decisão do Pedro.
 
 **Verificado nesta passagem:** `npm run check` e19testes passaram em Node24.22.1. Há testes de cura/recarga, XP, peso, PvP, transformação, caça, duas conexões HTTP, diagonais, sincronização de mobs, zoom e manifestos. Documentação histórica registra testes visuais no navegador e recuperação de save0.3→0.4 com sessão, nível, XP e itens preservados. Não foi feita nova sessão visual nesta passagem documental.
 
@@ -563,6 +768,34 @@ Atualizar: salvar → parar servidor → copiar pasta `data` real para backup �
 - O ataque básico do jogador aplica dano antes de completar a animação de0.36 s; refinamento visual pendente.
 
 Não foi relatado outro bug de gameplay reproduzido após o reenvio. Ausência de falha nos testes não significa inexistência de bugs.
+
+### Kamehameha do Cell com a arte do Goku — 01/12/2026
+
+- Ramo `fix/kamehameha-do-cell`, a partir da main #155.
+- **DECIDIDO (Pedro):** o Kamehameha do Cell Perfeito usa **a mesma folha e a mesma animação do Kamehameha do Goku**,
+  sem arte nova e sem mudar as cores (antes era um traço azul desenhado por código).
+- **IMPLEMENTADO (apresentação):** `public/render/vfx/kamehameha-cell.mjs`. Carga no aviso (quadros 0–3 da folha nas mãos,
+  como a carga do Goku), raio com o maior estágio do Goku (200) das mãos do Cell até o alvo e a explosão de impacto do
+  Goku no contato. O raio é guardado no cliente até o último quadro, mesmo depois que o golpe some do servidor. Para trás
+  (norte), o raio fica atrás do corpo, como no Goku. `desenharKame` ganhou três ajustes opcionais (`alcanceAlvo`,
+  `escalaCorpo`, `alturaMao`); sem eles (o Goku) o desenho é idêntico ao de antes. O alcance leva o raio até o alvo
+  repetindo o corpo do raio entre a origem e a ponta, sem esticar a arte.
+- **Explosão de contato (ajuste pedido pelo Pedro no print):** a explosão do Goku (192, 16 quadros de 0,08 s) se abre
+  sobre o raio e sumia dentro do raio mais grosso do Cell; passou a escalar pelo corpo (`escalaCorpo` também no impacto) e o
+  contato fica na borda do corpo do alvo (12), como o Goku faz com `distanciaContatoKame`. O raio guardado no cliente só
+  some quando a explosão termina (`fimDoFeixeCell`), como o Kamehameha do Goku no servidor; antes ela era cortada no meio.
+- **Corpo do Cell nas 8 direções:** escala do raio = altura do Cell / altura do Goku (92/70). A origem é a energia que a
+  própria folha da pose do Kamehameha do Cell já mostra nas mãos, **medida em cada uma das 8 direções** (`MAOS_CELL`,
+  medida na prévia `/kamehameha-cell.html?corpo=1`); a escala simples da mão do Goku deixava o raio nascendo abaixo da
+  energia ao sul. Direção: da mão até o alvo. Comprimento: até o alvo.
+- **Servidor:** o golpe continua TARGET (persegue e acerta; regra do Pedro para golpe de chefe) e agora **chega em 0,4 s**
+  (`CELL_PERFEITO.kameTempoVoo`, = 5 quadros, quando o raio da arte fica do tamanho máximo) em vez de voar a 520/s; a
+  pose do Cell segura até o fim do raio (`kamePose` 0,96 s). Dano, aviso, alcance e recarga não mudaram.
+- Prévia nova: `/kamehameha-cell.html` (Goku × Cell nas 8 direções, quadro a quadro). Teste novo
+  `tests/kamehameha-cell.test.mjs`.
+- **VERIFICADO:** `npm run check` passou; `npm test` 1055 testes, falhas = as da main. Navegador: prévia das 8
+  direções e luta de verdade contra o Cell Perfeito (cópia separada, God Mode, Cell parado só para fotografar) com o
+  raio saindo das mãos e explodindo no Dev.
 
 ## 11. Ideias em aberto e alternativas descartadas
 

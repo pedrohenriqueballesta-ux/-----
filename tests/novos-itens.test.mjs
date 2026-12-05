@@ -11,10 +11,10 @@ import { Game } from '../public/shared/nucleo/game.mjs';
 
 test('catálogo integra os ícones, pesos, descrições e preços sem mudar os consumíveis antigos', () => {
   const itens = Object.values(NOVOS_ITENS);
-  assert.equal(itens.length, 105);
+  assert.equal(itens.length, 104); // 01/12/2026: saiu a Couraça Vulcânica (virou Armadura do Goku).
   assert.equal(itens.filter(i => i.tipo === 'material').length, 15);
   assert.equal(itens.filter(i => i.tipo === 'consumivel').length, 5);
-  assert.equal(itens.filter(i => i.tipo === 'equipamento').length, 85);
+  assert.equal(itens.filter(i => i.tipo === 'equipamento').length, 84);
   for (const item of itens) {
     assert.ok(existsSync(new URL('../public' + item.icone, import.meta.url)), item.id);
     assert.equal(item, ITENS_NEGOCIAVEIS[item.id]);
@@ -90,7 +90,9 @@ test('equipar valida nível, combina sets, aplica atributos e restaura Ki durant
   assert.equal(p.inventory['espada-z'], 1);
   for (const id of ['armadura-shin-elite', 'calca-goku', 'botas-vegeta', 'bastao-magico']) assert.ok(equipar(id).ok);
   assert.equal(p.stats.defense, statsFor(p.level).defense + 35 + 23 + 17 + 1);
-  assert.equal(p.stats.attack, statsFor(p.level).attack + 7);
+  // Arma estilo Tibia (02/12/2026): o Bastão não soma no ataque; fica como Atk 7 (multiplica o ataque físico).
+  assert.equal(p.stats.attack, statsFor(p.level).attack);
+  assert.equal(p.stats.atkArma, 7);
   assert.equal(p.inventory['calca-goku'], 0);
   assert.ok(game.action(p.id, { type: 'transform', forma: 'ssj' }).ok);
   p.ki = 20;
@@ -195,9 +197,11 @@ test('drop é sorteado no abate e chances por espécie coincidem com o Bestiári
   p.x = 3300; p.y = 2150;
   const mob = game.addMob('inseto', p.x + 40, p.y, p.area);
   assert.ok(game.hit(p, mob, 1e6));
-  assert.ok(game.loot.some(l => l.item === 'asas-namek' && l.owner === p.id));
-  assert.ok(game.loot.some(l => l.item === 'ferrao-namek'));
-  assert.equal(game.loot.some(l => l.item === 'armadura-cell'), false);
+  // Com espaço na mochila o drop vai direto para ela (Pedro, 01/12/2026).
+  assert.equal(p.inventory['asas-namek'], 1);
+  assert.equal(p.inventory['ferrao-namek'], 1);
+  assert.equal(p.inventory['armadura-cell'] ?? 0, 0);
+  assert.equal(game.loot.length, 0);
   assert.equal(criarBestiario([mob])[0].drops.find(i => i.item === 'asas-namek').chance, .288);
   const chance = mob => dropsEspecificos(mob).find(i => i.item === 'armadura-saiyajin').chance;
   assert.notEqual(chance('nappa'), chance('raditz'));
@@ -225,9 +229,19 @@ test('materiais sustentam o loot das espécies ativas e as peças fortes de Free
     assert.deepEqual(Object.keys(NOVOS_ITENS[id].origem.drops), ['freezaBoss']);
     assert.ok(dropsEspecificos('freezaBoss').some(drop => drop.item === id));
   }
+  // Dodoria e Zarbon não derrubam peças do Freeza nem do Janemba (Pedro, 01/12/2026).
+  assert.deepEqual(Object.keys(NOVOS_ITENS['saia-freeza'].origem.drops), ['freezaBoss']);
   for (const tipo of ['dodoria', 'zarbon']) {
-    assert.ok(dropsEspecificos(tipo).some(drop => drop.item === 'saia-freeza'));
+    assert.deepEqual(dropsEspecificos(tipo).map(drop => drop.item).sort(),
+      ['fragmento-saiyajin', 'pocao-energia', 'scouter-danificado']);
   }
+  // Botas e Chifres do Janemba esperam o mob Janemba, como a Espada de Janemba.
+  for (const id of ['botas-blindadas-roxas', 'capacete-chifres', 'espada-janemba']) {
+    assert.equal(NOVOS_ITENS[id].origem.futura, 'Janemba', id);
+    assert.equal(NOVOS_ITENS[id].origem.drops, undefined, id);
+  }
+  assert.equal(NOVOS_ITENS['botas-blindadas-roxas'].nome, 'Botas do Janemba');
+  assert.equal(NOVOS_ITENS['capacete-chifres'].nome, 'Chifres do Janemba');
   assert.deepEqual(NOVOS_ITENS['manto-rasgado'].origem.drops, { piccoloDaimaoh: .056, nail: .024, neva: .72 });
 });
 
@@ -371,9 +385,11 @@ test('set raro de Hatchiyack exige sorte maior que os materiais comuns', () => {
   game.levar(p, lugar('vegeta-planicies'));
   p.x += 180;
   const mob = game.addMob('hatchiyack', p.x + 50, p.y, p.area);
+  const antes = { ...p.inventory };
   assert.ok(game.hit(p, mob, 1e7));
-  assert.ok(game.loot.some(l => l.item === 'circuito-tsufu'));
-  assert.ok(game.loot.every(l => l.item !== 'scrap' && !ITENS_NEGOCIAVEIS[l.item].slot));
+  const ganhos = Object.keys(p.inventory).filter(id => (p.inventory[id] || 0) > (antes[id] || 0));
+  assert.ok(ganhos.includes('circuito-tsufu'));
+  assert.ok(ganhos.every(id => id !== 'scrap' && !ITENS_NEGOCIAVEIS[id].slot));
 });
 
 test('Sucata legada some dos saves e anúncios, preservando recompensas válidas e créditos', () => {

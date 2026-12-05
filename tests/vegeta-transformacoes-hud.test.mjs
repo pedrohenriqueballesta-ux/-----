@@ -47,29 +47,33 @@ test('Vegeta recebe a transformação automática na tecla 5 em barras novas e p
   }
 });
 
-test('Rajada de Ki sai do catálogo e da barra, preservando os demais slots salvos', () => {
+// O #122 tinha tirado a rajada da barra (virou só Ataque automático). Pedro, 01/12/2026: ela volta para a aba
+// Técnicas das três vocações, com ícone próprio, para ser arrastada para a action bar; libera no nível 30.
+test('Rajada de Ki volta ao catálogo e à barra das três vocações, liberando no nível 30', () => {
   const game = new Game({ populate: false });
   const padrao = barraPadrao({}, 15, 1, 'base', 'vegeta');
-  const antiga = ['skill:heal', 'skill:galick', 'form:auto', 'skill:ki', null, 'item:food', 'item:ki', null];
-  const veterano = game.addPlayer('veterano', 'Vegeta', { vocacao: 'vegeta', barraTecnicas: antiga });
-  assert.deepEqual(veterano.barraTecnicas, padrao);
-  for (const vocacao of ['vegeta', 'goku']) {
-    const slots = ['skill:heal', null, 'form:auto', 'skill:ki', null, 'item:ki', null, null];
-    const p = game.addPlayer(vocacao, vocacao, { vocacao, barraTecnicas: slots, barraPersonalizada: true });
-    assert.deepEqual(p.barraTecnicas, slots.map(id => id === 'skill:ki' ? null : id));
-    assert.ok(!tecnicasDoPerfil(vocacao).some(t => t.id === 'skill:ki'));
-    assert.equal(game.action(p.id, { type: 'configurarBarra', slots }).ok, false);
-  }
   assert.equal(padrao[3], null);
   assert.equal(padrao[5], 'skill:finalFlash');
-  assert.equal(tecnicaDisponivel('skill:ki', { vocacao: 'vegeta', level: 1000 }), false);
-  assert.equal(detalhesHabilidade('skill:ki', { vocacao: 'vegeta', level: 1 }), null);
+  for (const vocacao of ['vegeta', 'goku', 'boo']) {
+    assert.ok(tecnicasDoPerfil(vocacao).some(t => t.id === 'skill:ki'), vocacao);
+    const slots = ['skill:heal', null, 'form:auto', 'skill:ki', null, 'item:ki', null, null];
+    const p = game.addPlayer(vocacao, vocacao, { vocacao, level: 30, barraTecnicas: slots, barraPersonalizada: true });
+    assert.deepEqual(p.barraTecnicas, slots);
+    assert.equal(game.action(p.id, { type: 'configurarBarra', slots }).ok, true, vocacao);
+  }
+  assert.equal(tecnicaDisponivel('skill:ki', { vocacao: 'vegeta', level: 29, ki: 100, stats: { ki: 100 } }), false);
+  assert.equal(tecnicaDisponivel('skill:ki', { vocacao: 'vegeta', level: 30, ki: 100, stats: { ki: 100 } }), true);
+  assert.equal(tecnicaDisponivel('skill:ki', { vocacao: 'boo', level: 30, ki: 3, stats: { ki: 100 } }), false, 'Ki insuficiente');
+  assert.equal(tecnicaDisponivel('skill:ki', { vocacao: 'goku', level: 30, ki: 100, shotRemaining: .3, stats: { ki: 100 } }), false, 'recarga');
+  const detalhe = detalhesHabilidade('skill:ki', { vocacao: 'vegeta', level: 1, ki: 100 });
+  assert.equal(detalhe.nome, 'Rajada de Ki');
+  assert.deepEqual(detalhe.linhas.find(([k]) => k === 'Estado'), ['Estado', 'Bloqueada · requer nível 30']);
 });
 
 test('Auto Hunt usa Rajada de Ki sob Ataque automático, independentemente de Técnicas automáticas', () => {
   for (const autoAttack of [true, false]) {
     const game = new Game({ populate: false });
-    const p = game.addPlayer('lutador', 'Vegeta', { vocacao: 'vegeta', level: 1 });
+    const p = game.addPlayer('lutador', 'Vegeta', { vocacao: 'vegeta', level: 30 }); // rajada libera no 30
     game.levar(p, lugar('inicial'));
     p.x += 180;
     const alvo = game.addMob('saibaman', p.x + 180, p.y, p.area);
@@ -83,7 +87,7 @@ test('Auto Hunt usa Rajada de Ki sob Ataque automático, independentemente de T�
 
 test('Rajada de Ki acerta o alvo na base e nas seis formas do Vegeta', () => {
   for (const [level, forma] of [
-    [1, 'base'], [100, 'ssj'], [200, 'majin'], [300, 'ssj4'],
+    [30, 'base'], [100, 'ssj'], [200, 'majin'], [300, 'ssj4'],
     [500, 'ssjGod'], [700, 'ssjBlue'], [900, 'ultraEgo']
   ]) {
     const game = new Game({ populate: false });

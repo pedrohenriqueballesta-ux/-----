@@ -22,7 +22,8 @@ test('seis folhas Super Saiyajin com as chaves da base, grade 5×4 e âncoras no
 });
 test('transformado, drawGoku usa as folhas Super Saiyajin em todas as poses e oito direções, na escala da base',()=>{
   const casos=[['parado',{},null],['andar',{moving:true},null],['soco',{},.6],['rajada',{rajadaStarted:9.9},.5],['kamehameha',{charge:{until:10.4},rajadaStarted:9.9},.5],['kamehameha',{kameStarted:9.9},null],['genki',{genkiCarga:{started:9.5,until:11.42},charge:{until:10.1}},null],['genki',{genkiLancado:9.8},null]];
-  for(const jogador of [{forma:'ssj',transformed:true},{transformed:true}])for(const facing of DIRECTIONS)for(const [estado,dados,soco] of casos) {
+  // O snapshot sempre manda `forma`; sem ela o desenho usa a skin (base). O formato antigo só com `transformed` saiu.
+  for(const jogador of [{forma:'ssj',transformed:true}])for(const facing of DIRECTIONS)for(const [estado,dados,soco] of casos) {
     const desenhos=[],c={save(){},restore(){},translate(){},scale(){},drawImage(...a){desenhos.push(a);}};
     assert.ok(drawGoku(c,{...jogador,facing,...dados},{x:100,y:200,travelled:35},10,soco));
     const d=desenhos[0];assert.equal(d[0],art[FOLHAS_GOKU_SSJ[estado][1]],estado);

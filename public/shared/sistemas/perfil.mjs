@@ -1,6 +1,6 @@
 import { bonusXpPremium, pocaoXpEmUso, XP_VIP_PERCENTUAL } from './bonus-premium.mjs';
 import { multiplicadorDaForma, nomeDaForma } from '../tecnicas/formas.mjs';
-import {bonusDoExtensor,statsFor,xpForLevel} from '../nucleo/characters.mjs';
+import {bonusDoExtensor,statsFor,fatorArma,xpForLevel} from '../nucleo/characters.mjs';
 import {taxasRegeneracao} from './regeneracao.mjs';
 import {ITENS_NEGOCIAVEIS} from './itens-negociaveis.mjs';
 import {CONFIG} from '../nucleo/config.mjs';
@@ -9,7 +9,7 @@ const numeroBonus = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 
 export function poderCombate(s){return Math.round(s.hp/10+s.ki/10+s.attack*5+s.defense*3);}
 export function perfilPersonagem(p,tempo=0,agora=Date.now()){
- const base=statsFor(p.level,p.vocacao),kaioken=p.forma==='kaioken',multiplicador=multiplicadorDaForma(p.forma,'soco');
+ const base=statsFor(p.level,p.vocacao),kaioken=p.forma==='kaioken',multiplicador=multiplicadorDaForma(p.forma,'soco'),fatorDaArma=fatorArma(p.stats.atkArma);
  const taxas = taxasRegeneracao(p, tempo);
  const nomeComida = ITENS_NEGOCIAVEIS[p.foodId]?.nome ?? 'Presunto';
  const regeneracao = {
@@ -46,11 +46,12 @@ export function perfilPersonagem(p,tempo=0,agora=Date.now()){
  const ganhos = [bonusAtaque > 0 && '+' + numeroBonus.format(bonusAtaque) + ' ataque',
    bonusDefesa > 0 && '+' + numeroBonus.format(bonusDefesa) + ' defesa'].filter(Boolean);
  if (ganhos.length) efeitos.push('Equipamentos: ' + ganhos.join(' · ') + '.');
+ if (p.stats.atkArma) efeitos.push('Arma: Atk ' + p.stats.atkArma + ' · ataque físico ×' + numeroBonus.format(fatorDaArma) + '.');
  const xpExtra = bonusXpPremium(p, agora);
  if (xpExtra) efeitos.unshift('XP extra atual: +' + xpExtra + '%.');
  const noTeto=p.level>=CONFIG.progression.nivelMaximo;
  return{nome:p.name,personagem:p.character||'Goku',nivel:p.level,forma:p.forma==='base'?'Base':nomeDaForma(p.forma),xp:noTeto?0:p.xp,xpNext:noTeto?0:xpForLevel(p.level),hp:p.hp,ki:p.ki,
- base,stats:{...p.stats},ataqueAtual:p.stats.attack*multiplicador,bonusAtaque:p.stats.attack*(multiplicador-1),poder:poderCombate(p.stats),
+ base,stats:{...p.stats},ataqueAtual:p.stats.attack*multiplicador*fatorDaArma,bonusAtaque:p.stats.attack*(multiplicador*fatorDaArma-1),poder:poderCombate(p.stats),
  buffs:[...efeitos,...(p.transformed?[nomeDaForma(p.forma)+': ataque físico ×'+String(multiplicadorDaForma(p.forma,'soco')).replace('.',',')+'; disparo de Ki ×'+String(multiplicadorDaForma(p.forma,'rajada')).replace('.',',')+' (base ×1,4).']:[]),...(kaioken?['Kaioken: ataque físico e disparo de Ki ×1,4.']:[]),...(tempo<p.barrierUntil?['Barreira: dano recebido ×0,28 antes da defesa.']:[])],
  regeneracao,kills:p.kills,bossKills:p.bossKills,godmode:p.godmode===true};
 }

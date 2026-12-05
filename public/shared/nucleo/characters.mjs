@@ -24,22 +24,30 @@ import { CURA } from '../tecnicas/cura.mjs';
 import { xpForLevel } from '../sistemas/progressao.mjs';
 export { xpForLevel } from '../sistemas/progressao.mjs';
 
+// Arma estilo Tibia (Pedro, 02/12/2026): o Atk da arma MULTIPLICA o ataque físico, em vez de somar. Como ainda não
+// existe skill, a base é o ataque do personagem: dano físico = ataque × (1 + Atk ÷ DIVISOR_ATK_ARMA). Atk 30 → ×1,6;
+// Atk 12 → ×1,24. Vale só para golpes físicos (soco); técnicas de Ki não usam a arma. Valores PROVISÓRIOS.
+export const DIVISOR_ATK_ARMA = 50;
+export const fatorArma = atkArma => 1 + Math.max(0, Number(atkArma) || 0) / DIVISOR_ATK_ARMA;
 export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade = 0) {
   const stats = vocacaoDoPersonagem(vocacao).atributos(level);
   if (bonusCapacidade) stats.capacity *= 1 + bonusCapacidade / 100;
+  stats.atkArma = 0;
   for (const id of Object.values(equipamentos ?? {})) {
     const item = NOVOS_ITENS[id];
     if (!item || item.nivel > level) continue;
     stats.defense += item.defesa;
-    stats.attack += item.ataque;
+    // Arma: Atk multiplicador do ataque físico. Luvas e manoplas (braço) continuam somando ataque fixo.
+    if (item.slot === 'arma') stats.atkArma += item.ataque;
+    else stats.attack += item.ataque;
     stats.kiEquipamento = (stats.kiEquipamento ?? 0) + item.kiPorSegundo;
   }
   return stats;
 }
 
 export function atualizarAtributosEquipamento(p) {
-  const { attack, defense, kiEquipamento = 0 } = statsFor(p.level, p.vocacao, p.equipamentos);
-  Object.assign(p.stats, { attack, defense, kiEquipamento });
+  const { attack, defense, kiEquipamento = 0, atkArma } = statsFor(p.level, p.vocacao, p.equipamentos);
+  Object.assign(p.stats, { attack, defense, kiEquipamento, atkArma });
 }
 
 
@@ -246,18 +254,41 @@ export function descartarSlotMochila(p, de, n = CONFIG.mochilaSlots) {
 const STARTING_INVENTORY = { food: 5, ki: 4, seed15: 2, seed30: 1, seed50: 1, seed100: 1 };
 // Versão da shape do save do personagem. Suba quando mudar a estrutura e adicione a migração em
 // migrarSave, para não quebrar personagens já salvos (item 4 do backlog de arquitetura).
-export const SAVE_SCHEMA = 1;
+export const SAVE_SCHEMA = 2;
 // Migra um save antigo para a shape atual. Cada bloco sobe UMA versão, em ordem. Saves sem `schema`
 // são a versão 0 (o formato atual já é a 1, então por ora só carimba). Muta e devolve o próprio objeto.
+// Itens que deixaram de existir e o item que os substitui (o mercado usa a mesma tabela).
+export const ITENS_RENOMEADOS = Object.freeze({ 'couraca-vulcanica': 'gi-goku' });
+function trocarIdNoSave(valor, tabela) {
+  if (typeof valor === 'string') return tabela[valor] ?? valor;
+  if (Array.isArray(valor)) return valor.map(v => trocarIdNoSave(v, tabela));
+  if (!valor || typeof valor !== 'object') return valor;
+  const novo = {};
+  for (const [chave, v] of Object.entries(valor)) {
+    const destino = tabela[chave] ?? chave, convertido = trocarIdNoSave(v, tabela);
+    // Quantidades do item antigo somam às do novo (ex.: inventory com os dois).
+    novo[destino] = typeof convertido === 'number' && typeof novo[destino] === 'number' ? novo[destino] + convertido : convertido;
+  }
+  return novo;
+}
 export function migrarSave(saved) {
   if (!saved || typeof saved !== 'object') return saved;
   let versao = Number.isInteger(saved.schema) ? saved.schema : 0;
-  // Exemplo para o futuro:  if (versao < 2) { /* transforma v1 → v2 */ versao = 2; }
+  // v1 → v2 (Pedro, 01/12/2026): a Couraça Vulcânica deixou de existir e vira a Armadura do Goku em todo o save
+  // (mochila, equipados, espaços da grade e registros com o id).
+  if (versao < 2) { saved = trocarIdNoSave(saved, ITENS_RENOMEADOS); versao = 2; }
   saved.schema = Math.max(versao, SAVE_SCHEMA);
   return saved;
 }
 
 // Cria o estado completo de um jogador, aplicando o progresso salvo quando houver.
+// Autoloot (Pedro, 02/12/2026): itens que o personagem escolheu não recolher mais. O drop deles some sem aviso.
+// Só ids de itens que existem e entram na mochila; sem repetidos.
+export const LIMITE_LOOT_IGNORADO = 200;
+export function lootIgnoradoValido(lista) {
+  return [...new Set((Array.isArray(lista) ? lista : []).filter(id => typeof id === 'string' && Object.hasOwn(CONFIG.itemWeights, id)))]
+    .slice(0, LIMITE_LOOT_IGNORADO);
+}
 export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
   if (saved) saved = migrarSave(saved); // sobe saves antigos para a shape atual antes de usar
   const level = clamp(Math.floor(Number(saved?.level) || 1), 1, CONFIG.progression.nivelMaximo);
@@ -329,7 +360,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     if (eraPadraoSemBigBang || (eraPadrao && (vegeta || saved.barraKameManual !== true))) barraSalva.splice(0, 8, ...padrao);
   }
   if (vocacao.id === 'vegeta') {
-    const permitidas = new Set(['skill:heal', 'skill:galick', 'skill:finalFlash', 'skill:bigBangAttack']);
+    const permitidas = new Set(['skill:heal', 'skill:ki', 'skill:galick', 'skill:finalFlash', 'skill:bigBangAttack']);
     for (let i = 0; i < barraSalva.length; i++) {
       const id = barraSalva[i];
       if (id?.startsWith('skill:') && !permitidas.has(id)) barraSalva[i] = null;
@@ -367,6 +398,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     autoAttack: false, autoSkills: false, autoHunt: false, targetId: null,
     comboAutoHunt: validarCombo(saved?.comboAutoHunt, vocacao.id),
     hotkeysConsumiveis:hotkeys,barraPersonalizada,barraKameManual,barraTecnicas:barraSalva,
+    lootIgnorado: lootIgnoradoValido(saved?.lootIgnorado),
     moving: false, moveTo: null, seedSelected: CONFIG.seedPotencies.includes(saved?.seedSelected) ? saved.seedSelected : 15, foodUntil: Number(saved?.foodUntil) || 0, foodId: CONSUMIVEIS_LOOT[saved?.foodId]?.tipo === 'comida' ? saved.foodId : 'food',
     seedReady: Number(saved?.seedReady) || 0, kiReady: Number(saved?.kiReady) || 0,
     basicReady: 0, shotReady: 0, kameReady: 0, galickReady: 0, chocolateBeamReady: 0, finalFlashReady: 0, bigBangAttackReady: 0, superKameReady: 0, ryukenReady: 0, dashReady: 0, dashUntil: 0, charge: null,
@@ -389,7 +421,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     // Depois, restringir isso ao ambiente de desenvolvimento (voltar ao padrão com música ligada em produção). Ver memória "onde paramos".
     correioResgatadas:(Array.isArray(saved?.correioResgatadas)?saved.correioResgatadas:[]).filter(id=>typeof id==='string'&&id.length<=120),preferencias:preferenciasValidas(saved?.preferencias??{musicaAtiva:false}),sagaCell:restaurarSagaCell(saved?.sagaCell),sagaAndroides:restaurarSagaAndroides(saved?.sagaAndroides),missoes:restaurarMissoes(saved?.missoes),
     novidades: restaurarNovidades(saved?.novidades),
-    lastBagNotice: 0, bossKills: Number(saved?.bossKills) || 0 };
+    lastBagNotice: -Infinity, bossKills: Number(saved?.bossKills) || 0 };
   // Layout dos espaços da mochila: restaura o do save (sanitizado em reconciliarSlots) ou gera o padrão.
   p.slots = Array.isArray(saved?.slots)
     ? saved.slots.map(slot => slot?.item === 'crystal' ? { ...slot, item: 'cristal-azul' } : slot)
@@ -411,6 +443,7 @@ export function exportPlayer(p) {
     correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),
     novidades: restaurarNovidades(p.novidades),
     bonusPremium: restaurarBonusPremium(p.bonusPremium), entregasPremium: { ...p.entregasPremium },
+    lootIgnorado: lootIgnoradoValido(p.lootIgnorado),
     hotkeysConsumiveis:hotkeysConsumiveisValidas(p.hotkeysConsumiveis,p.seedSelected),barraPersonalizada:!!p.barraPersonalizada,barraKameManual:!!p.barraKameManual,barraTecnicas:barraValida(p.barraTecnicas),inventory: p.inventory, equipamentos: { ...p.equipamentos }, setInicialProcessado: true, slots: p.slots, kills: p.kills, bossKills: p.bossKills,
     foodUntil: p.foodUntil, foodId: p.foodId, seedReady: p.seedReady, kiReady: p.kiReady,
     healReady: p.healReady, autoHeal: p.autoHeal, healThreshold: p.healThreshold,

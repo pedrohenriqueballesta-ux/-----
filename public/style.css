@@ -280,6 +280,15 @@ button{cursor:pointer}
 .mochila-grade .slot-oculto:hover{border-color:#223049;box-shadow:none}
 .mochila-grade .slot-destino{border-color:var(--ouro);box-shadow:0 0 calc(8 * var(--um)) #ff9d2a99;background:rgba(40,64,120,.6)}
 /* Menu de botão direito num item (Dividir/Excluir). */
+/* Aba Autoloot do Hunt Analyzer (painel do Auto Hunt usa px; --um é 1px aqui). */
+.hunt-analyzer .mochila-autoloot{--um:1px}
+.hunt-analyzer .mochila-autoloot h4{margin:4px 0}
+.mochila-autoloot{grid-column:1/-1;display:grid;gap:calc(6 * var(--um));align-content:start}
+.mochila-autoloot p{margin:0;font-size:calc(12 * var(--um));color:#c9d6ff}
+.mochila-autoloot-item{display:grid;grid-template-columns:calc(34 * var(--um)) 1fr auto;align-items:center;gap:calc(8 * var(--um));padding:calc(4 * var(--um)) calc(6 * var(--um));border:calc(1.5 * var(--um)) solid var(--borda-azul);border-radius:calc(8 * var(--um));background:rgba(5,10,28,.55)}
+.mochila-autoloot-item img{width:calc(34 * var(--um));height:calc(34 * var(--um));object-fit:contain}
+.mochila-autoloot-item span{font-size:calc(12.5 * var(--um))}
+.mochila-autoloot-item button{padding:calc(5 * var(--um)) calc(9 * var(--um));border:calc(1.5 * var(--um)) solid var(--borda-azul);border-radius:calc(7 * var(--um));background:rgba(10,20,48,.6);color:inherit;font-size:calc(11.5 * var(--um));cursor:pointer}
 .mochila-menu{position:absolute;z-index:8;display:grid;gap:calc(4 * var(--um));min-width:calc(120 * var(--um));padding:calc(6 * var(--um));border:calc(1.5 * var(--um)) solid var(--ouro);border-radius:calc(9 * var(--um));background:linear-gradient(180deg,#132245,#0a142c);box-shadow:0 calc(6 * var(--um)) calc(16 * var(--um)) #000a}
 .mochila-menu strong{padding:calc(2 * var(--um)) calc(4 * var(--um)) calc(5 * var(--um));font-size:calc(12 * var(--um));color:var(--ouro-claro);border-bottom:calc(1 * var(--um)) solid #ffffff22}
 .mochila-menu button{padding:calc(7 * var(--um)) calc(10 * var(--um));border:calc(1.5 * var(--um)) solid var(--borda-azul);border-radius:calc(7 * var(--um));background:rgba(10,20,48,.6);font-size:calc(13 * var(--um));font-weight:700;text-align:left}
@@ -812,3 +821,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 #mercadoSelecaoDialog .mercado-anunciar p { grid-column: 1/-1; }
 .premium-quantidade { font-size: 13px; }
 .premium-quantidade input { box-sizing: border-box; width: min(100%, 100px); }
+
+/* Barreira de Ki no combo do Auto Hunt (02/12/2026) */
+.auto-combo-defensiva{border-left:3px solid #6fc3ff}
+.auto-combo-nota{display:block;grid-column:1/-1;color:#9fb8d8;font-size:11px;margin-top:2px}

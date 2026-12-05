@@ -36,7 +36,8 @@ test('vida só regenera com comida ativa e o efeito termina após cinco minutos'
 
 test('subir de nível aumenta todos os atributos automaticamente e libera técnicas', () => {
   const game = world(), p = game.addPlayer('a'), before = { ...p.stats };
-  const atributosDeNivel = Object.keys(statsFor(p.level, p.vocacao));
+  // atkArma vem da arma equipada (não do nível): fica fora.
+  const atributosDeNivel = Object.keys(statsFor(p.level, p.vocacao)).filter(k => k !== 'atkArma');
   assert.equal(game.cast(p, 'ki').ok, false);
   game.awardXp(p, xpForLevel(1));
   assert.equal(p.level, 2);
@@ -385,7 +386,8 @@ test('Kaioken alterna sem custo nem recarga; Barreira preserva duração e recar
   const mitigated = hpBefore - dp.hp;
   assert.ok(mitigated > 0 && mitigated < 30, 'a barreira reduz o dano recebido');
   assert.equal(defended.snapshot(dp.id).self.barrierActive, true);
-  assert.equal(defended.snapshot(dp.id).self.barrierRemaining, CONFIG.skillCooldowns.barrier);
+  // A recarga começa quando a barreira acaba: na base, 4 s de barreira + 8 s (Pedro, 01/12/2026).
+  assert.equal(defended.snapshot(dp.id).self.barrierRemaining, 4 + CONFIG.skillCooldowns.barrier);
 });
 
 test('Genki Dama só libera no nível 200 e atinge o alvo com projétil de área', () => {

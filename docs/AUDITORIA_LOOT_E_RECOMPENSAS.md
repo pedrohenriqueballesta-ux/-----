@@ -21,17 +21,17 @@ O catálogo tem 97 itens com arte, atributos e preço. São 14 materiais, 4 cons
 | Planícies Vermelhas | Hatchiyack | 2 | 0 | 3 |
 | Planícies Vermelhas | Tsufurujin General | 2 | 1 | 2 |
 | Planícies Vermelhas | Tsufurujin Guerreiro | 2 | 0 | 0 |
-| Cânions | Dodoria | 2 | 1 | 2 |
-| Cânions | Zarbon | 2 | 1 | 3 |
+| Cânions | Dodoria | 2 | 1 | 0 |
+| Cânions | Zarbon | 2 | 1 | 0 |
 | Floresta Seca | Bardock | 2 | 0 | 11 |
 | Floresta Seca | Nappa | 1 | 0 | 7 |
 | Floresta Seca | Raditz | 2 | 0 | 8 |
 | Campos de Lava | Oozaru | 2 | 1 | 0 |
 | Campos de Lava | Oozaru Guerreiro | 2 | 1 | 0 |
-| Campos de Lava | Oozaru Dourado BOSS | 3 | 1 | 0 |
+| Campos de Lava | Oozaru Dourado BOSS | 3 | 1 | 4 |
 | Grande Cratera | Broly | 2 | 0 | 3 |
 | Grande Cratera | Rei Vegeta | 2 | 0 | 7 |
-| Grande Cratera | Freeza BOSS | 3 | 0 | 6 |
+| Grande Cratera | Freeza BOSS | 3 | 0 | 4 |
 
 A Sentinela alienígena/de elite, registrada como `ranged`, ainda consta como fonte extra de Aglomerado de Minério e tem uma fatia maior de Cristal Azul no sorteio comum, mas não tem spawn nas hunts atuais. Ambos os itens têm outras fontes ativas. Saibaman (registro `melee`) e Oozaru Super também têm definições no código sem spawn natural nas hunts auditadas. O Oozaru Dourado BOSS é uma espécie ativa distinta.
 
@@ -46,11 +46,11 @@ Os 35 itens abaixo já existem no catálogo. A coluna indica o encontro, desafio
 | Cell | Armadura de Cell, Botas de Cell, Calça de Cell, Capacete de Cell |
 | Gohan | Calça Roxa de Gohan, Traje de Gohan |
 | Shin de Elite | Armadura Celestial de Elite, Calça Celestial de Elite |
-| Janemba | Espada de Janemba |
+| Janemba | Espada de Janemba, Botas do Janemba, Chifres do Janemba |
 | Gogeta ou Gotenks | Colete Metamoru, Calça Metamoru |
 | Trunks do Futuro | Botas do Futuro, Jaqueta de Trunks, Calça de Trunks |
 | Gogeta | Botas de Gogeta |
-| Goku | Gi de Goku, Gi de Goku com Kanji, Botas de Goku, Calça de Goku |
+| Goku | Gi de Goku com Kanji, Botas de Goku, Calça de Goku |
 | Grande Saiyaman | Traje do Grande Saiyaman, Capacete do Grande Saiyaman |
 | Goku Criança | Gi de Goku Criança, Calça de Goku Criança |
 | Majin Buu | Botas de Majin Buu, Capuz de Majin Buu, Jaqueta de Majin Buu, Calça de Majin Buu |

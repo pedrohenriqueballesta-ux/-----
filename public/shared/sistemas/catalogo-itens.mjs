@@ -10,8 +10,8 @@ const recursos = [
   ["antenas-namek","Antenas Namekuseijins",0.05,13,"comum",{"guerreiro":0.33,"veterano":0.34,"nail":0.42,"piccoloDaimaoh":0.38}],
   ["asas-namek","Asas de Inseto de Namek",0.03,6,"comum",{"inseto":0.36}],
   ["carne-oozaru","Carne de Oozaru",0.44,30,"comum",{"oozaru":0.48,"oozaruGuerreiro":0.6,"oozaruDourado":0.9}],
-  // Dinossauros do Vale da Cachoeira (primeira hunt, 25/11/2026): peso, preço e chances PROVISÓRIOS; ícone provisório
-  // recortado da folha do T-Rex.
+  // Dinossauros do Vale da Cachoeira (primeira hunt, 25/11/2026): peso, preço e chances PROVISÓRIOS. Ícone: arte do
+  // Pedro (01/12/2026), só recortada do fundo magenta e reduzida para 144×144, sem mudar as cores.
   ["carne-dinossauro","Carne de Dinossauro",0.4,6,"comum",{"estegossauro":0.3,"triceratops":0.32,"espinossauro":0.36,"tiranossauro":0.42}],
   ["circuito-tsufu","Circuito Tsufu",0.08,56,"incomum",{"tsufuruGuerreiro":0.27,"tsufuruGeneral":0.33,"hatchiyack":0.45}],
   ["cristal-azul","Cristal Azul",0.09,21,"comum",{}],
@@ -42,7 +42,9 @@ const equipamentos = [
   ["calca-broly","Calça de Broly",2.7,1280,"epico","calca",132,15,1.4,0,{"broly":0.0078}],
   ["traje-broly-super","Traje de Broly Super",5.35,2850,"epico","peito",145,27,2.3,0,{"broly":0.0035}],
   ["bastao-magico","Bastão Mágico",1.35,135,"incomum","arma",22,1,0.38,7,{"nail":0.013,"neva":0.07,"boss":0.24}],
-  ["botas-blindadas-roxas","Botas Blindadas Roxas",2.82,620,"raro","botas",72,9,0.56,0,{"zarbon":0.0135,"dodoria":0.006,"freezaBoss":0.08}],
+  // Set do Janemba (Pedro, 01/12/2026): botas e chifres saíram de Dodoria, Zarbon e Freeza BOSS e esperam o mob
+  // Janemba, como a espada. Os ids antigos ficam para não mexer em quem já tem as peças no save.
+  ["botas-blindadas-roxas","Botas do Janemba",2.82,620,"raro","botas",72,9,0.56,0,"@Janemba"],
   ["botas-brancas","Botas Brancas de Treino",1.03,72,"comum","botas",12,2,0.27,0,{"veterano":0.017,"subboss":0.045}],
   ["botas-faixas-azuis","Botas de Faixas Azuis",1.34,210,"incomum","botas",34,5,0.58,0,{"nail":0.018,"piccoloDaimaoh":0.0135,"neva":0.075}],
   ["botas-vegeta","Botas de Vegeta",2.36,2200,"epico","botas",120,17,2.15,0,{"reiVegeta":0.0062,"oozaruDourado":0.31}],
@@ -57,20 +59,24 @@ const equipamentos = [
   ["calca-gohan","Calça Roxa de Gohan",1.14,640,"raro","calca",62,7,1.35,0,"@Gohan"],
   ["calca-roxa","Calça Roxa de Treino",0.93,115,"incomum","calca",18,3,0.51,0,{"nail":0.0155,"piccoloDaimaoh":0.012}],
   ["calca-saiyajin","Calça Saiyajin Azul",1.53,250,"incomum","calca",48,5,0.52,0,{"nappa":0.023,"raditz":0.031,"bardock":0.037}],
-  ["capacete-chifres","Capacete de Chifres Roxos",1.56,850,"raro","cabeca",96,11,0.8,0,{"zarbon":0.0052,"freezaBoss":0.075}],
+  ["capacete-chifres","Chifres do Janemba",1.56,850,"raro","cabeca",96,11,0.8,0,"@Janemba"],
   ["armadura-shin-elite","Armadura Celestial de Elite",4.75,24000,"lendario","peito",245,35,6.4,0,"@Shin de Elite"],
   ["calca-shin-elite","Calça Celestial de Elite",1.45,11000,"epico","calca",230,13,3.9,0,"@Shin de Elite"],
   ["espada-janemba","Espada de Janemba",5.7,29000,"lendario","arma",265,5,4.5,49,"@Janemba"],
   ["armadura-freeza","Armadura da Força Freeza",6.71,4600,"epico","peito",140,26,2.55,0,{"freezaBoss":0.2}],
   ["botas-freeza","Botas da Força Freeza",2.31,2250,"epico","botas",122,14,1.8,0,{"freezaBoss":0.24}],
   ["capacete-freeza","Capacete da Força Freeza",1.78,2150,"epico","cabeca",121,13,1.72,0,{"freezaBoss":0.25}],
-  ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"raro","calca",116,10,1.32,0,{"freezaBoss":0.22,"zarbon":0.0055,"dodoria":0.003}],
+  // Peça da Força Freeza: só do Freeza BOSS (Pedro, 01/12/2026: saiu de Dodoria e Zarbon).
+  ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"raro","calca",116,10,1.32,0,{"freezaBoss":0.22}],
   ["colete-fusao","Colete Metamoru",2.85,14000,"epico","peito",220,21,5.4,0,"@Gogeta ou Gotenks"],
   ["calca-fusao","Calça Metamoru",1.48,14500,"epico","calca",222,19,4.8,0,"@Gogeta ou Gotenks"],
   ["botas-futuro","Botas do Futuro",1.76,1750,"raro","botas",123,11,2.05,0,"@Trunks do Futuro"],
   ["botas-gogeta","Botas de Gogeta",1.55,15500,"lendario","botas",245,20,5.0,0,"@Gogeta"],
   ["traje-gohan","Traje de Gohan",2.45,1200,"raro","peito",72,11,1.7,0,"@Gohan"],
-  ["gi-goku","Gi de Goku",2.62,1080,"raro","peito",75,9,1.95,0,"@Goku"],
+  // Armadura do Goku (Pedro, 01/12/2026): antigo "Gi de Goku" (mesmo id e arte), com os atributos da Couraça Vulcânica,
+  // que deixou de existir. Fontes exclusivas: task dos Oozarus (Campos de Lava) e Oozaru Dourado BOSS, 2% por abate
+  // (PROVISÓRIO; a escala de chefe .45 é aplicada em calibrarDrops: .044445 × .45 = 2%).
+  ["gi-goku","Armadura do Goku",6.8,9600,"epico","peito",470,42,5.2,0,{"oozaruDourado":0.044445}],
   ["gi-goku-costas","Gi de Goku com Kanji",2.73,3200,"epico","peito",155,18,3.4,0,"@Goku"],
   ["botas-goku","Botas de Goku",1.48,750,"raro","botas",70,6,1.38,0,"@Goku"],
   ["calca-goku","Calça de Goku",1.42,19000,"lendario","calca",235,23,4.55,0,"@Goku"],
@@ -111,7 +117,6 @@ const equipamentos = [
   ["camisa-inicial","Camisa de Iniciante",0.48,5,"comum","peito",1,1,0.14,0,"#inicial"],
   ["manoplas-fronteira","Manoplas da Fronteira",1.05,5500,"epico","braco",295,21,3.4,15,"#task-vegeta-floresta","luvas-hatchiyack"],
   ["botas-batedor","Botas do Batedor",2.2,6800,"epico","botas",380,28,4.3,0,"#task-terra-floresta","botas-vegeta"],
-  ["couraca-vulcanica","Couraça Vulcânica",6.8,9600,"epico","peito",470,42,5.2,0,"#task-vegeta-lava","armadura-freeza"],
   ["calca-guardiao-cratera","Calça do Guardião da Cratera",1.94,13000,"epico","calca",570,32,5.9,0,"#task-norte","calca-shin-elite"],
   ["botas-montanhista","Botas do Montanhista",2.6,16500,"lendario","botas",690,37,6.6,0,"#task-terra-neve","botas-brancas"],
   ["lamina-grande-cratera","Lâmina da Grande Cratera",7.8,26000,"lendario","arma",830,24,6.4,80,"#task-vegeta-cratera","espada-z"],
@@ -184,7 +189,8 @@ export function descricaoItem(item) {
   const dados = [RARIDADES_ITENS[item.raridade] ?? 'Item', 'Peso ' + numero(item.peso) + ' kg'];
   if (item.slot) {
     dados.push('Nível ' + item.nivel, 'Defesa +' + item.defesa, 'Ki/s +' + numero(item.kiPorSegundo));
-    if (item.ataque) dados.push('Ataque +' + item.ataque);
+    // Arma: Atk estilo Tibia, multiplica o ataque físico (1 + Atk ÷ 50; ver fatorArma em characters.mjs).
+    if (item.ataque) dados.push(item.slot === 'arma' ? 'Atk ' + item.ataque + ' (ataque físico ×' + numero(1 + item.ataque / 50) + ')' : 'Ataque +' + item.ataque);
   }
   if (Number.isFinite(item.precoNpc)) dados.push('Venda ao NPC ' + numero(item.precoNpc) + ' Z');
   return dados.join(' · ');

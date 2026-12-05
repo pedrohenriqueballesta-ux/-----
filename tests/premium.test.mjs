@@ -56,7 +56,8 @@ test('passe premium libera níveis anteriores em toda a conta e não muda XP',()
 });
 test('recompensas gratuitas, premium e limite de mochila são validados atomicamente',()=>{
  const c=cena();passeDoPersonagem(c.p,c.agora()).xp=5000;const z=c.p.zeni;
- assert.equal(c.economia.resgatar(c.a,c.p,1,'gratis').ok,true);assert.equal(c.p.zeni,z+50);assert.equal(c.economia.resgatar(c.a,c.p,1,'gratis').ok,false);assert.equal(c.economia.resgatar(c.a,c.p,6,'gratis').ok,false);
+ // Nível 1 gratuito dá a skin Goku Natalino (colecionável da conta), não mais 50 Zeni.
+ assert.equal(c.economia.resgatar(c.a,c.p,1,'gratis').ok,true);assert.equal(c.p.zeni,z);assert.ok(c.economia.carteira(c.a).colecao.includes('goku-natalino'));assert.equal(c.economia.resgatar(c.a,c.p,1,'gratis').ok,false);assert.equal(c.economia.resgatar(c.a,c.p,6,'gratis').ok,false);
  c.p.stats.capacity=0;const estoque=c.p.inventory.ki;assert.equal(c.economia.resgatar(c.a,c.p,2,'gratis').ok,false);assert.equal(c.p.inventory.ki,estoque);assert.equal(passeDoPersonagem(c.p,c.agora()).resgatadas.includes('gratis:2'),false);
  c.p.stats.capacity=9999;assert.equal(c.economia.resgatar(c.a,c.p,2,'gratis').ok,true);assert.equal(c.p.inventory.ki,estoque+2);assert.equal(c.economia.resgatar(c.a,c.p,5,'gratis').ok,true);assert.equal(c.economia.carteira(c.a).saldo,10);
 });

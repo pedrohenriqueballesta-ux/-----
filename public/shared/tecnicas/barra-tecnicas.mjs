@@ -16,7 +16,16 @@ import {GALICK} from './galick-gun.mjs';
 import {FINAL_FLASH,formaFinalFlash} from './final-flash.mjs';
 import {BIG_BANG_ATTACK,formaBigBangAttack} from './big-bang-attack.mjs';
 
+// Rajada de Ki na aba Técnicas (Pedro, 01/12/2026): para ser arrastada para a action bar ela precisa de um ícone, que
+// ainda depende de arte (prompt entregue ao Pedro). Quando o PNG chegar em ICONE_RAJADA_KI, trocar
+// RAJADA_KI_NA_BARRA para true: a rajada entra no catálogo, na aba Técnicas de todas as vocações e na action bar.
+export const ICONE_RAJADA_KI='/assets/skills/rajada-ki/icone.png';
+export const RAJADA_KI_NA_BARRA=true;
+export const nivelRajadaKi = vocacao => vocacao==='piccolo' ? 1 : CONFIG.skills.ki;
+export const TECNICA_RAJADA_KI=Object.freeze({id:'skill:ki',nome:'Rajada de Ki',nivel:CONFIG.skills.ki,imagem:ICONE_RAJADA_KI,custo:`${CONFIG.skillCosts.ki} Ki`,recarga:`${CONFIG.skillCooldowns.ki.toLocaleString('pt-BR')} s`});
+
 export const TECNICAS=Object.freeze([
+ ...(RAJADA_KI_NA_BARRA?[TECNICA_RAJADA_KI]:[]),
  {id:'skill:makankosappo',nome:MAKANKOSAPPO.nome,nivel:MAKANKOSAPPO.nivel,imagem:MAKANKOSAPPO.icone,custo:MAKANKOSAPPO.custo+' Ki',recarga:MAKANKOSAPPO.recarga+' s'},
  {id:'skill:mysticAttack',nome:MYSTIC_ATTACK.nome,nivel:MYSTIC_ATTACK.nivel,imagem:MYSTIC_ATTACK.icone,custo:'8% do Ki máximo',recarga:MYSTIC_ATTACK.recarga+' s'},
  {id:'skill:regeneracaoNamekuseijin',nome:REGENERACAO_NAMEKUSEIJIN.nome,nivel:REGENERACAO_NAMEKUSEIJIN.nivel,imagem:REGENERACAO_NAMEKUSEIJIN.icone,
@@ -52,16 +61,16 @@ export const TECNICAS=Object.freeze([
 const ids=new Set(TECNICAS.map(t=>t.id));
 // A lista do Profile mostra apenas magias e transformações do personagem.
 // Ataques básicos, movimento e itens continuam utilizáveis por seus outros controles.
-export const MAGIAS_PERSONAGEM=Object.freeze(TECNICAS.filter(t=>Object.hasOwn(GRANADAS_PICCOLO,t.id.slice(6))||['skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin','skill:chocolateBeam','skill:heal','skill:kame','skill:galick','skill:bigBangAttack','skill:finalFlash','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha'].includes(t.id)||Object.hasOwn(TECNICAS_BOO,t.id.slice(6))||(t.id.startsWith('form:')&&t.id!=='form:auto')));
+export const MAGIAS_PERSONAGEM=Object.freeze(TECNICAS.filter(t=>Object.hasOwn(GRANADAS_PICCOLO,t.id.slice(6))||['skill:ki','skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin','skill:chocolateBeam','skill:heal','skill:kame','skill:galick','skill:bigBangAttack','skill:finalFlash','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha'].includes(t.id)||Object.hasOwn(TECNICAS_BOO,t.id.slice(6))||(t.id.startsWith('form:')&&t.id!=='form:auto')));
 export const NOMES_TECNICAS_VEGETA=Object.freeze({'skill:heal':'Cura de Vida','skill:kame':'Kamehameha','skill:barrier':'Barreira de Ki','skill:ryuken':'Golpe do Orgulho'});
 export const tecnicaPorId=id=>TECNICAS.find(t=>t.id===id)||null;
-const tecnicasPiccolo = new Set(['skill:heal', 'skill:basic', 'skill:makankosappo', 'skill:mysticAttack', 'skill:regeneracaoNamekuseijin']);
+const tecnicasPiccolo = new Set(['skill:heal', 'skill:ki', 'skill:basic', 'skill:makankosappo', 'skill:mysticAttack', 'skill:regeneracaoNamekuseijin']);
 export function tecnicaDaVocacao(id, vocacao = 'goku') {
  if(id?.startsWith('skill:') && Object.hasOwn(GRANADAS_PICCOLO,id.slice(6)))return vocacao==='piccolo';
  if(['skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin'].includes(id))return vocacao==='piccolo';
  if(vocacao==='piccolo')return tecnicasPiccolo.has(id) || Boolean(id?.startsWith('item:'));
  if(id==='skill:chocolateBeam'||(id?.startsWith('skill:')&&Object.hasOwn(TECNICAS_BOO,id.slice(6))))return vocacao==='boo';
- if(vocacao==='boo'&&!id?.startsWith('form:'))return ['skill:heal','skill:basic'].includes(id) || Boolean(id?.startsWith('item:'));
+ if(vocacao==='boo'&&!id?.startsWith('form:'))return ['skill:heal','skill:basic','skill:ki'].includes(id) || Boolean(id?.startsWith('item:'));
  if(id==='skill:galick'||id==='skill:finalFlash'||id==='skill:bigBangAttack')return vocacao==='vegeta';
  if(!id?.startsWith('form:')||id==='form:auto')return true;
  return formasDaVocacao(vocacao).some(f=>f.forma===id.slice(5));
@@ -69,7 +78,7 @@ export function tecnicaDaVocacao(id, vocacao = 'goku') {
 
 export function tecnicasDoPerfil(vocacao) {
  return MAGIAS_PERSONAGEM.filter(({id})=>tecnicaDaVocacao(id,vocacao)
-  &&(vocacao!=='vegeta'||id.startsWith('form:')||id==='skill:heal'||id==='skill:galick'||id==='skill:finalFlash'||id==='skill:bigBangAttack'));
+  &&(vocacao!=='vegeta'||id.startsWith('form:')||id==='skill:heal'||id==='skill:ki'||id==='skill:galick'||id==='skill:finalFlash'||id==='skill:bigBangAttack'));
 }
 
 export const acaoDaTecnica=(id, estado)=>id?.startsWith('skill:')?{type:'skill',skill:id.slice(6)}:id==='form:auto'?{type:'transform', ...(estado ? { forma: formaDisponivel(estado.level, estado.vocacao)?.forma } : {})}:id?.startsWith('form:')?{type:'transform',forma:id.slice(5)}:id?.startsWith('item:')?acaoConsumivel(id.slice(5)):null;
@@ -86,6 +95,7 @@ export function atualizarBarraPadrao(p){
  if(!p.barraTecnicas.includes(proxima))p.barraTecnicas[1]=proxima;
 }
 export function nivelDaTecnica(tecnica, vocacao) {
+ if (tecnica.id==='skill:ki') return nivelRajadaKi(vocacao);
  if (!tecnica.id.startsWith('form:')) return tecnica.nivel;
  const formas = formasDaVocacao(vocacao);
  const forma = tecnica.id==='form:auto' ? formas[0] : formas.find(f => f.forma === tecnica.id.slice(5));
@@ -101,6 +111,7 @@ export function tecnicaDisponivel(id,estado){
  if(boo&&estado) return estado.vocacao==='boo'&&estado.level>=boo.nivel&&
   estado.ki>=custoTecnicaBoo(boo,estado.stats.ki)&&!(estado[boo.id+'Remaining']>0);
  return Boolean(tecnica&&estado&&estado.level>=nivelDaTecnica(tecnica,estado.vocacao)&&tecnicaDaVocacao(id,estado.vocacao)&&
+   (id!=='skill:ki'||(estado.ki>=CONFIG.skillCosts.ki&&!(estado.shotRemaining>0)))&&
    (id!=='skill:chocolateBeam'||(estado.ki>=CHOCOLATE_BEAM.custo&&!(estado.chocolateBeamRemaining>0)))&&
    (id!=='skill:regeneracaoNamekuseijin'||(estado.forma==='base'&&estado.ki>=custoRegeneracaoNamekuseijin(estado.stats?.ki)&&!(estado.regeneracaoNamekuseijinRemaining>0)))&&
    (id!=='skill:mysticAttack'||(estado.forma==='base'&&estado.ki>=custoMysticAttack(estado.stats?.ki)&&!(estado.mysticAttackRemaining>0)))&&

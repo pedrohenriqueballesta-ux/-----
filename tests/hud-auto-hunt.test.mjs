@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 test('Auto Hunt abre como painel não modal e alterna o estado acessível sem iniciar a caça', async () => {
-  const chaves = ['document','innerWidth','innerHeight','addEventListener'];
+  // A HUD carrega a arte ao ser importada: no Node, Image é simulado como nos outros testes de desenho.
+  const chaves = ['document','innerWidth','innerHeight','addEventListener','Image'];
   const originais = Object.fromEntries(chaves.map(k => [k, globalThis[k]]));
   const atributos = new Map(), metodos = [];
   const painel = { open: false, style: {}, show() { this.open = true; metodos.push('show'); },
@@ -11,6 +12,7 @@ test('Auto Hunt abre como painel não modal e alterna o estado acessível sem in
   try {
     globalThis.innerWidth = 1600; globalThis.innerHeight = 950;
     globalThis.addEventListener = () => {};
+    globalThis.Image = class { complete = false; naturalWidth = 0; };
     globalThis.document = { documentElement: { style: { setProperty() {} } },
       getElementById: id => id === 'autoHuntDialog' ? painel : id === 'autoHuntButton' ? botao : null };
     const { alternarAutoHunt, encaixarAutoHunt } = await import('../public/client/hud.mjs');

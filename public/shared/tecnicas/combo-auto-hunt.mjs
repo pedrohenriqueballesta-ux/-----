@@ -13,8 +13,13 @@ const ofensivas = {
   piccolo: [LIGHT_GRENADE.id, HELLZONE.id, MAKANKOSAPPO.id, MYSTIC_ATTACK.id],
   boo: ['chocolateBeam', ...Object.keys(TECNICAS_BOO)],
   vegeta: ['galick', 'finalFlash', 'bigBangAttack'],
-  goku: ['kame', 'superKamehameha', 'ryuken', 'genki']
+  goku: ['kame', 'superKamehameha', 'ryuken', 'genki', 'barrier']
 };
+// Técnicas defensivas do combo (Pedro, 02/12/2026): disparam por % de vida, com prioridade sobre as de ataque e sem
+// respeitar a reserva de Ki. Hoje só a Barreira de Ki do Goku.
+export const DEFENSIVAS_COMBO = Object.freeze(['barrier']);
+export const VIDA_PADRAO_BARREIRA = 50;
+export const ehDefensiva = id => DEFENSIVAS_COMBO.includes(id);
 const custos = { ...CONFIG.skillCosts, makankosappo:MAKANKOSAPPO.custo, galick: GALICK.custo, chocolateBeam:CHOCOLATE_BEAM.custo, ryuken: RYUKEN.custo, superKamehameha: SUPER_KAME.custo };
 
 export const MAX_MINIMO_MOBS_COMBO = 4;
@@ -24,7 +29,7 @@ export const minimoMobsPadrao = id => TECNICAS_BOO[id]?.minimoCombo ?? 1;
 export const tecnicasDoCombo = vocacao => ofensivas[vocacao] || [];
 
 export function comboPadrao(vocacao) {
-  return { ordem: tecnicasDoCombo(vocacao).map(id => ({ id, ki: 0 })), reserva: 20, buff: null, buffMaisAlto: false };
+  return { ordem: tecnicasDoCombo(vocacao).map(id => ehDefensiva(id) ? { id, ki: 0, vida: VIDA_PADRAO_BARREIRA } : { id, ki: 0 }), reserva: 20, buff: null, buffMaisAlto: false };
 }
 
 const porcentagem = n => Number.isInteger(n) && n >= 0 && n <= 100;
@@ -39,9 +44,11 @@ export function validarCombo(valor, vocacao) {
     if (!linha || !tecnicas.includes(linha.id) || !porcentagem(linha.ki) || vistos.has(linha.id)) return null;
     if (linha.minMobs !== undefined &&
       (!Number.isInteger(linha.minMobs) || linha.minMobs < 1 || linha.minMobs > MAX_MINIMO_MOBS_COMBO)) return null;
+    if (ehDefensiva(linha.id) ? !(Number.isInteger(linha.vida) && linha.vida >= 1 && linha.vida <= 100) : linha.vida !== undefined) return null;
     vistos.add(linha.id);
   }
-  return { ordem: valor.ordem.map(({ id, ki, minMobs }) => minMobs === undefined ? { id, ki } : { id, ki, minMobs }), reserva: valor.reserva, buff: valor.buff, buffMaisAlto: valor.buffMaisAlto ?? false };
+  return { ordem: valor.ordem.map(({ id, ki, minMobs, vida }) => ehDefensiva(id) ? { id, ki: 0, vida }
+    : minMobs === undefined ? { id, ki } : { id, ki, minMobs }), reserva: valor.reserva, buff: valor.buff, buffMaisAlto: valor.buffMaisAlto ?? false };
 }
 
 export function kiPermiteCombo(p, id, minimo = 0) {

@@ -1,3 +1,4 @@
+import { nivelRajadaKi } from '../../shared/tecnicas/barra-tecnicas.mjs';
 import { REGENERACAO_NAMEKUSEIJIN, custoRegeneracaoNamekuseijin } from '../../shared/tecnicas/regeneracao-namekuseijin.mjs';
 import { MYSTIC_ATTACK, custoMysticAttack } from '../../shared/tecnicas/mystic-attack.mjs';
 import { GRANADAS_PICCOLO, HELLZONE, custoGranadaPiccolo } from '../../shared/tecnicas/granadas-piccolo.mjs';
@@ -5,6 +6,7 @@ import { MAKANKOSAPPO, estagioMakankosappo } from '../../shared/tecnicas/makanko
 import { TECNICAS_BOO, custoTecnicaBoo, estagioTecnicasBoo } from '../../shared/tecnicas/majin-boo.mjs';
 import { CHOCOLATE_BEAM } from '../../shared/tecnicas/chocolate-beam.mjs';
 import { CONFIG } from '../../shared/nucleo/config.mjs';
+import { fatorArma } from '../../shared/nucleo/characters.mjs';
 import { recargaConsumivel } from './recargas-hud.mjs';
 import { CONSUMIVEIS_LOOT } from '../../shared/tecnicas/consumiveis-loot.mjs';
 import { aplicarRaridadeItem } from './hud-elementos.mjs';
@@ -14,6 +16,7 @@ import { ITENS_PREMIUM } from '../../shared/sistemas/itens-premium.mjs';
 import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
 import { CURA, curaPorNivel } from '../../shared/tecnicas/cura.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, nomeDaForma } from '../../shared/tecnicas/formas.mjs';
+import { duracaoBarreira } from '../../shared/tecnicas/barreira-ki.mjs';
 import { RYUKEN, danoRyuken } from '../../shared/tecnicas/ryuken.mjs';
 import { KAME, SUPER_KAME } from '../../shared/tecnicas/kamehameha.mjs';
 import { ESTAGIOS_GALICK, estagioGalick } from '../../shared/tecnicas/galick-gun.mjs';
@@ -29,7 +32,15 @@ export function detalhesHabilidade(chave, estado) {
   const skillChave=chave?.startsWith('skill:');
   if (skillChave) {
     chave = chave.slice(6);
-    if (chave === 'ki') return null;
+    // Rajada de Ki de volta à barra (Pedro, 01/12/2026): mesmo nível, custo e recarga do servidor.
+    if (chave === 'ki') {
+      const nivel = nivelRajadaKi(estado.vocacao), restante = estado.shotRemaining || 0, custo = CONFIG.skillCosts.ki;
+      return { nome: 'Rajada de Ki', linhas: [
+        ['Desbloqueia', 'Nível ' + nivel], ['Custo', custo + ' Ki'], ['Cooldown', segundos(CONFIG.skillCooldowns.ki)],
+        ['Efeito', 'Disparo de ki à distância, de todas as vocações. O Ataque automático do Auto Hunt também usa.'],
+        ['Estado', estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : estado.ki < custo ? 'Ki insuficiente' : 'Disponível']
+      ] };
+    }
   }
   if(itemChave)chave=chave.slice(5);
   if (Object.hasOwn(CONSUMIVEIS_LOOT, chave) || Object.hasOwn(ITENS_PREMIUM, chave)) return detalhesItem(chave, estado, 'barra');
@@ -159,6 +170,7 @@ export function detalhesHabilidade(chave, estado) {
     return { nome: galick && estado.galickVersao ? 'Galick Gun V' + estado.galickVersao : NOMES[chave], linhas: [
       ['Desbloqueia', 'Nível ' + nivel], ['Custo', custo + ' Ki'], ['Cooldown', segundos(recarga)],
       ...(chave === 'heal' ? [['Cura', Number((cura.percentual * 100).toFixed(1)).toLocaleString('pt-BR') + '% do HP máximo']] : []),
+      ...(chave === 'barrier' ? [['Duração', segundos(duracaoBarreira(estado.forma, estado.vocacao)) + ' na forma atual (+2 s por transformação)'], ['Recarga', 'Começa quando a barreira acaba']] : []),
       ...(chave === 'kame' ? [['Alvo', 'Mob selecionado'], ['Impacto', 'Dano completo no alvo; dano adicional dividido entre os demais mobs na área da sprite']] : []),
       ...(galick ? [['Alvo', 'Mob selecionado'], ['Alcance', (estagioGalick(estado.level) ?? ESTAGIOS_GALICK[0]).alcance + ' unidades'], ['Origem', 'Mãos do Vegeta']] : []),
       ['Estado', galick && estado.vocacao !== 'vegeta' ? 'Exclusiva do Vegeta' : estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : galick && estado.ki < custo ? 'Ki insuficiente' : 'Desbloqueada']
@@ -193,7 +205,7 @@ export function detalhesItem(id, estado, local = 'mochila') {
   if (item.raridade) linhas.push(['Raridade', RARIDADES_ITENS[item.raridade]]);
   if (item.slot) {
     linhas.push(['Nível exigido', item.nivel], ['Defesa', '+' + item.defesa], ['Regeneração de Ki', '+' + numeroItem(item.kiPorSegundo) + ' Ki/s']);
-    if (item.ataque) linhas.push(['Ataque', '+' + item.ataque]);
+    if (item.ataque) linhas.push(item.slot === 'arma' ? ['Ataque da arma', 'Atk ' + item.ataque + ' · ataque físico ×' + numeroItem(fatorArma(item.ataque))] : ['Ataque', '+' + item.ataque]);
     if (local === 'equipado' && estado?.level < item.nivel) linhas.push(['Estado', 'Bônus inativos no nível atual']);
   }
   linhas.push(['Peso', numeroItem(item.peso) + ' kg']);

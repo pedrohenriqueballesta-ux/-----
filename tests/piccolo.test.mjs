@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { CONFIG, lugar } from '../public/shared/nucleo/config.mjs';
-import { tecnicasDoPerfil } from '../public/shared/tecnicas/barra-tecnicas.mjs';
+import { nivelDaTecnica, tecnicaPorId, tecnicasDoPerfil } from '../public/shared/tecnicas/barra-tecnicas.mjs';
 import { formasDaVocacao } from '../public/shared/tecnicas/formas.mjs';
 import { DIRECTIONS } from '../public/render/mapa/camera.mjs';
 import { SHEET_VIEWS } from '../public/art/sheet-views.mjs';
@@ -15,7 +15,8 @@ test('Piccolo Base tem ataques comuns no nível 1, sem golpes de outras vocaçõ
   assert.equal(p.character, 'Piccolo');
   assert.equal(p.level, 1);
   assert.equal(p.forma, 'base');
-  assert.deepEqual(tecnicasDoPerfil(p.vocacao).filter(t=>!t.planejada).map(t=>t.id), ['skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin','skill:hellzoneGrenade','skill:lightGrenade','skill:heal']);
+  assert.deepEqual(tecnicasDoPerfil(p.vocacao).filter(t=>!t.planejada).map(t=>t.id), ['skill:ki','skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin','skill:hellzoneGrenade','skill:lightGrenade','skill:heal']);
+  assert.equal(nivelDaTecnica(tecnicaPorId('skill:ki'),p.vocacao),1);
   assert.deepEqual(formasDaVocacao(p.vocacao), []);
   assert.ok(!p.barraTecnicas.some(id => id?.startsWith('form:')));
   game.levar(p, lugar('inicial'));
