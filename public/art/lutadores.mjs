@@ -33,6 +33,10 @@ export const LUTADORES = { nail: { altura:ALTURA_NAMEK_NORTE, passo: 148 }, picc
   roboMai: { altura: 82 }, roboShu: { altura: 82 }, roboPilaf: { altura: 86 }, maquinaPilaf: { altura: 150 },
   // Yamcha com o Puar ao lado (Vale da Cachoeira, Pedro 25/11/2026); a altura é a do Yamcha.
   yamcha: { altura: 74 },
+  // Tao Pai Pai na Floresta do Sudeste (Pedro, 03/12/2026), no lugar do Dodoria; altura PROVISÓRIA, a de um adulto como o Yamcha.
+  taoPaiPai: { altura: 76 },
+  // Resto da Floresta do Sudeste (04/12/2026), alturas PROVISÓRIAS: Chaos pequeno, Tenshinhan alto; chefes um pouco maiores.
+  chaos: { altura: 58 }, tenshinhan: { altura: 86 }, taoCyborg: { altura: 82 }, tenshinhanBoss: { altura: 94 }, mestreTsuru: { altura: 80 },
   // Androides nas Montanhas Nevadas (Pedro, 25/11/2026): o 16 é bem maior (o GPT desenhou os três quase da mesma altura).
   androide18: { altura: 72 }, androide17: { altura: 74 }, c17Infernal: { altura: 76 }, superC17: { altura: 84 }, androide16: { altura: 96 },
   // Saga do Cell (Pedro, 25/11/2026): Cell Jr. e Cell Imperfeito no Deserto e na Ilha. Os demais ainda SEM sprite própria

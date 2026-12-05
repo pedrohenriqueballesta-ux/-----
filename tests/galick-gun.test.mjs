@@ -290,6 +290,7 @@ test('Auto Hunt para perto do limite de cada Galick Gun e avança só depois do 
     assert.ok(disparo.distanciaContato <= alcance);
     assert.ok(disparo.distanciaContato > alcance - 3 * passo * player.stats.mobility);
     const xDisparo = player.x;
+    for (let i = 0; i < 100 && game.emPoseDeDisparo(player); i++) { assert.equal(player.x, xDisparo); game.tick(passo); }
     game.tick(passo);
     assert.ok(player.x > xDisparo, 'continua avançando após disparar');
   }

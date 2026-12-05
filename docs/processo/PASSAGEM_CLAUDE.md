@@ -1,5 +1,43 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Floresta do Sudeste: Tao Pai Pai, Tenshinhan, Chaos e três chefes — 04/12/2026
+
+Decisão do Pedro. A Floresta do Sudeste (Terra) passa a ter só **Tao Pai Pai, Chaos e Tenshinhan** (5 / 4 / 3, nessa
+ordem de força: Chaos < Tao < Tenshinhan); o Zarbon sai. Tabela própria `terra-floresta` em `enemies.mjs` (antes a
+Floresta lia a dos Cânions). Três chefes, regras em `public/shared/sistemas/chefes-floresta.mjs`:
+
+- **Tao Pai Pai Cyborg BOSS** (pessoal): aparece a cada **300 Tao Pai Pai** derrotados na Floresta. A task da hunt
+  passou a ser "300 Tao Pai Pai" (recompensa igual: Botas do Batedor), então a primeira vez coincide com a task.
+- **Tenshinhan BOSS** (raro do mundo): ponto sorteado da Floresta, respawn de chefe raro (45–90 min). **Tempo
+  PROVISÓRIO**, o Pedro vai definir no balanceamento. A vitória conta para quem recebe o crédito do abate.
+- **Mestre Tsuru BOSS** (pessoal): só aparece para quem venceu o Cyborg **e** o Tenshinhan. Vencido, as duas
+  vitórias zeram; para ele voltar, vença os dois de novo (a ideia é segurar o jogador na hunt).
+- Os três estão no God Mode (invocar chefe). Números, drops (Cristal Vermelho 60% e Minério) e alturas: PROVISÓRIOS.
+- **Arte**: todas com folhas do Pedro. Tenshinhan e Chaos: 4 folhas, recorte padrão. Chefes: 5 folhas (a 5ª é o
+  especial). Tenshinhan BOSS e Mestre Tsuru no recorte padrão; **Tao Pai Pai Cyborg no `conectado`** (a túnica rosa some no
+  padrão), com tolerância **220** (o fundo escurecido sob os pés ficava) e **160 no Super Dodonpa** (com 220 o brilho rosa
+  do raio, da mesma cor do fundo, sumia). Próximos efeitos rosa: pedir ao ChatGPT fundo verde (`chroma_verde.py`).
+- **Especiais** (`ESPECIAIS_FLORESTA`, mesmo sistema do C17 Infernal): Super Dodonpa (Cyborg, rosa), Kikoho (Tenshinhan
+  BOSS, amarelo maior) e Dodonpa (Tsuru, amarelo fino e rápido); aviso com a pose da folha 5 e projétil que persegue o
+  alvo. Números PROVISÓRIOS.
+
+## Vegetto com arte própria — 03/12/2026
+
+- Pedro mandou 5 folhas do Vegetto (zip no Discord; originais em `~/idle-dbz/referencias/vegetto/`): parado, caminhada
+  revisada, soco, rajada de palma e Big Bang Kamehameha. Recorte limpo (0 px magenta), corpo 266–280 px.
+- **Cabelo preto bem escuro (decisão do Pedro):** veio vinho; escurecido por `ferramentas/escurecer_cabelo.py` (só a
+  mancha do cabelo; `--energia` no Big Bang protege o estouro vermelho). Cópias em `referencias/vegetto/cabelo-preto/`.
+- Ramo `feature/vegetto-aparencia` (empilhado sobre o Purificador): forma `vegito` usa parado, andar, soco e rajada
+  próprios (`FOLHAS_GOKU_VEGETTO`); **Kamehameha e Genki Dama** chegaram no mesmo dia (zip do Pedro, já com cabelo
+  preto) e também são próprias — as seis poses do Vegetto são dele.
+- **Big Bang Kamehameha** (ramo `feature/big-bang-kamehameha`, empilhado sobre o Vegetto): exclusivo da forma Vegetto;
+  ×45 do ataque, 75 Ki, 18 s, alcance 10 tiles — PROVISÓRIO, escolhido pelo Pedro. Id `bigBangKame` (não confundir com
+  o `bigBangAttack` do Vegeta). Mesmo fluxo do Purificador: carga 0,9 s nas colunas 0–2 da folha do Vegetto (braços
+  abertos, uma esfera em cada mão, juntas no peito), disparo na coluna 3, esfera persegue e acerta, impacto de 8
+  quadros (0,64 s) com o **anel nos pés do mob e a explosão no meio do corpo**, escala pela altura dele.
+  Efeitos do ChatGPT em fundo VERDE (o efeito tem preto); `ferramentas/chroma_verde.py` tira o verde e o contorno
+  amarelado da borda. Originais em `~/idle-dbz/referencias/vegetto/bigbang-efeitos/`.
+
 ## Cratera de Nail — quarta hunt de Namekusei (09/11/2026)
 
 - **DECIDIDO:** quarta hunt na ilha norte, ID `norte`, nome Cratera de Nail,
@@ -687,6 +725,15 @@ Câmera e zoom (desde 28/10/2026): todos os valores ficam em `CAMERA`, em `publi
 
 O campo de visão é medido em **unidades do mundo**, não em pixels de tela: com zoom 100%, qualquer tela mostra a mesma área de mundo (1200×750 = 900 mil unidades²), com teto de 1300 no lado maior e piso de 600 no lado menor; o piso vence o teto. Escala = `min(max(√(largura·altura/900000), ladoMaior/1300), ladoMenor/600) * zoom`. Clique converte pela câmera e escala atuais.
 
+**DECIDIDO (Pedro, 02/12/2026, ajusta o parágrafo abaixo): a câmera PARA ONDE O DESENHO DO MAPA ACABA.** A câmera
+sempre centralizada (#165) mostrava fundo liso além do desenho em 13 das 18 áreas (auditoria em todos os pontos
+andáveis, tela 1920×1080: Floresta do Sudeste até 71% da tela, Vila Namekiana e Porunga ~45%, Clareira, Floresta Seca,
+Planícies Vermelhas, Campos de Lava, Neve, Cratera de Nail, Cânions, Campo de Batalha, Descampado, Deserto). Agora:
+centralizada no personagem e presa ao retângulo da imagem do chão (`retanguloDoDesenho`: o chão da área na Terra
+Selvagem, o planeta inteiro em Namek/Vegeta). Auditoria depois: 0 pontos com faixa lisa em telas de computador (zoom
+100% e 80%) e todas as chegadas centralizadas. Única exceção: celular em pé na Clareira do Centro (desenho de 982 de
+altura, mais baixo que a tela), que já acontecia antes; celular fica para depois.
+
 **DECIDIDO (Pedro, 02/12/2026), substitui a câmera presa à área de 03/11:** a câmera fica **sempre centralizada no
 personagem**. Antes ela parava na borda da área da hunt; como os portais de chegada ficam perto da borda, o personagem
 saía do centro e o portal sumia da visão (relato no Discord, Planalto do Porunga). Agora, perto da borda, aparece o resto
@@ -950,6 +997,39 @@ Pedido do Pedro: janelas com cadeado no cabeçalho (na mochila, ao lado de minim
 
 - **VERIFICADO:** 364 testes passaram, `npm run check` passou e servidor reiniciado em http://localhost:3000. Testes novos confirmam aquisição a 600 unidades com técnicas ligadas/desligadas e rejeição de mobs fora do raio, mortos, em safe zone ou de outra hunt.
 
+
+## Gogeta com arte própria — 02/12/2026
+
+- Ramo `feature/gogeta-aparencia`. **DECIDIDO (Pedro):** as folhas `Gogeta_Base_5_Folhas.zip` (Gogeta de cabelo preto)
+  são a aparência da **transformação Gogeta do Goku** (nível 700, 1 h). Originais em `~/idle-dbz/referencias/gogeta-base/`.
+- **IMPLEMENTADO:** parado, andar, soco e rajada recortados com `fatiar_caminhada.py` (halo, magenta; 0 pixel magenta
+  sobrando) em `public/assets/goku/gogeta/`, módulos `goku-gogeta-*.mjs` e `FOLHAS_GOKU_GOGETA`. `drawGoku` usa essas
+  folhas na forma `gogeta` (antes caía nas do Super Saiyajin); Vegetto continua nas do SSJ. Escala pela altura de
+  referência (270, como o Goku de 253 → corpo ~7% maior, Gogeta é mais alto).
+- **Caminhada refeita (02–03/12):** a primeira folha repetia o mesmo pé nos quadros 2 e 4 (parecia pular num pé só);
+  a nova (`02_Caminhada_v2.png`, prompt com o Goku base como molde) alterna contato direito, passagem, contato esquerdo,
+  passagem.
+- Kamehameha e Genki Dama do Gogeta chegaram no mesmo dia (prompt em `prompts-chatgpt.md`) e entraram: as seis poses
+  são próprias. A folha **Purificador de Almas** ficou guardada para a técnica futura
+  (IDEIA-NÃO-DEFINIDO: dano, custo e efeito a definir pelo Pedro).
+- Testes: automáticos de espelho/âncora das 4 folhas e `tests/goku-gogeta.test.mjs`. `npm test` 1077/1077. Navegador:
+  Dev nível 800 transformado — parado, andando, rajada e caçando com a arte nova.
+
+## Purificador de Almas (Gogeta) — 02/12/2026
+
+- Ramo `feature/purificador-de-almas`, **em cima de `feature/gogeta-aparencia`** (usa a folha 05 do Gogeta).
+- **DECIDIDO (Pedro):** técnica **só na forma Gogeta** do Goku; **×35 do ataque, 60 Ki, recarga de 15 s** (PROVISÓRIO);
+  esfera que **persegue o alvo selecionado** e sempre acerta (alcance 10 tiles); **só dano** por enquanto.
+- **Arte:** pose de carga/lançamento = folha 05 do Gogeta (colunas 0–2 a esfera cresce, 3 lança); esfera em voo
+  (16 quadros, loop) e impacto **só da parte A** (8 quadros: estouro, espiral e anel; a parte B, com o pilar de luz subindo, saiu a pedido do Pedro) do ChatGPT, prompt em `prompts-chatgpt.md`. Vieram em fundo
+  preto: na integração o preto virou transparência (alfa = luz máxima, cor dividida pelo alfa), porque em modo de soma o
+  arco-íris ficava lavado sobre o chão claro. Ícone: esfera na moldura dourada da Cura.
+- **IMPLEMENTADO:** `public/shared/tecnicas/purificador.mjs`; servidor `iniciarPurificador` / `atualizarCargaPurificador` /
+  `atualizarPurificador` (carga 0,75 s, voo 620/s, impacto 0,64 s); cliente `public/render/vfx/purificador.mjs` (voo
+  escala .34; impacto centrado no meio do corpo do mob e no tamanho dele — Pedro, 03/12: antes saía em cima da cabeça) e pose no `drawGoku`. Catálogo/aba Técnicas (só Goku, disponível no
+  Gogeta), detalhe, recarga na barra e combo do Auto Hunt.
+- **VERIFICADO:** `npm test` (teste `purificador`); navegador com mobs parados (só na prévia): esfera saindo da mão,
+  voando até o Estegossauro, clarão, espiral e anel.
 
 ## Goku base e espelho das folhas — 09/11/2026
 

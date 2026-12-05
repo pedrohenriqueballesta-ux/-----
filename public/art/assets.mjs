@@ -9,6 +9,8 @@ import { FOLHAS_GOKU_SSJ2 } from './personagens/goku/goku-ssj2.mjs';
 import { FOLHAS_GOKU_SSJ3 } from './personagens/goku/goku-ssj3.mjs';
 import { GOKU_SSJ3_RYUKEN } from './personagens/goku/goku-ssj3-ryuken.mjs';
 import { FOLHAS_GOKU_SSJ4 } from './personagens/goku/goku-ssj4.mjs';
+import { FOLHAS_GOKU_GOGETA } from './personagens/goku/goku-gogeta.mjs';
+import { FOLHAS_GOKU_VEGETTO } from './personagens/goku/goku-vegetto.mjs';
 import { FOLHAS_GOKU_BASE } from './personagens/goku/goku-base.mjs';
 import { FOLHAS_GOKU_NATALINO } from './personagens/goku/goku-natalino.mjs';
 import { SPRITE_DATA } from './sprite-data.mjs';
@@ -28,7 +30,7 @@ const loadImage = url => {
 };
 export const art = {
   ...Object.fromEntries(Object.values(FOLHAS_NAMEK_NORTE).flatMap(Object.values).map(([folha,chave])=>[chave,loadImage(folha.file)])),
-  ...Object.fromEntries([...Object.values(FOLHAS_GOKU_BASE), ...Object.values(FOLHAS_GOKU_NATALINO), ...Object.values(FOLHAS_GOKU_KAIOKEN), ...Object.values(FOLHAS_GOKU_SSJ), ...Object.values(FOLHAS_GOKU_SSJ2), ...Object.values(FOLHAS_GOKU_SSJ3), ...Object.values(FOLHAS_GOKU_SSJ4)].map(([folha,chave])=>[chave,loadImage(folha.file)])),
+  ...Object.fromEntries([...Object.values(FOLHAS_GOKU_BASE), ...Object.values(FOLHAS_GOKU_NATALINO), ...Object.values(FOLHAS_GOKU_KAIOKEN), ...Object.values(FOLHAS_GOKU_SSJ), ...Object.values(FOLHAS_GOKU_SSJ2), ...Object.values(FOLHAS_GOKU_SSJ3), ...Object.values(FOLHAS_GOKU_SSJ4), ...Object.values(FOLHAS_GOKU_GOGETA), ...Object.values(FOLHAS_GOKU_VEGETTO)].map(([folha,chave])=>[chave,loadImage(folha.file)])),
   gokuSsj3Ryuken: loadImage(GOKU_SSJ3_RYUKEN.file),
   ...Object.fromEntries(Object.values(PARADO).map(([folha,chave])=>[chave,loadImage(folha.file)])),
   ...Object.fromEntries([FOLHAS_VEGETA_BASE, FOLHAS_VEGETA_SSJ1, FOLHAS_VEGETA_MAJIN, FOLHAS_VEGETA_SSJ4,
@@ -124,6 +126,27 @@ export const art = {
   yamchaPasso: loadImage('/assets/mobs/yamcha-andar.png'),
   yamchaGolpe: loadImage('/assets/mobs/yamcha-soco.png'),
   yamchaKi: loadImage('/assets/mobs/yamcha-ki.png'),
+  taoPaiPaiPasso: loadImage('/assets/mobs/tao-pai-pai-andar.png'),
+  taoPaiPaiGolpe: loadImage('/assets/mobs/tao-pai-pai-soco.png'),
+  taoPaiPaiKi: loadImage('/assets/mobs/tao-pai-pai-ki.png'),
+  tenshinhanPasso: loadImage('/assets/mobs/tenshinhan-andar.png'),
+  tenshinhanGolpe: loadImage('/assets/mobs/tenshinhan-soco.png'),
+  tenshinhanKi: loadImage('/assets/mobs/tenshinhan-ki.png'),
+  chaosPasso: loadImage('/assets/mobs/chaos-andar.png'),
+  chaosGolpe: loadImage('/assets/mobs/chaos-soco.png'),
+  chaosKi: loadImage('/assets/mobs/chaos-ki.png'),
+  taoCyborgPasso: loadImage('/assets/mobs/tao-cyborg-andar.png'),
+  taoCyborgGolpe: loadImage('/assets/mobs/tao-cyborg-soco.png'),
+  taoCyborgKi: loadImage('/assets/mobs/tao-cyborg-ki.png'),
+  taoCyborgEspecial: loadImage('/assets/mobs/tao-cyborg-especial.png'),
+  tenshinhanBossPasso: loadImage('/assets/mobs/tenshinhan-boss-andar.png'),
+  tenshinhanBossGolpe: loadImage('/assets/mobs/tenshinhan-boss-soco.png'),
+  tenshinhanBossKi: loadImage('/assets/mobs/tenshinhan-boss-ki.png'),
+  tenshinhanBossEspecial: loadImage('/assets/mobs/tenshinhan-boss-especial.png'),
+  mestreTsuruPasso: loadImage('/assets/mobs/mestre-tsuru-andar.png'),
+  mestreTsuruGolpe: loadImage('/assets/mobs/mestre-tsuru-soco.png'),
+  mestreTsuruKi: loadImage('/assets/mobs/mestre-tsuru-ki.png'),
+  mestreTsuruEspecial: loadImage('/assets/mobs/mestre-tsuru-especial.png'),
   androide18Passo: loadImage('/assets/mobs/androide-18-andar.png'),
   androide18Golpe: loadImage('/assets/mobs/androide-18-soco.png'),
   androide18Ki: loadImage('/assets/mobs/androide-18-ki.png'),

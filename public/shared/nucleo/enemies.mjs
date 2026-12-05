@@ -64,6 +64,17 @@ const ATRIBUTOS = {
     dodoria: { level:62, nivelBase:36, hp: 2400, attack: 78, xp: 320, defesa: 28, speed: 104, corpo: 10, name: 'Dodoria' },
     zarbon: { level:68, nivelBase:42, hp: 4300, attack: 118, xp: 1200, defesa: 40, speed: 112, corpo: 10, name: 'Zarbon' }
   },
+  // Floresta do Sudeste (Pedro, 04/12/2026): Chaos (o mais fraco), Tao Pai Pai e Tenshinhan (o mais forte); chefes:
+  // Tao Pai Pai Cyborg (pessoal, task de Tao Pai Pai), Tenshinhan BOSS (raro do mundo) e Mestre Tsuru (pessoal, depois
+  // dos outros dois; chefes-floresta.mjs). Bases dos Cânions (Dodoria/Zarbon) e dos chefes da Terra. Números PROVISÓRIOS.
+  'terra-floresta': {
+    chaos: { level:60, nivelBase:35, hp: 2100, attack: 72, xp: 280, defesa: 25, speed: 112, name: 'Chaos' },
+    taoPaiPai: { level:62, nivelBase:36, hp: 2400, attack: 78, xp: 320, defesa: 28, speed: 104, corpo: 10, name: 'Tao Pai Pai' },
+    tenshinhan: { level:68, nivelBase:42, hp: 4300, attack: 118, xp: 1200, defesa: 40, speed: 112, corpo: 10, name: 'Tenshinhan' },
+    taoCyborg: { level:66, nivelBase:40, hp: 26000, attack: 125, xp: 9000, defesa: 40, speed: 100, corpo: 10, name: 'Tao Pai Pai Cyborg' },
+    tenshinhanBoss: { level:68, nivelBase:42, hp: 30000, attack: 140, xp: 12000, defesa: 46, speed: 110, corpo: 12, name: 'Tenshinhan' },
+    mestreTsuru: { level:70, nivelBase:44, hp: 52000, attack: 165, xp: 26000, defesa: 52, speed: 100, corpo: 10, name: 'Mestre Tsuru' }
+  },
   // Floresta Seca (decisão do Pedro, 06/11/2026): Nappa (o mais fraco), Raditz (o mediano) e Bardock (o mais forte),
   // vindos dos Cânions, mais fortes: um nível 42 NÃO mata com facilidade.
   'vegeta-floresta': {
@@ -165,13 +176,15 @@ export const CHEFES_TESTE = Object.freeze([
   { type:'cellSemiperfeito', area:'terra-ilha', id:'cellSemiperfeito:terra-ilha', pessoal:true, distancia:220 },
   { type:'cellPerfeito', area:'terra-deserto', pessoal:true, distancia:240 },
   { type:'c17Infernal', area:'terra-neve', pessoal:true, distancia:240 },
-  { type:'superC17', area:'terra-neve', pessoal:true, distancia:300 }
+  { type:'superC17', area:'terra-neve', pessoal:true, distancia:300 },
+  { type:'tenshinhanBoss', area:'terra-floresta' },
+  { type:'taoCyborg', area:'terra-floresta', pessoal:true, distancia:240 },
+  { type:'mestreTsuru', area:'terra-floresta', pessoal:true, distancia:300 }
 ].map(b => Object.freeze({ id:b.type, ...b })));
 // Forma entre parênteses fica no fim: "Freeza (nave)" → "Freeza BOSS (nave)".
 export const nomeDeChefe = nome => /\bBOSS\b/.test(nome) ? nome : nome.replace(/^(.*?)(\s*\([^)]*\))?$/, (_, n, forma = '') => n + ' BOSS' + forma);
 export function mobStats(type, area = 'inicial') {
-  // A Floresta do Sudeste usa as mesmas espécies dos Cânions, com a faixa da Terra.
-  const especies = ATRIBUTOS[area === 'terra-floresta' ? 'vegeta-canions' : area];
+  const especies = ATRIBUTOS[area];
   const base = especies?.[type] || Object.values(ATRIBUTOS).find(a => a[type])?.[type] || ATRIBUTOS.inicial.melee;
   const faixa = areaPorId(area)?.nivel;
   const atributosEscalados = especies?.[type] && faixa ? balancearInimigo(type, especies, base, faixa) : {};
@@ -213,7 +226,7 @@ function balancearInimigo(tipo, especies, base, [inicio, fim]) {
 // Chefe raro (decisão do Pedro, 03/11): volta num tempo sorteado entre 45 e 90 minutos.
 export const CHEFE_RARO = { minimo: 45 * 60, maximo: 90 * 60 };
 // Tempo de cada chefe raro, por tipo. Oozaru Super (Pedro, 05/11): entre 6 e 12 horas, "muito forte e raro".
-export const TEMPO_CHEFE_RARO = { neva: CHEFE_RARO, boss: CHEFE_RARO, maquinaPilaf: CHEFE_RARO, c20: CHEFE_RARO, oozaruSuper: { minimo: 6 * 3600, maximo: 12 * 3600 },
+export const TEMPO_CHEFE_RARO = { tenshinhanBoss: CHEFE_RARO, neva: CHEFE_RARO, boss: CHEFE_RARO, maquinaPilaf: CHEFE_RARO, c20: CHEFE_RARO, oozaruSuper: { minimo: 6 * 3600, maximo: 12 * 3600 },
   oozaruDourado: { minimo: 6 * 3600, maximo: 12 * 3600 },
   freezaBoss: { minimo: 6 * 3600, maximo: 12 * 3600 } };   // Freeza: provisório, como o Oozaru Super
 export function janelaRenascimento(tipo, area) {
@@ -242,7 +255,9 @@ export const CHEFES_RAROS = {
   // Máquina Pilaf: num ponto sorteado do Descampado do Oeste (Pedro, 25/11/2026).
   'terra-descampado': { todaHunt: true, aviso: 'invadiu o Descampado do Oeste!' },
   // C20: num ponto sorteado do Deserto das Mesas (Saga do Cell, 25/11/2026).
-  'terra-deserto': { todaHunt: true, aviso: 'apareceu no Deserto das Mesas! Ele guarda o Bilhete de Ouro do Dr. Gero.' }
+  'terra-deserto': { todaHunt: true, aviso: 'apareceu no Deserto das Mesas! Ele guarda o Bilhete de Ouro do Dr. Gero.' },
+  // Tenshinhan BOSS: num ponto sorteado da Floresta do Sudeste (Pedro, 04/12/2026); tempo provisório (o de chefe raro).
+  'terra-floresta': { todaHunt: true, aviso: 'apareceu na Floresta do Sudeste!' }
 };
 export const CIRCULO_DO_CHEFE = CHEFES_RAROS.dificil;
 export function pontoNoCirculo(random, area = 'dificil') {
@@ -297,6 +312,7 @@ const [G, M, H] = ['tsufuruGuerreiro', 'tsufuruGeneral', 'hatchiyack'];
 const PLANICIES_VERMELHAS = [G, M, G, H, G, M, G, G, M, H, G, M, G, G, M, H];
 // Cânions: 10 mobs, 6 Dodorias e 4 Zarbons (60/40, como a Cratera). Floresta Seca: 16, 8 Nappas, 5 Raditz, 3 Bardocks.
 const CANIONS = ['dodoria', 'zarbon', 'dodoria', 'zarbon', 'dodoria', 'dodoria', 'zarbon', 'dodoria', 'zarbon', 'dodoria'];
+const FLORESTA_SUDESTE = ['taoPaiPai', 'chaos', 'taoPaiPai', 'tenshinhan', 'chaos', 'taoPaiPai', 'chaos', 'taoPaiPai', 'tenshinhan', 'chaos', 'taoPaiPai', 'tenshinhan'];
 const FLORESTA = PLANICIES_VERMELHAS.map(t => ({ [G]: 'nappa', [M]: 'raditz', [H]: 'bardock' })[t]);
 // Quantidade de mobs por hunt: na inicial, 20 (16 + 25%, pedido do Pedro, 03/11); nas outras, 16
 // comuns, provisório (a densidade será decidida pelo Pedro com o modelo montado).
@@ -339,7 +355,9 @@ export function spawnPoints(random) {
     // Ilha da Arena: mobs da Grande Cratera PROVISÓRIOS (Pedro, 25/11/2026).
     // Ilha da Arena: última task da Saga do Cell — só C17, C18 (pós-batalha) e Cell Imperfeito (Pedro, 25/11/2026).
     ...espalhar(random, 'terra-ilha', 12, i => ['androide18Pos', 'androide17Pos', 'cellImperfeito'][i % 3]),
-    // Floresta do Sudeste: mobs dos Cânions PROVISÓRIOS (Pedro, 25/11/2026).
-    ...espalhar(random, 'terra-floresta', 12, i => CANIONS[i % CANIONS.length])
+    // Floresta do Sudeste (Pedro, 04/12/2026): Tao Pai Pai, Chaos e Tenshinhan (5 / 4 / 3, provisório) e o Tenshinhan
+    // BOSS como chefe raro. O Tao Pai Pai Cyborg e o Mestre Tsuru são pessoais (chefes-floresta.mjs).
+    ...espalhar(random, 'terra-floresta', 12, i => FLORESTA_SUDESTE[i % FLORESTA_SUDESTE.length]),
+    { type: 'tenshinhanBoss', ...pontoNoCirculo(random, 'terra-floresta'), area: 'terra-floresta', raro: true }
   ];
 }

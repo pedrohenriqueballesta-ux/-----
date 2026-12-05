@@ -10,6 +10,8 @@ repositório; o processo completo está em `docs/processo/COMO_TRABALHAMOS.md`.
 |---|---|
 | `fatiar_caminhada.py` | Recorta uma folha 5×4 (fundo magenta ou verde) em atlas transparente + JSON dos quadros. Modos `halo` (padrão) e `conectado` (personagem roxo); 7º argumento `verde` para fundo verde. |
 | `gerar_modulo.py` | Gera o módulo `public/art/<nome>.mjs` a partir do JSON do recorte. |
+| `escurecer_cabelo.py` | Troca o cabelo vinho de uma folha (fundo magenta) por preto bem escuro, mantendo luz e sombra; `--energia` protege estouros vermelhos perto da cabeça. Usado no Vegetto (03/12/2026), antes de `fatiar_caminhada.py`. |
+| `chroma_verde.py` | Tira o fundo verde puro de uma folha de efeito (para efeitos com preto, como o Big Bang Kamehameha) e o contorno amarelado da borda; redimensiona se pedir. |
 | `recortar_folha_8dir.py` | Recorta folhas antigas de 8 direções. |
 | `recortar_mochila.py` | Recorta silhueta e ícones da janela da Mochila. |
 | `gerar_chao_terra.py` | Monta o chão texturizado da Terra (planta da cidade do rio) para cortar nos 36 moldes. |

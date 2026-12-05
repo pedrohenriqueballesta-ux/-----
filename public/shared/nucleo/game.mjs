@@ -8,6 +8,7 @@ import {preferenciasValidas} from '../sistemas/preferencias.mjs';
 import {perfilPersonagem} from '../sistemas/perfil.mjs';
 import {registrarMissao,listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
 import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,tempoAteSuperC17,SUPER_C17,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
+import {registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
 import {registrarAbateSaga,chefePendente,ilhaLiberada,AREA_ILHA,ABSORCAO_C20,BOLA_CAUDA,CELL_PERFEITO} from '../sistemas/saga-cell.mjs';
 import {acaoCorreio} from '../sistemas/correio.mjs';
 import {restaurarNovidades} from '../sistemas/novidades.mjs';
@@ -35,6 +36,8 @@ import { CHOCOLATE_BEAM } from '../tecnicas/chocolate-beam.mjs';
 import { GALICK, estagioGalick, origemGalick } from '../tecnicas/galick-gun.mjs';
 import { FINAL_FLASH, formaFinalFlash, origemFinalFlash, contatoFinalFlash } from '../tecnicas/final-flash.mjs';
 import { BIG_BANG_ATTACK, formaBigBangAttack, maoBigBang } from '../tecnicas/big-bang-attack.mjs';
+import { PURIFICADOR, usaPurificador } from '../tecnicas/purificador.mjs';
+import { BIG_BANG_KAME, usaBigBangKame } from '../tecnicas/bigbang-kame.mjs';
 import { TIPOS_SOCA_E_ATIRA, iniciarVooTarget, avancarVooTarget } from '../mundo/projetil-mob.mjs';
 import { Mercado } from '../sistemas/mercado.mjs';
 import { avaliarVendaNpc, itensVendaNpc } from '../sistemas/venda-npc.mjs';
@@ -130,7 +133,7 @@ export class Game {
     p.granadaPiccoloLancada = null; p.makankosappoAtivo = null;
     this.events = this.events.filter(e => e.type !== 'granadaPiccoloImpacto' || e.playerId !== p.id);
     p.genkiLancado = null; p.genkiDirecao = null; p.ryuken = null; p.finalFlashAtivo = null; p.bigBangLancado = null;
-    this.projectiles = this.projectiles.filter(s => !['ryuken', 'bigBangAttack', 'granadaPiccolo'].includes(s.kind) || s.owner !== p.id);
+    this.projectiles = this.projectiles.filter(s => !['ryuken', 'bigBangAttack', 'purificador', 'bigBangKame', 'granadaPiccolo'].includes(s.kind) || s.owner !== p.id);
     this.genkiCharges = this.genkiCharges.filter(g => g.owner !== p.id);
     this.projectiles = this.projectiles.filter(s => s.kind !== 'genki' || s.owner !== p.id);
     this.kamehamehas = this.kamehamehas.filter(k => k.owner !== p.id);
@@ -155,6 +158,23 @@ export class Game {
     p.input = { x, y }; p.inputAt = this.time;
     if (x || y) { p.autoHunt = false; p.moveTo = null; p.facing = norm(x, y); }
     if (Number.isFinite(data.aimX) && Number.isFinite(data.aimY)) { const w = PLANETS[p.planet] || PLANETS.namek; p.aim = { x: clamp(data.aimX, 0, w.w), y: clamp(data.aimY, 0, w.h) }; }
+  }
+  // Pose de disparo de uma técnica ou do soco ainda na tela (mesmas janelas que o cliente usa para desenhar a pose).
+  // No Auto Hunt o corpo fica parado enquanto ela dura; antes ele seguia andando e a pose deslizava (Pedro, 03/12/2026).
+  emPoseDeDisparo(p) {
+    const t = this.time, dono = x => x?.owner === p.id;
+    return this.events.some(e => e.playerId === p.id && (e.type === 'punch' || e.type === 'kiShot') && t - e.at < .36)
+      // Feixes (Kamehameha, Galick): só o quadro de soltar (0,5 s, coluna 2 da pose). Depois ele volta a andar e o
+      // feixe segue do ponto de onde saiu, sem a pose (parar até o impacto deixaria a caça lenta demais).
+      || this.kamehamehas.some(k => dono(k) && !k.finalFlash && t - k.started < .5)
+      || (p.purificadorLancado && t - p.purificadorLancado.started < PURIFICADOR.poseDisparo)
+      || (p.bigBangKameLancado && t - p.bigBangKameLancado.started < BIG_BANG_KAME.poseDisparo)
+      || (p.bigBangLancado && t - p.bigBangLancado.started < BIG_BANG_ATTACK.poseDisparo)
+      || (p.chocolateLancado && t - p.chocolateLancado.started < .24)
+      || (p.booLancado && t - p.booLancado.started < .32)
+      || (Number.isFinite(p.genkiLancado) && t - p.genkiLancado < .35)
+      // Ryuken: braço esticado logo depois que o dragão sai; o dragão segue voando sozinho, como os feixes.
+      || (Number.isFinite(p.ryukenLancado) && t - p.ryukenLancado < RYUKEN.sustentacao);
   }
   podeEnfrentarMob(p, mob) { return !mob?.dono || mob.dono === (p?.ownerId ?? p?.id); }
   targetOf(p) {
@@ -673,11 +693,13 @@ export class Game {
     if (p.vocacao === 'vegeta' && !['heal','basic','ki','galick','finalFlash','bigBangAttack'].includes(skill) && !skill.startsWith('item:') && !['kaioken','transform'].includes(skill)) return automated ? { ok: false } : this.reject(p, 'Esta técnica ainda não foi implementada para o Vegeta.');
     if (skill === 'kaioken' || skill === 'transform') return this.alternarForma(p, skill, automated, formaSolicitada);
     if (skill === 'heal') return this.curarVida(p, automated);
-    if (naZonaSegura(p) && ['basic', 'ki', 'kame', 'superKamehameha', 'ryuken', 'genki', 'galick', 'finalFlash', 'bigBangAttack'].includes(skill)) return automated ? { ok: false } : this.reject(p, 'Saia da safe zone para atacar.');
+    if (naZonaSegura(p) && ['basic', 'ki', 'kame', 'superKamehameha', 'ryuken', 'genki', 'galick', 'finalFlash', 'bigBangAttack', 'purificador', 'bigBangKame'].includes(skill)) return automated ? { ok: false } : this.reject(p, 'Saia da safe zone para atacar.');
     if (p.bigBangLancado && this.time - p.bigBangLancado.started < BIG_BANG_ATTACK.poseDisparo &&
       ['basic', 'ki', 'galick', 'finalFlash', 'bigBangAttack'].includes(skill)) return { ok: false };
     if (skill === 'finalFlash') return this.iniciarFinalFlash(p, automated);
     if (skill === 'bigBangAttack') return this.iniciarBigBangAttack(p, automated);
+    if (skill === 'purificador') return this.iniciarPurificador(p, automated);
+    if (skill === 'bigBangKame') return this.iniciarBigBangKame(p, automated);
     if ((p.finalFlashAtivo && ['basic', 'ki', 'galick'].includes(skill)) || ((p.charge?.finalFlash || p.charge?.bigBangAttack) && skill === 'basic'))
       return { ok: false };
     const target = this.targetOf(p) || this.nearestMob(p, skill === 'basic' ? 70 : 430);
@@ -1142,6 +1164,7 @@ export class Game {
           // Chefe invocado pelo God Mode (teste) não conta para as sagas.
           const avisoSaga = !target.teste && registrarAbateSaga(attacker, target); if (avisoSaga) this.notify(attacker, avisoSaga);
           const avisoAndroides = !target.teste && registrarAbateAndroides(attacker, target); if (avisoAndroides) this.notify(attacker, avisoAndroides);
+          const avisoFloresta = !target.teste && registrarAbateFloresta(attacker, target); if (avisoFloresta) this.notify(attacker, avisoFloresta);
           if (!target.teste && target.type === SUPER_C17.type && target.dono === attacker.id) attacker.proximoSuperC17 = this.time + tempoAteSuperC17(this.random, this.chefeJa);
           const perdidos = [];
           if (this.random() < attacker.stats.lootChance * fracaoCristalAzul(target.type)) {
@@ -1398,6 +1421,8 @@ export class Game {
       }
       return;
     }
+    if (p.charge?.purificador) { this.atualizarCargaPurificador(p); return; }
+    if (p.charge?.bigBangKame) { this.atualizarCargaBigBangKame(p); return; }
     if (p.charge?.bigBangAttack) {
       const automatica = p.charge.automated;
       this.atualizarCargaBigBangAttack(p);
@@ -1423,6 +1448,7 @@ export class Game {
       if (p.montariaPreferida === 'nimbus-vip') p.montariaPreferida = 'nimbus';
     }
     const velocidade = velocidadeMovimento(p, agora);
+    const inicioDoPasso = { x: p.x, y: p.y };
     if (this.time - p.inputAt > 0.35) p.input = { x: 0, y: 0 };
     if (this.time < p.dashUntil) this.move(p, p.dashDirection.x, p.dashDirection.y, dt, 620);
     else if (p.input.x || p.input.y) this.move(p, p.input.x, p.input.y, dt, velocidade * (p.charge ? 0.35 : 1));
@@ -1433,6 +1459,8 @@ export class Game {
     }
     else if (p.autoHunt) {
       p.saidaSegura = null;
+      // Na pose de disparo ele escolhe o alvo normalmente, mas não anda (e o tempo parado não conta como caça travada).
+      const naPose = this.emPoseDeDisparo(p);
       // Reavalia a cada passo para reagir ao aparecimento de chefes e a inimigos mais próximos.
       const alcanceKame = p.vocacao === 'goku' && p.level >= CONFIG.skills.kame ? estagioKame(p.level).alcance + KAME.mao : 0;
       const raioCaca = p.autoSkills ? Math.max(CONFIG.autoHuntRaio, alcanceKame) : CONFIG.autoHuntRaio;
@@ -1442,7 +1470,8 @@ export class Game {
         p.targetId = target.id;
         // A distância da técnica determina quando disparar, não onde a caça para.
         // Continua a aproximação para poder finalizar com ataque básico mesmo em recarga/sem Ki.
-        if (distance(p, target) > 49) {
+        if (naPose) { if (p.caca) p.caca.desde = this.time; }
+        else if (distance(p, target) > 49) {
           const alcancavel = this.steer(p, target, dt, velocidade, 40);
           const d = distance(p, target);
           if (!alcancavel) { (p.ignorar ||= {})[target.id] = this.time + 10; p.targetId = null; p.caca = null; p.rota = null; }
@@ -1452,7 +1481,7 @@ export class Game {
       } else {
         p.targetId = null;
         if (!p.patrulha || distance(p, p.patrulha) < 55) p.patrulha = this.proximaPatrulha(p);
-        if (p.patrulha) {
+        if (p.patrulha && !naPose) {
           const idPatrulha = 'patrulha:' + p.patrulha.id;
           if (idPatrulha !== p.caca?.alvo) p.caca = { alvo: idPatrulha, melhor: Infinity, desde: this.time };
           const alcancavel = this.steer(p, p.patrulha, dt, velocidade, 40);
@@ -1546,6 +1575,11 @@ export class Game {
     if (p.vocacao === 'boo' && p.autoHunt && p.autoAttack && !p.charge && target && this.distanciaAoCorpo(p, target) < 70)
       this.cast(p, 'basic', true);
     if (p.charge?.galick || p.charge?.kame) this.atualizarCargaFeixe(p);
+    // O soco/rajada/técnica saiu neste passo, depois do movimento: o corpo volta ao ponto do começo do passo, senão a
+    // pose aparece um quadro deslizando. Cargas longas ficam de fora (o alcance delas foi medido no ponto já andado);
+    // o soco e a rajada do Boo começam por uma carga curta e entram.
+    const cargaCurta = !p.charge || p.charge.booKi || p.charge.booSoco;
+    if (p.autoHunt && p.moving && cargaCurta && this.emPoseDeDisparo(p)) { p.x = inicioDoPasso.x; p.y = inicioDoPasso.y; p.moving = false; }
   }
   alvoValidoFeixe(p, alvo) {
     return alvo?.hp > 0 && this.mesmoLugar(p, alvo) && this.podeEnfrentarMob(p, alvo) && !naZonaSegura(alvo);
@@ -1638,6 +1672,102 @@ export class Game {
     p.charge = { bigBangAttack: true, targetId: alvo.id, direction: p.facing, started: this.time,
       until: this.time + BIG_BANG_ATTACK.carga, automated };
     return { ok: true };
+  }
+  // ---- Purificador de Almas (Gogeta) ----
+  iniciarPurificador(p, automated) {
+    const falha = motivo => automated ? { ok: false } : this.reject(p, motivo);
+    if (!usaPurificador(p)) return falha('O Purificador de Almas só sai na forma Gogeta.');
+    if (p.charge || p.finalFlashAtivo || this.time < (p.purificadorReady || 0) || p.ki < PURIFICADOR.custo)
+      return falha('Purificador de Almas em recarga, outra conjuração ativa ou Ki insuficiente.');
+    const alvo = this.mobs.get(p.targetId) || (automated ? this.alvoMaisProximo(p, PURIFICADOR.alcance) : null);
+    if (!this.alvoValidoFeixe(p, alvo)) return falha('Selecione um mob vivo para o Purificador de Almas.');
+    if (this.distanciaAoCorpo(p, alvo) > PURIFICADOR.alcance) return falha('Alvo fora do alcance do Purificador de Almas.');
+    p.targetId = alvo.id;
+    p.facing = norm(alvo.x - p.x, alvo.y - p.y);
+    p.ki -= PURIFICADOR.custo;
+    p.purificadorReady = this.time + this.recarga(p, PURIFICADOR.recarga);
+    p.charge = { purificador: true, targetId: alvo.id, direction: p.facing, started: this.time, until: this.time + PURIFICADOR.carga, automated };
+    return { ok: true };
+  }
+  atualizarCargaPurificador(p) {
+    const carga = p.charge, alvo = this.mobs.get(carga.targetId);
+    if (!usaPurificador(p) || naZonaSegura(p) || !this.alvoValidoFeixe(p, alvo)) { p.charge = null; return; }
+    p.facing = carga.direction = norm(alvo.x - p.x, alvo.y - p.y);
+    if (this.time + 1e-9 < carga.until) return;
+    const d = carga.direction;
+    p.purificadorLancado = { started: this.time, direction: d };
+    this.projectiles.push({ id: this.uid('s'), kind: 'purificador', ownerType: 'player', owner: p.id,
+      planet: p.planet, area: p.area, targetId: alvo.id, x: p.x + d.x * PURIFICADOR.mao, y: p.y + d.y * PURIFICADOR.mao,
+      altura: PURIFICADOR.alturaMao, dx: d.x, dy: d.y, started: this.time, speed: PURIFICADOR.velocidade,
+      restante: PURIFICADOR.alcance * 1.5, damage: p.stats.attack * PURIFICADOR.dano, ttl: 1 });
+    p.charge = null;
+  }
+  atualizarPurificador(s, dt) {
+    const p = this.players.get(s.owner);
+    if (!p?.connected || p.hp <= 0 || !this.mesmoLugar(p, s)) { s.ttl = 0; return; }
+    if (s.impactoEm !== undefined) { if (this.time - s.impactoEm >= PURIFICADOR.impacto) s.ttl = 0; return; }
+    const alvo = this.mobs.get(s.targetId);
+    if (!alvo || alvo.hp <= 0 || !this.mesmoLugar(s, alvo)) { s.ttl = 0; return; }
+    // Persegue o alvo (golpe TARGET): sempre acerta se o alvo continuar vivo na área.
+    const dist = Math.hypot(alvo.x - s.x, alvo.y - s.y), d = norm(alvo.x - s.x, alvo.y - s.y);
+    s.dx = d.x; s.dy = d.y;
+    const contato = Math.max(0, dist - this.raioMob(alvo));
+    const passo = s.started === this.time ? 0 : Math.min(contato, s.speed * dt);
+    s.x += d.x * passo; s.y += d.y * passo; s.restante -= passo;
+    s.altura = Math.max(0, s.altura - PURIFICADOR.alturaMao * passo / Math.max(1, contato + passo) * .5);
+    if (contato - passo <= 1e-6 || s.restante <= 0) {
+      this.hit(p, alvo, s.damage);
+      s.impactoEm = this.time; s.pesAlvo = { x: alvo.x, y: alvo.y }; s.alvoId = alvo.id;
+      s.alvoTipo = alvo.type; s.alvoForma = alvo.forma;   // o cliente centraliza o efeito no corpo do mob
+    }
+  }
+  // ---- Big Bang Kamehameha (Vegetto): mesmo fluxo da técnica do Gogeta ----
+  iniciarBigBangKame(p, automated) {
+    const falha = motivo => automated ? { ok: false } : this.reject(p, motivo);
+    if (!usaBigBangKame(p)) return falha('O Big Bang Kamehameha só sai na forma Vegetto.');
+    if (p.charge || p.finalFlashAtivo || this.time < (p.bigBangKameReady || 0) || p.ki < BIG_BANG_KAME.custo)
+      return falha('Big Bang Kamehameha em recarga, outra conjuração ativa ou Ki insuficiente.');
+    const alvo = this.mobs.get(p.targetId) || (automated ? this.alvoMaisProximo(p, BIG_BANG_KAME.alcance) : null);
+    if (!this.alvoValidoFeixe(p, alvo)) return falha('Selecione um mob vivo para o Big Bang Kamehameha.');
+    if (this.distanciaAoCorpo(p, alvo) > BIG_BANG_KAME.alcance) return falha('Alvo fora do alcance do Big Bang Kamehameha.');
+    p.targetId = alvo.id;
+    p.facing = norm(alvo.x - p.x, alvo.y - p.y);
+    p.ki -= BIG_BANG_KAME.custo;
+    p.bigBangKameReady = this.time + this.recarga(p, BIG_BANG_KAME.recarga);
+    p.charge = { bigBangKame: true, targetId: alvo.id, direction: p.facing, started: this.time, until: this.time + BIG_BANG_KAME.carga, automated };
+    return { ok: true };
+  }
+  atualizarCargaBigBangKame(p) {
+    const carga = p.charge, alvo = this.mobs.get(carga.targetId);
+    if (!usaBigBangKame(p) || naZonaSegura(p) || !this.alvoValidoFeixe(p, alvo)) { p.charge = null; return; }
+    p.facing = carga.direction = norm(alvo.x - p.x, alvo.y - p.y);
+    if (this.time + 1e-9 < carga.until) return;
+    const d = carga.direction;
+    p.bigBangKameLancado = { started: this.time, direction: d };
+    this.projectiles.push({ id: this.uid('s'), kind: 'bigBangKame', ownerType: 'player', owner: p.id,
+      planet: p.planet, area: p.area, targetId: alvo.id, x: p.x + d.x * BIG_BANG_KAME.mao, y: p.y + d.y * BIG_BANG_KAME.mao,
+      altura: BIG_BANG_KAME.alturaMao, dx: d.x, dy: d.y, started: this.time, speed: BIG_BANG_KAME.velocidade,
+      restante: BIG_BANG_KAME.alcance * 1.5, damage: p.stats.attack * BIG_BANG_KAME.dano, ttl: 1 });
+    p.charge = null;
+  }
+  atualizarBigBangKame(s, dt) {
+    const p = this.players.get(s.owner);
+    if (!p?.connected || p.hp <= 0 || !this.mesmoLugar(p, s)) { s.ttl = 0; return; }
+    if (s.impactoEm !== undefined) { if (this.time - s.impactoEm >= BIG_BANG_KAME.impacto) s.ttl = 0; return; }
+    const alvo = this.mobs.get(s.targetId);
+    if (!alvo || alvo.hp <= 0 || !this.mesmoLugar(s, alvo)) { s.ttl = 0; return; }
+    // Persegue o alvo (golpe TARGET): sempre acerta se o alvo continuar vivo na área.
+    const dist = Math.hypot(alvo.x - s.x, alvo.y - s.y), d = norm(alvo.x - s.x, alvo.y - s.y);
+    s.dx = d.x; s.dy = d.y;
+    const contato = Math.max(0, dist - this.raioMob(alvo));
+    const passo = s.started === this.time ? 0 : Math.min(contato, s.speed * dt);
+    s.x += d.x * passo; s.y += d.y * passo; s.restante -= passo;
+    s.altura = Math.max(0, s.altura - BIG_BANG_KAME.alturaMao * passo / Math.max(1, contato + passo) * .5);
+    if (contato - passo <= 1e-6 || s.restante <= 0) {
+      this.hit(p, alvo, s.damage);
+      s.impactoEm = this.time; s.pesAlvo = { x: alvo.x, y: alvo.y }; s.alvoId = alvo.id;
+      s.alvoTipo = alvo.type; s.alvoForma = alvo.forma;   // o cliente centraliza o efeito no corpo do mob
+    }
   }
   atualizarCargaBigBangAttack(p) {
     const carga = p.charge, alvo = this.mobs.get(carga.targetId);
@@ -2161,7 +2291,7 @@ export class Game {
   // Super C17 (raro pessoal): só para quem venceu o C17 Infernal; o relógio começa ao entrar no jogo e recomeça a
   // cada vitória; quando vence, ele espera num ponto sorteado da hunt até ser derrotado.
   chefesPendentes(p) {
-    const lista = [chefePendente(p), chefeInfernalPendente(p)].filter(Boolean);
+    const lista = [chefePendente(p), chefeInfernalPendente(p), ...chefesFlorestaPendentes(p)].filter(Boolean);
     if (superC17Liberado(p)) {
       p.proximoSuperC17 ??= this.time + tempoAteSuperC17(this.random, this.chefeJa);
       if (this.time >= p.proximoSuperC17) {
@@ -2211,7 +2341,7 @@ export class Game {
     if (m.telegraph) {
       if (this.time >= m.telegraph.until) {
         const t = m.telegraph;
-        if (t.kind === 'shot' && t.especial) { const E = ESPECIAIS_ANDROIDES[m.type]; if (E) this.dispararProjetilMob(m, t.alvoId, { visual: E.visual, damage: m.attack * E.dano, speed: E.velocidade }); }
+        if (t.kind === 'shot' && t.especial) { const E = ESPECIAIS_ANDROIDES[m.type] || ESPECIAIS_FLORESTA[m.type]; if (E) this.dispararProjetilMob(m, t.alvoId, { visual: E.visual, damage: m.attack * E.dano, speed: E.velocidade }); }
         else if (t.kind === 'shot' && t.kame) { const a = this.alvoDoCombate(t.alvoId); this.dispararProjetilMob(m, t.alvoId, { visual: 'kameCell', damage: m.attack * CELL_PERFEITO.kameDano, speed: Math.max(1, a ? distance(m, a) / CELL_PERFEITO.kameTempoVoo : 520), emissor: { x: m.x, y: m.y } }); }
         else if (t.kind === 'shot' && !t.beam) this.dispararProjetilMob(m,t.alvoId);
         else if (t.kind === 'shot') this.projectiles.push({ id: this.uid('s'), x: m.x, y: m.y, planet: m.planet, area: m.area, dx: t.dx, dy: t.dy, speed: t.beam ? FREEZA.beamVelocidade : 250, owner: m.id, ownerType: 'mob', damage: m.attack * (t.dano || 1), ttl: t.beam ? 0.75 : 2, kind: t.kame ? 'kameCell' : t.beam ? 'deathbeam' : undefined });
@@ -2270,7 +2400,7 @@ export class Game {
     // Saga dos Androides: C17 Infernal (rajadas brancas) e Super C17 (Shocking Death Ball). Os dois são TARGET: aviso curto
     // com a animação do golpe e, ao soltar, o projétil persegue o alvo e acerta. Sem distância mínima (lição da cauda do
     // Semiperfeito: o mob que persegue chega perto antes). Números PROVISÓRIOS em ESPECIAIS_ANDROIDES.
-    const especial = ESPECIAIS_ANDROIDES[m.type];
+    const especial = ESPECIAIS_ANDROIDES[m.type] || ESPECIAIS_FLORESTA[m.type];
     if (especial && target && closest <= especial.alcance && this.time >= m.attackReady && this.time >= (m.especialReady || 0)) {
       m.facing = norm(target.x - m.x, target.y - m.y); m.especialReady = this.time + especial.recarga;
       m.telegraph = { kind: 'shot', especial: especial.golpe, alvoId: target.id, x: m.x, y: m.y, dx: m.facing.x, dy: m.facing.y, until: this.time + especial.aviso, started: this.time, radius: 30 };
@@ -2327,6 +2457,8 @@ export class Game {
       if (s.kind === 'chocolateBeam') { this.atualizarRaioChocolate(s, dt); continue; }
       if (s.kind === 'granadaPiccolo') { this.atualizarGranadaPiccolo(s,dt); continue; }
       if (s.kind === 'bigBangAttack') { this.atualizarBigBangAttack(s, dt); continue; }
+      if (s.kind === 'purificador') { this.atualizarPurificador(s, dt); continue; }
+      if (s.kind === 'bigBangKame') { this.atualizarBigBangKame(s, dt); continue; }
       if (s.kind === 'mobKiTarget') {
         const alvo=this.alvoDoCombate(s.alvoId),dono=this.mobs.get(s.owner);
         if(!dono || !alvo?.connected || alvo.hp<=0 || !this.mesmoLugar(s,alvo) || !this.mesmoLugar(dono,alvo) || this.protegido(alvo)) {s.ttl=0;continue;}
@@ -2368,14 +2500,16 @@ export class Game {
         montaria:p.montaria,montariaPreferida:p.montariaPreferida,skin:p.skin,level: p.level, moving: p.moving, facing: p.facing, forma: p.forma, transformed: p.transformed,
         barrier: Number.isFinite(p.barrierStarted) ? { started: p.barrierStarted, until: p.barrierUntil } : null,
         heal: Number.isFinite(p.healStarted) ? { started: p.healStarted } : null,
-        genkiLancado: !(p.genkiAutomatizado && p.moving) && Number.isFinite(p.genkiLancado) && p.hp > 0 && !naZonaSegura(p) && this.time-p.genkiLancado < .35 ? p.genkiLancado : null,
+        genkiLancado: Number.isFinite(p.genkiLancado) && p.hp > 0 && !naZonaSegura(p) && this.time-p.genkiLancado < .35 ? p.genkiLancado : null,
         ryuken: p.ryuken ? { started: p.ryuken.started, until: p.ryuken.until, direction: p.ryuken.direction } : null,
         ryukenLancado: !(p.ryukenAutomatizado && p.moving) && Number.isFinite(p.ryukenLancado) ? p.ryukenLancado : null,
         // O Goku segura o soco até o impacto, ou até retomar a caminhada na caça automática.
         ryukenVoando: !(p.ryukenAutomatizado && p.moving) && this.projectiles.some(s => s.kind === 'ryuken' && s.ttl > 0 && s.owner === p.id),
         genkiDirecao: p.genkiDirecao || null,
-        bigBangLancado: p.bigBangLancado && !(p.bigBangLancado.automated && p.moving) && this.time - p.bigBangLancado.started < BIG_BANG_ATTACK.poseDisparo ? p.bigBangLancado : null,
-        chocolateLancado: p.hp > 0 && !naZonaSegura(p) && p.chocolateLancado && !(p.chocolateLancado.automated && p.moving) && this.time - p.chocolateLancado.started < .24 ? p.chocolateLancado : null,
+        purificadorLancado: p.purificadorLancado && this.time - p.purificadorLancado.started < PURIFICADOR.poseDisparo ? p.purificadorLancado : null,
+        bigBangKameLancado: p.bigBangKameLancado && this.time - p.bigBangKameLancado.started < BIG_BANG_KAME.poseDisparo ? p.bigBangKameLancado : null,
+        bigBangLancado: p.bigBangLancado && this.time - p.bigBangLancado.started < BIG_BANG_ATTACK.poseDisparo ? p.bigBangLancado : null,
+        chocolateLancado: p.hp > 0 && !naZonaSegura(p) && p.chocolateLancado && this.time - p.chocolateLancado.started < .24 ? p.chocolateLancado : null,
         booLancado: p.hp > 0 && p.booLancado && this.time - p.booLancado.started < .32 ? p.booLancado : null,
         granadaPiccoloLancada: p.hp>0 && this.time-(p.granadaPiccoloLancada?.liberadaEm ?? -Infinity)<.16 ? p.granadaPiccoloLancada : null,
         charge: p.charge, dashing: this.time < p.dashUntil, dead: p.hp <= 0 })),
@@ -2399,7 +2533,7 @@ export class Game {
         makankosappoVersao: self.vocacao==='piccolo' ? estagioMakankosappo(self.level)?.versao ?? null : null,
         makankosappoRemaining: Math.max(0, (self.makankosappoReady ?? 0) - this.time),
         chocolateBeamRemaining: Math.max(0, self.chocolateBeamReady - this.time),
-        kameRemaining: Math.max(0, self.kameReady - this.time), galickRemaining: Math.max(0, (self.galickReady || 0) - this.time), finalFlashRemaining: Math.max(0, self.finalFlashReady - this.time), bigBangAttackRemaining: Math.max(0, self.bigBangAttackReady - this.time), galickVersao: self.vocacao === 'vegeta' ? estagioGalick(self.level)?.versao ?? null : null, superKameRemaining: Math.max(0, (self.superKameReady || 0) - this.time), dashRemaining: Math.max(0, self.dashReady - this.time),
+        kameRemaining: Math.max(0, self.kameReady - this.time), purificadorRemaining: Math.max(0, (self.purificadorReady || 0) - this.time), bigBangKameRemaining: Math.max(0, (self.bigBangKameReady || 0) - this.time), galickRemaining: Math.max(0, (self.galickReady || 0) - this.time), finalFlashRemaining: Math.max(0, self.finalFlashReady - this.time), bigBangAttackRemaining: Math.max(0, self.bigBangAttackReady - this.time), galickVersao: self.vocacao === 'vegeta' ? estagioGalick(self.level)?.versao ?? null : null, superKameRemaining: Math.max(0, (self.superKameReady || 0) - this.time), dashRemaining: Math.max(0, self.dashReady - this.time),
         kaiokenRemaining: 0, kaiokenActive: self.forma === 'kaioken', forma: self.forma,
         barrierRemaining: Math.max(0, self.barrierReady - this.time), barrierActive: this.time < self.barrierUntil,
         genkiRemaining: Math.max(0, self.genkiReady - this.time), transformRemaining: self.forma === 'gogeta' ? Math.max(0, self.formaAte - this.time) : 0,

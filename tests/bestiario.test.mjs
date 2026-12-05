@@ -14,7 +14,7 @@ test('catálogo cobre todas as espécies/locais do mundo, inclusive chefes ainda
   const g=new Game(),catalogo=criarBestiario(g.mobs.values());
   const especies=new Set([...g.mobs.values()].map(m=>m.area+':'+m.type));
   assert.deepEqual(new Set(catalogo.map(m=>m.id)),especies);
-  assert.equal(catalogo.length,44); // Três fichas novas da Cratera de Nail (Pedro, 09/11); Pássaro e Inseto provisórios no Descampado da Terra (22/11).
+  assert.equal(catalogo.length,46); // Floresta do Sudeste (04/12/2026): Zarbon sai; Chaos, Tenshinhan e Tenshinhan BOSS entram. Três fichas novas da Cratera de Nail (Pedro, 09/11); Pássaro e Inseto provisórios no Descampado da Terra (22/11).
   assert.ok(!catalogo.some(m=>m.tipo==='oozaruSuper'),'espécie reservada não aparece como encontrada no mundo');
   for(const m of catalogo){
     const stats=mobStats(m.tipo,m.area);assert.equal(m.hp,stats.hp);assert.equal(m.ataque,stats.attack);assert.equal(m.defesa,stats.defesa);assert.equal(m.xp,stats.xp);

@@ -14,6 +14,8 @@ import { FOLHAS_GOKU_SSJ } from './personagens/goku/goku-ssj.mjs';
 import { FOLHAS_GOKU_SSJ2 } from './personagens/goku/goku-ssj2.mjs';
 import { FOLHAS_GOKU_SSJ3 } from './personagens/goku/goku-ssj3.mjs';
 import { FOLHAS_GOKU_SSJ4 } from './personagens/goku/goku-ssj4.mjs';
+import { FOLHAS_GOKU_GOGETA } from './personagens/goku/goku-gogeta.mjs';
+import { FOLHAS_GOKU_VEGETTO } from './personagens/goku/goku-vegetto.mjs';
 import { GOKU_PASSO } from './personagens/goku/goku-passo.mjs';
 import { SSJ_PASSO } from './ssj-passo.mjs';
 import { GOKU_GOLPE } from './personagens/goku/goku-golpe.mjs';
@@ -101,6 +103,27 @@ import { MAQUINA_PILAF_PASSO } from './personagens/robos-pilaf/maquina-pilaf-and
 import { YAMCHA_PASSO } from './personagens/yamcha/yamcha-andar.mjs';
 import { YAMCHA_SOCO } from './personagens/yamcha/yamcha-soco.mjs';
 import { YAMCHA_KI } from './personagens/yamcha/yamcha-ki.mjs';
+import { TAO_PAI_PAI_PASSO } from './personagens/tao-pai-pai/tao-pai-pai-andar.mjs';
+import { TAO_PAI_PAI_SOCO } from './personagens/tao-pai-pai/tao-pai-pai-soco.mjs';
+import { TAO_PAI_PAI_KI } from './personagens/tao-pai-pai/tao-pai-pai-ki.mjs';
+import { TENSHINHAN_PASSO } from './personagens/tenshinhan/tenshinhan-andar.mjs';
+import { TENSHINHAN_SOCO } from './personagens/tenshinhan/tenshinhan-soco.mjs';
+import { TENSHINHAN_KI } from './personagens/tenshinhan/tenshinhan-ki.mjs';
+import { CHAOS_PASSO } from './personagens/chaos/chaos-andar.mjs';
+import { CHAOS_SOCO } from './personagens/chaos/chaos-soco.mjs';
+import { CHAOS_KI } from './personagens/chaos/chaos-ki.mjs';
+import { TAO_CYBORG_PASSO } from './personagens/tao-cyborg/tao-cyborg-andar.mjs';
+import { TAO_CYBORG_SOCO } from './personagens/tao-cyborg/tao-cyborg-soco.mjs';
+import { TAO_CYBORG_KI } from './personagens/tao-cyborg/tao-cyborg-ki.mjs';
+import { TAO_CYBORG_ESPECIAL } from './personagens/tao-cyborg/tao-cyborg-especial.mjs';
+import { TENSHINHAN_BOSS_PASSO } from './personagens/tenshinhan-boss/tenshinhan-boss-andar.mjs';
+import { TENSHINHAN_BOSS_SOCO } from './personagens/tenshinhan-boss/tenshinhan-boss-soco.mjs';
+import { TENSHINHAN_BOSS_KI } from './personagens/tenshinhan-boss/tenshinhan-boss-ki.mjs';
+import { TENSHINHAN_BOSS_ESPECIAL } from './personagens/tenshinhan-boss/tenshinhan-boss-especial.mjs';
+import { MESTRE_TSURU_PASSO } from './personagens/mestre-tsuru/mestre-tsuru-andar.mjs';
+import { MESTRE_TSURU_SOCO } from './personagens/mestre-tsuru/mestre-tsuru-soco.mjs';
+import { MESTRE_TSURU_KI } from './personagens/mestre-tsuru/mestre-tsuru-ki.mjs';
+import { MESTRE_TSURU_ESPECIAL } from './personagens/mestre-tsuru/mestre-tsuru-especial.mjs';
 import { ANDROIDE_18_PASSO } from './personagens/androides/androide-18-andar.mjs';
 import { ANDROIDE_18_SOCO } from './personagens/androides/androide-18-soco.mjs';
 import { ANDROIDE_18_KI } from './personagens/androides/androide-18-ki.mjs';
@@ -192,8 +215,8 @@ export function drawSheet(ctx, sheet, image, pos, height, facing, column, bob = 
 }
 // Goku base andando: quadros desenhados de verdade, em vez de pernas entortadas a partir de um desenho parado.
 // Personagens com caminhada desenhada (Goku, SSJ, Saibaman, Sentinela = 'alien'); o walk-rig fica de reserva.
-const PASSO = { kaioken: FOLHAS_GOKU_KAIOKEN.andar, gokuSsj: FOLHAS_GOKU_SSJ.andar, gokuSsj2: FOLHAS_GOKU_SSJ2.andar, gokuSsj3: FOLHAS_GOKU_SSJ3.andar, gokuSsj4: FOLHAS_GOKU_SSJ4.andar, ...Object.fromEntries(Object.entries(FOLHAS_NAMEK_NORTE).map(([tipo,f])=>[tipo,f.andar])), goku: [GOKU_PASSO, 'gokuPasso'], ssj: [SSJ_PASSO, 'ssjPasso'], saibaman: [SAIBAMAN_PASSO, 'saibamanPasso'], alien: [SENTINELA_PASSO, 'sentinelaPasso'], guerreiro: [GUERREIRO_PASSO, 'guerreiroPasso'], veterano: [VETERANO_PASSO, 'veteranoPasso'], tsufuruGuerreiro: [TSUFURU_GUERREIRO_PASSO, 'tsufuruGuerreiroPasso'], tsufuruGeneral: [TSUFURU_GENERAL_PASSO, 'tsufuruGeneralPasso'], hatchiyack: [HATCHIYACK_PASSO, 'hatchiyackPasso'], nappa: [NAPPA_PASSO, 'nappaPasso'], raditz: [RADITZ_PASSO, 'raditzPasso'], bardock: [BARDOCK_PASSO, 'bardockPasso'], oozaru: [OOZARU_PASSO, 'oozaruPasso'], oozaruGuerreiro: [OOZARU_GUERREIRO_PASSO, 'oozaruGuerreiroPasso'], oozaruSuper: [OOZARU_SUPER_PASSO, 'oozaruSuperPasso'],
-  freezaPe: [FREEZA_PE_PASSO, 'freezaPePasso'], freezaNave: [FREEZA_NAVE_PASSO, 'freezaNavePasso'], reiVegeta: [REI_VEGETA_PASSO, 'reiVegetaPasso'], broly: [BROLY_PASSO, 'brolyPasso'], oozaruDourado: [OOZARU_DOURADO_PASSO, 'oozaruDouradoPasso'], zarbon: [ZARBON_PASSO, 'zarbonPasso'], dodoria: [DODORIA_PASSO, 'dodoriaPasso'], tiranossauro: [TIRANOSSAURO_PASSO, 'tiranossauroPasso'], triceratops: [TRICERATOPS_PASSO, 'triceratopsPasso'], estegossauro: [ESTEGOSSAURO_PASSO, 'estegossauroPasso'], espinossauro: [ESPINOSSAURO_PASSO, 'espinossauroPasso'], roboPilaf: [ROBO_PILAF_PASSO, 'roboPilafPasso'], roboShu: [ROBO_SHU_PASSO, 'roboShuPasso'], roboMai: [ROBO_MAI_PASSO, 'roboMaiPasso'], maquinaPilaf: [MAQUINA_PILAF_PASSO, 'maquinaPilafPasso'], yamcha: [YAMCHA_PASSO, 'yamchaPasso'], androide18: [ANDROIDE_18_PASSO, 'androide18Passo'], androide17: [ANDROIDE_17_PASSO, 'androide17Passo'], androide16: [ANDROIDE_16_PASSO, 'androide16Passo'], cellJr: [CELL_JR_PASSO, 'cellJrPasso'], cellImperfeito: [CELL_IMPERFEITO_PASSO, 'cellImperfeitoPasso'], c20: [C20_PASSO, 'c20Passo'], cellSemiperfeito: [CELL_SEMIPERFEITO_PASSO, 'cellSemiperfeitoPasso'], androide17Pos: [ANDROIDE_17_POS_PASSO, 'androide17PosPasso'], androide18Pos: [ANDROIDE_18_POS_PASSO, 'androide18PosPasso'], cellPerfeito: [CELL_PERFEITO_PASSO, 'cellPerfeitoPasso'], c17Infernal: [C17_INFERNAL_PASSO, 'c17InfernalPasso'], superC17: [SUPER_C17_PASSO, 'superC17Passo'] };
+const PASSO = { kaioken: FOLHAS_GOKU_KAIOKEN.andar, gokuSsj: FOLHAS_GOKU_SSJ.andar, gokuSsj2: FOLHAS_GOKU_SSJ2.andar, gokuSsj3: FOLHAS_GOKU_SSJ3.andar, gokuSsj4: FOLHAS_GOKU_SSJ4.andar, gokuGogeta: FOLHAS_GOKU_GOGETA.andar, gokuVegetto: FOLHAS_GOKU_VEGETTO.andar, ...Object.fromEntries(Object.entries(FOLHAS_NAMEK_NORTE).map(([tipo,f])=>[tipo,f.andar])), goku: [GOKU_PASSO, 'gokuPasso'], ssj: [SSJ_PASSO, 'ssjPasso'], saibaman: [SAIBAMAN_PASSO, 'saibamanPasso'], alien: [SENTINELA_PASSO, 'sentinelaPasso'], guerreiro: [GUERREIRO_PASSO, 'guerreiroPasso'], veterano: [VETERANO_PASSO, 'veteranoPasso'], tsufuruGuerreiro: [TSUFURU_GUERREIRO_PASSO, 'tsufuruGuerreiroPasso'], tsufuruGeneral: [TSUFURU_GENERAL_PASSO, 'tsufuruGeneralPasso'], hatchiyack: [HATCHIYACK_PASSO, 'hatchiyackPasso'], nappa: [NAPPA_PASSO, 'nappaPasso'], raditz: [RADITZ_PASSO, 'raditzPasso'], bardock: [BARDOCK_PASSO, 'bardockPasso'], oozaru: [OOZARU_PASSO, 'oozaruPasso'], oozaruGuerreiro: [OOZARU_GUERREIRO_PASSO, 'oozaruGuerreiroPasso'], oozaruSuper: [OOZARU_SUPER_PASSO, 'oozaruSuperPasso'],
+  freezaPe: [FREEZA_PE_PASSO, 'freezaPePasso'], freezaNave: [FREEZA_NAVE_PASSO, 'freezaNavePasso'], reiVegeta: [REI_VEGETA_PASSO, 'reiVegetaPasso'], broly: [BROLY_PASSO, 'brolyPasso'], oozaruDourado: [OOZARU_DOURADO_PASSO, 'oozaruDouradoPasso'], zarbon: [ZARBON_PASSO, 'zarbonPasso'], dodoria: [DODORIA_PASSO, 'dodoriaPasso'], tiranossauro: [TIRANOSSAURO_PASSO, 'tiranossauroPasso'], triceratops: [TRICERATOPS_PASSO, 'triceratopsPasso'], estegossauro: [ESTEGOSSAURO_PASSO, 'estegossauroPasso'], espinossauro: [ESPINOSSAURO_PASSO, 'espinossauroPasso'], roboPilaf: [ROBO_PILAF_PASSO, 'roboPilafPasso'], roboShu: [ROBO_SHU_PASSO, 'roboShuPasso'], roboMai: [ROBO_MAI_PASSO, 'roboMaiPasso'], maquinaPilaf: [MAQUINA_PILAF_PASSO, 'maquinaPilafPasso'], yamcha: [YAMCHA_PASSO, 'yamchaPasso'], taoPaiPai: [TAO_PAI_PAI_PASSO, 'taoPaiPaiPasso'], tenshinhan: [TENSHINHAN_PASSO, 'tenshinhanPasso'], chaos: [CHAOS_PASSO, 'chaosPasso'], taoCyborg: [TAO_CYBORG_PASSO, 'taoCyborgPasso'], tenshinhanBoss: [TENSHINHAN_BOSS_PASSO, 'tenshinhanBossPasso'], mestreTsuru: [MESTRE_TSURU_PASSO, 'mestreTsuruPasso'], androide18: [ANDROIDE_18_PASSO, 'androide18Passo'], androide17: [ANDROIDE_17_PASSO, 'androide17Passo'], androide16: [ANDROIDE_16_PASSO, 'androide16Passo'], cellJr: [CELL_JR_PASSO, 'cellJrPasso'], cellImperfeito: [CELL_IMPERFEITO_PASSO, 'cellImperfeitoPasso'], c20: [C20_PASSO, 'c20Passo'], cellSemiperfeito: [CELL_SEMIPERFEITO_PASSO, 'cellSemiperfeitoPasso'], androide17Pos: [ANDROIDE_17_POS_PASSO, 'androide17PosPasso'], androide18Pos: [ANDROIDE_18_POS_PASSO, 'androide18PosPasso'], cellPerfeito: [CELL_PERFEITO_PASSO, 'cellPerfeitoPasso'], c17Infernal: [C17_INFERNAL_PASSO, 'c17InfernalPasso'], superC17: [SUPER_C17_PASSO, 'superC17Passo'] };
 export const GOLPE = { ...Object.fromEntries(Object.entries(FOLHAS_NAMEK_NORTE).flatMap(([tipo,f])=>[[tipo,f.ataque],[tipo+'Ki',f.rajada]])), goku: [GOKU_GOLPE, 'gokuGolpe'], ssj: [SSJ_GOLPE, 'ssjGolpe'], saibaman: [SAIBAMAN_GOLPE, 'saibamanGolpe'], guerreiro: [GUERREIRO_GOLPE, 'guerreiroGolpe'], veterano: [VETERANO_SOCO, 'veteranoSoco'],
   veteranoKi: [VETERANO_KI, 'veteranoKi'],
   tsufuruGuerreiro: [TSUFURU_GUERREIRO_SOCO, 'tsufuruGuerreiroSoco'], tsufuruGuerreiroKi: [TSUFURU_GUERREIRO_KI, 'tsufuruGuerreiroKi'],
@@ -220,6 +243,15 @@ export const GOLPE = { ...Object.fromEntries(Object.entries(FOLHAS_NAMEK_NORTE).
   roboMai: [ROBO_MAI_SOCO, 'roboMaiGolpe'], roboMaiKi: [ROBO_MAI_CANHAO, 'roboMaiCanhao'],
   maquinaPilaf: [MAQUINA_PILAF_SOCO, 'maquinaPilafGolpe'],
   yamcha: [YAMCHA_SOCO, 'yamchaGolpe'], yamchaKi: [YAMCHA_KI, 'yamchaKi'],
+  // Tao Pai Pai (Pedro, 03/12/2026): soco reto de perto e Dodonpa (raio do dedo) de longe.
+  taoPaiPai: [TAO_PAI_PAI_SOCO, 'taoPaiPaiGolpe'], taoPaiPaiKi: [TAO_PAI_PAI_KI, 'taoPaiPaiKi'],
+  // Tenshinhan e Chaos (Pedro, 04/12/2026): soco reto e disparo duplo de ki.
+  tenshinhan: [TENSHINHAN_SOCO, 'tenshinhanGolpe'], tenshinhanKi: [TENSHINHAN_KI, 'tenshinhanKi'],
+  chaos: [CHAOS_SOCO, 'chaosGolpe'], chaosKi: [CHAOS_KI, 'chaosKi'],
+  // Chefes da Floresta (Pedro, 04/12/2026): golpe, ki e o especial (Super Dodonpa, Kikoho, Dodonpa) com folha própria.
+  taoCyborg: [TAO_CYBORG_SOCO, 'taoCyborgGolpe'], taoCyborgKi: [TAO_CYBORG_KI, 'taoCyborgKi'], taoCyborgEspecial: [TAO_CYBORG_ESPECIAL, 'taoCyborgEspecial'],
+  tenshinhanBoss: [TENSHINHAN_BOSS_SOCO, 'tenshinhanBossGolpe'], tenshinhanBossKi: [TENSHINHAN_BOSS_KI, 'tenshinhanBossKi'], tenshinhanBossEspecial: [TENSHINHAN_BOSS_ESPECIAL, 'tenshinhanBossEspecial'],
+  mestreTsuru: [MESTRE_TSURU_SOCO, 'mestreTsuruGolpe'], mestreTsuruKi: [MESTRE_TSURU_KI, 'mestreTsuruKi'], mestreTsuruEspecial: [MESTRE_TSURU_ESPECIAL, 'mestreTsuruEspecial'],
   androide18: [ANDROIDE_18_SOCO, 'androide18Golpe'], androide18Ki: [ANDROIDE_18_KI, 'androide18Ki'],
   androide17: [ANDROIDE_17_SOCO, 'androide17Golpe'], androide17Ki: [ANDROIDE_17_KI, 'androide17Ki'],
   androide16: [ANDROIDE_16_SOCO, 'androide16Golpe'], androide16Ki: [ANDROIDE_16_KI, 'androide16Ki'],

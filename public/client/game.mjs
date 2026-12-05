@@ -8,6 +8,7 @@ import { carregarGranadaPiccolo, carregarRegeneracaoPiccolo, desenharCargaGranad
 import { maosLightGrenade, colunaGranadaPiccolo, carregarPiccolo, drawPiccolo, palmaRajadaPiccolo, dedosMakankosappo, punhoMystic, colunaMystic } from '../art/personagens/piccolo/piccolo.mjs';
 import { carregarEfeitosBoo, desenharCargaBoo, desenharEfeitoBoo } from '../render/vfx/majin-boo.mjs';
 import { SUPERNOVA_BOO, CLONES_BOO } from '../shared/tecnicas/majin-boo.mjs';
+import { ESPECIAIS_FLORESTA } from '../shared/sistemas/chefes-floresta.mjs';
 import { alturaBoo, carregarBoo, drawBoo, palmaRajadaBoo, pontaAntenaChocolate } from '../art/personagens/majin-boo/boo.mjs';
 import { carregarRaioChocolate, desenharRaioChocolate, desenharChocolateAtordoado } from '../render/vfx/chocolate-beam.mjs';
 import { NOVOS_ITENS } from '../shared/sistemas/catalogo-itens.mjs';
@@ -31,6 +32,8 @@ import { carregarGalick, desenharGalick, desenharImpactoGalick } from '../render
 import { origemGalick } from '../shared/tecnicas/galick-gun.mjs';
 import { colunaCargaBigBang, maoBigBang } from '../shared/tecnicas/big-bang-attack.mjs';
 import { avancoOrbeBigBang, carregarBigBangAttack, desenharCargaBigBang, desenharBigBang, posicaoBigBang } from '../render/vfx/big-bang-attack.mjs';
+import { carregarPurificador, desenharPurificador, posicaoPurificador } from '../render/vfx/purificador.mjs';
+import { carregarBigBangKame, desenharBigBangKame, posicaoBigBangKame } from '../render/vfx/bigbang-kame.mjs';
 import { carregarFinalFlash, desenharFinalFlash, desenharImpactoFinalFlash, maoVisualFinalFlash } from '../render/vfx/final-flash.mjs';
 import { PREDIOS_TERRA } from '../shared/mundo/terra.mjs';
 import { desenharPredioTerra, desenharNpcTerra, desenharNpcEstatico } from '../render/mapa/terra.mjs';
@@ -54,7 +57,14 @@ import { $, notify, mensagemChat, atualizarHud, ligarHud, alternarCaca, alternar
 import { instalarStatusPopout } from './stats-popout.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
-import { CAMERA, clampZoom, zoomFromWheel, cameraView, worldFromPointer, advancePose, mobStrikeProgress } from '../render/mapa/camera.mjs';
+import { CAMERA, clampZoom, zoomFromWheel, cameraView, retanguloDoDesenho, worldFromPointer, advancePose, mobStrikeProgress } from '../render/mapa/camera.mjs';
+// Especiais dos chefes da Floresta do Sudeste: folha 'Especial' durante o golpe e cor de cada projétil.
+const GOLPES_ESPECIAIS_FLORESTA = new Set(Object.values(ESPECIAIS_FLORESTA).map(e => e.golpe));
+const CORES_ESPECIAIS_FLORESTA = {
+  superDodonpa: { raio: 11, nucleo: '#fff0fa', meio: '#ff3fb4', borda: '#c0008a88' },
+  kikoho: { raio: 15, nucleo: '#fffbe0', meio: '#ffd43a', borda: '#e0a00088' },
+  dodonpaTsuru: { raio: 8, nucleo: '#ffffff', meio: '#ffe36a', borda: '#ffb00088' }
+};
 
 // O mapa e o minimapa são do jogo, não da HUD: o mapa é obrigatório; o minimapa, se existir.
 const canvas = document.getElementById('world'), ctx = canvas.getContext('2d'), mini = document.getElementById('minimap'), mctx = mini?.getContext('2d');
@@ -222,6 +232,8 @@ function aplicarSnapshot(texto){
     carregarBarreira(); carregarRaiosSsj2('frente');
     carregarCura();
     carregarGenki(); carregarRyuken();
+    if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
+    if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
     if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) { carregarKame(KAME_CELL.nivel); carregarImpactoKame(); }
     for (const effect of snapshot.events) {
       if (seenEvents.has(effect.id)) continue;
@@ -551,7 +563,7 @@ function drawMob(m, pos, time) {
   const drawn = (voa && drawVoador(ctx, m.type, pos.x, pos.y, time, facing, phase, attackProgress))
     || (m.type === 'guerreiro' && drawGuerreiro(ctx, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, time))
     || (m.type === 'freezaBoss' && drawFreezaBoss(ctx, m.forma || 'pe', pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, time))
-    || (m.type in LUTADORES && drawLutador(ctx, m.type, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot' || (m.strike?.kind === 'absorcao' && 'Absorcao') || (m.strike?.kind === 'cauda' && 'Cauda') || (m.strike?.kind === 'kameCell' && 'Kame') || (m.strike?.kind === 'regeneracao' && 'Regeneracao') || (m.strike?.kind === 'rajadasBrancas' && 'Rajadas') || (m.strike?.kind === 'deathBall' && 'Deathball'), time))
+    || (m.type in LUTADORES && drawLutador(ctx, m.type, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot' || (m.strike?.kind === 'absorcao' && 'Absorcao') || (m.strike?.kind === 'cauda' && 'Cauda') || (m.strike?.kind === 'kameCell' && 'Kame') || (m.strike?.kind === 'regeneracao' && 'Regeneracao') || (m.strike?.kind === 'rajadasBrancas' && 'Rajadas') || (m.strike?.kind === 'deathBall' && 'Deathball') || (GOLPES_ESPECIAIS_FLORESTA.has(m.strike?.kind) && 'Especial'), time))
     || (m.type === 'veterano' && drawVeterano(ctx, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot', time)) || (m.type === 'boss'
     ? drawFreeza(ctx, pos.x, pos.y, size + 8, h + 5, time, m.moving, facing, phase, attackProgress, pos.travelled)
     : corpoACorpo
@@ -903,8 +915,8 @@ function frame(now) {
   const position = self ? renderPositions.get(self.id) : { x: world.w / 2, y: world.h / 2 };
   if (self && !self.dead) verificarPortal(position);
   const area = comSolo ? areaPorId(snapshot.area) : null;   // usada pelo minimapa
-  // Câmera sempre centralizada no personagem (Pedro, 02/12/2026). Fora do mundo, a cor de fundo do planeta.
-  camera = cameraView(position, width, height, zoom);
+  // Câmera centralizada que para onde o desenho do mapa acaba (Pedro, 02/12/2026).
+  camera = cameraView(position, width, height, zoom, retanguloDoDesenho(world, snapshot.area));
   ctx.fillStyle = world.fundo || '#10161c'; ctx.fillRect(0, 0, width, height);
   ctx.save(); ctx.scale(camera.scale, camera.scale); ctx.translate(-camera.x, -camera.y);
   // Decoração perto da tela (sombra no chão agora; o objeto entra na ordem de profundidade abaixo).
@@ -986,7 +998,7 @@ function frame(now) {
     if (!snapshot.players.some(p=>p.id===e.playerId && !p.dead)) continue;
     adicionarEfeito({x:e.x,y:e.ordemY},()=>desenharImpactoGranadaPiccolo(ctx,e,time),.04);
   }
-  for (const p of snapshot.players) if (p.charge && !p.charge.granadaPiccolo && !p.charge.booTecnica && !p.charge.chocolateBeam && !p.charge.booKi && !p.charge.booSoco && !p.charge.piccoloBasico && !p.charge.makankosappo && !p.charge.mysticAttack && !p.charge.regeneracaoNamekuseijin) {
+  for (const p of snapshot.players) if (p.charge && !p.charge.granadaPiccolo && !p.charge.booTecnica && !p.charge.chocolateBeam && !p.charge.booKi && !p.charge.booSoco && !p.charge.purificador && !p.charge.bigBangKame && !p.charge.piccoloBasico && !p.charge.makankosappo && !p.charge.mysticAttack && !p.charge.regeneracaoNamekuseijin) {
     const pos = renderPositions.get(p.id) || p;
     adicionarEfeito(pos, () => {
       const alvo = snapshot.mobs.find(m => m.id === p.charge.targetId);
@@ -1097,6 +1109,24 @@ function frame(now) {
       adicionarEfeito(centro, () => desenharRaioChocolate(ctx, { ...s, snapshotEm: snapshot.time }, time, origem, destino));
       continue;
     }
+    if (s.kind === 'purificador') {
+      const pos = posicaoPurificador(s, (now - receivedAt) / 1000);
+      // No impacto, o efeito acompanha o mob (se ainda vivo) e se centraliza no corpo dele.
+      const mob = s.impactoEm !== undefined && snapshot.mobs.find(m => m.id === s.alvoId);
+      const pes = s.impactoEm === undefined ? pos : (mob && renderPositions.get(mob.id)) || s.pesAlvo;
+      const altura = s.impactoEm === undefined ? 60 : topoDoMob(mob || { type: s.alvoTipo, forma: s.alvoForma });
+      adicionarEfeito(pes, () => desenharPurificador(ctx, s, time, pes, altura), .03);
+      continue;
+    }
+    if (s.kind === 'bigBangKame') {
+      const pos = posicaoBigBangKame(s, (now - receivedAt) / 1000);
+      // No impacto, o anel fica nos pés do mob (se ainda vivo, acompanha) e a explosão no meio do corpo dele.
+      const mob = s.impactoEm !== undefined && snapshot.mobs.find(m => m.id === s.alvoId);
+      const pes = s.impactoEm === undefined ? pos : (mob && renderPositions.get(mob.id)) || s.pesAlvo;
+      const altura = s.impactoEm === undefined ? 60 : topoDoMob(mob || { type: s.alvoTipo, forma: s.alvoForma });
+      adicionarEfeito(pes, () => desenharBigBangKame(ctx, s, time, pes, altura), .03);
+      continue;
+    }
     if (s.kind === 'bigBangAttack') {
       const pos = posicaoBigBang(s, (now - receivedAt) / 1000);
       const profundidade = s.impactoEm === undefined ? s : s.pesAlvo;
@@ -1109,6 +1139,17 @@ function frame(now) {
     const avanco = Math.min(s.speed * Math.min(.07, (now - receivedAt) / 1000), distancia);
     const pos = s.kind === 'mobKiTarget' ? { x: s.x + s.dx * avanco, y: s.y + s.dy * avanco } : { x: px, y: py };
     adicionarEfeito(pos, () => {
+      // Chefes da Floresta do Sudeste (04/12/2026): Super Dodonpa (rosa), Kikoho (amarelo, maior) e Dodonpa do Tsuru
+      // (amarelo, fino e rápido). Projéteis target, como os dos Androides.
+      const cores = CORES_ESPECIAIS_FLORESTA[s.visual];
+      if (cores) {
+        const x = pos.x, y = pos.y - 36, r = cores.raio * (1 + .12 * Math.sin(now / 60));
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
+        g.addColorStop(0, cores.nucleo); g.addColorStop(.3, cores.meio); g.addColorStop(.65, cores.borda); g.addColorStop(1, '#0000');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore(); return;
+      }
       // Saga dos Androides: rajada branca do C17 Infernal e Shocking Death Ball do Super C17 (projéteis target).
       if (s.visual === 'rajadaBranca' || s.visual === 'deathBall') {
         const bola = s.visual === 'deathBall', x = pos.x, y = pos.y - (bola ? 40 : 34), r = bola ? 17 : 9, pulso = 1 + .12 * Math.sin(now / 70);
