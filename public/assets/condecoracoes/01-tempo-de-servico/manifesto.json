@@ -1,0 +1,109 @@
+{
+  "colecao": "01-tempo-de-servico",
+  "raridades": "Proposta de metadados, validar com responsável",
+  "medalhas": [
+    {
+      "id": "service_founder",
+      "nome": "Fundador",
+      "categoria": "Tempo de Serviço",
+      "raridade": "Especial",
+      "arquivo": "service_founder.png",
+      "descricao": "Criar o personagem durante o período oficial de lançamento.",
+      "requisito": {
+        "tipo": "periodo_oficial_lancamento"
+      },
+      "permanente": true
+    },
+    {
+      "id": "service_3_months",
+      "nome": "3 meses de serviço",
+      "categoria": "Tempo de Serviço",
+      "raridade": "Bronze",
+      "arquivo": "service_3_months.png",
+      "descricao": "Completar 3 meses desde a criação do personagem.",
+      "requisito": {
+        "tipo": "idade_personagem_meses",
+        "meses": 3
+      },
+      "permanente": true
+    },
+    {
+      "id": "service_6_months",
+      "nome": "6 meses de serviço",
+      "categoria": "Tempo de Serviço",
+      "raridade": "Prata",
+      "arquivo": "service_6_months.png",
+      "descricao": "Completar 6 meses desde a criação do personagem.",
+      "requisito": {
+        "tipo": "idade_personagem_meses",
+        "meses": 6
+      },
+      "permanente": true
+    },
+    {
+      "id": "service_1_year",
+      "nome": "Veterano de 1 ano",
+      "categoria": "Tempo de Serviço",
+      "raridade": "Ouro",
+      "arquivo": "service_1_year.png",
+      "descricao": "Completar 12 meses desde a criação do personagem.",
+      "requisito": {
+        "tipo": "idade_personagem_meses",
+        "meses": 12
+      },
+      "permanente": true
+    },
+    {
+      "id": "service_2_years",
+      "nome": "Veterano de 2 anos",
+      "categoria": "Tempo de Serviço",
+      "raridade": "Platina",
+      "arquivo": "service_2_years.png",
+      "descricao": "Completar 24 meses desde a criação do personagem.",
+      "requisito": {
+        "tipo": "idade_personagem_meses",
+        "meses": 24
+      },
+      "permanente": true
+    },
+    {
+      "id": "service_3_years",
+      "nome": "Veterano de 3 anos",
+      "categoria": "Tempo de Serviço",
+      "raridade": "Diamante",
+      "arquivo": "service_3_years.png",
+      "descricao": "Completar 36 meses desde a criação do personagem.",
+      "requisito": {
+        "tipo": "idade_personagem_meses",
+        "meses": 36
+      },
+      "permanente": true
+    },
+    {
+      "id": "service_5_years",
+      "nome": "Lenda de 5 anos",
+      "categoria": "Tempo de Serviço",
+      "raridade": "Lendária",
+      "arquivo": "service_5_years.png",
+      "descricao": "Completar 60 meses desde a criação do personagem.",
+      "requisito": {
+        "tipo": "idade_personagem_meses",
+        "meses": 60
+      },
+      "permanente": true
+    },
+    {
+      "id": "service_10_years",
+      "nome": "Guerreiro Imortal — 10 anos",
+      "categoria": "Tempo de Serviço",
+      "raridade": "Lendária",
+      "arquivo": "service_10_years.png",
+      "descricao": "Completar 120 meses desde a criação do personagem.",
+      "requisito": {
+        "tipo": "idade_personagem_meses",
+        "meses": 120
+      },
+      "permanente": true
+    }
+  ]
+}

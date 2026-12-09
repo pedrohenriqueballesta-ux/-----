@@ -1,0 +1,54 @@
+{
+  "colecao": 9,
+  "nome": "Fendas Dimensionais",
+  "medalhas": [
+    {
+      "id": "rift_01",
+      "nome": "Explorador Dimensional",
+      "estagio": "Bronze",
+      "asset": "rift_01.png",
+      "requisito": null,
+      "status_requisito": "pendente"
+    },
+    {
+      "id": "rift_02",
+      "nome": "Viajante Dimensional",
+      "estagio": "Prata",
+      "asset": "rift_02.png",
+      "requisito": null,
+      "status_requisito": "pendente"
+    },
+    {
+      "id": "rift_03",
+      "nome": "Desbravador de Realidades",
+      "estagio": "Ouro",
+      "asset": "rift_03.png",
+      "requisito": null,
+      "status_requisito": "pendente"
+    },
+    {
+      "id": "rift_04",
+      "nome": "Guardião das Dimensões",
+      "estagio": "Platina",
+      "asset": "rift_04.png",
+      "requisito": null,
+      "status_requisito": "pendente"
+    },
+    {
+      "id": "rift_05",
+      "nome": "Mestre do Multiverso",
+      "estagio": "Diamante",
+      "asset": "rift_05.png",
+      "requisito": null,
+      "status_requisito": "pendente"
+    },
+    {
+      "id": "rift_06",
+      "nome": "Além da Realidade",
+      "estagio": "Lendária",
+      "asset": "rift_06.png",
+      "requisito": null,
+      "status_requisito": "pendente"
+    }
+  ]
+}

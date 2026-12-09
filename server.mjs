@@ -1,3 +1,8 @@
+import { atingiuMarcoCacador, atingiuMarcoChefeRaro, cruzouMarcoNivel } from './server/eventos/condecoracoes.mjs';
+import { perfilPublicoServidor } from './server/perfil-publico.mjs';
+import { Eventos } from './server/eventos/gerenciador.mjs';
+import { EVENTO_TESTE, pessoaDosEventos, processarEventos } from './server/eventos/integracao.mjs';
+import { mensagemEvento } from './public/render/hud/textos-atividades.mjs';
 import {NovidadesMain} from './server/novidades-main.mjs';
 import {vincularPasseConta} from './public/shared/sistemas/battle-pass.mjs';
 import {EconomiaPremium} from './server/premium.mjs';
@@ -22,7 +27,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 const publicRoot = resolve(root, 'public');
 const types = { '.gif':'image/gif', '.mp3':'audio/mpeg', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.webp': 'image/webp' };
 
-export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDir = resolve(root, 'data'), ambiente=process.env.NODE_ENV||'production',noticiasMain=new NovidadesMain({cacheFile:dataDir?resolve(dataDir,'novidades-main-cache.json'):null}) } = {}) {
+export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDir = resolve(root, 'data'), ambiente=process.env.NODE_ENV||'production',definicoesEventos=[],definicoesCondecoracoes=[],assetsCondecoracoes={},instanciasEventos,salaDoTempo,administradoresEventos=(process.env.DBI_EVENT_ADMIN_IDS??'').split(',').map(v=>v.trim()).filter(Boolean),noticiasMain=new NovidadesMain({cacheFile:dataDir?resolve(dataDir,'novidades-main-cache.json'):null}) } = {}) {
   // Só para teste: DBI_CHEFE_JA=1 faz o chefe raro nascer 10 s depois de o servidor ligar (e a cada 60 s).
   // ⚠️ TEMPORÁRIO (pedido do Pedro, durante o desenvolvimento): o atalho de pular login fica LIGADO por padrão,
   // então aparece também no `npm start` (e no deploy do Render, se esta mudança for pra main). Para desligar só
@@ -33,7 +38,23 @@ export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDi
   const economiaPremium=new EconomiaPremium({ambiente});
   const telemetria = new Telemetria({ dir: dataDir ? resolve(dataDir, 'telemetria') : null });
   const TELE_UI = new Set(['loja_aberta']); // eventos de UI que o cliente pode enviar (whitelist)
-  const game = new Game({ chefeJa: process.env.DBI_CHEFE_JA === '1', randomCombat: Math.random, beneficiosDeTeste: ambiente === 'development', telemetria: (tipo, dados) => telemetria.registrar(tipo, dados) });
+  const simulador=ambiente==='development' && ['127.0.0.1','::1'].includes(host) && process.env.DBI_EVENT_TEST==='1'
+    && Boolean(dataDir && resolve(dataDir)!==resolve(root,'data'));
+  const adminEventos=conta=>conta && conta.usuario!=='dev' && administradoresEventos.includes(conta.id);
+  let eventos;
+  const pendentesAbates=new Map();
+  const game = new Game({ chefeJa: process.env.DBI_CHEFE_JA === '1', randomCombat: Math.random, beneficiosDeTeste: ambiente === 'development', telemetria: (tipo, dados) => telemetria.registrar(tipo, dados), nivelConfirmado:(p,anterior)=>{
+    if (p.personagemId && cruzouMarcoNivel(anterior,p.level)) sincronizarMedalhas(p);
+  }, abateCondecoracaoConfirmado:(p,categoria)=>{
+    const marco=categoria==='chefes'?atingiuMarcoChefeRaro(p.abatesChefesRarosHunt):atingiuMarcoCacador(p.abatesCacador);
+    if (!p.personagemId || !marco) return;
+    const conta=autenticacao.contas.get(p.contaId);
+    if (!conta) return;
+    pendentesAbates.set(p.personagemId,pessoaDosEventos(conta,p));
+    try { gravarAgora(); } catch (e) { telemetria.erro('condecoracoes-abates',e); }
+  }, eventoCombate:dados=>{
+    try { eventos.registrarCombate(dados); } catch (e) { telemetria.erro('eventos-combate',e); }
+  } });
   const catalogoBestiario = criarBestiario([...game.mobs.values(), ...CHEFES_PESSOAIS_BESTIARIO]);
   // streams = conexões SSE (reserva); sockets = conexões WebSocket (canal preferido do jogo).
   const sessions = new Map(), streams = new Map(), sockets = new Map(), rates = new Map();
@@ -42,7 +63,8 @@ export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDi
     await mkdir(dataDir, { recursive: true });
     armazenamento = new Armazenamento(dataDir);
     await migrarSaveJson(armazenamento, dataDir); // traz o save.json antigo pro banco na 1ª vez
-    stored = armazenamento.carregar();
+    try { stored = armazenamento.carregar({chavesRigorosas:['__eventos']}); }
+    catch (e) { armazenamento.fechar(); throw e; }
   }
   const autenticacao=new Autenticacao();autenticacao.restaurar(stored.__auth);
   if(dataDir&&!stored.__auth&&Object.keys(stored).some(k=>!k.startsWith('__')))await writeFile(resolve(dataDir,'save-antes-auth-'+Date.now()+'.json'),JSON.stringify(stored),'utf8');
@@ -60,23 +82,55 @@ export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDi
   };
   const cookie=(req,token,limpar=false)=>'dbi_session='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(limpar?0:Math.floor(AUTH_CONFIG.sessaoMs/1000))+((req.socket.encrypted||req.headers['x-forwarded-proto']==='https'||process.env.COOKIE_SECURE==='true')?'; Secure':'');
   const guardar=p=>{const a=autenticacao.contas.get(p.contaId),c=a?.personagens.find(c=>c.id===p.personagemId);if(c)c.save=game.exportPlayer(p);};
-  const congelar=id=>{const p=sessions.get(id);if(p){if(p.sessaoInicio)telemetria.registrar('sessao_fim',{conta:p.contaId,personagem:p.personagemId,nivel:p.level,duracaoS:Math.round((Date.now()-p.sessaoInicio)/1000)});guardar(p);p.forma='base';p.connected=false;p.autoHunt=false;p.input={x:0,y:0};p.moveTo=null;p.targetId=null;sessions.delete(id);}const respostas=streams.get(id);streams.delete(id);for(const r of respostas||[])r.end();const conexoes=sockets.get(id);sockets.delete(id);for(const c of conexoes||[])c.fechar();const sessao=autenticacao.sessoes.get(id);if(sessao){sessao.ativo=null;sessao.selecionado=null;}};
+  const congelar=id=>{const p=sessions.get(id);if(p){eventos.desconectar(p.personagemId);if(p.sessaoInicio)telemetria.registrar('sessao_fim',{conta:p.contaId,personagem:p.personagemId,nivel:p.level,duracaoS:Math.round((Date.now()-p.sessaoInicio)/1000)});guardar(p);p.forma='base';p.connected=false;p.autoHunt=false;p.input={x:0,y:0};p.moveTo=null;p.targetId=null;sessions.delete(id);}const respostas=streams.get(id);streams.delete(id);for(const r of respostas||[])r.end();const conexoes=sockets.get(id);sockets.delete(id);for(const c of conexoes||[])c.fechar();const sessao=autenticacao.sessoes.get(id);if(sessao){sessao.ativo=null;sessao.selecionado=null;}};
   const congelarConta=id=>{for(const[h,p]of sessions)if(p.contaId===id)congelar(h);};
   const exigir=req=>{const a=autenticacao.sessao(auth(req));if(!a)throw new FalhaAuth('sessaoExpirada',401);return a;};
   const mundo=req=>{const a=exigir(req),p=sessions.get(a.id);if(!p||!a.ativo||a.ativo!==a.selecionado||p.personagemId!==a.ativo||p.contaId!==a.conta.id)throw new FalhaAuth('selecionePersonagem',403);return{...a,p};};
   const temConexao=id=>(streams.get(id)?.size||0)+(sockets.get(id)?.size||0)>0;
   const online=()=>new Set([...new Set([...streams.keys(),...sockets.keys()])].filter(id=>temConexao(id)&&sessions.get(id)?.connected).map(id=>sessions.get(id).id)).size;
   const contasPublicas=()=>{const personagens={};for(const a of autenticacao.contas.values())for(const c of a.personagens)personagens[c.id]=c.save;return contasDoServidor({...stored,...personagens},sessions);};
-  const importarLegado=(a,token)=>{if(typeof token!=='string'||!/^[a-f0-9]{40}$/.test(token)||!stored[token]?.name||a.personagens.length>=autenticacao.maxPersonagens)return false;const salvo=stored[token];if(salvo.mercadoId&&[...autenticacao.contas.values()].some(a=>a.personagens.some(c=>c.save.mercadoId===salvo.mercadoId)))return false;a.personagens.push({id:randomBytes(16).toString('hex'),criadoEm:Date.now(),save:{...structuredClone(salvo),mercadoId:salvo.mercadoId||'c'+randomBytes(12).toString('hex')}});delete stored[token];return true;};
-  // Um único arquivo guarda contas, itens reservados e créditos: não há meia negociação salva.
-  const save = () => {
-    if(!dataDir)return Promise.resolve();
-    const tarefa=filaSave.catch(()=>{}).then(async()=>{
-      for(const p of sessions.values())guardar(p);stored.__auth=autenticacao.exportar();
-      stored.__mercado=game.mercado.exportar();stored.__guildas=game.guildas.exportar();
+  const importarLegado=(a,token)=>{if(typeof token!=='string'||!/^[a-f0-9]{40}$/.test(token)||!stored[token]?.name||a.personagens.length>=autenticacao.maxPersonagens)return false;const salvo=stored[token];if(salvo.mercadoId&&[...autenticacao.contas.values()].some(a=>a.personagens.some(c=>c.save.mercadoId===salvo.mercadoId)))return false;a.personagens.push({id:randomBytes(16).toString('hex'),criadoEm:null,save:{...structuredClone(salvo),mercadoId:salvo.mercadoId||'c'+randomBytes(12).toString('hex')}});delete stored[token];return true;};
+  // A entrega e seu comprovante entram na mesma transação que a conta e a mochila.
+  const gravarAgora=()=>{
+    eventos.gravarComCondecoracoes([...pendentesAbates.values()],()=>{
+      if (!armazenamento) return;
+      for (const p of sessions.values()) guardar(p);
+      stored.__auth=autenticacao.exportar();
+      stored.__mercado=game.mercado.exportar();
+      stored.__guildas=game.guildas.exportar();
+      stored.__eventos=eventos.exportar();
       armazenamento.salvar(stored);
     });
-    filaSave=tarefa;return tarefa;
+    pendentesAbates.clear();
+  };
+  const save=()=>{
+    const tarefa=filaSave.catch(()=>{}).then(gravarAgora);
+    filaSave=tarefa;
+    return tarefa;
+  };
+  try {
+    eventos=new Eventos({definicoes:[...definicoesEventos.filter(d=>!d.teste||simulador),...(simulador?[EVENTO_TESTE]:[])],
+      estado:stored.__eventos, persistir:gravarAgora, instancias:instanciasEventos, salaDoTempo, condecoracoes:definicoesCondecoracoes, assetsCondecoracoes, erroAdaptador:e=>telemetria.erro('eventos-adaptador',e),
+      notificar:aviso=>{
+        for (const p of sessions.values()) {
+          const conta=autenticacao.contas.get(p.contaId);
+          if (!p.connected || p.preferencias?.notificacoes===false || aviso.personagem && aviso.personagem!==p.personagemId
+            || aviso.teste && !adminEventos(conta)) continue;
+          game.notify(p,mensagemEvento(aviso,conta.idioma));
+        }
+      },
+    });
+  } catch (e) { armazenamento?.fechar(); throw e; }
+  const sincronizarMedalhas=p=>{
+    const conta=autenticacao.contas.get(p.contaId);
+    if(!conta)return;
+    try { eventos.sincronizarCondecoracoes(pessoaDosEventos(conta,p)); }
+    catch (e) { telemetria.erro('condecoracoes-nivel',e); }
+  };
+  const snapshotJogador=(p,conta)=>{
+    const s=game.snapshot(p.id,economiaPremium.carteira(conta).saldo);
+    s.eventos={revisao:eventos.revisao, revisaoCondecoracoes:eventos.revisoesCondecoracoes.get(p.personagemId)??0, indicador:eventos.indicador({personagem:p.personagemId,conta:p.contaId,teste:simulador&&adminEventos(conta)})};
+    return s;
   };
   const server = http.createServer(async (req, res) => {
     try {
@@ -108,7 +162,7 @@ export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDi
         if(rota==='selecionar'){autenticacao.dono(a.conta,d.id);congelar(a.id);a.registro.selecionado=d.id;return json(res,200,{ok:true});}
         if(rota==='entrar'){
           const c=autenticacao.dono(a.conta,a.registro.selecionado);congelarConta(a.conta.id);a.registro.selecionado=c.id;a.registro.ativo=c.id;
-          const p=game.addPlayer('p'+c.id,c.save.name,c.save);p.contaId=a.conta.id;p.personagemId=c.id;vincularPasseConta(a.conta,p);economiaPremium.vincularVip(a.conta,p);if(a.conta.audio)p.preferencias=preferenciasValidas({...p.preferencias,...a.conta.audio});sessions.set(a.id,p);p.sessaoInicio=Date.now();await save();telemetria.registrar('sessao_inicio',{conta:a.conta.id,personagem:c.id,nivel:p.level});return json(res,200,{ok:true,playerId:p.id,conta:autenticacao.publico(a.conta)});
+          const p=game.addPlayer('p'+c.id,c.save.name,c.save);p.contaId=a.conta.id;p.personagemId=c.id;vincularPasseConta(a.conta,p);economiaPremium.vincularVip(a.conta,p);if(a.conta.audio)p.preferencias=preferenciasValidas({...p.preferencias,...a.conta.audio});sessions.set(a.id,p);p.sessaoInicio=Date.now();eventos.sincronizarCondecoracoes(pessoaDosEventos(a.conta,p));await save();telemetria.registrar('sessao_inicio',{conta:a.conta.id,personagem:c.id,nivel:p.level});return json(res,200,{ok:true,playerId:p.id,conta:autenticacao.publico(a.conta)});
         }
         if(rota==='preferencias'){
           if(d.idioma!==undefined){if(!['pt-BR','en','es'].includes(d.idioma))throw new FalhaAuth('idiomaInvalido');a.conta.idioma=d.idioma;}
@@ -131,11 +185,11 @@ export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDi
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
         res.write('retry: 1500\n\n');
         if (!streams.has(token)) streams.set(token, new Set());
-        streams.get(token).add(res); p.connected = true;
-        res.write('data: ' + JSON.stringify(game.snapshot(p.id,economiaPremium.carteira(acesso.conta).saldo)) + '\n\n');
+        streams.get(token).add(res); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
+        res.write('data: ' + JSON.stringify(snapshotJogador(p,acesso.conta)) + '\n\n');
         req.on('close', () => {
           streams.get(token)?.delete(res);
-          if(!streams.get(token)?.size&&sessions.get(token)===p)congelar(token);
+          if(!temConexao(token)&&sessions.get(token)===p)congelar(token);
         });
         return;
       }
@@ -151,6 +205,17 @@ export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDi
         const data = await body(req);
         if(url.pathname==='/api/premium'){const r=economiaPremium.processar(acesso.conta,p,data);if(r.ok)await save();return json(res,200,r);}
         if(url.pathname==='/api/hud'){
+          if(data.aba==='eventos')return json(res,200,processarEventos(eventos,game,acesso.conta,p,data,{admin:adminEventos(acesso.conta),simulador}));
+          if(data.aba==='condecoracoes'){
+            const pessoa=pessoaDosEventos(acesso.conta,p);
+            if(!data.operacao || data.operacao==='listar') eventos.sincronizarCondecoracoes(pessoa);
+            return json(res,200,eventos.perfil(pessoa,data.operacao,data.ids));
+          }
+          if(data.aba==='ranking' && data.operacao==='perfilPublico') {
+            return json(res,200,perfilPublicoServidor(data.id,{
+              contas:autenticacao.contas,sessions,stored,eventos,solicitante:p.personagemId,
+            }));
+          }
           const contas=contasPublicas();
           if(data.aba==='ranking')return json(res,200,rankingServidor(contas,p.mercadoId,data,game.guildas));
           if(data.aba==='guilda'){
@@ -166,6 +231,7 @@ export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDi
           return json(res, 200, resultado);
         }
         const resultado=game.action(p.id,data,data.type?.startsWith?.('mercado') ? economiaPremium.carteira(acesso.conta) : undefined);
+        if(resultado.ok && p.godmode && ['godmode','godmodeConfig'].includes(data.type)) eventos.invalidarParticipacao(p.personagemId);
         if(resultado.ok&&data.type==='preferencias')acesso.conta.audio={musicaAtiva:p.preferencias.musicaAtiva,volumeMusica:p.preferencias.volumeMusica};
         if(resultado.ok && (resultado.itemPremium || ['buy','buyAll','sell','venderItem','mercadoAnunciar','mercadoComprar','mercadoCancelar','mercadoReceber','montaria','preferencias','configurarBarra','restaurarBarraPadrao','configurarComboAutoHunt','resgatarMissao','acompanharMissao','correio','lerNovidades','godmode','godmodeConfig','godmodeGrantItem','autoloot'].includes(data.type)))await save();
         if(resultado.ok){
@@ -213,16 +279,30 @@ export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDi
         },
       });
       if (!sockets.has(a.id)) sockets.set(a.id, new Set());
-      sockets.get(a.id).add(conexao); p.connected = true;
-      conexao.enviar(JSON.stringify(game.snapshot(p.id, economiaPremium.carteira(a.conta).saldo)));
+      sockets.get(a.id).add(conexao); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
+      conexao.enviar(JSON.stringify(snapshotJogador(p,a.conta)));
     } catch (e) { telemetria.erro('ws-upgrade', e); try { socket.destroy(); } catch {} }
   });
   // Loop auto-corrigido: avança o jogo com o tempo real decorrido (evita a câmera lenta
   // causada pela granularidade do timer do Windows) e transmite o estado a ~20 Hz.
+  let proximoEvento=0, proximasCondecoracoes=0;
   let lastTick = Date.now(), lastBroadcast = 0, tickSomaMs = 0, tickMaxMs = 0, tickN = 0;
   const tickLoop = () => {
     if (closing) return;
     const now = Date.now();
+    if (now>=proximoEvento) {
+      proximoEvento=now+1000;
+      try { eventos.tick(); } catch (e) { telemetria.erro('eventos',e); }
+    }
+    if (now>=proximasCondecoracoes) {
+      proximasCondecoracoes=now+60_000;
+      try {
+        for (const p of sessions.values()) if (p.connected) {
+          const conta=autenticacao.contas.get(p.contaId);
+          eventos.sincronizarCondecoracoes(pessoaDosEventos(conta,p));
+        }
+      } catch (e) { telemetria.erro('condecoracoes',e); }
+    }
     try {
       const t0 = performance.now();
       game.tick((now - lastTick) / 1000); lastTick = now;
@@ -232,7 +312,7 @@ export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDi
           const sse = streams.get(token), ws = sockets.get(token);
           if (!sse?.size && !ws?.size) continue;
           const p = sessions.get(token);if(!p||!autenticacao.sessoes.has(token)||autenticacao.sessoes.get(token).expira<=Date.now()){congelar(token);continue;}
-          const estado = JSON.stringify(game.snapshot(p.id,economiaPremium.carteira(autenticacao.contas.get(p.contaId)).saldo));
+          const estado = JSON.stringify(snapshotJogador(p,autenticacao.contas.get(p.contaId)));
           if (sse?.size) { const payload = 'data: ' + estado + '\n\n'; for (const response of sse) if (!response.destroyed) response.write(payload); }
           if (ws?.size) for (const conexao of ws) conexao.enviar(estado);
         }
@@ -262,7 +342,7 @@ export async function createGameServer({ port = 3000, host = '127.0.0.1', dataDi
     await new Promise(ok => server.close(ok));
     armazenamento?.fechar();
   };
-  return { server, game, sessions, autenticacao, economiaPremium, close, port: server.address().port };
+  return { server, game, sessions, autenticacao, economiaPremium, eventos, close, port: server.address().port };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

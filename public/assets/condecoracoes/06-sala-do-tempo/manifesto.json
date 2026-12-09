@@ -1,0 +1,72 @@
+{
+  "collection": 6,
+  "name": "Sala do Tempo",
+  "medals": [
+    {
+      "id": "time_chamber_01",
+      "name": "Aprendiz do Tempo",
+      "asset": "time_chamber_01.png",
+      "description": "Conclua a onda 10 da Sala do Tempo.",
+      "requirement": {
+        "type": "highest_completed_wave",
+        "value": 10
+      },
+      "order": 1
+    },
+    {
+      "id": "time_chamber_02",
+      "name": "Guerreiro do Tempo",
+      "asset": "time_chamber_02.png",
+      "description": "Conclua a onda 20 da Sala do Tempo.",
+      "requirement": {
+        "type": "highest_completed_wave",
+        "value": 20
+      },
+      "order": 2
+    },
+    {
+      "id": "time_chamber_03",
+      "name": "Mestre do Tempo",
+      "asset": "time_chamber_03.png",
+      "description": "Conclua a onda 30 da Sala do Tempo.",
+      "requirement": {
+        "type": "highest_completed_wave",
+        "value": 30
+      },
+      "order": 3
+    },
+    {
+      "id": "time_chamber_04",
+      "name": "Guardião do Tempo",
+      "asset": "time_chamber_04.png",
+      "description": "Conclua a onda 50 da Sala do Tempo.",
+      "requirement": {
+        "type": "highest_completed_wave",
+        "value": 50
+      },
+      "order": 4
+    },
+    {
+      "id": "time_chamber_05",
+      "name": "Senhor do Tempo",
+      "asset": "time_chamber_05.png",
+      "description": "Conclua a onda 75 da Sala do Tempo.",
+      "requirement": {
+        "type": "highest_completed_wave",
+        "value": 75
+      },
+      "order": 5
+    },
+    {
+      "id": "time_chamber_06",
+      "name": "Além do Tempo",
+      "asset": "time_chamber_06.png",
+      "description": "Conclua a onda 100 da Sala do Tempo.",
+      "requirement": {
+        "type": "highest_completed_wave",
+        "value": 100
+      },
+      "order": 6
+    }
+  ]
+}

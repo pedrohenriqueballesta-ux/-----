@@ -1,3 +1,5 @@
+import { registrarAbateChefeRaro } from '../sistemas/progresso-chefes-raros.mjs';
+import { registrarAbateCacador } from '../sistemas/progresso-cacador.mjs';
 import { registrarAbateBestiario } from '../sistemas/progresso-bestiario.mjs';
 import { aceitarTask, registrarAbateTask } from '../sistemas/tasks-hunt.mjs';
 import {registrarAtividadePasse} from '../sistemas/battle-pass.mjs';
@@ -68,12 +70,15 @@ export const OOZARU_DOURADO = { pancadaAviso: 0.95, pancadaRaio: 150, bolaCarga:
 export const FREEZA = { beamAviso: 0.55, beamVelocidade: 720, novaCarga: 1.7, novaVoo: 0.45, novaRaio: 150, novaRecarga: 3.2 };
 
 export class Game {
-  constructor({ now = Date.now() / 1000, random = Math.random, randomCombat = () => 0.5, populate = true, chefeJa = false, beneficiosDeTeste = false, telemetria = null } = {}) {
+  constructor({ now = Date.now() / 1000, random = Math.random, randomCombat = () => 0.5, populate = true, chefeJa = false, beneficiosDeTeste = false, telemetria = null, eventoCombate = null, nivelConfirmado = null, abateCondecoracaoConfirmado = null } = {}) {
     this.time = now; this.random = random; this.chefeJa = chefeJa; this.players = new Map(); this.mobs = new Map();
     this.randomCombat = randomCombat;
     this.beneficiosDeTeste = beneficiosDeTeste;
     // Callback de telemetria (tipo, dados). Só o servidor passa; no cliente fica nulo (no-op).
     this.telemetria = telemetria;
+    this.eventoCombate = eventoCombate;
+    this.nivelConfirmado = nivelConfirmado;
+    this.abateCondecoracaoConfirmado = abateCondecoracaoConfirmado;
     this.combateBoo = new CombateBoo(this);
     this.projectiles = []; this.kamehamehas = []; this.loot = []; this.events = []; this.serial = 0;
     this.genkiCharges = []; this.genkiExplosions = []; this.ryukenExplosoes = []; this.mercado = new Mercado();this.guildas=new Guildas();this.agora=()=>Date.now();
@@ -105,7 +110,7 @@ export class Game {
     for (const s of spawnPoints(this.random)) {
       const m = this.addMob(s.type, s.x, s.y, s.area);
       // O chefe raro não está no mapa quando o servidor liga: aparece depois do primeiro sorteio.
-      if (s.raro) { m.raro = true; m.hp = 0; m.deadUntil = this.time + (this.chefeJa ? 10 : renasceEm(m.type, this.random, m.area)); }
+      if (s.raro) { m.raro = true; m.chefeRaroDeHunt = true; m.hp = 0; m.deadUntil = this.time + (this.chefeJa ? 10 : renasceEm(m.type, this.random, m.area)); }
     }
   }
   // Mesmo lugar = mesmo planeta e mesma área fechada. Nada atravessa de um lugar para outro:
@@ -440,7 +445,7 @@ export class Game {
       if (chefe.hp > 0) return { ok:false, reason:chefe.name + ' já está vivo em ' + areaPorId(chefe.area).name + '.' };
       // O mesmo ciclo de renascimento reposiciona o chefe no local próprio e limpa o estado de combate.
       chefe.deadUntil = this.time;
-      this.updateMob(chefe, 0);
+      this.updateMob(chefe, 0, {invocacaoDeTeste:true});
       this.notify(p, chefe.name + ' invocado em ' + areaPorId(chefe.area).name + '.');
       return { ok:true };
     }
@@ -1156,6 +1161,12 @@ export class Game {
       else if(!cloneTarget && credito && this.players.has(credito.id)) registrarEncontro(credito,'abates',target,Boolean(target.raro||CHEFES.has(target.type)));
     }
     target.hp = Math.max(0, target.hp - damage);
+    if (target.eventoOcorrenciaId && !target.teste && credito?.personagemId && credito.connected && !credito.godmode
+      && this.players.get(credito.id)===credito && this.mobs.get(target.id)===target) {
+      this.eventoCombate?.({personagem:credito.personagemId, ocorrencia:target.eventoOcorrenciaId,
+        dano:hpAntes-target.hp, abate:target.hp===0,
+        contexto:{alvo:target.id, instancia:target.eventoInstanciaId, planeta:target.planet, area:target.area}});
+    }
     // Ameaça: quem bate num mob vira (ou reforça) o alvo dele, mesmo de longe e mesmo sendo mob neutro.
     if (!playerTarget && !cloneTarget && attacker && (this.players.has(attacker.id) || this.combateBoo.clones.has(attacker.id))) this.somarAmeaca(target, attacker, damage);
     this.emit('damage', { x: target.x, y: target.y - 20, amount: damage, targetId: target.id,
@@ -1201,6 +1212,10 @@ export class Game {
             this.entregarDrop(attacker, item, target.x - 14 - posicaoDrop++ * 9, target.y, perdidos);
           }
           this.avisarLootPerdido(attacker, perdidos);
+          if (this.mobs.get(target.id)===target &&
+              (target.raro ? registrarAbateChefeRaro(attacker,target) : registrarAbateCacador(attacker,target))) {
+            this.abateCondecoracaoConfirmado?.(attacker,target.raro?'chefes':'mobs');
+          }
         }
         if (target.dono) this.mobs.delete(target.id);   // chefe pessoal da saga: não renasce
       }
@@ -1247,6 +1262,7 @@ export class Game {
     p.bonusPremium.restoXp = centesimos % 100;
     if (deAbate) analisar(p, 'xp', xp);
     p.xp += xp;
+    const nivelAnterior=p.level;
     while (p.level < CONFIG.progression.nivelMaximo && p.xp >= xpForLevel(p.level)) {
       p.xp -= xpForLevel(p.level); p.level++; const old = p.stats; p.stats = statsFor(p.level, p.vocacao, p.equipamentos);
       atualizarCapacidade(p);
@@ -1265,6 +1281,7 @@ export class Game {
       const unlock = desbloqueios.length ? ' Desbloqueado: ' + desbloqueios.join(' e ') + '!' : '';
       this.notify(p, 'Nível ' + p.level + '! Todos os atributos aumentaram.' + unlock);
     }
+    if(p.level>nivelAnterior)this.nivelConfirmado?.(p,nivelAnterior);
   }
   move(entity, dx, dy, dt, speed, radius = 15) {
     // Só mobs bloqueiam outros mobs. Jogadores atravessam seus corpos para sair de cercos.
@@ -2345,9 +2362,9 @@ export class Game {
     }
     pt ||= pontoDeSpawnForaDaSafeZone(c.area, z.chegada); this.pontosSaga.set(chave, pt); return pt;
   }
-  updateMob(m, dt) {
+  updateMob(m, dt, {invocacaoDeTeste=false}={}) {
     m.moving = false;
-    if (m.hp <= 0) { if (this.time >= m.deadUntil) { m.hp = m.maxHp; if (m.raro) { const pt = pontoNoCirculo(this.random, m.area); m.homeX = pt.x; m.homeY = pt.y; this.anunciarChefe(m); } const nascimento = pontoDeSpawnForaDaSafeZone(m.area, { x: m.homeX, y: m.homeY }); m.homeX = nascimento.x; m.homeY = nascimento.y; m.x = m.homeX; m.y = m.homeY; m.attackReady = this.time + 1; if (m.type === 'freezaBoss') this.formaFreeza(m, 'pe'); m.strike = null; } return; }
+    if (m.hp <= 0) { if (this.time >= m.deadUntil) { m.hp = m.maxHp; if (m.raro) { m.invocacaoDeTeste = invocacaoDeTeste || this.chefeJa; const pt = pontoNoCirculo(this.random, m.area); m.homeX = pt.x; m.homeY = pt.y; this.anunciarChefe(m); } const nascimento = pontoDeSpawnForaDaSafeZone(m.area, { x: m.homeX, y: m.homeY }); m.homeX = nascimento.x; m.homeY = nascimento.y; m.x = m.homeX; m.y = m.homeY; m.attackReady = this.time + 1; if (m.type === 'freezaBoss') this.formaFreeza(m, 'pe'); m.strike = null; } return; }
     if (m.chocolate?.until > this.time || this.mobPresoPorMystic(m)) return;
     if (m.chocolate) m.chocolate = null;
     if (m.mysticDono) m.mysticDono = null;

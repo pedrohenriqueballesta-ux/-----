@@ -1,0 +1,109 @@
+{
+  "colecao": "05-world-boss",
+  "medalhas": [
+    {
+      "id": "world_boss_1",
+      "nome": "Enfrentando Titãs",
+      "categoria": "World Boss",
+      "estagio": "Bronze",
+      "arquivo": "world_boss_1.png",
+      "descricao": "Participar de 1 vitórias em World Boss.",
+      "requisito": {
+        "tipo": "world_boss_vitorias",
+        "quantidade": 1
+      },
+      "permanente": true
+    },
+    {
+      "id": "world_boss_10",
+      "nome": "Desafiador de Titãs",
+      "categoria": "World Boss",
+      "estagio": "Prata",
+      "arquivo": "world_boss_10.png",
+      "descricao": "Participar de 10 vitórias em World Boss.",
+      "requisito": {
+        "tipo": "world_boss_vitorias",
+        "quantidade": 10
+      },
+      "permanente": true
+    },
+    {
+      "id": "world_boss_50",
+      "nome": "Destruidor de Titãs",
+      "categoria": "World Boss",
+      "estagio": "Ouro",
+      "arquivo": "world_boss_50.png",
+      "descricao": "Participar de 50 vitórias em World Boss.",
+      "requisito": {
+        "tipo": "world_boss_vitorias",
+        "quantidade": 50
+      },
+      "permanente": true
+    },
+    {
+      "id": "world_boss_100",
+      "nome": "Flagelo dos Titãs",
+      "categoria": "World Boss",
+      "estagio": "Platina",
+      "arquivo": "world_boss_100.png",
+      "descricao": "Participar de 100 vitórias em World Boss.",
+      "requisito": {
+        "tipo": "world_boss_vitorias",
+        "quantidade": 100
+      },
+      "permanente": true
+    },
+    {
+      "id": "world_boss_250",
+      "nome": "Carrasco Mundial",
+      "categoria": "World Boss",
+      "estagio": "Diamante",
+      "arquivo": "world_boss_250.png",
+      "descricao": "Participar de 250 vitórias em World Boss.",
+      "requisito": {
+        "tipo": "world_boss_vitorias",
+        "quantidade": 250
+      },
+      "permanente": true
+    },
+    {
+      "id": "world_boss_500",
+      "nome": "Lenda dos Titãs",
+      "categoria": "World Boss",
+      "estagio": "Lendária",
+      "arquivo": "world_boss_500.png",
+      "descricao": "Participar de 500 vitórias em World Boss.",
+      "requisito": {
+        "tipo": "world_boss_vitorias",
+        "quantidade": 500
+      },
+      "permanente": true
+    },
+    {
+      "id": "world_boss_first_place",
+      "nome": "Dominador Mundial",
+      "categoria": "World Boss",
+      "estagio": "Especial",
+      "arquivo": "world_boss_first_place.png",
+      "descricao": "Alcançar a primeira colocação no ranking de contribuição de um World Boss.",
+      "requisito": {
+        "tipo": "world_boss_primeiro_lugar",
+        "posicao": 1
+      },
+      "permanente": true
+    },
+    {
+      "id": "world_boss_all",
+      "nome": "Matador de Lendas",
+      "categoria": "Especial",
+      "estagio": "Especial",
+      "raridade": "lendaria",
+      "arquivo": "world_boss_all.png",
+      "descricao": "Derrote todos os World Bosses de uma coleção oficial e torne-se um verdadeiro Matador de Lendas.",
+      "requisito": {
+        "tipo": "world_boss_especies_distintas"
+      },
+      "permanente": true
+    }
+  ]
+}
