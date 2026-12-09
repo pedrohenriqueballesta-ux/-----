@@ -14,8 +14,8 @@ const criar = (tag, classe, texto = null) => {
 };
 
 export function instalarGodmodeHud(acao) {
-  const janela = $('godmodeDialog'), grade = $('godmodeItems');
-  if (!janela || !grade) return { atualizar() {} };
+  const painel = $('godmodeControles'), grade = $('godmodeItems');
+  if (!painel || !grade) return { atualizar() {} };
   const opcoes = ['hpInfinite', 'kiInfinite', 'zeniInfinite', 'capacityInfinite', 'cooldownNormal', 'velocidadeMaxima'];
   const botaoAplicar = $('godmodeApply'), botaoLimpar = $('godmodeLimparEfeitos');
   let limpando = false;
@@ -81,7 +81,7 @@ export function instalarGodmodeHud(acao) {
   };
 
   const selecionarAba = nome => {
-    for (const botao of janela.querySelectorAll('[data-godmode-tab]')) {
+    for (const botao of painel.querySelectorAll('[data-godmode-tab]')) {
       const ativa = botao.dataset.godmodeTab === nome;
       botao.classList.toggle('ativa', ativa); botao.setAttribute('aria-selected', String(ativa));
     }
@@ -89,8 +89,7 @@ export function instalarGodmodeHud(acao) {
     $('godmodeItemsPanel').hidden = nome !== 'items';
     $('godmodeBossesPanel').hidden = nome !== 'bosses';
   };
-  for (const botao of janela.querySelectorAll('[data-godmode-tab]')) botao.addEventListener('click', () => selecionarAba(botao.dataset.godmodeTab));
-  $('godmodeToolbarSettings')?.addEventListener('click', () => { if (!janela.open) janela.showModal(); });
+  for (const botao of painel.querySelectorAll('[data-godmode-tab]')) botao.addEventListener('click', () => selecionarAba(botao.dataset.godmodeTab));
   $('godmodePanelToggle')?.addEventListener('click', async () => {
     if (alteracoesPendentes && !await enviarConfig()) return;
     const resultado = await acao({ type: 'godmode' });
@@ -159,8 +158,6 @@ export function instalarGodmodeHud(acao) {
   return {
     atualizar(estado) {
       if (!estado) return;
-      $('godmodeToggle').querySelector('b').textContent = estado.godmode ? 'ON' : 'OFF';
-      $('godmodeToggle').classList.toggle('ligado', estado.godmode);
       if (botaoLimpar) {
         botaoLimpar.hidden = !estado.beneficiosDeTeste;
         botaoLimpar.disabled = !estado.godmode || limpando || estado.hp <= 0;

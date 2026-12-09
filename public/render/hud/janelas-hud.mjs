@@ -2,7 +2,7 @@ import {instalarRedimensionamento} from './redimensionar-hud.mjs';
 import {instalarArrasto} from './painel-movel.mjs';
 const controles=new WeakMap();let instalado=false;
 function aplicarOrnamentos(janela){
- const grandes=janela.matches('.hud-funcional,.bestiario,.godmode-dialog,.worlds-dialog,#shopDialog');
+ const grandes=janela.matches('.hud-funcional,.bestiario,.worlds-dialog,#shopDialog');
  const medias=janela.matches('.mochila,.auto-hunt-panel,.novidades-hud');
  if(!grandes&&!medias)return;
  janela.classList.add('hud-tema',grandes?'hud-tema-quatro':'hud-tema-superior');

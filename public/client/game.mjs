@@ -150,26 +150,41 @@ function interagirNpc() {
 }
 const trilhaSonora=instalarTrilhaSonora({obterEstado:()=>snapshot});
 const statusPopout=instalarStatusPopout({botao:document.getElementById('statsPopoutButton'),windowRef:window,obterSnapshot:()=>snapshot,avisar:notify});
+let transicaoEntrada = null, mapaEmPreparo = null;
+const solosJaDesenhados = new WeakSet();
+
+function mapaProntoParaRevelar(destino = null) {
+  if (!snapshot?.self || (destino && (snapshot.planet !== destino.planet || snapshot.area !== destino.area))) return false;
+  const mundo = PLANETS[snapshot.planet];
+  const solo = mundo.solo ? soloDe(mundo, snapshot.area) : null;
+  if (!mapaEmPreparo || mapaEmPreparo.solo !== solo || mapaEmPreparo.area !== snapshot.area || mapaEmPreparo.planeta !== mundo.id) {
+    const preparo = { solo, area:snapshot.area, planeta:mundo.id, decodificado:!solo, desenhado:false };
+    mapaEmPreparo = preparo;
+    if (solo) solo.decode().then(() => { preparo.decodificado = true; }).catch(() => {});
+  }
+  return mapaEmPreparo.desenhado;
+}
 const transicaoTeleport = criarTransicaoTeleport({
   viajar: destino => api('action', { type: 'portal', destino }),
-  pronto: id => {
-    const destino = lugar(id);
-    if (!snapshot || snapshot.planet !== destino.planet || snapshot.area !== destino.area) return false;
-    const mundo = PLANETS[destino.planet], solo = mundo.solo ? soloDe(mundo, destino.area) : null;
-    return !solo || Boolean(solo.complete && solo.naturalWidth);
-  },
-  concluir: () => { keys.clear(); touchVector = { x: 0, y: 0 }; pointerAim = null; },
+  pronto: id => mapaProntoParaRevelar(lugar(id)),
+  concluir: () => { mapaEmPreparo = null; keys.clear(); touchVector = { x: 0, y: 0 }; pointerAim = null; },
   avisar: mensagem => notify(mensagem)
 });
 async function api(path, data = {}) {
   const res = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials:'same-origin',body: JSON.stringify(data) });
-  if(!res.ok){if([401,403].includes(res.status))entrada?.sessaoExpirada();throw new Error(entrada?.t([401,403].includes(res.status)?'sessaoExpirada':'requisicaoInvalida')||'Falha de conexão.');}
+  if(!res.ok){
+    const erro = await res.json().catch(() => ({}));
+    if (erro.error === 'permissaoNegada') throw new Error('Sua conta não tem acesso a esta ferramenta.');
+    if([401,403].includes(res.status))entrada?.sessaoExpirada();
+    throw new Error(entrada?.t([401,403].includes(res.status)?'sessaoExpirada':'requisicaoInvalida')||'Falha de conexão.');
+  }
   const resultado = await res.json();
   if (path === 'action' && resultado.ok) tutorial?.acao(data);
   return resultado;
 }
 function action(data) {
   if (!session || !snapshot || transicaoTeleport.ativa) return;
+  if (snapshot.observacao && data.type !== 'chat') return;
   if (data.type === 'portal') {
     keys.clear(); touchVector = { x: 0, y: 0 }; pointerAim = null;
     transicaoTeleport.iniciar(data.destino);
@@ -180,7 +195,9 @@ function action(data) {
   if (typeof data.type === 'string' && data.type.startsWith('godmode')) {
     return requisicao.catch(e => { notify(e.message); return { ok: false, reason: e.message }; });
   }
-  requisicao.catch(e => notify(e.message));
+  requisicao.then(r => {
+    if (data.type === 'chat' && (r.mensagem || r.reason)) notify(r.mensagem || r.reason);
+  }).catch(e => notify(e.message));
 }
 function connected(ok) {
   // Conectado não mostra nada (sem a pílula "Servidor conectado"); só avisa se a conexão cair.
@@ -199,7 +216,9 @@ function sairDoMundo(){fecharTransporte();session='';snapshot=null;playerId='';s
 function aplicarSnapshot(texto){
   try {
     const proximo = JSON.parse(texto);
-    if (transicaoTeleport.ativa && snapshot && (snapshot.planet !== proximo.planet || snapshot.area !== proximo.area)) {
+    const mudouMapa = snapshot && (snapshot.planet !== proximo.planet || snapshot.area !== proximo.area);
+    const mudouObservacao = snapshot && snapshot.observacao?.personagem !== proximo.observacao?.personagem;
+    if (mudouObservacao || (mudouMapa && (transicaoTeleport.ativa || proximo.observacao))) {
       renderPositions.clear(); preditoSelf = null; floating = []; pointerAim = null;
     }
     const anteriorSnapshot=snapshot;
@@ -287,14 +306,36 @@ function usarSSE(){
   eventSource.onerror=()=>{connected(false);if(primeiroResolve){const j=primeiroReject;primeiroResolve=primeiroReject=null;clearTimeout(prazoConexao);eventSource?.close();session='';j?.(new Error('conexao'));}else entrada?.sessaoExpirada();};
   eventSource.onmessage=ev=>aplicarSnapshot(ev.data);
 }
-async function entrarNoMundo(){
- let pronto=false,carregado=false;
- const ok=await new Promise(resolve=>{const animacao=criarTransicaoTeleport({container:document.getElementById('welcomeDialog'),viajar:async()=>{const r=await requisitarAuth('entrar',{});entrada.atualizarConta(r.conta);await conectarMundo(r);pronto=true;return{ok:true};},pronto:()=>{if(!snapshot?.self)return false;const mundo=PLANETS[snapshot.planet],solo=mundo.solo?soloDe(mundo,snapshot.area):null;carregado=!solo||Boolean(solo.complete&&solo.naturalWidth);return carregado;},concluir:()=>resolve(pronto&&carregado),avisar:()=>{}});animacao.iniciar('entrada');});
- if(!ok)sairDoMundo();else setTimeout(()=>tutorial?.iniciar(),0);return ok;
+async function entrarNoMundo() {
+  let conectado = false, carregado = false;
+  const ok = await new Promise(resolve => {
+    transicaoEntrada = criarTransicaoTeleport({
+      container: document.getElementById('welcomeDialog'),
+      viajar: async () => {
+        const r = await requisitarAuth('entrar', {});
+        entrada.atualizarConta(r.conta);
+        await conectarMundo(r);
+        conectado = true;
+        return { ok:true };
+      },
+      pronto: () => {
+        carregado = mapaProntoParaRevelar();
+        return carregado;
+      },
+      concluir: () => resolve(conectado && carregado),
+      avisar: () => {},
+    });
+    transicaoEntrada.iniciar('entrada');
+  });
+  transicaoEntrada = null;
+  mapaEmPreparo = null;
+  if (!ok) sairDoMundo();
+  else setTimeout(() => tutorial?.iniciar(), 0);
+  return ok;
 }
 
 function inputVector() {
-  if (transicaoTeleport.ativa) return { x: 0, y: 0 };
+  if (transicaoTeleport.ativa || snapshot?.observacao) return { x: 0, y: 0 };
   let x = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0) + touchVector.x;
   let y = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0) + touchVector.y;
   const length = Math.hypot(x, y); if (length > 1) { x /= length; y /= length; }
@@ -444,7 +485,7 @@ canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') poi
 canvas.addEventListener('pointerdown', e => {
   if (transicaoTeleport.ativa) return;
   if (!snapshot) return; canvas.focus(); const point = toWorld(e);
-  const targets = [...snapshot.mobs, ...snapshot.players.filter(p => p.id !== playerId)];
+  const targets = [...snapshot.mobs, ...snapshot.players.filter(p => p.id !== playerId && !p.observador)];
   const target = targets.find(t => Math.hypot(t.x - point.x, t.y - point.y) < (grande(t) ? 45 : 30));
   if (target) action({ type: 'target', id: target.id }); else action({ type: 'moveTo', x: point.x, y: point.y });
 });
@@ -877,6 +918,15 @@ function desenharKameSobreInimigos(efeito, tempo, lancador, pos) {
   desenharKameComProfundidade(ctx, efeito, tempo, recompor);
 }
 function frame(now) {
+  const transicao = transicaoEntrada || transicaoTeleport;
+  const preparo = mapaEmPreparo;
+  const desenharDestinoCoberto = transicao.cobreMundo && transicao.podeDesenharDestino
+    && preparo?.decodificado && !preparo.desenhado
+    && (!preparo.solo || solosJaDesenhados.has(preparo.solo) || transicao.emCarregamento);
+  if (transicao.cobreMundo && !desenharDestinoCoberto) {
+    requestAnimationFrame(frame);
+    return;
+  }
   const fps=snapshot?.self?.preferencias?.fps||60;
   if(now-lastFrame<1000/fps-.5){requestAnimationFrame(frame);return;}
   const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
@@ -918,7 +968,7 @@ function frame(now) {
     } else screenPosition(entity, dt);
   }
   const position = self ? renderPositions.get(self.id) : { x: world.w / 2, y: world.h / 2 };
-  if (self && !self.dead) verificarPortal(position);
+  if (self && !self.dead && !snapshot.observacao) verificarPortal(position);
   const area = comSolo ? areaPorId(snapshot.area) : null;   // usada pelo minimapa
   // Câmera centralizada que para onde o desenho do mapa acaba (Pedro, 02/12/2026).
   camera = cameraView(position, width, height, zoom, retanguloDoDesenho(world, snapshot.area));
@@ -927,8 +977,13 @@ function frame(now) {
   // Decoração perto da tela (sombra no chão agora; o objeto entra na ordem de profundidade abaixo).
   const decoVisivel = comSolo ? DECORACAO.filter(d => d.planet === world.id && d.x > camera.x - 300 && d.x < camera.x + width / camera.scale + 300
     && d.y > camera.y - 100 && d.y < camera.y + height / camera.scale + 400) : [];
+  const soloAtual = comSolo ? soloDe(world, snapshot.area) : null;
   if (comSolo) {
-    if (drawGroundImage(ctx, soloDe(world, snapshot.area), world, camera, width, height)) { for (const c of casas) drawHouseGround(ctx, c); for (const m of mercadores) drawMarket(ctx, m); }
+    if (drawGroundImage(ctx, soloAtual, world, camera, width, height)) {
+      solosJaDesenhados.add(soloAtual);
+      for (const c of casas) drawHouseGround(ctx, c);
+      for (const m of mercadores) drawMarket(ctx, m);
+    }
     else { ctx.fillStyle = world.fundo; ctx.fillRect(0, 0, world.w, world.h); } // solo ainda carregando
     const segura = zonaSeguraDaHunt(snapshot.area);
     if (segura) desenharRachaduras(ctx, segura, snapshot.area);
@@ -1233,7 +1288,7 @@ function frame(now) {
     // Casas entram na ordem de profundidade pela base: quem está acima da base passa por trás.
     ...casas.map(c => ({ y: c.y, draw: () => drawHouse(ctx, c) })),
     ...prediosTerra.map(p => ({ y: p.y, draw: () => { desenharPredioTerra(ctx, p, renderPositions.get(self?.id)); for (const e of p.estaticos || []) desenharNpcEstatico(ctx, e); if (p.npcPos) desenharNpcTerra(ctx, p, time, renderPositions.get(self?.id)); } })),
-    ...snapshot.players.map(p => ({ y: profundidade(renderPositions.get(p.id), casas, world.escala, vulcoesAqui), draw: () => drawPlayer(p, renderPositions.get(p.id), time) })),
+    ...snapshot.players.filter(p => !p.invisivel).map(p => ({ y: profundidade(renderPositions.get(p.id), casas, world.escala, vulcoesAqui), draw: () => drawPlayer(p, renderPositions.get(p.id), time) })),
     ...snapshot.mobs.map(m => ({ y: profundidade(renderPositions.get(m.id), casas, world.escala, vulcoesAqui), draw: () => drawMob(m, renderPositions.get(m.id), time) })),
     ...clonesBoo.filter(c => time > c.revealAt).map(c => {
       const pos = renderPositions.get(c.id) || c;
@@ -1262,7 +1317,11 @@ function frame(now) {
     ctx.font='bold 29px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillStyle='#ffd064';ctx.strokeStyle='#251704';ctx.lineWidth=5;
     ctx.strokeText(guia.texto,0,0);ctx.fillText(guia.texto,0,0);ctx.restore();
-  } if (++miniTick % 4 === 0) drawMinimap(world, area); requestAnimationFrame(frame);
+  }
+  if (desenharDestinoCoberto || ++miniTick % 4 === 0) drawMinimap(world, area);
+  if (desenharDestinoCoberto && preparo.solo === soloAtual && preparo.planeta === world.id && preparo.area === snapshot.area)
+    preparo.desenhado = true;
+  requestAnimationFrame(frame);
 }
 carregarProjetilMob();
 resize(); requestAnimationFrame(frame);

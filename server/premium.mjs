@@ -9,7 +9,7 @@ import {creditarZeni,saldoReal,MAX_ZENI_NORMAL} from '../public/shared/sistemas/
 import {PagamentoSimulado} from './pagamentos.mjs';
 const falha=reason=>({ok:false,reason});
 export class EconomiaPremium{
- constructor({ambiente='production',agora=()=>Date.now()}={}){this.agora=agora;this.pagamentos=new PagamentoSimulado(ambiente);this.cotacoes=new Map();this.inicializadas=new WeakSet();}
+ constructor({ambiente='production',agora=()=>Date.now()}={}){this.agora=agora;this.ambiente=ambiente;this.pagamentos=new PagamentoSimulado(ambiente);this.cotacoes=new Map();this.inicializadas=new WeakSet();}
  carteira(a){
   if(!this.inicializadas.has(a)){
    const v=a.premium;a.premium={saldo:Number.isSafeInteger(v?.saldo)&&v.saldo>=0?Math.min(MAX_PREMIUM,v.saldo):0,vipAte:Number.isSafeInteger(v?.vipAte)&&v.vipAte>0?v.vipAte:0,
@@ -96,8 +96,8 @@ export class EconomiaPremium{
   return { ok: true, quantidade };
  }
  limparEfeitos(a, p) {
-  if (!this.pagamentos.habilitado || !p.godmode || !p.connected || p.hp <= 0)
-   return falha('Ative o God Mode no ambiente de desenvolvimento para limpar efeitos.');
+  if ((this.ambiente !== 'development' && this.ambiente !== 'staging') || !p.godmode || !p.connected || p.hp <= 0)
+   return falha('Ative o God Mode no ambiente de testes para limpar efeitos.');
   p.bonusPremium.xp = null;
   p.bonusPremium.restoXp = 0;
   p.foodUntil = 0;

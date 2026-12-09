@@ -72,7 +72,7 @@ export function instalarStatusPopout({ botao, windowRef = globalThis.window, obt
       return pictureInPicture.requestWindow({ width: 350, height: 300 }).then(janela => {
         janelaFlutuante = janela;
         const doc = janela.document;
-        doc.title = 'Status · Dragon Ball Idle';
+        doc.title = 'Status · DBZ Evolution';
         doc.documentElement.style.width = doc.documentElement.style.height = '100%';
         doc.body.style.margin = '0';
         doc.body.style.width = doc.body.style.height = '100%';
