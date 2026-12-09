@@ -32,9 +32,11 @@ export class Armazenamento {
   vazio() { return !this.umaLinha.get(); }
 
   // Reconstrói o objeto `stored` a partir das linhas (uma linha por chave de topo).
-  carregar() {
+  carregar({chavesRigorosas=[]}={}) {
     const obj = {};
-    for (const { chave, valor } of this.selTudo.all()) { try { obj[chave] = JSON.parse(valor); } catch {} }
+    for (const { chave, valor } of this.selTudo.all()) { try { obj[chave] = JSON.parse(valor); } catch (erro) {
+      if (chavesRigorosas.includes(chave)) throw new Error('Dados inválidos em '+chave+'.', {cause:erro});
+    } }
     return obj;
   }
 

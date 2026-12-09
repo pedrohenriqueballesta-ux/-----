@@ -1,0 +1,84 @@
+{
+  "colecao": "02-progressao-de-nivel",
+  "raridades": "Propostas de metadados; validar com responsável",
+  "medalhas": [
+    {
+      "id": "level_100",
+      "nome": "Guerreiro Desperto",
+      "categoria": "Progressão de Nível",
+      "raridade": "Bronze",
+      "arquivo": "level_100.png",
+      "descricao": "Alcançar o nível 100 com o personagem.",
+      "requisito": {
+        "tipo": "nivel_personagem",
+        "nivel": 100
+      },
+      "permanente": true
+    },
+    {
+      "id": "level_300",
+      "nome": "Guerreiro Ascendente",
+      "categoria": "Progressão de Nível",
+      "raridade": "Prata",
+      "arquivo": "level_300.png",
+      "descricao": "Alcançar o nível 300 com o personagem.",
+      "requisito": {
+        "tipo": "nivel_personagem",
+        "nivel": 300
+      },
+      "permanente": true
+    },
+    {
+      "id": "level_500",
+      "nome": "Guerreiro Divino",
+      "categoria": "Progressão de Nível",
+      "raridade": "Ouro",
+      "arquivo": "level_500.png",
+      "descricao": "Alcançar o nível 500 com o personagem.",
+      "requisito": {
+        "tipo": "nivel_personagem",
+        "nivel": 500
+      },
+      "permanente": true
+    },
+    {
+      "id": "level_700",
+      "nome": "Guerreiro Celestial",
+      "categoria": "Progressão de Nível",
+      "raridade": "Platina",
+      "arquivo": "level_700.png",
+      "descricao": "Alcançar o nível 700 com o personagem.",
+      "requisito": {
+        "tipo": "nivel_personagem",
+        "nivel": 700
+      },
+      "permanente": true
+    },
+    {
+      "id": "level_900",
+      "nome": "Guerreiro Supremo",
+      "categoria": "Progressão de Nível",
+      "raridade": "Diamante",
+      "arquivo": "level_900.png",
+      "descricao": "Alcançar o nível 900 com o personagem.",
+      "requisito": {
+        "tipo": "nivel_personagem",
+        "nivel": 900
+      },
+      "permanente": true
+    },
+    {
+      "id": "level_1000",
+      "nome": "Guerreiro Lendário",
+      "categoria": "Progressão de Nível",
+      "raridade": "Lendária",
+      "arquivo": "level_1000.png",
+      "descricao": "Alcançar o nível 1000 com o personagem.",
+      "requisito": {
+        "tipo": "nivel_personagem",
+        "nivel": 1000
+      },
+      "permanente": true
+    }
+  ]
+}

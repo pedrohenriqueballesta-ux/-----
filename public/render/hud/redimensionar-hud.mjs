@@ -20,7 +20,7 @@ export function modoRedimensionamento(painel,eixo='livre'){
 }
 export function instalarRedimensionamento(painel,chave,{eixo='livre'}={}){
  // Estes painéis preservam tamanho padrão; o arrasto continua independente.
- if(painel.matches('.hud-chat,.hud-tecnicas,.hud-topo,.hud-logo,.hud-pilulas,.hud-dica'))return null;
+ if(painel.matches('#perfilPublicoDialog,.hud-chat,.hud-tecnicas,.hud-topo,.hud-logo,.hud-pilulas,.hud-dica'))return null;
  if(controles.has(painel))return controles.get(painel);
  const dialogo=painel.tagName==='DIALOG',modo=modoRedimensionamento(painel,eixo),vertical=modo==='vertical',janela=modo==='janela',grade=modo==='grade';
  let salvo=null,arr=null,aplicando=false;

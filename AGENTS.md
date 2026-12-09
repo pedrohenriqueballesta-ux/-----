@@ -34,7 +34,8 @@ Este é um protótipo local de RPG idle de Dragon Ball em 2D visto de cima.
 
 - Antes de criar uma branch, verificar branches locais/remotas e PRs abertas do mesmo assunto. Reutilizar a branch em andamento; criar uma nova apenas quando não houver uma correspondente aberta.
 - Não fazer commits nem pushs sem autorização explícita do Pedro para cada ação.
-- Sempre que implementar algo em uma nova branch, reiniciar o servidor e confirmar o endereço para o Pedro testar.
+- Sempre que implementar algo em uma nova branch, reiniciar o servidor local na porta 3000 e confirmar o endereço para o Pedro testar. Ao substituir uma instância do projeto na porta 3000, encerrar a anterior normalmente e preservar os saves.
+- Após confirmar que o merge chegou à `main` remota, limpar os arquivos locais excedentes dessa entrega. Comparar o conteúdo com o que foi integrado e enviar à Lixeira apenas cópias locais já incorporadas e dispensáveis, como ZIPs de entrega e pastas extraídas que não contenham material exclusivo. Remover os temporários regeneráveis de teste. Preservar os arquivos rastreados da cópia de trabalho, saves, credenciais, artes-fonte não versionadas, alterações locais e arquivos que ainda estejam em uso. Informar o que foi removido e o que precisou ser preservado.
 
 ## Executar e verificar
 

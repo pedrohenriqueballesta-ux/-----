@@ -2,8 +2,10 @@ import {fecharOutrasJanelas} from './janelas-hud.mjs';
 import {el} from './hud-elementos.mjs';
 import {montarPerfil} from './perfil-hud.mjs';
 import {montarConfiguracoes} from './configuracoes-hud.mjs';
-import {montarMissoes} from './missoes-hud.mjs';
+import {instalarIndicadorAtividades,montarAtividades} from './atividades-hud.mjs';
+import {tAtividade} from './textos-atividades.mjs';
 import {montarCorreio} from './correio-hud.mjs';
+import {instalarPerfilPublico} from './perfil-publico-hud.mjs';
 import {montarRanking} from './ranking-hud.mjs';
 import {montarGuildas} from './guildas-hud.mjs';
 const nomes={personagem:'Personagem',ajustes:'Configurações',missoes:'Missões',correio:'Mensagens e novidades',ranking:'Ranking',guilda:'Guildas'};
@@ -11,9 +13,12 @@ export function instalarAbasHud(ctx,{autoHunt,avisar}){
  const janela=el('dialog',null,'hud-funcional'),cabecalho=el('header'),titulo=el('h2'),fechar=el('button','×'),status=el('p','','hud-status'),corpo=el('div',null,'hud-funcional-corpo'),rastreio=el('aside',null,'hud-missao');
  rastreio.append(el('span',null,'hud-missao-texto'));
  janela.id='hudFuncionalDialog';janela.setAttribute('aria-labelledby','hudFuncionalTitulo');titulo.id='hudFuncionalTitulo';fechar.type='button';fechar.setAttribute('aria-label','Fechar janela');cabecalho.append(titulo,fechar);janela.append(cabecalho,status,corpo);document.body.append(janela,rastreio);
+ const atualizarIndicador=instalarIndicadorAtividades();
  let aba=null,atualizador=null,modulo=null,ultimaPreferencia='',origem=null;
  const executar=async dados=>{try{const r=await ctx.api('action',dados);status.textContent=r.ok?'Alteração salva.':r.reason||'Não foi possível concluir.';return r;}catch(e){status.textContent=e.message;return{ok:false,reason:e.message};}};
- const opcoes={sairConta:ctx.sairConta,selecionarPersonagem:ctx.selecionarPersonagem,reverTutorial:ctx.reverTutorial,acao:executar,api:ctx.api,consultar:d=>ctx.api('hud',d),avisar,autoHunt:()=>{janela.close();autoHunt();},abrirGuilda:()=>abrir('guilda')};
+ const consultar=d=>ctx.api('hud',d);
+ const perfilPublico=instalarPerfilPublico({consultar,soltarTeclas:ctx.soltarTeclas});
+ const opcoes={sairConta:ctx.sairConta,selecionarPersonagem:ctx.selecionarPersonagem,reverTutorial:ctx.reverTutorial,acao:executar,api:ctx.api,consultar,perfilPublico,avisar,autoHunt:()=>{janela.close();autoHunt();},abrirGuilda:()=>abrir('guilda')};
  const limpar=()=>{modulo?.fechar?.();modulo=null;atualizador=null;};
  janela.addEventListener('close',()=>{if(janela.open)return;limpar();ctx.soltarTeclas();origem?.focus({preventScroll:true});});fechar.onclick=()=>janela.close();
  janela.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();janela.close();}e.stopPropagation();});
@@ -21,7 +26,7 @@ export function instalarAbasHud(ctx,{autoHunt,avisar}){
   if(!Object.hasOwn(nomes,nome))return false;
   if(!ctx.snapshot()?.self){avisar('Aguarde a conexão com o servidor.');return true;}
   if(janela.open&&aba===nome){janela.close();return true;}
-  fecharOutrasJanelas(janela);limpar();aba=nome;janela.dataset.hudView=nome;janela.classList.remove('hud-minimizada');const minimizar=janela.querySelector('.hud-botao-minimizar');if(minimizar){minimizar.textContent='−';minimizar.setAttribute('aria-expanded','true');minimizar.setAttribute('aria-label','Minimizar janela');minimizar.title='Minimizar janela';}status.textContent='';titulo.textContent=nomes[nome];corpo.replaceChildren();origem=document.querySelector('[data-menu="'+nome+'"]');
+  fecharOutrasJanelas(janela);limpar();aba=nome;janela.dataset.hudView=nome;janela.classList.remove('hud-minimizada');const minimizar=janela.querySelector('.hud-botao-minimizar');if(minimizar){minimizar.textContent='−';minimizar.setAttribute('aria-expanded','true');minimizar.setAttribute('aria-label','Minimizar janela');minimizar.title='Minimizar janela';}status.textContent='';titulo.textContent=nome==='missoes'?tAtividade('central'):nomes[nome];corpo.replaceChildren();origem=document.querySelector('[data-menu="'+nome+'"]');
   janela.querySelectorAll('.missao-nuvem').forEach(nuvem=>nuvem.remove());
   if(nome==='missoes')for(const canto of ['top-left','top-right','bottom-left','bottom-right']){
    const nuvem=el('img',null,'missao-nuvem missao-nuvem-'+canto);
@@ -29,7 +34,7 @@ export function instalarAbasHud(ctx,{autoHunt,avisar}){
    nuvem.src='/assets/hud/clouds/cloud-'+arte+'.png';nuvem.alt='';nuvem.setAttribute('aria-hidden','true');
    janela.append(nuvem);
   }
-  const fabrica={personagem:montarPerfil,ajustes:montarConfiguracoes,missoes:montarMissoes,correio:montarCorreio,ranking:montarRanking,guilda:montarGuildas}[nome];
+  const fabrica={personagem:montarPerfil,ajustes:montarConfiguracoes,missoes:montarAtividades,correio:montarCorreio,ranking:montarRanking,guilda:montarGuildas}[nome];
   const r=fabrica(corpo,opcoes);if(typeof r==='function')atualizador=r;else{modulo=r;atualizador=s=>r.atualizar(s);}
   // As novas telas seguem o modelo não modal da Mochila: o mundo continua simulando.
   ctx.soltarTeclas();if(!janela.open)janela.show();atualizador(ctx.snapshot());fechar.focus({preventScroll:true});return true;
@@ -38,7 +43,8 @@ export function instalarAbasHud(ctx,{autoHunt,avisar}){
   if(!s?.self)return;const p=s.self.preferencias,sig=JSON.stringify(p);
   if(sig!==ultimaPreferencia){ultimaPreferencia=sig;const root=document.documentElement;root.style.setProperty('--hud-escala',p.escalaHud);root.style.setProperty('--hud-opacidade',p.opacidade);root.classList.toggle('hud-reduzir-animacoes',p.reduzirAnimacoes);root.classList.toggle('hud-sem-extras',!p.informacoesExtras);root.dataset.avisos=String(p.notificacoes);dispatchEvent(new Event('resize'));}
   const m=s.self.missoes.find(m=>m.acompanhada);rastreio.hidden=!m;rastreio.querySelector('.hud-missao-texto').textContent=m?'◎ '+m.nome+' · '+m.progresso+' / '+m.meta:'';
+  atualizarIndicador(s.eventos?.indicador);
   if(janela.open)atualizador?.(s);
  };
- return{abrir,atualizar};
+ return{abrir,atualizar,abrirPerfilPublico:perfilPublico.abrir};
 }

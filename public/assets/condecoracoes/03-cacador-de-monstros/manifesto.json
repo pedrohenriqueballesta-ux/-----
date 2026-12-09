@@ -1,0 +1,83 @@
+{
+  "colecao": "03-cacador-de-monstros",
+  "medalhas": [
+    {
+      "id": "hunter_1000",
+      "nome": "Caçador Iniciante",
+      "categoria": "Caçador de Monstros",
+      "estagio": "Bronze",
+      "arquivo": "hunter_1000.png",
+      "descricao": "Derrotar 1.000 monstros com o personagem.",
+      "requisito": {
+        "tipo": "mobs_derrotados",
+        "quantidade": 1000
+      },
+      "permanente": true
+    },
+    {
+      "id": "hunter_10000",
+      "nome": "Caçador Experiente",
+      "categoria": "Caçador de Monstros",
+      "estagio": "Prata",
+      "arquivo": "hunter_10000.png",
+      "descricao": "Derrotar 10.000 monstros com o personagem.",
+      "requisito": {
+        "tipo": "mobs_derrotados",
+        "quantidade": 10000
+      },
+      "permanente": true
+    },
+    {
+      "id": "hunter_100000",
+      "nome": "Caçador de Elite",
+      "categoria": "Caçador de Monstros",
+      "estagio": "Ouro",
+      "arquivo": "hunter_100000.png",
+      "descricao": "Derrotar 100.000 monstros com o personagem.",
+      "requisito": {
+        "tipo": "mobs_derrotados",
+        "quantidade": 100000
+      },
+      "permanente": true
+    },
+    {
+      "id": "hunter_250000",
+      "nome": "Caçador Implacável",
+      "categoria": "Caçador de Monstros",
+      "estagio": "Platina",
+      "arquivo": "hunter_250000.png",
+      "descricao": "Derrotar 250.000 monstros com o personagem.",
+      "requisito": {
+        "tipo": "mobs_derrotados",
+        "quantidade": 250000
+      },
+      "permanente": true
+    },
+    {
+      "id": "hunter_500000",
+      "nome": "Caçador Supremo",
+      "categoria": "Caçador de Monstros",
+      "estagio": "Diamante",
+      "arquivo": "hunter_500000.png",
+      "descricao": "Derrotar 500.000 monstros com o personagem.",
+      "requisito": {
+        "tipo": "mobs_derrotados",
+        "quantidade": 500000
+      },
+      "permanente": true
+    },
+    {
+      "id": "hunter_1000000",
+      "nome": "Lenda da Caçada",
+      "categoria": "Caçador de Monstros",
+      "estagio": "Lendária",
+      "arquivo": "hunter_1000000.png",
+      "descricao": "Derrotar 1.000.000 monstros com o personagem.",
+      "requisito": {
+        "tipo": "mobs_derrotados",
+        "quantidade": 1000000
+      },
+      "permanente": true
+    }
+  ]
+}

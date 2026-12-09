@@ -1,0 +1,80 @@
+{
+  "collection_id": "planetary_invasions",
+  "collection_number": 7,
+  "name": "Invasões Planetárias",
+  "status": "artes_aprovadas_regras_pendentes",
+  "medals": [
+    {
+      "id": "planetary_invasion_01",
+      "order": 1,
+      "name": "Defensor Planetário 1",
+      "material": "Bronze",
+      "asset": "planetary_invasion_01.png",
+      "unlock": {
+        "metric": "successful_planetary_defenses",
+        "threshold": 1,
+        "status": "proposto_nao_aprovado"
+      }
+    },
+    {
+      "id": "planetary_invasion_02",
+      "order": 2,
+      "name": "Defensor Planetário 2",
+      "material": "Prata",
+      "asset": "planetary_invasion_02.png",
+      "unlock": {
+        "metric": "successful_planetary_defenses",
+        "threshold": 10,
+        "status": "proposto_nao_aprovado"
+      }
+    },
+    {
+      "id": "planetary_invasion_03",
+      "order": 3,
+      "name": "Defensor Planetário 3",
+      "material": "Ouro",
+      "asset": "planetary_invasion_03.png",
+      "unlock": {
+        "metric": "successful_planetary_defenses",
+        "threshold": 50,
+        "status": "proposto_nao_aprovado"
+      }
+    },
+    {
+      "id": "planetary_invasion_04",
+      "order": 4,
+      "name": "Defensor Planetário 4",
+      "material": "Platina",
+      "asset": "planetary_invasion_04.png",
+      "unlock": {
+        "metric": "successful_planetary_defenses",
+        "threshold": 100,
+        "status": "proposto_nao_aprovado"
+      }
+    },
+    {
+      "id": "planetary_invasion_05",
+      "order": 5,
+      "name": "Defensor Planetário 5",
+      "material": "Diamante",
+      "asset": "planetary_invasion_05.png",
+      "unlock": {
+        "metric": "successful_planetary_defenses",
+        "threshold": 250,
+        "status": "proposto_nao_aprovado"
+      }
+    },
+    {
+      "id": "planetary_invasion_06",
+      "order": 6,
+      "name": "Defensor Planetário 6",
+      "material": "Lendária",
+      "asset": "planetary_invasion_06.png",
+      "unlock": {
+        "metric": "successful_planetary_defenses",
+        "threshold": 500,
+        "status": "proposto_nao_aprovado"
+      }
+    }
+  ]
+}

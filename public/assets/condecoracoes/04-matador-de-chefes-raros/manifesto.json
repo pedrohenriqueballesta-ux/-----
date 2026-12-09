@@ -1,0 +1,83 @@
+{
+  "colecao": "04-matador-de-chefes-raros",
+  "medalhas": [
+    {
+      "id": "rare_boss_10",
+      "nome": "Matador de Chefes I",
+      "categoria": "Matador de Chefes Raros",
+      "estagio": "Bronze",
+      "arquivo": "rare_boss_10.png",
+      "descricao": "Derrotar 10 chefes raros em hunts tradicionais.",
+      "requisito": {
+        "tipo": "chefes_raros_derrotados",
+        "quantidade": 10
+      },
+      "permanente": true
+    },
+    {
+      "id": "rare_boss_50",
+      "nome": "Matador de Chefes II",
+      "categoria": "Matador de Chefes Raros",
+      "estagio": "Prata",
+      "arquivo": "rare_boss_50.png",
+      "descricao": "Derrotar 50 chefes raros em hunts tradicionais.",
+      "requisito": {
+        "tipo": "chefes_raros_derrotados",
+        "quantidade": 50
+      },
+      "permanente": true
+    },
+    {
+      "id": "rare_boss_100",
+      "nome": "Matador de Chefes III",
+      "categoria": "Matador de Chefes Raros",
+      "estagio": "Ouro",
+      "arquivo": "rare_boss_100.png",
+      "descricao": "Derrotar 100 chefes raros em hunts tradicionais.",
+      "requisito": {
+        "tipo": "chefes_raros_derrotados",
+        "quantidade": 100
+      },
+      "permanente": true
+    },
+    {
+      "id": "rare_boss_250",
+      "nome": "Matador de Chefes IV",
+      "categoria": "Matador de Chefes Raros",
+      "estagio": "Platina",
+      "arquivo": "rare_boss_250.png",
+      "descricao": "Derrotar 250 chefes raros em hunts tradicionais.",
+      "requisito": {
+        "tipo": "chefes_raros_derrotados",
+        "quantidade": 250
+      },
+      "permanente": true
+    },
+    {
+      "id": "rare_boss_500",
+      "nome": "Matador de Chefes V",
+      "categoria": "Matador de Chefes Raros",
+      "estagio": "Diamante",
+      "arquivo": "rare_boss_500.png",
+      "descricao": "Derrotar 500 chefes raros em hunts tradicionais.",
+      "requisito": {
+        "tipo": "chefes_raros_derrotados",
+        "quantidade": 500
+      },
+      "permanente": true
+    },
+    {
+      "id": "rare_boss_1000",
+      "nome": "Carrasco de Titãs",
+      "categoria": "Matador de Chefes Raros",
+      "estagio": "Lendária",
+      "arquivo": "rare_boss_1000.png",
+      "descricao": "Derrotar 1.000 chefes raros em hunts tradicionais.",
+      "requisito": {
+        "tipo": "chefes_raros_derrotados",
+        "quantidade": 1000
+      },
+      "permanente": true
+    }
+  ]
+}

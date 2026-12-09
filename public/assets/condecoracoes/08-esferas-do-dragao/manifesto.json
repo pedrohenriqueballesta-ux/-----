@@ -1,0 +1,121 @@
+{
+  "collection_id": "dragon_balls",
+  "collection_number": 8,
+  "name": "Esferas do Dragão",
+  "status": "sete_medalhas_de_shenlong_regras_pendentes",
+  "medals": [
+    {
+      "order": 1,
+      "id": "dragon_first_wish",
+      "name": "Primeiro Desejo",
+      "asset": "dragon_wish_01.png",
+      "stars": 1,
+      "unlock": {
+        "status": "pendente",
+        "threshold": null
+      },
+      "translations": {
+        "en": "First Wish",
+        "es": "Primer Deseo"
+      }
+    },
+    {
+      "order": 2,
+      "id": "dragon_wish_02",
+      "name": "Chamado de Shenlong",
+      "asset": "dragon_wish_02.png",
+      "stars": 2,
+      "unlock": {
+        "status": "pendente",
+        "threshold": null
+      },
+      "translations": {
+        "en": "Shenron’s Call",
+        "es": "Llamado de Shenlong"
+      }
+    },
+    {
+      "order": 3,
+      "id": "dragon_wish_03",
+      "name": "Guardião das Esferas",
+      "asset": "dragon_wish_03.png",
+      "stars": 3,
+      "unlock": {
+        "status": "pendente",
+        "threshold": null
+      },
+      "translations": {
+        "en": "Guardian of the Dragon Balls",
+        "es": "Guardián de las Esferas"
+      }
+    },
+    {
+      "order": 4,
+      "id": "dragon_wish_04",
+      "name": "Escolhido de Shenlong",
+      "asset": "dragon_wish_04.png",
+      "stars": 4,
+      "unlock": {
+        "status": "pendente",
+        "threshold": null
+      },
+      "translations": {
+        "en": "Shenron’s Chosen",
+        "es": "Elegido de Shenlong"
+      }
+    },
+    {
+      "order": 5,
+      "id": "dragon_wish_05",
+      "name": "Mestre dos Desejos",
+      "asset": "dragon_wish_05.png",
+      "stars": 5,
+      "unlock": {
+        "status": "pendente",
+        "threshold": null
+      },
+      "translations": {
+        "en": "Master of Wishes",
+        "es": "Maestro de los Deseos"
+      }
+    },
+    {
+      "order": 6,
+      "id": "dragon_wish_06",
+      "name": "Lenda de Shenlong",
+      "asset": "dragon_wish_06.png",
+      "stars": 6,
+      "unlock": {
+        "status": "pendente",
+        "threshold": null
+      },
+      "translations": {
+        "en": "Legend of Shenron",
+        "es": "Leyenda de Shenlong"
+      }
+    },
+    {
+      "order": 7,
+      "id": "dragon_wish_07",
+      "name": "Legado de Shenlong",
+      "asset": "dragon_wish_07.png",
+      "stars": 7,
+      "unlock": {
+        "status": "pendente",
+        "threshold": null
+      },
+      "translations": {
+        "en": "Shenron’s Legacy",
+        "es": "Legado de Shenlong"
+      }
+    }
+  ],
+  "note": "A coleção passa a ter sete medalhas de Shenlong, sem associação a Porunga. Os IDs das artes foram preservados e os limiares de desejos aguardam aprovação.",
+  "original_plan_superseded": [
+    "dragon_chosen",
+    "dragon_wish_master",
+    "dragon_legend",
+    "dragon_porunga",
+    "dragon_master"
+  ]
+}

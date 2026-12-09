@@ -1,3 +1,4 @@
+import {montarCondecoracoes} from './condecoracoes-hud.mjs';
 import {personagemParado} from '../pose-personagem.mjs';
 import {drawGoku} from '../../art/personagens/goku/goku.mjs';
 import {drawPiccolo} from '../../art/personagens/piccolo/piccolo.mjs';
@@ -22,7 +23,7 @@ const skinsPorVocacao = {
 };
 const desenhistas = { goku: drawGoku, vegeta: drawVegeta, boo: drawBoo, piccolo: drawPiccolo };
 
-export function montarPerfil(container,{acao}={}){
+export function montarPerfil(container,{acao,consultar}={}){
  let montaria=null;
  const montar=botao('Montar montaria',()=>acao?.({type:'montaria',valor:montaria?null:montariaOpcoes[montariaIndice].id}));
  let skinOpcoes = skinsGoku, vocacaoArmario = null, skinPreferida = 'base';
@@ -102,7 +103,10 @@ export function montarPerfil(container,{acao}={}){
  const dados = el('div', null, 'perfil-secoes');
  dados.append(painel('Recuperação', recursos), painel('Combate', combate.lista),
   painel('Exploração', exploracao.lista), painel('Efeitos do personagem', buffs));
- const grid = el('div', null, 'perfil-grid'); grid.append(coluna, dados);
+ const grid = el('div', null, 'perfil-grid'), esquerda = el('div', null, 'perfil-esquerda');
+ esquerda.append(coluna);
+ const condecoracoes=montarCondecoracoes(esquerda,consultar);
+ grid.append(esquerda, dados);
  const abas=el('nav',null,'perfil-abas'),abaDados=botao('Personagem',()=>mostrar('personagem')),abaTecnicas=botao('Técnicas',()=>mostrar('tecnicas'));
  abas.setAttribute('aria-label','Abas do personagem');abas.append(abaDados,abaTecnicas);
  const acoesPersonalizacao=el('div',null,'perfil-personalizacao-acoes');acoesPersonalizacao.append(aplicar,resetar);personalizacao.append(acoesPersonalizacao);const painelDados=el('div',null,'perfil-painel'),painelTecnicas=el('div',null,'perfil-painel perfil-tecnicas');painelDados.append(grid,personalizacao);
@@ -158,7 +162,7 @@ export function montarPerfil(container,{acao}={}){
   silhuetaMontariaEsq.src = silhuetaMontariaDir.src = '/assets/montarias/nimbus/sprites/nimbus_s_01.png';
  };
  let atualizarPersonalizacao=desenharPreview;
- return s=>{const p=s?.self?.perfil;if(!p)return;ultimoEstado=s;ultimo=s.self;const equipadas=barraValida(s.self.barraTecnicas,s.self.hotkeysConsumiveis,s.self.seedSelected);
+ const atualizar=s=>{condecoracoes.atualizar(s);const p=s?.self?.perfil;if(!p)return;ultimoEstado=s;ultimo=s.self;const equipadas=barraValida(s.self.barraTecnicas,s.self.hotkeysConsumiveis,s.self.seedSelected);
  const tecnicas = new Set(tecnicasDoPerfil(s.self.vocacao).map(t=>t.id));
  for(const {t,card,detalhes,estado,seletor,formaId,img} of cards){
   card.hidden = !tecnicas.has(t.id);
@@ -222,4 +226,5 @@ export function montarPerfil(container,{acao}={}){
  desenhar(c, jogador, montariaEstatica?.personagem || ponto, 0);
  c.restore();
  };
+ return {atualizar,fechar:()=>condecoracoes.fechar()};
 }

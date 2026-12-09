@@ -614,21 +614,27 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
   background:linear-gradient(180deg,#0755a5 0%,#06377b 58%,#002a65 100%);
 }
 .hud-funcional[data-hud-view="missoes"]>header>*{position:relative;z-index:3}
-.hud-funcional[data-hud-view="missoes"]>header h2{flex:1;min-width:0;color:#fff;font-size:clamp(20px,3vw,28px);text-shadow:0 2px 2px #00152a}
+.hud-funcional[data-hud-view="missoes"]>header h2{flex:1;min-width:0;color:#fff;font-size:clamp(17px,3vw,28px);text-shadow:0 2px 2px #00152a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hud-funcional[data-hud-view="missoes"]>header button{display:grid;place-items:center;box-sizing:border-box;flex:0 0 38px;width:38px;height:38px;margin:0;padding:0;border:2px solid #00254b;border-radius:9px;background:linear-gradient(#e93529,#a90000);color:#fff;font-size:25px;line-height:1}
 .hud-funcional[data-hud-view="missoes"]>header .janela-acoes{margin-left:auto;flex:0 0 auto}
 .hud-funcional[data-hud-view="missoes"]>header .hud-cadeado{background:#0c2c56!important;border-color:#2476b8}
 .hud-funcional[data-hud-view="missoes"]>.hud-status{flex:0 0 auto;position:relative;z-index:1;margin:0;padding:8px 24px 0;background:#061d38}
 .hud-funcional[data-hud-view="missoes"]>.hud-funcional-corpo{
-  position:relative;z-index:3;flex:1 1 auto;min-height:0;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:14px;
-  padding:20px 24px 106px;background:transparent;
-  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffb519 #061d38;
+  position:relative;z-index:3;flex:1 1 auto;min-height:0;min-width:0;
+  display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;
 }
-.hud-funcional[data-hud-view="missoes"]>.hud-funcional-corpo>.hud-nota,
-.hud-funcional[data-hud-view="missoes"]>.hud-funcional-corpo>.hud-lista{grid-column:1/-1}
-.hud-funcional[data-hud-view="missoes"]>.hud-funcional-corpo>select{min-width:0}
-.hud-funcional[data-hud-view="missoes"]>.hud-funcional-corpo>button{margin:0;white-space:nowrap}
+.atividade-conteudo{
+  flex:1 1 auto;min-height:0;min-width:0;overflow:auto;
+  padding:16px 24px 42px;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#ffb519 #061d38;
+}
+.missoes-controles{
+  display:grid;align-items:center;gap:8px 12px;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));
+}
+.hud-funcional .missoes-controles>button,
+.hud-funcional .atividade-painel .missoes-abas button{margin:0;min-width:0}
+.atividade-painel .missoes-abas{margin:0;gap:8px}
 .hud-funcional[data-hud-view="missoes"] .hud-lista{min-width:0}
 .hud-funcional[data-hud-view="missoes"] .hud-card{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;
@@ -653,11 +659,9 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .hud-funcional[data-hud-view="missoes"] select:focus-visible{outline:3px solid #ffe47d;outline-offset:2px}
 @media(max-width:600px){
   .hud-funcional[data-hud-view="missoes"][open]{--missao-nuvem-tamanho:74px;--missao-nuvem-encaixe-x:-8px;--missao-nuvem-encaixe-y:-17px}
-  .hud-funcional[data-hud-view="missoes"]>header{min-height:62px;padding:10px 50px}
+  .hud-funcional[data-hud-view="missoes"]>header{min-height:62px;padding:10px 24px 10px 46px}
+  .hud-funcional[data-hud-view="missoes"]>header h2{white-space:normal;overflow-wrap:break-word;line-height:1.12}
   .hud-funcional[data-hud-view="missoes"]>header button{flex-basis:32px;width:32px;height:32px;font-size:22px}
-  .hud-funcional[data-hud-view="missoes"]>.hud-funcional-corpo{grid-template-columns:minmax(0,1fr);padding:16px 14px 74px;gap:10px}
-  .hud-funcional[data-hud-view="missoes"]>.hud-funcional-corpo>select,
-  .hud-funcional[data-hud-view="missoes"]>.hud-funcional-corpo>button{grid-column:1}
   .hud-funcional[data-hud-view="missoes"] .hud-card{padding:12px;gap:7px}
   .hud-funcional[data-hud-view="missoes"] .hud-card button{font-size:11px;padding:7px 5px}
 }
@@ -825,3 +829,98 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 /* Barreira de Ki no combo do Auto Hunt (02/12/2026) */
 .auto-combo-defensiva{border-left:3px solid #6fc3ff}
 .auto-combo-nota{display:block;grid-column:1/-1;color:#9fb8d8;font-size:11px;margin-top:2px}
+
+/* A Central de Atividades reutiliza o lançador de Missões e sua arte. */
+.hud-menus .atividade-indicador {
+  display:block; position:absolute; inset:1px 0 auto auto; z-index:1; pointer-events:none;
+  min-width:8px; height:8px; border:1px solid #1b2635; border-radius:999px;
+  background:#f3cf54; box-shadow:0 0 0 1px #0b1728a0;
+}
+.hud-menus .atividade-indicador[hidden] { display:none; }
+.hud-menus .atividade-indicador[data-estado="ativo"] { background:#5cdc82; }
+.hud-menus .atividade-indicador[data-estado="pendente"] {
+  min-width:15px; height:auto; padding:1px 3px; color:#091a2a; background:#ffdf84;
+  font:bold 10px/1.2 system-ui; text-align:center;
+}
+.atividade-abas {
+  flex:0 0 auto; min-width:0; display:grid; gap:8px;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:14px 24px 12px; border-bottom:1px solid #25567c;
+}
+.hud-funcional .atividade-abas button {
+  min-width:0; margin:0; padding:9px 4px; overflow-wrap:anywhere;
+}
+.atividade-painel[hidden] { display:none; }
+.hud-funcional .atividade-abas button[aria-pressed="true"] { color:#ffd878; border-color:#e7b84d; background:#173c5b; }
+.atividade-painel,.atividade-lista { display:grid; gap:10px; min-width:0; }
+.atividade-painel h3,.atividade-painel h4 { margin:0; color:#ffd474; }
+.atividade-evento-icone { float:right; width:40px; height:40px; object-fit:contain; }
+.atividade-painel time { display:block; font-size:13px; font-variant-numeric:tabular-nums; }
+.perfil-esquerda { display:grid; align-content:start; gap:12px; min-width:0; }
+.perfil-condecoracoes { min-width:0; padding:12px; border:1px solid #3c6079; border-radius:12px; background:#0e233b; }
+.perfil-condecoracoes h4 { margin:0 0 8px; color:#ffd474; }
+.condecoracoes-grade { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+.hud-funcional .condecoracao-botao { margin:0; min-width:0; display:flex; align-items:center; gap:7px; overflow-wrap:anywhere; }
+.condecoracoes-grade .condecoracao-botao { justify-content:center; aspect-ratio:1; padding:2px; }
+.condecoracao-sprite { width:min(100%,32px); aspect-ratio:1; object-fit:contain; image-rendering:pixelated; }
+.condecoracao-provisoria {
+  flex:none; display:grid; place-items:center; width:24px; height:24px; border:1px solid currentColor;
+  border-radius:50%; color:#d7e3ee; background:#152740; font-size:11px;
+}
+[data-raridade="rara"] .condecoracao-provisoria { color:#8fc8ff; }
+[data-raridade="epica"] .condecoracao-provisoria { color:#deb2ff; }
+[data-raridade="lendaria"] .condecoracao-provisoria { color:#ffde8f; }
+.condecoracoes-detalhe { display:grid; gap:4px; overflow-wrap:anywhere; font-size:13px; }
+.condecoracoes-detalhe:empty { display:none; }
+.condecoracoes-detalhe strong { color:#ffd474; }
+.hud-funcional .condecoracoes-colecao { margin-top:8px; padding:8px; }
+.condecoracoes-lista { display:grid; gap:6px; margin-top:8px; }
+.condecoracao-item { display:grid; gap:4px; }
+@media(max-width:600px) {
+  .condecoracoes-grade { max-width:240px; }
+  .atividade-abas { grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px 14px 10px; }
+  .atividade-conteudo { padding:12px 14px 26px; }
+}
+
+.hud-funcional .condecoracao-arte,
+.hud-funcional .condecoracao-arte:hover:not(:disabled) {
+  justify-content:center; border:0; background:transparent; box-shadow:none;
+}
+.condecoracao-arte .condecoracao-sprite { width:min(100%,64px); }
+.condecoracao-arte[data-obtida="false"] .condecoracao-sprite { opacity:.55; }
+.condecoracao-item-arte {
+  grid-template-columns:64px minmax(0,1fr); align-items:center;
+}
+.hud-funcional .condecoracao-item-arte button { white-space:normal; overflow-wrap:anywhere; }
+.hud-funcional .condecoracao-item-arte .condecoracao-arte { padding:0; }
+.condecoracao-dica {
+  position:fixed; inset:auto; box-sizing:border-box; margin:0;
+  max-inline-size:min(270px, calc(100vw - 16px)); max-block-size:calc(100vh - 16px);
+  padding:10px 12px; border:1px solid #ce9a36; border-radius:9px;
+  background:#0b213b; color:#edf5ff; font:13px/1.35 system-ui; overflow:auto;
+}
+.condecoracao-dica strong { color:#ffd474; }
+.condecoracao-dica p { margin:5px 0 0; }
+
+#perfilPublicoDialog {
+  inset:0; margin:auto; width:min(490px,calc(100vw - 28px));
+  height:fit-content; max-height:calc(100dvh - 32px);
+}
+#perfilPublicoDialog::backdrop { background:rgba(3,12,24,.55); }
+#perfilPublicoDialog > header { min-height:56px; }
+#perfilPublicoDialog > .perfil-publico-corpo { padding:14px 16px 22px; }
+.perfil-publico-dados { min-width:0; display:grid; gap:12px; }
+.perfil-publico-corpo>button { justify-self:start; }
+.perfil-publico-dados>h3 { margin:0; color:#ffd474; overflow-wrap:anywhere; }
+.perfil-publico-grade { display:grid; gap:12px; grid-template-columns:minmax(96px,1fr) minmax(0,1.6fr); }
+.perfil-publico-visual { display:grid; align-content:start; justify-items:center; }
+.perfil-publico-visual canvas { width:min(100%,128px); }
+.perfil-publico-medalhas {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr)); gap:14px;
+  margin:0; padding:0; list-style:none;
+}
+.perfil-publico-medalhas li { display:grid; justify-items:center; align-content:start; text-align:center; gap:4px; font-size:12px; }
+.perfil-publico-medalhas img { width:56px; }
+@media(max-width:350px) {
+  .perfil-publico-grade { grid-template-columns:1fr; }
+}

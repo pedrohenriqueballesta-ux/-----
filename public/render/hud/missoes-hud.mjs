@@ -6,9 +6,10 @@ export function montarMissoes(container,{acao,avisar}){
  const filtro=selecionar([['todas','Todas'],['saga','Sagas'],['principal','Principais'],['secundaria','Secundárias'],['diaria','Diárias'],['semanal','Semanais']],'Categoria de missão'),lista=el('div',null,'hud-lista'),resgatarTudo=botao('Resgatar tudo');const abas=el('nav',null,'missoes-abas shop-abas');
  const missoesAba=botao('Missões',()=>selecionarAba(false)),tasksAba=botao('Tasks',()=>selecionarAba(true));
  const filtroTasks=selecionar([['todas','Todas'],...Object.entries(estados)],'Estado das tasks');
- const nota=el('p',null,'hud-nota');
+ const nota=el('p',null,'hud-nota'),controles=el('div',null,'missoes-controles');
  abas.setAttribute('aria-label','Seções de missões');abas.append(missoesAba,tasksAba);
- container.append(abas,filtro,filtroTasks,resgatarTudo,nota,lista);
+ controles.append(filtro,filtroTasks,resgatarTudo);
+ container.append(abas,controles,nota,lista);
  let estado,assinatura='',tasks=false;
  const elegiveis=()=> (estado?.self.missoes||[]).filter(m=>pertenceAbaTasks(m)===tasks);
  const selecionarAba=valor=>{

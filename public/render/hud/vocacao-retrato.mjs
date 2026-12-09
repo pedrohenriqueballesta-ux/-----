@@ -29,7 +29,7 @@ const desenhistas = {
   piccolo: () => import('../../art/personagens/piccolo/piccolo.mjs').then(m => m.drawPiccolo)
 };
 
-export function spriteVocacao(valor) {
+export function spriteVocacao(valor, aparencia) {
   const vocacao = vocacaoDoPersonagem(valor?.id || valor);
   const canvas = document.createElement('canvas');
   canvas.className = 'entrada-vocacao-sprite';
@@ -48,7 +48,11 @@ export function spriteVocacao(valor) {
       ctx.imageSmoothingEnabled = false;
       ctx.translate(48, 118);
       ctx.scale(1.5, 1.5);
-      const pronto = desenhar(ctx, { facing: { x: 0, y: 1 }, moving: false, transformed: false }, { x: 0, y: 0 }, 0);
+      const forma=aparencia?.forma??'base';
+      const pronto = desenhar(ctx, {
+        facing:{x:0,y:1}, moving:false,
+        transformed:forma!=='base' && forma!=='kaioken', forma, skin:aparencia?.skin,
+      }, { x: 0, y: 0 }, 0);
       ctx.restore();
       if (!pronto && tentativas++ < 90) requestAnimationFrame(quadro);
     };
