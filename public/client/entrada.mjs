@@ -10,11 +10,12 @@ export async function requisitarAuth(rota,dados){
  }catch(e){if(e.code)throw e;throw Object.assign(new Error('conexao'),{code:'conexao'});}finally{clearTimeout(prazo);}
 }
 export function montarEntrada({entrarNoMundo,sairDoMundo,ajustarAudio,preferenciasAudio}){
- const janela=document.getElementById('welcomeDialog'),dicaAudio=janela.querySelector('.hud-nota');janela.replaceChildren();janela.className='entrada';janela.setAttribute('aria-label','Dragon Ball Idle');janela.addEventListener('cancel',e=>e.preventDefault());
+ const janela=document.getElementById('welcomeDialog'),dicaAudio=janela.querySelector('.hud-nota');janela.replaceChildren();janela.className='entrada';janela.setAttribute('aria-label','DBZ Evolution');janela.addEventListener('cancel',e=>e.preventDefault());
  let salvo,usuarioSalvo='',legacyToken=null;try{salvo=localStorage.getItem('dbi-idioma');usuarioSalvo=localStorage.getItem('dbi-usuario')||'';legacyToken=sessionStorage.getItem('dbi-session')||localStorage.getItem('dbi-last-session');}catch{}
  let idioma=idiomaInicial(navigator.language,salvo),t=tradutor(idioma),fase='login',conta=null,selecionado=null,chave=null,aposChave='selecao',ocupado=false,erroCode='',news={noticias:[],links:{},online:null},poll=null,parado=false;
- const cenario=el('div',null,'entrada-cenario'),paisagem=el('div',null,'entrada-paisagem'),fundo=el('img');fundo.src='/assets/login/pacote.png';fundo.alt='';paisagem.append(fundo);cenario.append(paisagem);janela.append(cenario,el('div',null,'entrada-sombra'));
- const estrutura=el('div',null,'entrada-estrutura'),topo=el('header',null,'entrada-topo'),logo=el('div',null,'entrada-logo'),marca=el('strong','DRAGON BALL'),idle=el('span','IDLE');logo.append(marca,idle);
+ const cenario=el('div',null,'entrada-cenario'),paisagem=el('div',null,'entrada-paisagem'),fundo=el('img');fundo.src='/assets/login/dbz-evolution-login-background.png';fundo.alt='';paisagem.append(fundo);cenario.append(paisagem);janela.append(cenario,el('div',null,'entrada-sombra'));
+ const estrutura=el('div',null,'entrada-estrutura'),topo=el('header',null,'entrada-topo'),logo=el('img',null,'entrada-logo');
+ logo.src='/assets/login/dbz-evolution-logo.png';logo.alt='DBZ Evolution';logo.width=1774;logo.height=887;logo.draggable=false;
  const controles=el('div',null,'entrada-controles'),idiomas=selecionar([['pt-BR','🇧🇷 PT'],['en','🇺🇸 EN'],['es','🇪🇸 ES']],'Idioma'),audioBox=el('details',null,'entrada-audio'),audioTitulo=el('summary','♪'),mute=campo(t('silenciar'),'checkbox'),volume=campo(t('volume'),'range'),efeitos=campo(t('efeitos'),'range'),audioNota=el('small');volume.i.min=efeitos.i.min=0;volume.i.max=efeitos.i.max=100;volume.i.step=efeitos.i.step=1;efeitos.i.value=80;efeitos.i.disabled=true;
  let audioPref=preferenciasAudio();mute.i.checked=!audioPref.musicaAtiva;volume.i.value=Math.round(audioPref.volumeMusica*100);audioBox.append(audioTitulo,mute.l,volume.l,efeitos.l,audioNota);if(dicaAudio)audioBox.append(dicaAudio);controles.append(idiomas,audioBox);topo.append(logo,controles);
  const grade=el('div',null,'entrada-grade'),host=el('aside',null,'entrada-anfitriao'),balao=el('div',null,'entrada-balao'),hostTag=el('span','GOKU'),fala=el('p'),goku=el('img');goku.src='/assets/login/goku-anfitriao.png';goku.alt='Goku';goku.draggable=false;balao.append(hostTag,fala);host.append(balao,goku);
@@ -53,8 +54,33 @@ export function montarEntrada({entrarNoMundo,sairDoMundo,ajustarAudio,preferenci
   }else if(fase==='chave'){
    formArea.append(el('h1',t('chaveTitulo')),el('p',t('chaveTexto')),el('code',chave,'entrada-chave'),botao(t('copiar'),async()=>{try{await navigator.clipboard.writeText(chave);erro.textContent=t('copiado');}catch{const r=document.createRange();r.selectNodeContents(formArea.querySelector('code'));const selecao=getSelection();selecao.removeAllRanges();selecao.addRange(r);}}),botao(t('continuar'),()=>{chave=null;ir(aposChave);}));
   }else if(fase==='selecao'){
-   titulo('loginTag','selecaoTitulo','selecaoSub');const lista=el('div',null,'entrada-personagens');for(const c of conta.personagens){const b=botao('',()=>executar(async()=>{await requisitarAuth('selecionar',{id:c.id});selecionado=c.id;render();}));b.className='entrada-personagem'+(selecionado===c.id?' selecionado':'');b.dataset.personagem=c.id;b.setAttribute('aria-pressed',String(selecionado===c.id));const info=el('span');info.append(el('strong',c.nome),el('small',t('nivel')+' '+c.nivel+' · '+c.character),el('small',t('vitorias')+': '+c.kills),el('b',t(selecionado===c.id?'selecionado':'selecionar')));b.append(spriteVocacao(c.vocacao),info);lista.append(b);}if(!conta.personagens.length)lista.append(el('p',t('semPersonagens'),'entrada-vazio'));formArea.append(lista);
-   const entrar=botao(t('entrarMundo'),()=>executar(async()=>{ir('loading');const ok=await entrarNoMundo();if(ok){fase='world';document.title='Dragon Ball Idle';document.body.classList.remove('em-login');janela.close();pararPoll();}else{selecionado=null;ir('selecao');erroVisivel({code:'conexao'});}}));entrar.className='entrada-primario';entrar.disabled=!selecionado;const criar=botao(t('criarPersonagem'),()=>ir('criacao'));criar.disabled=conta.personagens.length>=conta.maxPersonagens;const acoes=el('div',null,'entrada-acoes-personagem'),sessao=el('div',null,'entrada-acoes-sessao');acoes.append(entrar,criar,el('small',t('limite',{n:conta.maxPersonagens})));sessao.append(botao(t('voltar'),sair),botao(t('sair'),sair));formArea.append(acoes,sessao);
+   titulo('loginTag','selecaoTitulo','selecaoSub');
+   const lista=el('div',null,'entrada-personagens');
+   const cartoes=[];
+   const atualizarSelecao=()=>{
+    for(const {botao:cartao, rotulo, id} of cartoes){
+     const ativo=selecionado===id;
+     cartao.classList.toggle('selecionado',ativo);
+     cartao.setAttribute('aria-pressed',String(ativo));
+     rotulo.textContent=t(ativo?'selecionado':'selecionar');
+    }
+    entrar.disabled=!selecionado;
+   };
+   for(const c of conta.personagens){
+    const b=botao('',()=>executar(async()=>{
+     await requisitarAuth('selecionar',{id:c.id});
+     selecionado=c.id;
+     atualizarSelecao();
+    }));
+    b.className='entrada-personagem';b.dataset.personagem=c.id;
+    const info=el('span'),rotulo=el('b');
+    info.append(el('strong',c.nome),el('small',t('nivel')+' '+c.nivel+' · '+c.character),el('small',t('vitorias')+': '+c.kills),rotulo);
+    b.append(spriteVocacao(c.vocacao),info);lista.append(b);
+    cartoes.push({botao:b,rotulo,id:c.id});
+   }
+   if(!cartoes.length)lista.append(el('p',t('semPersonagens'),'entrada-vazio'));
+   formArea.append(lista);
+   const entrar=botao(t('entrarMundo'),()=>executar(async()=>{ir('loading');const ok=await entrarNoMundo();if(ok){fase='world';document.title='DBZ Evolution';document.body.classList.remove('em-login');janela.close();pararPoll();}else{selecionado=null;ir('selecao');erroVisivel({code:'conexao'});}}));entrar.className='entrada-primario';entrar.disabled=!selecionado;const criar=botao(t('criarPersonagem'),()=>ir('criacao'));criar.disabled=conta.personagens.length>=conta.maxPersonagens;const acoes=el('div',null,'entrada-acoes-personagem'),sessao=el('div',null,'entrada-acoes-sessao');acoes.append(entrar,criar,el('small',t('limite',{n:conta.maxPersonagens})));sessao.append(botao(t('voltar'),sair),botao(t('sair'),sair));formArea.append(acoes,sessao);atualizarSelecao();
   }else if(fase==='criacao'){
    titulo('loginTag','criacaoTitulo','nomeRegra');const n=textoCampo('nomePersonagem');n.i.minLength=3;n.i.maxLength=18;const v=el('select');v.name='vocacao';Object.entries(VOCACOES).forEach(([id,{nome}])=>{const o=el('option');o.value=id;o.textContent=nome;v.append(o);});const f=formulario(async()=>{const r=await requisitarAuth('criar-personagem',{nome:n.i.value,vocacao:v.value});atualizarConta(r.conta);selecionado=null;ir('selecao');});f.append(n.l,v);enviar(f,'criarPersonagem');formArea.append(f,botao(t('voltar'),()=>ir('selecao')));
   }else if(fase==='loading')formArea.append(el('div','✦','entrada-loading'),el('h1',t('carregando')));
@@ -68,7 +94,7 @@ export function montarEntrada({entrarNoMundo,sairDoMundo,ajustarAudio,preferenci
  const abrir=()=>{document.body.classList.add('em-login');for(const d of document.querySelectorAll('dialog[open]'))if(d!==janela)d.close();if(!janela.open)janela.showModal();consultarNoticias();};
  const sair=()=>executar(async()=>{sairDoMundo();let falha=null;try{await requisitarAuth('sair',{});}catch(e){falha=e;}conta=null;selecionado=null;ir('login');abrir();if(falha)erroVisivel(falha);});
  // Só para teste (botão "Pular login (DEV)"): entra com a conta de teste, sem login nem criação. REMOVER ao desligar o atalho.
- const entrarDev=()=>executar(async()=>{ir('loading');try{const r=await requisitarAuth('dev');atualizarConta(r.conta);const ok=await entrarNoMundo();if(ok){fase='world';document.title='Dragon Ball Idle';document.body.classList.remove('em-login');janela.close();pararPoll();return;}erroVisivel({code:'conexao'});}catch(e){erroVisivel(e);}ir('login');});
+ const entrarDev=()=>executar(async()=>{ir('loading');try{const r=await requisitarAuth('dev');atualizarConta(r.conta);const ok=await entrarNoMundo();if(ok){fase='world';document.title='DBZ Evolution';document.body.classList.remove('em-login');janela.close();pararPoll();return;}erroVisivel({code:'conexao'});}catch(e){erroVisivel(e);}ir('login');});
  const devBtn=botao('Pular login (DEV)',entrarDev);devBtn.className='entrada-dev';devBtn.hidden=true;painel.append(devBtn);
  idiomas.onchange=()=>{idioma=idiomas.value;t=tradutor(idioma);try{localStorage.setItem('dbi-idioma',idioma);}catch{}if(modal.open)modal.close();render();if(conta)requisitarAuth('preferencias',{idioma}).then(r=>{conta=r.conta;}).catch(erroVisivel);};
  const mudarAudio=(persistir=true)=>{audioPref={musicaAtiva:!mute.i.checked,volumeMusica:Number(volume.i.value)/100};ajustarAudio(audioPref);if(conta&&persistir)requisitarAuth('preferencias',{audio:audioPref}).then(r=>{conta=r.conta;}).catch(erroVisivel);};mute.i.onchange=()=>mudarAudio();volume.i.oninput=()=>mudarAudio(false);volume.i.onchange=()=>mudarAudio();

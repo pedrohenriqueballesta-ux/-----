@@ -25,13 +25,15 @@ import { instalarLoja } from '../render/hud/loja.mjs';
 import { instalarBestiario } from '../render/hud/bestiario.mjs';
 import { instalarNovidadesHud } from '../render/hud/novidades-hud.mjs';
 import { instalarDetalhesHabilidades } from '../render/hud/detalhes-habilidades.mjs';
+import { instalarPainelCriadores } from '../render/hud/criadores.mjs';
 import { instalarGodmodeHud } from '../render/hud/godmode-hud.mjs';
-import { instalarPainelMovel, instalarArrasto } from '../render/hud/painel-movel.mjs';
+import { instalarPainelMovel, instalarArrasto, limitarPosicaoPainel } from '../render/hud/painel-movel.mjs';
 
 let atualizarDetalhes = () => {};
 let atualizarComboAutoHunt;
 let novidadesHud = null;
 let bestiarioHud = null;
+let atualizarPainelCriadores;
 let lojaHud = null;let abasHud=null;let godmodeHud=null;
 const avisados = new Set();
 const VAZIO = new Proxy(function () {}, {
@@ -178,6 +180,7 @@ export function atualizarHud(snapshot, playerId) {
   }
   $('autoHuntSummary').textContent = s.autoHunt ? 'ON' : 'OFF';
   $('autoHuntButton').classList.toggle('ligado', s.autoHunt);
+  atualizarPainelCriadores?.(snapshot.permissoes, snapshot.observacao);
   godmodeHud?.atualizar(s);
   const hunt = areaPorId(s.area);
   $('quickHunt').disabled = !s.autoHunt && (!hunt || hunt.segura);
@@ -621,6 +624,7 @@ export function ligarHud(contexto) {
   document.getElementById('huntAnalyzerReset')?.addEventListener('click',()=>action({type:'huntAnalyzerReset'}));
   ctx = contexto;
   godmodeHud = instalarGodmodeHud(action);
+  atualizarPainelCriadores = instalarPainelCriadores({ api: dados => ctx.api('hud', dados), soltarTeclas: () => ctx.soltarTeclas() });
   instalarIconesAnimados();
   instalarHuntAnalyzer();
   // Aba Autoloot do Hunt Analyzer: 'Voltar a recolher' manda a ação ao servidor.
@@ -689,10 +693,35 @@ export function ligarHud(contexto) {
     topo.classList.add('janela-arrastavel');topo.title='Arraste para mover · duplo clique restaura posição';
     instalarArrasto(painel,topo,sel==='.hud-mapa'?'dbi-pos-mapa':sel==='.hud-auto'?'dbi-pos-auto':'dbi-pos-'+sel.slice(1));
   }
-  for(const sel of ['.hud-godmode','.hud-missao']){
-    const painel=document.querySelector(sel);if(!painel)continue;
-    const alca=document.createElement('span');alca.className='arrasto-alca';alca.textContent='⠿';alca.title='Arrastar HUD · duplo clique restaura posição';painel.append(alca);
-    instalarArrasto(painel,alca,'dbi-pos-'+sel.slice(1));
+  const atalhoCriadores = $('ferramentasCriador');
+  const cartaoJogador = document.querySelector('.hud-jogador');
+  if (cartaoJogador) {
+    // A posição inicial acompanha o cartão, mas o atalho usa coordenadas próprias ao ser arrastado.
+    const ancorarAtalho = () => {
+      const cartao = cartaoJogador.getBoundingClientRect();
+      const atalho = atalhoCriadores.getBoundingClientRect();
+      const abaixo = cartao.bottom + 6;
+      const y = abaixo + atalho.height < innerHeight - 8 ? abaixo : cartao.top - atalho.height - 6;
+      const posicao = limitarPosicaoPainel({ x:cartao.left, y }, { w:atalho.width, h:atalho.height }, { w:innerWidth, h:innerHeight });
+      atalhoCriadores.style.setProperty('--criadores-x', posicao.x + 'px');
+      atalhoCriadores.style.setProperty('--criadores-y', posicao.y + 'px');
+    };
+    instalarArrasto(atalhoCriadores, atalhoCriadores.querySelector('.arrasto-alca'), 'dbi-pos-atalho-criadores');
+    const tamanhos = new ResizeObserver(ancorarAtalho);
+    tamanhos.observe(cartaoJogador);
+    tamanhos.observe(atalhoCriadores);
+    new MutationObserver(ancorarAtalho).observe(cartaoJogador, { attributes:true, attributeFilter:['style'] });
+    addEventListener('resize', ancorarAtalho);
+    ancorarAtalho();
+  }
+  const painelMissao = document.querySelector('.hud-missao');
+  if (painelMissao) {
+    const alca = document.createElement('span');
+    alca.className = 'arrasto-alca';
+    alca.textContent = '⠿';
+    alca.title = 'Arrastar HUD · duplo clique restaura posição';
+    painelMissao.append(alca);
+    instalarArrasto(painelMissao, alca, 'dbi-pos-hud-missao');
   }
   $('autoHuntButton').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); });
   $('autoHuntDialog').addEventListener('close', () => $('autoHuntButton').setAttribute('aria-expanded', 'false'));
@@ -704,7 +733,6 @@ export function ligarHud(contexto) {
   $('foodButton').onclick = () => action({ type: 'food' });
   instalarBarraTecnicas(action);
   $('seedSelect').onchange = () => action({ type: 'selectSeed', potency: Number($('seedSelect').value) });
-  $('godmodeToggle').onclick = () => action({ type: 'godmode' });
   $('helpButton').onclick = () => { ctx.soltarTeclas(); $('helpDialog').showModal(); };
   $('panelButton').onclick = () => { const open = $('panel').classList.toggle('open'); $('panelButton').setAttribute('aria-expanded', String(open)); };
   $('quickHunt').onclick = alternarCaca;

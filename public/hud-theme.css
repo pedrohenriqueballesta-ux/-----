@@ -138,7 +138,7 @@ body:has(#battlePassDialog[open]) .hud-menus [data-menu="battlepass"] {
 
 /* Janelas grandes com fluxos próprios. */
 .bestiario.hud-tema[open] { padding: 0; overflow: visible; }
-.bestiario.hud-tema > header, .godmode-dialog.hud-tema > header, #shopDialog.hud-tema > header, .novidades-hud.hud-tema > header {
+.bestiario.hud-tema > header, #shopDialog.hud-tema > header, .novidades-hud.hud-tema > header {
   flex: 0 0 auto;
   min-height: 70px;
   margin: 0;
@@ -147,13 +147,10 @@ body:has(#battlePassDialog[open]) .hud-menus [data-menu="battlepass"] {
   border-radius: 16px 16px 0 0;
   background: var(--db-hud-header);
 }
-.bestiario.hud-tema > header h2, .godmode-dialog.hud-tema > header h2, #shopDialog.hud-tema > header h2, .novidades-hud.hud-tema > header h2 { margin: 0; color: #fff; }
+.bestiario.hud-tema > header h2, #shopDialog.hud-tema > header h2, .novidades-hud.hud-tema > header h2 { margin: 0; color: #fff; }
 .bestiario.hud-tema > :is(.enciclopedia-abas, .enciclopedia-painel) { padding-inline: clamp(12px, 3vw, 18px); }
 .bestiario.hud-tema > .enciclopedia-painel { padding-bottom: 18px; }
 .bestiario.hud-tema .bestiario-lista, .bestiario.hud-tema .bestiario-detalhe { scrollbar-width: thin; scrollbar-color: var(--db-hud-gold) var(--db-hud-panel); }
-.godmode-dialog.hud-tema[open] { display: flex; flex-direction: column; height: min(720px, calc(100dvh - 24px)); padding: 0; }
-.godmode-dialog.hud-tema > .godmode-tabs { flex: 0 0 auto; margin: 0; padding: 12px 18px; }
-.godmode-dialog.hud-tema > .godmode-panel:not([hidden]) { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px 18px 76px; }
 #shopDialog.hud-tema[open] { display: flex; flex-direction: column; height: min(700px, calc(100dvh - 32px)); padding: 0; }
 #shopDialog.hud-tema > header { padding-left: 86px; }
 #shopDialog.hud-tema > .shop-scroll-content { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px 20px 40px; scrollbar-width: thin; scrollbar-color: var(--db-hud-gold) var(--db-hud-panel); }
@@ -200,31 +197,31 @@ body:has(#battlePassDialog[open]) .hud-menus [data-menu="battlepass"] {
 .passe-recompensa.premium { border-color: #c69a3d; background: linear-gradient(145deg, #4b3a1c, #1b2434); }
 .premium-confirmacao { background: #493719; border-color: var(--db-hud-gold); }
 .bestiario-lista button[aria-pressed="true"] { border-color: var(--db-hud-gold); background: #164f82; }
-:is(.hud-funcional:not([data-hud-view="missoes"]), .premium-janela, .bestiario, .godmode-dialog, #shopDialog, .worlds-dialog, .auto-hunt-panel, .mochila) :is(input:not([type="checkbox"]):not([type="range"]), select, textarea) {
+:is(.hud-funcional:not([data-hud-view="missoes"]), .premium-janela, .bestiario, #shopDialog, .worlds-dialog, .auto-hunt-panel, .mochila) :is(input:not([type="checkbox"]):not([type="range"]), select, textarea) {
   background: #061b32;
   border-color: #4a86aa;
   color: var(--db-hud-text);
 }
-:is(.hud-funcional:not([data-hud-view="missoes"]), .premium-janela, .bestiario, .godmode-dialog, #shopDialog, .auto-hunt-panel, .mochila) :is(button, input, select):focus-visible,
+:is(.hud-funcional:not([data-hud-view="missoes"]), .premium-janela, .bestiario, #shopDialog, .auto-hunt-panel, .mochila) :is(button, input, select):focus-visible,
 .worlds-dialog :is(button, input, select):focus-visible,
 .hud-topo button:focus-visible { outline: 2px solid var(--db-hud-gold-soft); outline-offset: 2px; }
 .hud-tema .janela-acoes > .hud-botao-fechar:focus-visible { outline: 0; filter: brightness(1.15) drop-shadow(0 0 4px #fff9); }
 :is(.premium-abas, .shop-abas, .godmode-tabs, .mochila-abas, .hunt-analyzer-abas) button[aria-pressed="true"],
 :is(.shop-abas, .godmode-tabs, .mochila-abas) button.ativa { border-color: var(--db-hud-gold); color: #fff; background: var(--db-hud-button); }
 :is(.premium-abas, .shop-abas, .godmode-tabs, .mochila-abas, .hunt-analyzer-abas) button:hover:not(:disabled) { border-color: #92d8ff; background: var(--db-hud-button-hover); }
-:is(.hud-funcional:not([data-hud-view="missoes"]) .hud-funcional-corpo, .premium-corpo, #shopDialog .shop-scroll-content, .godmode-dialog .godmode-panel, .auto-hunt-body) button:not(.condecoracao-arte):not(.hud-botao-fechar):not(.hud-botao-minimizar):not(.hud-cadeado):not(.passe-ver):not(.auto) {
+:is(.hud-funcional:not([data-hud-view="missoes"]) .hud-funcional-corpo, .premium-corpo, #shopDialog .shop-scroll-content, .criadores-godmode .godmode-panel, .auto-hunt-body) button:not(.condecoracao-arte):not(.hud-botao-fechar):not(.hud-botao-minimizar):not(.hud-cadeado):not(.passe-ver):not(.auto) {
   border-color: #246c9f;
   background: var(--db-hud-button);
   color: #fff;
 }
-:is(.hud-funcional:not([data-hud-view="missoes"]) .hud-funcional-corpo, .premium-corpo, #shopDialog .shop-scroll-content, .godmode-dialog .godmode-panel, .auto-hunt-body) button:not(.condecoracao-arte):hover:not(:disabled):not(.passe-ver):not(.auto) { background: var(--db-hud-button-hover); border-color: var(--db-hud-gold); }
-:is(.hud-funcional:not([data-hud-view="missoes"]) .hud-funcional-corpo, .premium-corpo, #shopDialog .shop-scroll-content, .godmode-dialog .godmode-panel, .auto-hunt-body) button:not(.condecoracao-arte):disabled { background: linear-gradient(#647486, #3c4d60); border-color: #344b5e; color: #d5e0e8; opacity: .58; }
+:is(.hud-funcional:not([data-hud-view="missoes"]) .hud-funcional-corpo, .premium-corpo, #shopDialog .shop-scroll-content, .criadores-godmode .godmode-panel, .auto-hunt-body) button:not(.condecoracao-arte):hover:not(:disabled):not(.passe-ver):not(.auto) { background: var(--db-hud-button-hover); border-color: var(--db-hud-gold); }
+:is(.hud-funcional:not([data-hud-view="missoes"]) .hud-funcional-corpo, .premium-corpo, #shopDialog .shop-scroll-content, .criadores-godmode .godmode-panel, .auto-hunt-body) button:not(.condecoracao-arte):disabled { background: linear-gradient(#647486, #3c4d60); border-color: #344b5e; color: #d5e0e8; opacity: .58; }
 .premium-corpo .passe-ver, .premium-corpo .passe-recompensa .passe-ver { background: transparent; border: 0; }
 progress { accent-color: #05bfed; }
-:is(.premium-janela, .godmode-dialog, .auto-hunt-panel, .worlds-dialog) progress { height: 13px; border: 1px solid #092237; border-radius: 999px; overflow: hidden; background: #22262d; }
-:is(.premium-janela, .godmode-dialog, .auto-hunt-panel, .worlds-dialog) progress::-webkit-progress-bar { background: #22262d; border-radius: 999px; }
-:is(.premium-janela, .godmode-dialog, .auto-hunt-panel, .worlds-dialog) progress::-webkit-progress-value { background: linear-gradient(#71e9ff, #02aadb); border-radius: 999px; }
-:is(.premium-janela, .godmode-dialog, .auto-hunt-panel, .worlds-dialog) progress::-moz-progress-bar { background: linear-gradient(#71e9ff, #02aadb); border-radius: 999px; }
+:is(.premium-janela, .auto-hunt-panel, .worlds-dialog) progress { height: 13px; border: 1px solid #092237; border-radius: 999px; overflow: hidden; background: #22262d; }
+:is(.premium-janela, .auto-hunt-panel, .worlds-dialog) progress::-webkit-progress-bar { background: #22262d; border-radius: 999px; }
+:is(.premium-janela, .auto-hunt-panel, .worlds-dialog) progress::-webkit-progress-value { background: linear-gradient(#71e9ff, #02aadb); border-radius: 999px; }
+:is(.premium-janela, .auto-hunt-panel, .worlds-dialog) progress::-moz-progress-bar { background: linear-gradient(#71e9ff, #02aadb); border-radius: 999px; }
 :is(.hud-funcional-corpo, .premium-corpo, .bestiario-corpo, .worlds-body, .shop-scroll-content, .auto-hunt-body, .hunt-loot-dados, .hud-chat-linhas, .mochila-grade) { scrollbar-width: thin; scrollbar-color: var(--db-hud-gold) var(--db-hud-panel); }
 
 /* Interfaces permanentes: ornamentos mínimos, mapa e ícones continuam em destaque. */
@@ -259,7 +256,7 @@ progress { accent-color: #05bfed; }
 @media (max-width: 650px) {
   .hud-tema:not([data-hud-view="missoes"]) { --db-corner-size: 54px; --db-corner-x: -6px; --db-corner-y: -12px; }
   #shopDialog.hud-tema { --db-corner-size: 74px; --db-corner-x: -8px; --db-corner-y: -17px; }
-  .hud-funcional.hud-tema:not([data-hud-view="missoes"]) > header, .bestiario.hud-tema > header, .godmode-dialog.hud-tema > header, #shopDialog.hud-tema > header, .novidades-hud.hud-tema > header, .worlds-dialog.hud-tema .worlds-head { min-height: 60px; padding: 8px 8px 8px 42px; }
+  .hud-funcional.hud-tema:not([data-hud-view="missoes"]) > header, .bestiario.hud-tema > header, #shopDialog.hud-tema > header, .novidades-hud.hud-tema > header, .worlds-dialog.hud-tema .worlds-head { min-height: 60px; padding: 8px 8px 8px 42px; }
   .hud-funcional.hud-tema:not([data-hud-view="missoes"]) > header h2, .bestiario.hud-tema > header h2, .worlds-dialog.hud-tema .worlds-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
   .hud-funcional.hud-tema:not([data-hud-view="missoes"]) > .hud-funcional-corpo { padding: 14px 14px 64px; }
   .bestiario.hud-tema[open] { height: min(740px, calc(100dvh - 84px)); max-height: calc(100dvh - 84px); }
@@ -267,7 +264,6 @@ progress { accent-color: #05bfed; }
   .bestiario.hud-tema .bestiario-lista { flex: 0 0 auto; max-height: 155px; }
   .bestiario.hud-tema .bestiario-detalhe { flex: 0 0 auto; overflow: visible; }
   .worlds-dialog.hud-tema .worlds-body { padding: 14px 14px 64px; }
-  .godmode-dialog.hud-tema > .godmode-panel:not([hidden]) { padding: 4px 14px 64px; }
   .auto-hunt-panel.hud-tema > .auto-hunt-head { padding-left: 36px; padding-right: 6px; }
   .mochila.hud-tema > .mochila-topo { padding-left: calc(32 * var(--um)); padding-right: calc(6 * var(--um)); }
   .hud-topo { max-width: calc(100vw - 18px); }
@@ -319,7 +315,7 @@ progress { accent-color: #05bfed; }
   border-color: #ffe1a1;
   color: #221806;
 }
-:is(.hud-funcional, #shopDialog, .premium-janela, .godmode-dialog, .bestiario, .mochila, .auto-hunt-panel, .hud-topo, .hud-inferior, .hud-jogador, .hud-chat, .hud-mapa, .hud-tecnicas, .hunt-analyzer-mini, .hunt-loot-window) {
+:is(.hud-funcional, #shopDialog, .premium-janela, .bestiario, .mochila, .auto-hunt-panel, .hud-topo, .hud-inferior, .hud-jogador, .hud-chat, .hud-mapa, .hud-tecnicas, .hunt-analyzer-mini, .hunt-loot-window) {
   opacity: var(--hud-opacidade, 1);
 }
 .config-campos label:has(input[type="range"]) {

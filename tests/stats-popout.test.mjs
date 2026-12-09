@@ -126,7 +126,7 @@ test('usa Document Picture-in-Picture como janela sempre visível e móvel quand
   const popout = instalarStatusPopout({ botao, windowRef, obterSnapshot: () => snapshot() });
   assert.equal(await clique(), pipWindow);
   assert.deepEqual(chamadas, [{ width: 350, height: 300 }]);
-  assert.equal(doc.title, 'Status · Dragon Ball Idle');
+  assert.equal(doc.title, 'Status · DBZ Evolution');
   assert.ok(elementos.some(el => el.tag === 'link' && el.href === '/status-popout.css'));
   assert.ok(elementos.some(el => el.tag === 'iframe' && el.src === '/status-popout.html'));
   assert.equal(await popout.abrir(), pipWindow, 'reativa a janela existente sem criar outra');

@@ -1,16 +1,29 @@
 // Transição visual: a viagem continua sendo validada pela ação de portal do servidor.
-export const TELEPORTE = Object.freeze({ imagens: Object.freeze(Array.from({ length: 16 }, (_, i) =>
-  '/assets/teleports/transicao-nimbus/frame_' + String(i).padStart(2, '0') + '.png')),
-  largura: 414, altura: 231, quadros: 16, passo: 1.5 / 16,
-  troca: 9 * 1.5 / 16, revelar: 13 * 1.5 / 16, duracao: 1.5,
-  fadeEntrada: 0.09, fadeSaida: 0.2625, limiteEspera: 20 });
+const duracoesMs = [70, 70, 70, 80, 80, 80, 90, 90, 90, 100, 160, 160, 130, 90, 80, 60];
+const finsEmMs = duracoesMs.reduce((fins, duracao) => [...fins, (fins.at(-1) ?? 0) + duracao], []);
+const fins = Object.freeze(finsEmMs.map(ms => ms / 1000));
+const quadroDaTroca = 9, quadroDaRevelacao = 13;
+const duracao = fins.at(-1), revelar = fins[quadroDaRevelacao - 1];
+export const TELEPORTE = Object.freeze({
+  imagens: Object.freeze(duracoesMs.map((_, i) =>
+    '/assets/teleports/transicao-nimbus/frame_' + String(i).padStart(2, '0') + '.png')),
+  largura: 414, altura: 231, quadros: fins.length, fins,
+  troca: fins[quadroDaTroca - 1], revelar, duracao,
+  fadeEntrada: 0.09, fadeSaida: (finsEmMs.at(-1) - finsEmMs[quadroDaRevelacao - 1]) / 1000,
+  limiteEspera: 20,
+});
 
 export class RelogioTeleport {
   constructor() { this.ativa = false; }
-  iniciar(destino) {
+  iniciar() {
     if (this.ativa) return false;
-    this.ativa = true; this.destino = destino; this.tempo = 0; this.espera = 0;
-    this.enviada = false; this.confirmada = false; this.erro = null;
+    this.ativa = true;
+    this.tempo = 0;
+    this.saidaAdiada = false;
+    this.inicioDaRevelacao = null;
+    this.enviada = false;
+    this.confirmada = false;
+    this.erro = null;
     return true;
   }
   atualizar(dt, pronto = false) {
@@ -18,13 +31,27 @@ export class RelogioTeleport {
     this.tempo += dt;
     const viajar = !this.enviada && this.tempo + 1e-9 >= TELEPORTE.troca;
     if (viajar) this.enviada = true;
-    if (this.tempo >= TELEPORTE.revelar && !(this.confirmada && pronto)) {
-      this.tempo = TELEPORTE.revelar - 0.001;
-      this.espera += dt;
-      if (this.espera >= TELEPORTE.limiteEspera) this.erro = 'O destino demorou para carregar. Confira a conexão.';
+    const destinoPronto = this.confirmada && pronto;
+    if (this.tempo + 1e-9 >= TELEPORTE.revelar && !destinoPronto) this.saidaAdiada = true;
+
+    if (this.tempo >= TELEPORTE.duracao + TELEPORTE.limiteEspera && !destinoPronto)
+      this.erro = 'O destino demorou para carregar. Confira a conexão.';
+    if (!this.erro && this.tempo + 1e-9 < TELEPORTE.duracao) {
+      const quadro = TELEPORTE.fins.findIndex(fim => this.tempo + 1e-9 < fim);
+      const restante = (TELEPORTE.duracao - this.tempo) / TELEPORTE.fadeSaida;
+      if (this.saidaAdiada) {
+        return { quadro, viajar, carregando:true, opacidade:1, opacidadeQuadro:Math.min(1, restante) };
+      }
+      return { quadro, viajar, opacidade: Math.min(1, this.tempo / TELEPORTE.fadeEntrada, restante) };
     }
-    if (this.erro || this.tempo + 1e-9 >= TELEPORTE.duracao) this.ativa = false;
-    return { quadro: this.ativa ? Math.min(TELEPORTE.quadros - 1, Math.floor((this.tempo + 1e-9) / TELEPORTE.passo)) : -1, viajar };
+    if (!this.erro && this.saidaAdiada) {
+      if (!destinoPronto) return { quadro: -1, viajar, carregando:true, opacidade:1 };
+      this.inicioDaRevelacao ??= this.tempo;
+      const restante = 1 - (this.tempo - this.inicioDaRevelacao) / TELEPORTE.fadeSaida;
+      if (restante > 1e-9) return { quadro:-1, viajar, carregando:true, opacidade:restante };
+    }
+    this.ativa = false;
+    return { quadro: -1, viajar: false };
   }
 }
 
@@ -36,33 +63,21 @@ export function enquadramentoTeleport(largura, altura) {
     fundoW: t.largura * cobertura, fundoH: t.altura * cobertura };
 }
 
-export function desenharTransicao(ctx, imagem, largura, altura, tempo) {
-  const t = TELEPORTE, g = enquadramentoTeleport(largura, altura);
-  ctx.clearRect(0, 0, largura, altura);
-  ctx.save();
-  // Fundo expandido e suavizado preenche as laterais sem cortar a logo do quadro principal.
-  ctx.globalAlpha = Math.max(0, Math.min(1, tempo / t.fadeEntrada, (t.duracao - tempo) / t.fadeSaida));
-  ctx.filter = 'blur(18px)';
-  ctx.drawImage(imagem, 0, 0, t.largura, t.altura,
-    (largura - g.fundoW) / 2 - 24, (altura - g.fundoH) / 2 - 24, g.fundoW + 48, g.fundoH + 48);
-  ctx.filter = 'none';
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(imagem, 0, 0, t.largura, t.altura, g.x, g.y, g.w, g.h);
-  ctx.restore();
-}
-
 export function criarTransicaoTeleport({ viajar, pronto, concluir, avisar, container }) {
   const relogio = new RelogioTeleport(), imagens = TELEPORTE.imagens.map(src => {
     const imagem = new Image(); imagem.src = src; return imagem;
   });
-  let preparando = false, versao = 0;
+  let preparando = false, versao = 0, cobreMundo = false, emCarregamento = false;
   return {
     get ativa() { return preparando || relogio.ativa; },
+    get cobreMundo() { return cobreMundo; },
+    get podeDesenharDestino() { return relogio.confirmada && relogio.tempo >= TELEPORTE.fins[11]; },
+    get emCarregamento() { return emCarregamento; },
     async iniciar(destino) {
       if (preparando || relogio.ativa) return;
       const rodada = ++versao;
       preparando = true;
-      let tela;
+      let camada;
       let prazo;
       try {
         // Não viaja com a tela descoberta se o arquivo estiver ausente ou ainda carregando.
@@ -70,21 +85,37 @@ export function criarTransicaoTeleport({ viajar, pronto, concluir, avisar, conta
           prazo = setTimeout(() => rejeitar(new Error('Não foi possível carregar a animação de teleporte.')), 10000);
         })]);
         clearTimeout(prazo);
-        tela = document.createElement('canvas');
-        tela.setAttribute('aria-label', 'Viajando para o destino'); tela.setAttribute('role', 'status');
-        tela.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:10000;pointer-events:auto;touch-action:none';
-        (container||document.body).append(tela);
-        const pintura = tela.getContext('2d');
-        relogio.iniciar(destino); preparando = false;
-        let anterior = performance.now();
+        camada = document.createElement('div');
+        camada.className = 'transicao-teleporte';
+        camada.setAttribute('role', 'status');
+        camada.setAttribute('aria-label', 'Viajando para o destino');
+        const tela = document.createElement('div');
+        tela.className = 'transicao-quadros';
+        tela.setAttribute('aria-hidden', 'true');
+        for (const imagem of imagens) {
+          imagem.hidden = true;
+          tela.append(imagem);
+        }
+        const carregando = document.createElement('p');
+        carregando.className = 'transicao-carregando';
+        carregando.hidden = true;
+        carregando.textContent = 'Carregando destino…';
+        camada.append(carregando, tela);
+        (container || document.body).append(camada);
+        relogio.iniciar();
+        preparando = false;
+        let anterior = performance.now(), ultimoQuadro = -1;
         const finalizar = () => {
-          tela.remove(); relogio.ativa = false;
+          camada.remove();
+          relogio.ativa = false;
+          cobreMundo = emCarregamento = false;
           concluir();
           if (relogio.erro) avisar(relogio.erro);
         };
         const frame = agora => {
-          // Cada quadro aparece mesmo depois de uma aba ficar em segundo plano; nunca reinicia o ciclo.
-          const dt = Math.min(TELEPORTE.passo, Math.max(0, (agora - anterior) / 1000)); anterior = agora;
+          // Quadros atrasados são pulados pelo relógio monotônico do navegador.
+          const dt = Math.max(0, (agora - anterior) / 1000);
+          anterior = agora;
           const estado = relogio.atualizar(dt, pronto(destino));
           if (estado.viajar) {
             Promise.resolve().then(() => viajar(destino)).then(resultado => {
@@ -94,15 +125,25 @@ export function criarTransicaoTeleport({ viajar, pronto, concluir, avisar, conta
             }).catch(erro => { if (rodada === versao && relogio.ativa) relogio.erro = erro.message; });
           }
           if (!relogio.ativa) { finalizar(); return; }
-          const w = window.innerWidth, h = window.innerHeight;
-          if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
-          desenharTransicao(pintura, imagens[estado.quadro], w, h, relogio.tempo);
+          cobreMundo = estado.opacidade === 1;
+          emCarregamento = estado.carregando && estado.quadro < 0;
+          camada.style.opacity = String(estado.opacidade);
+          carregando.hidden = !estado.carregando;
+          tela.hidden = estado.quadro < 0;
+          if (!tela.hidden) {
+            tela.style.opacity = String(estado.opacidadeQuadro ?? 1);
+            if (estado.quadro !== ultimoQuadro) {
+              if (ultimoQuadro >= 0) imagens[ultimoQuadro].hidden = true;
+              imagens[estado.quadro].hidden = false;
+              ultimoQuadro = estado.quadro;
+            }
+          }
           requestAnimationFrame(frame);
         };
         requestAnimationFrame(frame);
       } catch (erro) {
         clearTimeout(prazo);
-        tela?.remove(); preparando = false; relogio.ativa = false; concluir(); avisar(erro.message);
+        camada?.remove(); preparando = false; relogio.ativa = false; cobreMundo = emCarregamento = false; concluir(); avisar(erro.message);
       }
     }
   };

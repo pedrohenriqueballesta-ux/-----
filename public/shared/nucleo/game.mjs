@@ -116,7 +116,7 @@ export class Game {
   // Mesmo lugar = mesmo planeta e mesma área fechada. Nada atravessa de um lugar para outro:
   // dano, alvo, aggro, projéteis, loot e o que cada jogador recebe no snapshot.
   mesmoLugar(a, b) {
-    if (!(a && b) || a.planet !== b.planet || (a.area || null) !== (b.area || null)) return false;
+    if (!(a && b) || a.observacaoCriador || b.observacaoCriador || a.planet !== b.planet || (a.area || null) !== (b.area || null)) return false;
     // Chefe pessoal da Saga do Cell (`dono`): só existe para o dono — o que ele vê, ataca e o que o atinge.
     const privado = x => x.dono || (x.owner && this.mobs.get(x.owner)?.dono) || null;
     const pessoa = x => this.players.has(x.id) ? x.id : x.owner && this.players.has(x.owner) ? x.owner : null;
@@ -157,8 +157,27 @@ export class Game {
     const aviso = destino.nivel && p.level < destino.nivel[0] ? ' Recomendado a partir do nível ' + destino.nivel[0] + '. Abaixo do recomendado, você recebe mais dano dos inimigos.' : '';
     this.notify(p, 'Portal: ' + destino.name + '.' + aviso); return { ok: true };
   }
+  iniciarObservacaoCriador(p, alvo = null) {
+    p.observacaoCriador = { alvo, invisivel: true };
+    p.input = { x: 0, y: 0 };
+    p.autoHunt = false;
+    p.moveTo = p.rota = p.targetId = p.charge = p.ryuken = p.genkiLancado = null;
+    p.makankosappoAtivo = p.finalFlashAtivo = p.chocolateLancado = p.booLancado = null;
+    p.granadaPiccoloLancada = p.bigBangLancado = p.bigBangKameLancado = p.purificadorLancado = null;
+    const outroDono = efeito => efeito.owner !== p.id;
+    this.projectiles = this.projectiles.filter(outroDono);
+    this.kamehamehas = this.kamehamehas.filter(outroDono);
+    this.genkiCharges = this.genkiCharges.filter(outroDono);
+    for (const mapa of [this.combateBoo.clones, this.combateBoo.efeitos]) {
+      for (const [id, entidade] of mapa) if (entidade.ownerId === p.id) mapa.delete(id);
+    }
+  }
+  alvoDaObservacao(p) {
+    const alvo = p.observacaoCriador?.alvo;
+    return alvo?.connected && !alvo.observacaoCriador && this.players.get(alvo.id) === alvo ? alvo : null;
+  }
   setInput(id, data) {
-    const p = this.players.get(id); if (!p || !p.connected) return;
+    const p = this.players.get(id); if (!p || !p.connected || p.observacaoCriador) return;
     let x = clamp(Number(data.x) || 0, -1, 1), y = clamp(Number(data.y) || 0, -1, 1);
     if (Math.hypot(x, y) > 1) ({ x, y } = norm(x, y));
     p.input = { x, y }; p.inputAt = this.time;
@@ -284,7 +303,7 @@ export class Game {
     return resultado;
   }
   processarAcao(id, data, carteiraPremium) {
-    const p = this.players.get(id); if (!p || !p.connected || p.hp <= 0) return { ok: false, reason: 'Personagem indisponível.' };
+    const p = this.players.get(id); if (!p || !p.connected || p.observacaoCriador || p.hp <= 0) return { ok: false, reason: 'Personagem indisponível.' };
     const kind = data.type;
     if (kind === 'restaurarBarraPadrao') {
       p.barraTecnicas = barraPadrao({}, p.seedSelected, p.level, p.forma, p.vocacao);
@@ -355,7 +374,7 @@ export class Game {
     if(kind === 'huntAnalyzerReset'){p.huntAnalyzer=novaSessao();return {ok:true};}
     if (kind === 'target') {
       const candidate = this.mobs.get(data.id) || this.players.get(data.id);
-      if (candidate && candidate.id !== p.id && this.podeEnfrentarMob(p, candidate)) p.targetId = candidate.id;
+      if (candidate && !candidate.observacaoCriador && candidate.id !== p.id && this.podeEnfrentarMob(p, candidate)) p.targetId = candidate.id;
       return { ok: true };
     }
     if (kind === 'chat') {
@@ -1137,7 +1156,7 @@ export class Game {
     return { ok: true };
   }
   hit(attacker, target, raw, { ignorarEsquiva = false, credito = attacker } = {}) {
-    if (target.hp <= 0 || (attacker && !this.mesmoLugar(attacker, target))) return false;
+    if (target.observacaoCriador || credito?.observacaoCriador || target.hp <= 0 || (attacker && !this.mesmoLugar(attacker, target))) return false;
     if (!this.podeEnfrentarMob(credito, target) || !this.podeEnfrentarMob(target, attacker)) return false;
     if (attacker && this.players.has(attacker.id) && naZonaSegura(attacker)) return false;
     const playerTarget = this.players.has(target.id);
@@ -1383,6 +1402,7 @@ export class Game {
     return alcancavel;
   }
   updatePlayer(p, dt) {
+    if (p.observacaoCriador) return;
     analisar(p,'segundos',dt);
     p.moving = false;
     if (!p.connected) { this.limparEfeitosFormaPiccolo(p); if (p.charge?.booTecnica || p.charge?.bigBangAttack || p.charge?.chocolateBeam || p.charge?.booKi || p.charge?.booSoco || p.charge?.piccoloBasico || p.charge?.makankosappo || p.charge?.mysticAttack || p.charge?.regeneracaoNamekuseijin || p.charge?.granadaPiccolo) p.charge = null; p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); return; }
@@ -2318,7 +2338,7 @@ export class Game {
       if (m.teste ? !(p && p.connected) : !cs.some(c => c.type === m.type && c.area === m.area)) this.mobs.delete(m.id);
     }
     for (const p of this.players.values()) {
-      if (!p.connected || p.hp <= 0) continue;
+      if (!p.connected || p.hp <= 0 || p.observacaoCriador) continue;
       for (const c of this.chefesPendentes(p)) {
         if (p.area !== c.area || pessoais.some(m => m.dono === p.id && m.type === c.type && this.mobs.has(m.id))) continue;
         const pt = c.ponto || this.pontoDoChefeDaSaga(c);
@@ -2533,10 +2553,29 @@ export class Game {
     // Mantém o layout dos espaços da mochila coerente com os totais (loot/uso/compra mudam o estoque por fora).
     if (self) reconciliarSlots(self);
     // Cada jogador só recebe o lugar onde está (planeta + área): os outros lugares não existem para ele.
-    const here = self || { planet: 'terra', area: null }, aqui = e => this.mesmoLugar(here, e);
+    const alvoObservado = self && this.alvoDaObservacao(self);
+    const here = alvoObservado || { id:self?.id, planet:self?.planet ?? 'terra', area:self?.area ?? null };
+    const aqui = e => this.mesmoLugar(here, e);
+    const jogadoresVisiveis = [];
+    for (const jogador of this.players.values()) {
+      if (!jogador.connected) continue;
+      const observacao = jogador.observacaoCriador;
+      if (!observacao) {
+        if (aqui(jogador)) jogadoresVisiveis.push(jogador);
+        continue;
+      }
+      const alvo = this.alvoDaObservacao(jogador);
+      if (jogador !== self && (observacao.invisivel || !alvo || !aqui(alvo))) continue;
+      const local = alvo || jogador;
+      jogadoresVisiveis.push({
+        ...jogador, x:local.x, y:local.y, facing:local.facing, moving:false, observador:true,
+        invisivel:observacao.invisivel, forma:'base', montaria:null, charge:null,
+      });
+    }
     return { time: this.time, selfId: id, planet: here.planet, area: here.area || null,
       ...this.combateBoo.snapshot(here),
-      players: [...this.players.values()].filter(p => p.connected && aqui(p)).map(p => ({
+      players: jogadoresVisiveis.map(p => ({
+        ...(p.observador ? { observador:true, invisivel:p.invisivel } : {}),
         id: p.id, name: p.name, character: p.character, vocacao: p.vocacao, x: p.x, y: p.y, hp: p.hp, maxHp: p.stats.hp, ki: p.ki, maxKi: p.stats.ki,
         montaria:p.montaria,montariaPreferida:p.montariaPreferida,skin:p.skin,level: p.level, moving: p.moving, facing: p.facing, forma: p.forma, transformed: p.transformed,
         barrier: Number.isFinite(p.barrierStarted) ? { started: p.barrierStarted, until: p.barrierUntil } : null,
@@ -2585,7 +2624,7 @@ export class Game {
         beneficiosDeTeste:this.beneficiosDeTeste, godmodeOptions:{...self.godmodeOptions}, godmodeLevelMax:CONFIG.progression.nivelMaximo,
         penalidadeMorte: self.hp <= 0 ? self.penalidadeMorte ?? null : null,
         respawnRemaining: Math.max(0, self.respawnAt - this.time) } : null,
-      mobs: [...this.mobs.values()].filter(m => m.hp > 0 && aqui(m) && this.podeEnfrentarMob(self, m)).map(m => ({ id: m.id, type: m.type, area: m.area, name: m.name, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, moving: m.moving, facing: m.facing, telegraph: m.telegraph, strike: m.strike && this.time < m.strike.until ? m.strike : null, forma: m.forma, transicao: m.transicao, chocolate: m.chocolate?.until > this.time ? m.chocolate : null, raioContato: Math.max(19, this.raioMob(m)) })),
+      mobs: [...this.mobs.values()].filter(m => m.hp > 0 && aqui(m) && this.podeEnfrentarMob(alvoObservado || self, m)).map(m => ({ id: m.id, type: m.type, area: m.area, name: m.name, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, moving: m.moving, facing: m.facing, telegraph: m.telegraph, strike: m.strike && this.time < m.strike.until ? m.strike : null, forma: m.forma, transicao: m.transicao, chocolate: m.chocolate?.until > this.time ? m.chocolate : null, raioContato: Math.max(19, this.raioMob(m)) })),
       kamehamehas: this.kamehamehas.filter(aqui).map(({ atingidos, damage, ...k }) => k),
       genkiCharges: this.genkiCharges.filter(aqui).map(({ damage, ...g }) => g),
       genkiExplosions: this.genkiExplosions.filter(aqui),
