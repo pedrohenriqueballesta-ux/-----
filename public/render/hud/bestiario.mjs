@@ -111,7 +111,7 @@ export function instalarBestiario(obterSnapshot) {
       detalhe.append(criar('p','Derrote esta criatura nesta hunt para revelar a ficha.','bestiario-desbloqueio'));
       return;
     }
-    const atributos=tabela([['Nível da criatura',numero(m.nivel)],['HP máximo',numero(m.hp)],['Ataque',numero(m.ataque)],['Defesa',numero(m.defesa)],['XP base por abate',numero(m.xp)+' XP'],['Zeni por abate',intervalo(m.zeni)+' Z'],['Renascimento',intervalo(m.renascimento,tempo)],['Velocidade',numero(m.velocidade)],['Comportamento',m.agressivo?'Agressivo':'Reage ao ser atacado'],['Ataques',m.ataques],['Raio de percepção',numero(m.aggro)+' unidades'],['Limite de perseguição',numero(m.perseguicao)+' unidades']]);
+    const atributos=tabela([['Nível da criatura',numero(m.nivel)],['HP máximo',numero(m.hp)],['Ataque',numero(m.ataque)],['Defesa',numero(m.defesa)],['XP base por abate',numero(m.xp)+' XP'],['Zeni por abate',intervalo(m.zeni)+' Z'],(m.aparecimento?['Aparece','Sorteio por hora de caça · '+m.aparecimento.categoria+' ('+numero(m.aparecimento.chance*100)+'%)']:['Renascimento',intervalo(m.renascimento,tempo)]),['Velocidade',numero(m.velocidade)],['Comportamento',m.agressivo?'Agressivo':'Reage ao ser atacado'],['Ataques',m.ataques],['Raio de percepção',numero(m.aggro)+' unidades'],['Limite de perseguição',numero(m.perseguicao)+' unidades']]);
     detalhe.append(atributos, criar('h4','Drops possíveis'));
     if (!m.drops) {
       const progresso = numero(m.abates)+' / '+numero(m.abatesParaDrops);

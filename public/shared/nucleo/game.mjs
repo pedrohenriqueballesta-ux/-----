@@ -12,6 +12,7 @@ import {registrarMissao,listarMissoes,resgatarMissao,aceitarMissao} from '../sis
 import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,tempoAteSuperC17,SUPER_C17,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
 import {registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
 import { INSTANCIA_HUNT, huntInstanciada, chaveInstancia } from '../mundo/instancias.mjs';
+import { SORTEIO_CHEFES, sortearChefe, ehLendario, CATEGORIAS_CHEFE, CATEGORIA_DO_CHEFE, novoRelogioCaca } from '../sistemas/sorteio-chefes.mjs';
 import {FREEZA_TERCEIRA,CHUVA_RAIOS_MORTE,duracaoChuva,SUPERNOVA_TERCEIRA} from '../sistemas/freeza-terceira.mjs';
 import {registrarAbateSaga,chefePendente,ilhaLiberada,AREA_ILHA,ABSORCAO_C20,BOLA_CAUDA,CELL_PERFEITO} from '../sistemas/saga-cell.mjs';
 import {acaoCorreio} from '../sistemas/correio.mjs';
@@ -86,7 +87,7 @@ export class Game {
     this.genkiCharges = []; this.genkiExplosions = []; this.ryukenExplosoes = []; this.mercado = new Mercado();this.guildas=new Guildas();this.agora=()=>Date.now();
     // Hunts instanciadas: o molde de mobs de cada hunt (de spawnPoints), as cópias abertas (jogador|hunt) e o estado do
     // chefe por tempo de cada jogador quando a cópia dele é desfeita (volta igual na próxima cópia).
-    this.moldesHunt = new Map(); this.instanciasHunt = new Map(); this.chefesGuardados = new Map();
+    this.moldesHunt = new Map(); this.instanciasHunt = new Map(); this.chefesPorArea = new Map();
     if (populate) this.populate();
   }
   recarga(p, segundos) { return p.godmode && !p.godmodeOptions?.cooldownNormal ? 1 : segundos; }
@@ -133,7 +134,11 @@ export class Game {
   populate() {
     for (const s of spawnPoints(this.random)) {
       // Hunt instanciada: os mobs nascem na cópia de cada jogador quando ele entra (garantirInstancia).
-      if (huntInstanciada(s.area)) { if (!this.moldesHunt.has(s.area)) this.moldesHunt.set(s.area, []); this.moldesHunt.get(s.area).push(s); continue; }
+      if (huntInstanciada(s.area)) {
+        if (!this.moldesHunt.has(s.area)) this.moldesHunt.set(s.area, []); this.moldesHunt.get(s.area).push(s);
+        if (s.raro) { if (!this.chefesPorArea.has(s.area)) this.chefesPorArea.set(s.area, []); this.chefesPorArea.get(s.area).push(s.type); }
+        continue;
+      }
       const m = this.addMob(s.type, s.x, s.y, s.area);
       // O chefe raro não está no mapa quando o servidor liga: aparece depois do primeiro sorteio.
       if (s.raro) { m.raro = true; m.chefeRaroDeHunt = true; m.hp = 0; m.deadUntil = this.time + (this.chefeJa ? 10 : renasceEm(m.type, this.random, m.area)); }
@@ -176,15 +181,14 @@ export class Game {
     let inst = this.instanciasHunt.get(chave);
     if (inst) return inst;
     inst = { dono: p.id, area, saiuEm: null, mobs: new Set() };
-    const guardados = this.chefesGuardados.get(p.id) || {};
+    const vivos = this.relogioCaca(p).vivos;
     for (const s of this.moldesHunt.get(area) || []) {
       const m = this.addMob(s.type, s.x, s.y, s.area); m.instancia = p.id; inst.mobs.add(m.id);
       if (!s.raro) continue;
-      m.raro = true; m.chefeRaroDeHunt = true;
-      // O chefe por tempo continua de onde parou: vivo, ou o tempo que faltava para voltar.
-      const g = guardados[s.type];
-      if (g?.vivo) continue;
-      m.hp = 0; m.deadUntil = g ? g.deadUntil : this.time + (this.chefeJa ? 10 : renasceEm(m.type, this.random, m.area));
+      // Chefe por tempo: só aparece quando o sorteio da hora de caça dá ele (sorteioDeChefes). Se já foi sorteado e
+      // ainda espera o jogador (até 24 h), volta vivo no ponto dele, sem novo aviso.
+      m.raro = true; m.chefeRaroDeHunt = true; m.hp = 0; m.deadUntil = Infinity;
+      if (vivos[s.type]?.area === area && vivos[s.type].ate > this.time) this.nascerChefeSorteado(m, false);
     }
     this.instanciasHunt.set(chave, inst);
     return inst;
@@ -193,14 +197,50 @@ export class Game {
   encerrarInstancia(chave, inst) {
     for (const id of inst.mobs) {
       const m = this.mobs.get(id); if (!m) continue;
-      if (m.raro) {
-        const guardados = this.chefesGuardados.get(inst.dono) || {};
-        guardados[m.type] = { vivo: m.hp > 0, deadUntil: m.deadUntil };
-        this.chefesGuardados.set(inst.dono, guardados);
-      }
-      this.mobs.delete(id);
+      this.mobs.delete(id);   // o chefe sorteado vivo continua salvo no relógio de caça do jogador
     }
     this.instanciasHunt.delete(chave);
+  }
+  relogioCaca(p) { return p.relogioCaca ??= novoRelogioCaca(); }
+  // Põe o chefe por tempo vivo no ponto dele (sorteado agora ou esperando o jogador). `avisar`: só quando acabou de sair.
+  nascerChefeSorteado(m, avisar = true) {
+    if (avisar) { m.deadUntil = this.time; this.updateMob(m, 0); return; }
+    const pt = pontoNoCirculo(this.random, m.area, m.type), casa = pontoDeSpawnForaDaSafeZone(m.area, pt);
+    Object.assign(m, { hp: m.maxHp, deadUntil: 0, homeX: casa.x, homeY: casa.y, x: casa.x, y: casa.y, attackReady: this.time + 1, invocacaoDeTeste: this.chefeJa });
+    if (m.type === 'freezaBoss') this.formaFreeza(m, 'pe');
+  }
+  // Sorteio do chefe por tempo (sistemas/sorteio-chefes.mjs): relógio de caça, sorteios pendentes e prazo de 24 h.
+  sorteioDeChefes(dt) {
+    const hora = this.chefeJa ? 10 : SORTEIO_CHEFES.hora;
+    for (const p of this.players.values()) {
+      const r = this.relogioCaca(p);
+      for (const [tipo, v] of Object.entries(r.vivos)) {
+        if (v.ate > this.time) continue;
+        delete r.vivos[tipo];   // esperou 24 h: vai embora
+        const inst = this.instanciasHunt.get(chaveInstancia(p.id, v.area));
+        for (const id of inst?.mobs ?? []) { const m = this.mobs.get(id); if (m?.type === tipo && m.hp > 0) { m.hp = 0; m.deadUntil = Infinity; m.telegraph = null; m.ameaca = null; } }
+      }
+      if (!p.connected || p.observacaoCriador) continue;
+      const temChefe = this.chefesPorArea.has(p.area), caca = huntInstanciada(p.area);
+      // O relógio anda na hunt com chefe por tempo, ou na cidade, até 10 min depois do último mob morto.
+      if ((temChefe || !caca) && this.time - (p.ultimoAbate ?? -Infinity) <= SORTEIO_CHEFES.janela) {
+        r.segundos += dt;
+        while (r.segundos >= hora) { r.segundos -= hora; r.pendentes = Math.min(r.pendentes + 1, SORTEIO_CHEFES.maxPendentes); }
+      }
+      if (!r.pendentes || !temChefe || !caca) continue;
+      const livres = this.chefesPorArea.get(p.area).filter(t => !r.vivos[t]);
+      if (!livres.length) continue;   // chefes daqui já vivos: o sorteio espera outra hunt
+      r.pendentes--;
+      const tipo = sortearChefe(livres, this.random, { garantido: this.chefeJa });
+      if (!tipo) continue;
+      const inst = this.garantirInstancia(p, p.area);
+      const m = [...inst.mobs].map(id => this.mobs.get(id)).find(m => m?.type === tipo);
+      if (!m) continue;
+      r.vivos[tipo] = { area: p.area, ate: this.time + SORTEIO_CHEFES.espera };
+      this.nascerChefeSorteado(m);
+      if (ehLendario(tipo)) this.emit('chat', { nome: 'Sistema', canal: 'global',
+        texto: p.name + ' encontrou ' + m.name + ' (' + CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[tipo]].nome + ') em ' + (areaPorId(p.area)?.name || p.area) + '!' });
+    }
   }
   // Abre a cópia de quem está numa hunt; a de quem saiu (outra área, desconectou) fica guardada por INSTANCIA_HUNT.guarda.
   sincronizarInstancias() {
@@ -1288,9 +1328,13 @@ export class Game {
       else {
         target.chocolate = null;
         target.mysticDono = null;
-        target.deadUntil = this.time + (target.raro && this.chefeJa ? 60 : renasceEm(target.type, this.random, target.area)); target.telegraph = null; target.chuvaRaios = null; target.ameaca = null; target.voltando = false;
+        // Chefe por tempo de cópia de hunt não renasce sozinho: só volta num novo sorteio.
+        if (target.chefeRaroDeHunt && target.instancia) { target.deadUntil = Infinity; const dono = this.players.get(target.instancia); if (dono?.relogioCaca?.vivos[target.type]?.area === target.area) delete dono.relogioCaca.vivos[target.type]; }
+        else target.deadUntil = this.time + (target.raro && this.chefeJa ? 60 : renasceEm(target.type, this.random, target.area));
+        target.telegraph = null; target.chuvaRaios = null; target.ameaca = null; target.voltando = false;
         if (credito && this.players.has(credito.id)) {
           const attacker = credito;
+          attacker.ultimoAbate = this.time;   // relógio de caça do sorteio de chefes
           if (attacker.autoHunt && !CHEFES.has(target.type)) {
             const anteriores = (attacker.abatesRecentes ?? []).filter(id => id !== target.id);
             attacker.abatesRecentes = [...anteriores, target.id].slice(-4);
@@ -2647,6 +2691,7 @@ export class Game {
     this.atualizarKamehamehas();
     this.sincronizarChefesPessoais();
     this.sincronizarInstancias();
+    this.sorteioDeChefes(dt);
     this.combateBoo.atualizarEfeitos(dt);
     this.combateBoo.atualizarClones(dt);
     this.mobsPorLugar = this.agruparMobsPorLugar();

@@ -9,6 +9,7 @@ import { mobStats, janelaRenascimento } from '../public/shared/nucleo/enemies.mj
 import { areaPorId, lugar } from '../public/shared/nucleo/config.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../public/shared/sistemas/recompensas-mobs.mjs';
 import { createGameServer } from '../server.mjs';
+import { CATEGORIA_DO_CHEFE, CATEGORIAS_CHEFE } from '../public/shared/sistemas/sorteio-chefes.mjs';
 import { abrirHunts } from './_instancias.mjs';
 
 test('catálogo cobre todas as espécies/locais do mundo, inclusive chefes ainda mortos', () => {
@@ -22,7 +23,9 @@ test('catálogo cobre todas as espécies/locais do mundo, inclusive chefes ainda
     assert.equal(m.nivel,stats.level,'nível-base usado pela redução de XP');
     assert.deepEqual(m.recomendado,areaPorId(m.area).nivel);
     const respawn = janelaRenascimento(m.tipo, m.area);
-    assert.deepEqual(m.renascimento,[respawn.minimo,respawn.maximo]);
+    // Chefe por tempo: aparece por sorteio da hora de caça, sem tempo de renascimento.
+    if (CATEGORIA_DO_CHEFE[m.tipo]) { assert.equal(m.renascimento,null); assert.equal(m.aparecimento.chance,CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[m.tipo]].chance); }
+    else assert.deepEqual(m.renascimento,[respawn.minimo,respawn.maximo]);
   }
   const freeza=catalogo.find(m=>m.tipo==='freezaBoss');assert.ok(freeza.raro);assert.match(freeza.observacoes.join(' '),/40%/);
   for(const m of g.mobs.values())m.hp=1;

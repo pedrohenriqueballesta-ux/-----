@@ -153,8 +153,8 @@ test('Campos de Lava: Oozaru < Oozaru Guerreiro; Oozaru Dourado é chefe raro de
   assert.ok(o.maxHp < g.maxHp && g.maxHp * 4 < s.maxHp && o.attack < g.attack && g.attack < s.attack);
   for (const t of ['oozaru', 'oozaruGuerreiro']) assert.ok(SOCA_E_ATIRA.has(t));
   assert.ok(CHEFES.has('oozaruDourado'), 'Oozaru Dourado é classificado como chefe');
-  // Raro: começa morto e volta entre 6 e 12 horas.
-  assert.ok(s.raro && s.hp === 0 && s.deadUntil - game.time >= 6 * 3600 && s.deadUntil - game.time <= 12 * 3600);
+  // Chefe por tempo: começa morto e só aparece no sorteio da hora de caça (Raro, 1,5%).
+  assert.ok(s.raro && s.hp === 0 && s.deadUntil === Infinity);
   assert.equal(renasceEm('oozaruDourado', () => 0), 6 * 3600); assert.equal(renasceEm('oozaruDourado', () => 1), 12 * 3600);
   // Nasce em pontos diferentes da hunt, sempre em chão andável dela.
   let semente = 12345; const sorte = () => (semente = (semente * 1103515245 + 12345) % 2147483648) / 2147483648;

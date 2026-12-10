@@ -1,4 +1,5 @@
 import { abatesChefesRarosDoSave } from '../sistemas/progresso-chefes-raros.mjs';
+import { restaurarRelogioCaca } from '../sistemas/sorteio-chefes.mjs';
 import { abatesCacadorDoSave } from '../sistemas/progresso-cacador.mjs';
 import { restaurarAbatesBestiario } from '../sistemas/progresso-bestiario.mjs';
 import { FORMAS_BOO, FORMAS_PICCOLO } from '../tecnicas/formas.mjs';
@@ -404,6 +405,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     zeni: clamp(Number(saved?.zeni ?? 200), 0, 9999999), inventory, equipamentos, kills: Number(saved?.kills) || 0,
     input: { x: 0, y: 0 }, facing: { x: 1, y: 0 }, aim: null, inputAt: now,
     abatesCacador: abatesCacadorDoSave(saved), abatesChefesRarosHunt: abatesChefesRarosDoSave(saved),
+    relogioCaca: restaurarRelogioCaca(saved?.relogioCaca), ultimoAbate: -Infinity,
     bestiarioAbates: restaurarAbatesBestiario(saved?.bestiarioAbates), bestiarioRevisao: 0,
     autoAttack: false, autoSkills: false, autoHunt: false, targetId: null,
     comboAutoHunt: validarCombo(saved?.comboAutoHunt, vocacao.id),
@@ -450,6 +452,7 @@ export function exportPlayer(p) {
     hp: p.godmode && p.hpReal != null ? p.hpReal : p.hp, ki: p.godmode && p.kiReal != null ? p.kiReal : p.ki,
     zeni: p.godmode && p.zeniReal != null ? p.zeniReal : p.zeni, godmode: p.godmode, godmodeOptions:opcoesGodmodeValidas(p.godmodeOptions),
     abatesCacador: p.abatesCacador, abatesChefesRarosHunt:p.abatesChefesRarosHunt,
+    relogioCaca: structuredClone(p.relogioCaca),
     bestiarioAbates: { ...p.bestiarioAbates },
     correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),chefesFloresta:structuredClone(p.chefesFloresta),
     novidades: restaurarNovidades(p.novidades),

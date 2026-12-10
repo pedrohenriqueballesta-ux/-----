@@ -1109,3 +1109,23 @@ sorteio por hora de caça; 3) cidades em instâncias de até 150 com aba de chat
 - Testes: `tests/hunts-instanciadas.test.mjs`; `tests/_instancias.mjs` (`abrirHunts`) abre todas as cópias para conferir
   a composição das hunts. Testes que usavam um segundo jogador "observando" na mesma hunt agora conferem o efeito no
   snapshot do próprio jogador e que o outro, em outra cópia, não vê.
+
+## Chefe por tempo por sorteio da hora de caça (etapa 2 de 3) — 10/12/2026
+
+Decisão do Pedro. O chefe de task (sagas) não muda. Código em `public/shared/sistemas/sorteio-chefes.mjs` e
+`Game.sorteioDeChefes(dt)` (chamado no tick, depois de `sincronizarInstancias`).
+
+- Categorias e chances por sorteio: Comum 15% (Neva, Porunga BOSS, Máquina do Pilaf) · Incomum 5% (nenhum hoje) ·
+  Raro 1,5% (C20, Tenshinhan BOSS, Oozaru Dourado) · Lendário 0,3% (Freeza 3ª Forma, Freeza BOSS).
+- Relógio de caça (`p.relogioCaca`, salvo no personagem): total do jogador; anda em hunt com chefe por tempo ou na
+  cidade, só até 10 min depois do último mob morto (`p.ultimoAbate`, não salvo). Em hunt sem chefe por tempo não anda.
+- Cada hora fechada vira um sorteio (`pendentes`). Ele é usado na hunt com chefe livre em que o jogador está; na
+  cidade, ou com os chefes dali já vivos, fica pendente para a próxima hunt com chefe livre (Pedro). Um número por
+  sorteio, faixas por chance (o mais raro primeiro) → no máximo um chefe (Cratera de Nail tem dois).
+- Chefe sorteado: nasce na cópia do jogador com o aviso de sempre (só ele); Lendário também no chat Global
+  (`Sistema`). Fica em `relogioCaca.vivos` até 24 h, mesmo com a cópia desfeita, e não é sorteado de novo enquanto
+  vivo. Morto, `deadUntil = Infinity`: só volta em outro sorteio. Hora sem chefe não avisa; o tempo não aparece.
+- Bestiário: chefe por tempo mostra "Aparece: Sorteio por hora de caça · categoria (chance)" no lugar do renascimento.
+- Modo de teste (`chefeJa` / `DBI_CHEFE_JA`): hora de caça de 10 s e o sorteio sempre dá um chefe.
+- `TEMPO_CHEFE_RARO` / `renasceEm` não valem mais para os chefes das hunts (ficam para chefe raro fora de hunt).
+- Testes: `tests/sorteio-chefes.test.mjs`.
