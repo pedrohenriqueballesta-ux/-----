@@ -226,7 +226,9 @@ test('Orange Piccolo libera no 900, seleciona V5 no Auto Hunt e limpa técnicas 
   assert.ok(game.action(p.id,{type:'configurarComboAutoHunt',combo:{ordem:[],reserva:20,buff:null,buffMaisAlto:true}}).ok);
   assert.equal(p.forma,ORANGE_PICCOLO);
   assert.equal(game.snapshot(p.id).self.makankosappoVersao,5);
-  assert.equal(game.snapshot(outro.id).players.find(j=>j.id===p.id).forma,ORANGE_PICCOLO);
+  // Hunt instanciada (10/12/2026): outro jogador na mesma hunt está em outra cópia e não vê; o efeito vai no snapshot do próprio jogador.
+  assert.equal(game.snapshot(p.id).players.find(j=>j.id===p.id).forma,ORANGE_PICCOLO);
+  assert.equal(game.snapshot(outro.id).players.some(j=>j.id===p.id),false);
   assert.equal(danoDaFormaPiccolo(ORANGE_PICCOLO),danoDaFormaPiccolo(POTENCIAL_PICCOLO));
   assert.equal(game.addPlayer('volta','Piccolo',game.exportPlayer(p)).forma,'base');
 

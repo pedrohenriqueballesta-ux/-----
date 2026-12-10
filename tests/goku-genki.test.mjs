@@ -35,7 +35,9 @@ test('carga e arremesso usam a direção da Genki apenas na apresentação; SSJ 
 test('snapshot sincroniza lançamento para observadores da mesma hunt e não vaza para outra',()=>{
  const {g,p}=cena(),mesmo=g.addPlayer('mesmo'),outro=g.addPlayer('outro');g.levar(mesmo,lugar(p.area));g.levar(outro,lugar('media'));
  assert.ok(g.cast(p,'genki').ok);const ki=p.ki,cooldown=p.genkiReady;passar(g,GENKI.carga+.01);
- const pp=g.snapshot(mesmo.id).players.find(j=>j.id===p.id);assert.ok(Number.isFinite(pp.genkiLancado));assert.deepEqual(pp.genkiDirecao,g.projectiles.find(s=>s.kind==='genki')?p.genkiDirecao:null);
+ // Hunt instanciada (10/12/2026): outro jogador na mesma hunt está em outra cópia e não vê; o efeito vai no snapshot do próprio jogador.
+ assert.equal(g.snapshot(mesmo.id).players.some(j=>j.id===p.id),false);
+ const pp=g.snapshot(p.id).players.find(j=>j.id===p.id);assert.ok(Number.isFinite(pp.genkiLancado));assert.deepEqual(pp.genkiDirecao,g.projectiles.find(s=>s.kind==='genki')?p.genkiDirecao:null);
  assert.equal(g.snapshot(outro.id).players.some(j=>j.id===p.id),false);
  assert.ok(p.ki>=ki);assert.equal(p.genkiReady,cooldown);assert.equal(CONFIG.skillCosts.genki,60);assert.equal(CONFIG.skillCooldowns.genki,45);
  passar(g,.36);assert.equal(g.snapshot(p.id).players.find(j=>j.id===p.id).genkiLancado,null);

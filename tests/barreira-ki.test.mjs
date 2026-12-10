@@ -98,7 +98,9 @@ test('VFX preserva custo, duração, redução de dano e recarga, e sincroniza o
   assert.equal(p.ki, ki - 30); assert.equal(CONFIG.skillCosts.barrier, 30);
   // Base: 4 s de barreira; a recarga de 8 s começa quando ela acaba (Pedro, 01/12/2026).
   assert.equal(p.barrierUntil, 1004); assert.equal(p.barrierReady, 1012);
-  const efeito = g.snapshot(outro.id).players.find(a => a.id === p.id).barrier;
+  // Hunt instanciada (10/12/2026): outro jogador na mesma hunt está em outra cópia e não vê; o efeito vai no snapshot do próprio jogador.
+  assert.ok(!g.snapshot(outro.id).players.some(a => a.id === p.id));
+  const efeito = g.snapshot(p.id).players.find(a => a.id === p.id).barrier;
   assert.deepEqual(efeito, { started: 1000, until: 1004 });
   assert.ok(!g.snapshot(longe.id).players.some(a => a.id === p.id));
   const m = g.addMob('melee', p.x + 100, p.y, p.area), hp = p.hp;

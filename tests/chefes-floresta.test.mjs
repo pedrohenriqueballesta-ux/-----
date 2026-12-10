@@ -7,6 +7,7 @@ import { TAOS_POR_CYBORG } from '../public/shared/sistemas/chefes-floresta.mjs';
 import { tasksHunt } from '../public/shared/sistemas/tasks-hunt.mjs';
 import { CHEFES_TESTE, TIPOS_CHEFE, TEMPO_CHEFE_RARO, CHEFE_RARO } from '../public/shared/nucleo/enemies.mjs';
 import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
+import { abrirHunts } from './_instancias.mjs';
 
 // Floresta do Sudeste (Pedro, 04/12/2026): Cyborg a cada 300 Tao Pai Pai (pessoal), Tenshinhan BOSS raro do mundo e
 // Mestre Tsuru pessoal só depois de vencer os dois; vencido o Tsuru, é preciso vencer os dois de novo.
@@ -34,7 +35,7 @@ test('a task da Floresta pede 300 Tao Pai Pai; os três chefes estão no God Mod
   }
   assert.equal(CHEFES_TESTE.find(b => b.type === 'tenshinhanBoss').pessoal, undefined, 'o Tenshinhan é do mundo');
   assert.deepEqual(TEMPO_CHEFE_RARO.tenshinhanBoss, CHEFE_RARO);
-  const g = new Game({ now: 1000 }), t = [...g.mobs.values()].find(m => m.type === 'tenshinhanBoss');
+  const g = abrirHunts(new Game({ now: 1000 })), t = [...g.mobs.values()].find(m => m.type === 'tenshinhanBoss');
   assert.ok(t?.raro && t.area === AREA, 'Tenshinhan BOSS é o chefe raro da Floresta');
 });
 

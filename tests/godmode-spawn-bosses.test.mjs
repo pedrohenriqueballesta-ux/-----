@@ -3,17 +3,20 @@ import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { lugar } from '../public/shared/nucleo/config.mjs';
 import { CHEFES_TESTE, CHEFES_RAROS, TIPOS_CHEFE } from '../public/shared/nucleo/enemies.mjs';
+import { abrirHunts } from './_instancias.mjs';
 
 test('God Mode invoca cada chefe no spawn habitual sem duplicá-lo', () => {
   const game = new Game({ now:1000, random:() => 0.5 });
   const player = game.addPlayer('tester');
+  // Hunt instanciada: cada chefe por tempo vive na cópia da hunt do jogador.
+  abrirHunts(game, player);
   assert.equal(game.action(player.id, { type:'godmodeSpawnBoss', boss:'neva' }).ok, false);
   game.action(player.id, { type:'godmode' });
   assert.equal(game.action(player.id, { type:'godmodeSpawnBoss', boss:'__proto__' }).ok, false);
 
   for (const {type, area, id} of CHEFES_TESTE.filter(b => !b.pessoal)) {
     const bosses = [...game.mobs.values()].filter(m => m.type === type && m.area === area);
-    assert.equal(bosses.length, 1, type + ' já deve existir no mundo');
+    assert.equal(bosses.length, 1, type + ' já deve existir na cópia do jogador');
     const boss = bosses[0];
     boss.hp = 0; boss.deadUntil = game.time + 3600;
     const result = game.action(player.id, { type:'godmodeSpawnBoss', boss:id });
@@ -31,7 +34,7 @@ test('God Mode invoca cada chefe no spawn habitual sem duplicá-lo', () => {
 });
 
 test('God Mode lista todos os chefes do jogo que existem numa hunt', () => {
-  const game = new Game({ now:1000 }), noMundo = new Set([...game.mobs.values()].filter(m => TIPOS_CHEFE.has(m.type)).map(m => m.type));
+  const game = abrirHunts(new Game({ now:1000 })), noMundo = new Set([...game.mobs.values()].filter(m => TIPOS_CHEFE.has(m.type)).map(m => m.type));
   const pessoais = ['cellSemiperfeito', 'cellPerfeito', 'c17Infernal', 'superC17'];
   for (const tipo of [...noMundo, ...pessoais]) assert.ok(CHEFES_TESTE.some(b => b.type === tipo), tipo + ' falta no God Mode');
   assert.equal(new Set(CHEFES_TESTE.map(b => b.id)).size, CHEFES_TESTE.length, 'ids únicos');

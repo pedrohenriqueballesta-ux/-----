@@ -7,10 +7,11 @@ import { TAO_PAI_PAI_PARADO } from '../public/art/personagens/tao-pai-pai/tao-pa
 import { TAO_PAI_PAI_PASSO } from '../public/art/personagens/tao-pai-pai/tao-pai-pai-andar.mjs';
 import { TAO_PAI_PAI_SOCO } from '../public/art/personagens/tao-pai-pai/tao-pai-pai-soco.mjs';
 import { TAO_PAI_PAI_KI } from '../public/art/personagens/tao-pai-pai/tao-pai-pai-ki.mjs';
+import { abrirHunts } from './_instancias.mjs';
 
 // Floresta do Sudeste (Pedro, 04/12/2026): Tao Pai Pai, Chaos e Tenshinhan; o Zarbon sai. Cânions sem mudança.
 test('Floresta do Sudeste: Tao Pai Pai, Chaos e Tenshinhan (5 / 4 / 3); Cânions sem mudança', () => {
-  const game = new Game({ now: 1000, random: () => 0.5 });
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 }));
   const n = (area, t) => [...game.mobs.values()].filter(m => m.area === area && m.type === t).length;
   assert.deepEqual(['taoPaiPai', 'chaos', 'tenshinhan', 'zarbon', 'dodoria'].map(t => n('terra-floresta', t)), [5, 4, 3, 0, 0]);
   assert.deepEqual([n('vegeta-canions', 'dodoria'), n('vegeta-canions', 'zarbon'), n('vegeta-canions', 'taoPaiPai')], [6, 4, 0]);

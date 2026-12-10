@@ -102,7 +102,9 @@ test('autocura não depende de alvo e funciona durante ataque sem curar outro jo
   g.levar(outro, lugar('inicial')); g.tick(.05);
   assert.ok(p.hp > p.stats.hp / 2); assert.ok(m.hp < m.maxHp, 'ataque no mesmo tick');
   assert.equal(outro.hp, vidaOutro);
-  assert.ok(g.snapshot(outro.id).events.some(e => e.type === 'heal' && e.playerId === p.id));
+  // Hunt instanciada (10/12/2026): outro jogador na mesma hunt está em outra cópia e não vê; o efeito vai no snapshot do próprio jogador.
+  assert.ok(g.snapshot(p.id).events.some(e => e.type === 'heal' && e.playerId === p.id));
+  assert.ok(!g.snapshot(outro.id).events.some(e => e.type === 'heal' && e.playerId === p.id));
   assert.ok(!g.snapshot(distante.id).events.some(e => e.type === 'heal' && e.playerId === p.id));
   assert.equal(g.snapshot(p.id).self.cura.custo, 12);
 });
