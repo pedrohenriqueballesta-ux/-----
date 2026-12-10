@@ -32,6 +32,7 @@ import { YAMCHA_PARADO } from './personagens/yamcha/yamcha-parado.mjs';
 import { TAO_PAI_PAI_PARADO } from './personagens/tao-pai-pai/tao-pai-pai-parado.mjs';
 import { TENSHINHAN_PARADO } from './personagens/tenshinhan/tenshinhan-parado.mjs';
 import { CHAOS_PARADO } from './personagens/chaos/chaos-parado.mjs';
+import { FREEZA_TERCEIRA_PARADO } from './personagens/freeza-terceira/freeza-terceira-parado.mjs';
 import { TAO_CYBORG_PARADO } from './personagens/tao-cyborg/tao-cyborg-parado.mjs';
 import { TENSHINHAN_BOSS_PARADO } from './personagens/tenshinhan-boss/tenshinhan-boss-parado.mjs';
 import { MESTRE_TSURU_PARADO } from './personagens/mestre-tsuru/mestre-tsuru-parado.mjs';
@@ -78,6 +79,7 @@ export const PARADO = {
   taoPaiPai: [TAO_PAI_PAI_PARADO, 'taoPaiPaiParado'],
   tenshinhan: [TENSHINHAN_PARADO, 'tenshinhanParado'],
   chaos: [CHAOS_PARADO, 'chaosParado'],
+  freezaTerceira: [FREEZA_TERCEIRA_PARADO, 'freezaTerceiraParado'],
   taoCyborg: [TAO_CYBORG_PARADO, 'taoCyborgParado'],
   tenshinhanBoss: [TENSHINHAN_BOSS_PARADO, 'tenshinhanBossParado'],
   mestreTsuru: [MESTRE_TSURU_PARADO, 'mestreTsuruParado'],

@@ -11,6 +11,7 @@ import {perfilPersonagem} from '../sistemas/perfil.mjs';
 import {registrarMissao,listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
 import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,tempoAteSuperC17,SUPER_C17,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
 import {registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
+import {FREEZA_TERCEIRA,CHUVA_RAIOS_MORTE,duracaoChuva} from '../sistemas/freeza-terceira.mjs';
 import {registrarAbateSaga,chefePendente,ilhaLiberada,AREA_ILHA,ABSORCAO_C20,BOLA_CAUDA,CELL_PERFEITO} from '../sistemas/saga-cell.mjs';
 import {acaoCorreio} from '../sistemas/correio.mjs';
 import {restaurarNovidades} from '../sistemas/novidades.mjs';
@@ -25,7 +26,7 @@ import { statsFor, fatorArma, xpForLevel, bagWeight, createPlayer, exportPlayer 
 import { FORMAS, formaDisponivel, formasDaVocacao, multiplicadorDaForma, danoDaFormaPiccolo, formaValidaPiccolo, POTENCIAL_PICCOLO, ORANGE_PICCOLO } from '../tecnicas/formas.mjs';
 import { kiPermiteCombo, validarCombo, RAIO_MOBS_COMBO, ehDefensiva } from '../tecnicas/combo-auto-hunt.mjs';
 import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../tecnicas/barra-tecnicas.mjs';
-import { mobStats, renasceEm, spawnPoints, pontoNoCirculo, CHEFES_RAROS, CHEFES_TESTE, pontoDeSpawnForaDaSafeZone, TIPOS_CHEFE } from './enemies.mjs';
+import { mobStats, renasceEm, spawnPoints, pontoNoCirculo, chefeRaroDe, CHEFES_RAROS, CHEFES_TESTE, pontoDeSpawnForaDaSafeZone, TIPOS_CHEFE } from './enemies.mjs';
 import { deslocar, caminhoPorTerra, temMascara, pesLivres, planejarClique } from '../mundo/passagem.mjs';
 import { KAME, ESTAGIOS_KAME, SUPER_KAME, usaSuperKame, estagioKame, geometriaKame, origemKame, atingidoPeloKame, IMPACTO_KAME, distanciaContatoKame, atingidoPeloImpactoKame } from '../tecnicas/kamehameha.mjs';
 import { REGENERACAO_NAMEKUSEIJIN, custoRegeneracaoNamekuseijin } from '../tecnicas/regeneracao-namekuseijin.mjs';
@@ -129,7 +130,7 @@ export class Game {
   protegido(p) { return !p.area || Boolean(areaPorId(p.area)?.segura) || naZonaSegura(p) || this.time < p.seguroAte; }
   // Avisa quem está na hunt que o chefe raro apareceu.
   anunciarChefe(m) {
-    for (const p of this.players.values()) if (p.connected && this.mesmoLugar(p, m)) this.notify(p, m.name + ' ' + (CHEFES_RAROS[m.area]?.aviso || 'apareceu!'));
+    for (const p of this.players.values()) if (p.connected && this.mesmoLugar(p, m)) this.notify(p, m.name + ' ' + (chefeRaroDe(m.type, m.area)?.aviso || 'apareceu!'));
   }
   // Portais preservam a forma; renascimento e deslocamentos internos a encerram.
   levar(p, destino, {preservarForma = false} = {}) {
@@ -1195,7 +1196,7 @@ export class Game {
       else {
         target.chocolate = null;
         target.mysticDono = null;
-        target.deadUntil = this.time + (target.raro && this.chefeJa ? 60 : renasceEm(target.type, this.random, target.area)); target.telegraph = null; target.ameaca = null; target.voltando = false;
+        target.deadUntil = this.time + (target.raro && this.chefeJa ? 60 : renasceEm(target.type, this.random, target.area)); target.telegraph = null; target.chuvaRaios = null; target.ameaca = null; target.voltando = false;
         if (credito && this.players.has(credito.id)) {
           const attacker = credito;
           if (attacker.autoHunt && !CHEFES.has(target.type)) {
@@ -2384,7 +2385,7 @@ export class Game {
   }
   updateMob(m, dt, {invocacaoDeTeste=false}={}) {
     m.moving = false;
-    if (m.hp <= 0) { if (this.time >= m.deadUntil) { m.hp = m.maxHp; if (m.raro) { m.invocacaoDeTeste = invocacaoDeTeste || this.chefeJa; const pt = pontoNoCirculo(this.random, m.area); m.homeX = pt.x; m.homeY = pt.y; this.anunciarChefe(m); } const nascimento = pontoDeSpawnForaDaSafeZone(m.area, { x: m.homeX, y: m.homeY }); m.homeX = nascimento.x; m.homeY = nascimento.y; m.x = m.homeX; m.y = m.homeY; m.attackReady = this.time + 1; if (m.type === 'freezaBoss') this.formaFreeza(m, 'pe'); m.strike = null; } return; }
+    if (m.hp <= 0) { if (this.time >= m.deadUntil) { m.hp = m.maxHp; if (m.raro) { m.invocacaoDeTeste = invocacaoDeTeste || this.chefeJa; const pt = pontoNoCirculo(this.random, m.area, m.type); m.homeX = pt.x; m.homeY = pt.y; this.anunciarChefe(m); } const nascimento = pontoDeSpawnForaDaSafeZone(m.area, { x: m.homeX, y: m.homeY }); m.homeX = nascimento.x; m.homeY = nascimento.y; m.x = m.homeX; m.y = m.homeY; m.attackReady = this.time + 1; if (m.type === 'freezaBoss') this.formaFreeza(m, 'pe'); m.strike = null; } return; }
     if (m.chocolate?.until > this.time || this.mobPresoPorMystic(m)) return;
     if (m.chocolate) m.chocolate = null;
     if (m.mysticDono) m.mysticDono = null;
@@ -2399,10 +2400,23 @@ export class Game {
     // Oozaru Dourado: a bola acompanha o alvo na carga e no voo (mira o personagem); na carga ele gira junto.
     if (m.type === 'oozaruDourado' && m.telegraph?.kind === 'bolaNegra') { const a = this.alvoDoCombate(m.telegraph.alvoId); if (a && a.hp > 0 && a.connected && this.mesmoLugar(a, m)) { m.telegraph.tx = a.x; m.telegraph.ty = a.y; m.facing = norm(a.x - m.x, a.y - m.y); if (m.strike) m.strike.direction = m.facing; } }
     if (m.type === 'freezaBoss' && m.telegraph?.kind === 'supernova') { const a = this.alvoDoCombate(m.telegraph.alvoId); if (a && a.hp > 0 && a.connected && this.mesmoLugar(a, m)) { m.telegraph.x = a.x; m.telegraph.y = a.y; } }
+    // Freeza 3ª Forma: Chuva de Raios da Morte em andamento. Fica parado de frente para o alvo e solta um raio a cada
+    // intervalo; cada raio persegue o alvo (projétil target). Alvo que saiu do alcance/morreu: o raio não sai.
+    if (m.chuvaRaios) {
+      const c = m.chuvaRaios, C = CHUVA_RAIOS_MORTE, a = this.alvoDoCombate(c.alvoId);
+      if (a && m.strike) { m.facing = m.strike.direction = norm(a.x - m.x, a.y - m.y); }
+      while (c.restantes > 0 && this.time >= c.proximo) {
+        this.dispararProjetilMob(m, c.alvoId, { visual: C.visual, damage: m.attack * C.danoTotal / C.raios, speed: C.velocidade });
+        c.restantes--; c.proximo += C.intervalo;
+      }
+      if (c.restantes > 0) { m.moving = false; return; }
+      m.chuvaRaios = null;
+    }
     if (m.telegraph) {
       if (this.time >= m.telegraph.until) {
         const t = m.telegraph;
-        if (t.kind === 'shot' && t.especial) { const E = ESPECIAIS_ANDROIDES[m.type] || ESPECIAIS_FLORESTA[m.type]; if (E) this.dispararProjetilMob(m, t.alvoId, { visual: E.visual, damage: m.attack * E.dano, speed: E.velocidade }); }
+        if (t.kind === 'shot' && t.chuvaRaios) m.chuvaRaios = { alvoId: t.alvoId, restantes: CHUVA_RAIOS_MORTE.raios, proximo: this.time };
+        else if (t.kind === 'shot' && t.especial) { const E = ESPECIAIS_ANDROIDES[m.type] || ESPECIAIS_FLORESTA[m.type]; if (E) this.dispararProjetilMob(m, t.alvoId, { visual: E.visual, damage: m.attack * E.dano, speed: E.velocidade }); }
         else if (t.kind === 'shot' && t.kame) { const a = this.alvoDoCombate(t.alvoId); this.dispararProjetilMob(m, t.alvoId, { visual: 'kameCell', damage: m.attack * CELL_PERFEITO.kameDano, speed: Math.max(1, a ? distance(m, a) / CELL_PERFEITO.kameTempoVoo : 520), emissor: { x: m.x, y: m.y } }); }
         else if (t.kind === 'shot' && !t.beam) this.dispararProjetilMob(m,t.alvoId);
         else if (t.kind === 'shot') this.projectiles.push({ id: this.uid('s'), x: m.x, y: m.y, planet: m.planet, area: m.area, dx: t.dx, dy: t.dy, speed: t.beam ? FREEZA.beamVelocidade : 250, owner: m.id, ownerType: 'mob', damage: m.attack * (t.dano || 1), ttl: t.beam ? 0.75 : 2, kind: t.kame ? 'kameCell' : t.beam ? 'deathbeam' : undefined });
@@ -2461,6 +2475,14 @@ export class Game {
     // Saga dos Androides: C17 Infernal (rajadas brancas) e Super C17 (Shocking Death Ball). Os dois são TARGET: aviso curto
     // com a animação do golpe e, ao soltar, o projétil persegue o alvo e acerta. Sem distância mínima (lição da cauda do
     // Semiperfeito: o mob que persegue chega perto antes). Números PROVISÓRIOS em ESPECIAIS_ANDROIDES.
+    // Freeza 3ª Forma: começa a Chuva de Raios da Morte (aviso com a pose dos dois dedos; os raios saem em seguida).
+    if (m.type === FREEZA_TERCEIRA && target && closest <= CHUVA_RAIOS_MORTE.alcance && this.time >= m.attackReady && this.time >= (m.especialReady || 0)) {
+      const C = CHUVA_RAIOS_MORTE, soltar = this.time + C.aviso, fim = soltar + duracaoChuva(C);
+      m.facing = norm(target.x - m.x, target.y - m.y); m.especialReady = fim + C.recarga;
+      m.telegraph = { kind: 'shot', chuvaRaios: true, alvoId: target.id, x: m.x, y: m.y, dx: m.facing.x, dy: m.facing.y, until: soltar, started: this.time, radius: 30 };
+      m.strike = { started: this.time, release: soltar, fimRajada: fim, until: fim + C.recuperacao, direction: m.facing, kind: C.golpe };
+      return;
+    }
     const especial = ESPECIAIS_ANDROIDES[m.type] || ESPECIAIS_FLORESTA[m.type];
     if (especial && target && closest <= especial.alcance && this.time >= m.attackReady && this.time >= (m.especialReady || 0)) {
       m.facing = norm(target.x - m.x, target.y - m.y); m.especialReady = this.time + especial.recarga;

@@ -1061,3 +1061,16 @@ Base atualizada com `origin/main` (PR #73), sem perder alterações locais e sem
 ou troca de ramo. Suíte repetida na cópia separada: **442 testes passaram** e
 `npm run check` passou. Save original preservado por verificação de hash.
 As seis folhas, espelhamento, Genki e prévias seguem na mesma entrega; sem PR/merge.
+
+## Freeza 3ª Forma — 09/12/2026
+
+- Chefe raro NOVO da Cratera de Nail (hunt do Piccolo Daimaoh, Namek), tipo `freezaTerceira`. Nasce num ponto sorteado
+  da hunt (`CHEFE_RARO_POR_TIPO`, para não cair no círculo da Neva); respawn 3–6 h (mais raro que a Neva). PROVISÓRIO.
+- Drops: as 4 peças do set da Força Freeza com as mesmas chances do Freeza BOSS, mais Cristal Vermelho (todo mob precisa
+  de um material).
+- Ataques: soco, rajada de ki amarela e a **Chuva de Raios da Morte** (`sistemas/freeza-terceira.mjs`): aviso 0,6 s com a
+  pose dos dois dedos, depois 8 raios (um a cada 0,25 s), cada um persegue o alvo; dano total ×2,4 o ataque; recarga 9 s.
+  Ele fica parado disparando; morto no meio, os raios que faltavam somem. O raio é desenhado por código (traço
+  rosa-violeta) até chegar a arte do impacto do Pedro.
+- Arte: 5 folhas do Pedro, recorte `conectado` com tolerância 220 e bolsões 90 (a pele rosa e a cabeça roxa somem no
+  recorte padrão).

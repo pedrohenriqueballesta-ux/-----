@@ -10,6 +10,7 @@ import { ALTURA_PICCOLO, maosLightGrenade, colunaGranadaPiccolo, carregarPiccolo
 import { carregarEfeitosBoo, desenharCargaBoo, desenharEfeitoBoo } from '../render/vfx/majin-boo.mjs';
 import { SUPERNOVA_BOO, CLONES_BOO } from '../shared/tecnicas/majin-boo.mjs';
 import { ESPECIAIS_FLORESTA } from '../shared/sistemas/chefes-floresta.mjs';
+import { CHUVA_RAIOS_MORTE } from '../shared/sistemas/freeza-terceira.mjs';
 import { alturaBoo, carregarBoo, drawBoo, palmaRajadaBoo, pontaAntenaChocolate } from '../art/personagens/majin-boo/boo.mjs';
 import { carregarRaioChocolate, desenharRaioChocolate, desenharChocolateAtordoado } from '../render/vfx/chocolate-beam.mjs';
 import { NOVOS_ITENS } from '../shared/sistemas/catalogo-itens.mjs';
@@ -62,6 +63,12 @@ import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
 import { CAMERA, clampZoom, zoomFromWheel, cameraView, retanguloDoDesenho, worldFromPointer, advancePose, mobStrikeProgress } from '../render/mapa/camera.mjs';
 // Especiais dos chefes da Floresta do Sudeste: folha 'Especial' durante o golpe e cor de cada projétil.
 const GOLPES_ESPECIAIS_FLORESTA = new Set(Object.values(ESPECIAIS_FLORESTA).map(e => e.golpe));
+// Freeza 3ª Forma: na Chuva de Raios da Morte a pose dos dois dedos (coluna do disparo) fica firme durante toda a
+// sequência de raios; depois vem a recuperação. Antes de soltar, a preparação normal.
+function progressoChuvaRaios(strike, time) {
+  if (strike?.kind !== CHUVA_RAIOS_MORTE.golpe || time < strike.release || time >= strike.until) return undefined;
+  return time < strike.fimRajada ? 0.65 : 0.9;
+}
 const CORES_ESPECIAIS_FLORESTA = {
   superDodonpa: { raio: 11, nucleo: '#fff0fa', meio: '#ff3fb4', borda: '#c0008a88' },
   kikoho: { raio: 15, nucleo: '#fffbe0', meio: '#ffd43a', borda: '#e0a00088' },
@@ -600,7 +607,7 @@ function drawMob(m, pos, time) {
   if (snapshot.self?.targetId === m.id) { ctx.strokeStyle = '#f3c47b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 3, boss ? 39 : 24, boss ? 17 : 11, 0, 0, Math.PI * 2); ctx.stroke(); }
   const hit = floating.some(e => e.targetId === m.id && e.type === 'damage' && time - e.at >= 0 && time - e.at < 0.12);
   const phase = ((Number(m.id.replace(/\D/g, '')) || 0) % 16) / 16;
-  const attackProgress = mobStrikeProgress(m.strike, time);
+  const attackProgress = progressoChuvaRaios(m.strike, time) ?? mobStrikeProgress(m.strike, time);
   const facing = attackProgress !== null ? m.strike.direction : pos.facing;
   if (m.transicao) auraFreeza(pos.x, pos.y, (time - m.transicao.started) / (m.transicao.until - m.transicao.started), time);
   ctx.save(); if (hit) ctx.filter = 'brightness(1.7) saturate(.6)';
@@ -609,7 +616,7 @@ function drawMob(m, pos, time) {
   const drawn = (voa && drawVoador(ctx, m.type, pos.x, pos.y, time, facing, phase, attackProgress))
     || (m.type === 'guerreiro' && drawGuerreiro(ctx, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, time))
     || (m.type === 'freezaBoss' && drawFreezaBoss(ctx, m.forma || 'pe', pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, time))
-    || (m.type in LUTADORES && drawLutador(ctx, m.type, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot' || (m.strike?.kind === 'absorcao' && 'Absorcao') || (m.strike?.kind === 'cauda' && 'Cauda') || (m.strike?.kind === 'kameCell' && 'Kame') || (m.strike?.kind === 'regeneracao' && 'Regeneracao') || (m.strike?.kind === 'rajadasBrancas' && 'Rajadas') || (m.strike?.kind === 'deathBall' && 'Deathball') || (GOLPES_ESPECIAIS_FLORESTA.has(m.strike?.kind) && 'Especial'), time))
+    || (m.type in LUTADORES && drawLutador(ctx, m.type, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot' || (m.strike?.kind === 'absorcao' && 'Absorcao') || (m.strike?.kind === 'cauda' && 'Cauda') || (m.strike?.kind === 'kameCell' && 'Kame') || (m.strike?.kind === 'regeneracao' && 'Regeneracao') || (m.strike?.kind === 'rajadasBrancas' && 'Rajadas') || (m.strike?.kind === 'deathBall' && 'Deathball') || ((GOLPES_ESPECIAIS_FLORESTA.has(m.strike?.kind) || m.strike?.kind === CHUVA_RAIOS_MORTE.golpe) && 'Especial'), time))
     || (m.type === 'veterano' && drawVeterano(ctx, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot', time)) || (m.type === 'boss'
     ? drawFreeza(ctx, pos.x, pos.y, size + 8, h + 5, time, m.moving, facing, phase, attackProgress, pos.travelled)
     : corpoACorpo
@@ -1222,6 +1229,18 @@ function frame(now) {
     adicionarEfeito(pos, () => {
       // Chefes da Floresta do Sudeste (04/12/2026): Super Dodonpa (rosa), Kikoho (amarelo, maior) e Dodonpa do Tsuru
       // (amarelo, fino e rápido). Projéteis target, como os dos Androides.
+      // Raio da Morte do Freeza 3ª Forma: traço fino rosa-violeta com núcleo branco, na direção do voo. Provisório até
+      // chegar a arte do impacto do Pedro.
+      if (s.visual === CHUVA_RAIOS_MORTE.visual) {
+        const x = pos.x, y = pos.y - 36, n = Math.hypot(s.dx, s.dy) || 1, ux = s.dx / n, uy = s.dy / n, cauda = 30;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+        for (const [larg, cor] of [[9, '#c03cff55'], [5, '#ff5ad8aa'], [2, '#ffffff']]) {
+          ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.beginPath(); ctx.moveTo(x - ux * cauda, y - uy * cauda); ctx.lineTo(x, y); ctx.stroke();
+        }
+        const g = ctx.createRadialGradient(x, y, 0, x, y, 9); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, '#ff7ae2'); g.addColorStop(1, '#0000');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.restore(); return;
+      }
       const cores = CORES_ESPECIAIS_FLORESTA[s.visual];
       if (cores) {
         const x = pos.x, y = pos.y - 36, r = cores.raio * (1 + .12 * Math.sin(now / 60));

@@ -220,17 +220,18 @@ test('missão Primeira patrulha concede as duas peças juntas e uma vez', () => 
   for (const [id, quantidade] of Object.entries(RECOMPENSA_PATRULHA)) assert.equal(p.inventory[id], quantidade);
 });
 
-test('materiais sustentam o loot das espécies ativas e as peças fortes de Freeza são exclusivas do chefe', () => {
+test('materiais sustentam o loot das espécies ativas e as peças fortes de Freeza são exclusivas dos chefes Freeza', () => {
   const g = new Game();
   for (const tipo of new Set([...g.mobs.values()].map(mob => mob.type))) {
     assert.ok(dropsEspecificos(tipo).some(({ item }) => !NOVOS_ITENS[item].slot), tipo);
   }
   for (const id of ['armadura-freeza', 'botas-freeza', 'capacete-freeza']) {
-    assert.deepEqual(Object.keys(NOVOS_ITENS[id].origem.drops), ['freezaBoss']);
+    // Freeza BOSS e Freeza 3ª Forma (Pedro, 09/12/2026: "dropar todas as partes do freeza set").
+    assert.deepEqual(Object.keys(NOVOS_ITENS[id].origem.drops), ['freezaBoss', 'freezaTerceira']);
     assert.ok(dropsEspecificos('freezaBoss').some(drop => drop.item === id));
   }
   // Dodoria e Zarbon não derrubam peças do Freeza nem do Janemba (Pedro, 01/12/2026).
-  assert.deepEqual(Object.keys(NOVOS_ITENS['saia-freeza'].origem.drops), ['freezaBoss']);
+  assert.deepEqual(Object.keys(NOVOS_ITENS['saia-freeza'].origem.drops), ['freezaBoss', 'freezaTerceira']);
   for (const tipo of ['dodoria', 'zarbon']) {
     assert.deepEqual(dropsEspecificos(tipo).map(drop => drop.item).sort(),
       ['fragmento-saiyajin', 'pocao-energia', 'scouter-danificado']);
