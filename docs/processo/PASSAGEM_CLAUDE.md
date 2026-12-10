@@ -1070,7 +1070,9 @@ As seis folhas, espelhamento, Genki e prévias seguem na mesma entrega; sem PR/m
   de um material).
 - Ataques: soco, rajada de ki amarela e a **Chuva de Raios da Morte** (`sistemas/freeza-terceira.mjs`): aviso 0,6 s com a
   pose dos dois dedos, depois 8 raios (um a cada 0,25 s), cada um persegue o alvo; dano total ×2,4 o ataque; recarga 9 s.
-  Ele fica parado disparando; morto no meio, os raios que faltavam somem. O raio é desenhado por código (traço
-  rosa-violeta) até chegar a arte do impacto do Pedro.
+  Ele fica parado disparando; morto no meio, os raios que faltavam somem. Arte do raio em voo e do impacto
+  (ChatGPT, 09/12/2026) em `assets/skills/raio-da-morte/` (fundo preto virou transparência), desenhada por
+  `render/vfx/raio-da-morte.mjs`: o raio sai da ponta dos dedos e desce ao peito do alvo; cada acerto emite
+  `impactoRaioMorte` e a explosão (16 quadros, 0,5 s) acompanha o alvo.
 - Arte: 5 folhas do Pedro, recorte `conectado` com tolerância 220 e bolsões 90 (a pele rosa e a cabeça roxa somem no
   recorte padrão).

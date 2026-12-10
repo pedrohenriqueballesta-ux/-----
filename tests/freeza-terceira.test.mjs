@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -48,6 +49,9 @@ test('Chuva de Raios da Morte: aviso, depois 8 raios um atrás do outro; cada um
   assert.ok(Math.abs(total - m.attack * C.danoTotal) < 1e-6, 'dano total = ×' + C.danoTotal + ' o ataque');
   const hp = p.hp; for (let i = 0; i < 80 && raios().length; i++) { p.x += 3; g.tick(.05); }
   assert.ok(p.hp < hp, 'acertou mesmo com o alvo andando');
+  const impactos = g.events.filter(e => e.type === 'impactoRaioMorte' && e.alvoId === p.id);
+  assert.ok(impactos.length >= 1 && impactos.every(e => e.area === AREA), 'cada acerto deixa a explosão no alvo');
+  assert.ok(existsSync(new URL('../public/assets/skills/raio-da-morte/voo.png', import.meta.url)) && existsSync(new URL('../public/assets/skills/raio-da-morte/impacto.png', import.meta.url)), 'arte do raio e do impacto');
   assert.ok(m.especialReady > g.time, 'tem recarga');
 });
 

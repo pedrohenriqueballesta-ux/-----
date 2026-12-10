@@ -2548,6 +2548,8 @@ export class Game {
         if(avancarVooTarget(s,alvo,this.time)) {
           s.ttl=0;
           this.hit(dono,alvo,s.damage,{ignorarEsquiva:true});
+          // Raio da Morte do Freeza 3ª Forma: cada raio que acerta deixa a explosão rosa no alvo (arte de 09/12/2026).
+          if(s.visual===CHUVA_RAIOS_MORTE.visual)this.emit('impactoRaioMorte',{alvoId:alvo.id,x:alvo.x,y:alvo.y,planet:s.planet,area:s.area});
         }
         continue;
       }

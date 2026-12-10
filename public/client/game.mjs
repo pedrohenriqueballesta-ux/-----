@@ -11,6 +11,7 @@ import { carregarEfeitosBoo, desenharCargaBoo, desenharEfeitoBoo } from '../rend
 import { SUPERNOVA_BOO, CLONES_BOO } from '../shared/tecnicas/majin-boo.mjs';
 import { ESPECIAIS_FLORESTA } from '../shared/sistemas/chefes-floresta.mjs';
 import { CHUVA_RAIOS_MORTE } from '../shared/sistemas/freeza-terceira.mjs';
+import { carregarRaioDaMorte, desenharVooRaioDaMorte, desenharImpactoRaioDaMorte, IMPACTO_RAIO_MORTE } from '../render/vfx/raio-da-morte.mjs';
 import { alturaBoo, carregarBoo, drawBoo, palmaRajadaBoo, pontaAntenaChocolate } from '../art/personagens/majin-boo/boo.mjs';
 import { carregarRaioChocolate, desenharRaioChocolate, desenharChocolateAtordoado } from '../render/vfx/chocolate-beam.mjs';
 import { NOVOS_ITENS } from '../shared/sistemas/catalogo-itens.mjs';
@@ -266,6 +267,7 @@ function aplicarSnapshot(texto){
     if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
     if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) { carregarKame(KAME_CELL.nivel); carregarImpactoKame(); }
+    if (snapshot.mobs.some(m => m.type === 'freezaTerceira')) carregarRaioDaMorte();
     for (const effect of snapshot.events) {
       if (seenEvents.has(effect.id)) continue;
       seenEvents.add(effect.id);
@@ -1229,18 +1231,8 @@ function frame(now) {
     adicionarEfeito(pos, () => {
       // Chefes da Floresta do Sudeste (04/12/2026): Super Dodonpa (rosa), Kikoho (amarelo, maior) e Dodonpa do Tsuru
       // (amarelo, fino e rápido). Projéteis target, como os dos Androides.
-      // Raio da Morte do Freeza 3ª Forma: traço fino rosa-violeta com núcleo branco, na direção do voo. Provisório até
-      // chegar a arte do impacto do Pedro.
-      if (s.visual === CHUVA_RAIOS_MORTE.visual) {
-        const x = pos.x, y = pos.y - 36, n = Math.hypot(s.dx, s.dy) || 1, ux = s.dx / n, uy = s.dy / n, cauda = 30;
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-        for (const [larg, cor] of [[9, '#c03cff55'], [5, '#ff5ad8aa'], [2, '#ffffff']]) {
-          ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.beginPath(); ctx.moveTo(x - ux * cauda, y - uy * cauda); ctx.lineTo(x, y); ctx.stroke();
-        }
-        const g = ctx.createRadialGradient(x, y, 0, x, y, 9); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, '#ff7ae2'); g.addColorStop(1, '#0000');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
-        ctx.restore(); return;
-      }
+      // Raio da Morte do Freeza 3ª Forma: arte do Pedro (09/12/2026), da ponta dos dedos ao peito do alvo.
+      if (s.visual === CHUVA_RAIOS_MORTE.visual) { desenharVooRaioDaMorte(ctx, s, time, pos); return; }
       const cores = CORES_ESPECIAIS_FLORESTA[s.visual];
       if (cores) {
         const x = pos.x, y = pos.y - 36, r = cores.raio * (1 + .12 * Math.sin(now / 60));
@@ -1280,6 +1272,10 @@ function frame(now) {
     });
   }
   for (const g of snapshot.genkiExplosions || []) adicionarEfeito(g, () => desenharGenki(ctx, 'explosao', g, time));
+  for (const e of snapshot.events || []) if (e.type === 'impactoRaioMorte' && time >= e.at && time - e.at < IMPACTO_RAIO_MORTE.duracao) {
+    const mob = snapshot.mobs.find(m => m.id === e.alvoId), pes = renderPositions.get(e.alvoId) || e;
+    adicionarEfeito(pes, () => desenharImpactoRaioDaMorte(ctx, e, time, pes, mob ? topoDoMob(mob) : 70), .03);
+  }
   for (const e of snapshot.ryukenExplosoes || []) adicionarEfeito(e, () => desenharImpactoRyuken(ctx, e, time), -.02, ALTURA_IMPACTO_RYUKEN);
   // Oclusão dos objetos do Vegeta: o jogador está ATRÁS do objeto quando o objeto desenha por cima dele
   // (base do objeto mais pra baixo que a profundidade do jogador) E os pés do jogador caem dentro da
