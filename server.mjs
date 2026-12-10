@@ -65,7 +65,8 @@ export async function createGameServer({
     && !Object.keys(req.headers).some(nome => nome === 'forwarded' || nome.startsWith('x-forwarded-'))
     && nomesLocais.has(req.headers.host?.replace(/:\d+$/, '').toLowerCase());
   const criador = id => criadores.has(id);
-  const ferramentasDev = id => devLocal || (staging && criador(id));
+  // Durante o alpha, todo jogador autenticado pode usar o God Mode.
+  const ferramentasDev = id => devLocal || ambiente === 'production' || (staging && criador(id));
   const economiaPremium = new EconomiaPremium({ ambiente: devLocal ? 'development' : staging ? 'staging' : 'production' });
   const telemetria = new Telemetria({ dir: dataDir ? resolve(dataDir, 'telemetria') : null });
   const TELE_UI = new Set(['loja_aberta']); // eventos de UI que o cliente pode enviar (whitelist)

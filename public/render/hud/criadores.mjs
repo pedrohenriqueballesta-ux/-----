@@ -3,6 +3,7 @@ import { fecharOutrasJanelas } from './janelas-hud.mjs';
 export function instalarPainelCriadores({ api, soltarTeclas }) {
   const obter = id => document.getElementById(id);
   const janela = obter('criadoresDialog');
+  const titulo = obter('criadoresTitulo');
   const barra = obter('ferramentasCriador');
   const abas = obter('criadoresAbas');
   const moderacao = obter('criadoresConteudo');
@@ -89,16 +90,18 @@ export function instalarPainelCriadores({ api, soltarTeclas }) {
   sair.onclick = () => carregar('encerrarObservacao');
 
   return (permissoes, estado) => {
+    podeModerar = Boolean(permissoes?.criador);
+    podeUsarGodmode = Boolean(permissoes?.ferramentasDev);
+    const tituloPainel = podeModerar ? 'Painel dos criadores' : 'God Mode';
+    if (titulo.textContent !== tituloPainel) titulo.textContent = tituloPainel;
     const visibilidade = estado?.invisivel ? 'Invisível' : 'Visível';
     const rotulo = estado?.personagem ? 'Observando ' + estado.personagem + ' · ' + visibilidade
-      : estado ? 'Modo invisível ativo' : 'Painel dos criadores';
+      : estado ? 'Modo invisível ativo' : tituloPainel;
     if (abrir.textContent !== rotulo) abrir.textContent = rotulo;
     const indicador = obter('criadoresObservacaoEstado');
     if (indicador.textContent !== (estado ? rotulo : 'Digite o nome do jogador para acompanhar sua visão da hunt.'))
       indicador.textContent = estado ? rotulo : 'Digite o nome do jogador para acompanhar sua visão da hunt.';
     sair.hidden = !estado;
-    podeModerar = Boolean(permissoes?.criador);
-    podeUsarGodmode = Boolean(permissoes?.ferramentasDev);
     barra.hidden = !podeModerar && !podeUsarGodmode;
     abas.hidden = !podeModerar || !podeUsarGodmode;
     controlesGodmode.hidden = Boolean(estado);

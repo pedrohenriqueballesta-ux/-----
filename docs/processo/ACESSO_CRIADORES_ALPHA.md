@@ -1,10 +1,12 @@
 # Acesso dos criadores ao alpha
 
-Cada criador usa sua própria conta. Para obter o UUID de uma conta, entre com ela e abra `/api/auth/sessao` na mesma aba do navegador, usando a URL do ambiente. O UUID fica em `conta.id`. Compartilhe apenas esse ID com quem opera o servidor. A lista `DBI_CREATOR_ACCOUNT_IDS` aceita até quatro UUIDs separados por vírgula. Uma lista vazia mantém o painel fechado. Para revogar acesso, remova o UUID da configuração e reinicie o servidor.
+Cada criador usa sua própria conta. Para obter o UUID de uma conta, entre com ela e abra `/api/auth/sessao` na mesma aba do navegador, usando a URL do ambiente. O UUID fica em `conta.id`. Compartilhe apenas esse ID com quem opera o servidor. A lista `DBI_CREATOR_ACCOUNT_IDS` aceita até quatro UUIDs separados por vírgula. Uma lista vazia mantém a moderação fechada. Para revogar o acesso à moderação, remova o UUID da configuração e reinicie o servidor.
 
 ## Alpha
 
-Use `NODE_ENV=production` e `npm start`. Configure `DBI_DATA_DIR` com o diretório persistente do alpha quando estiver hospedado. O painel dos criadores mostra diagnóstico do servidor e permite silenciar ou liberar o chat de uma conta pelo nome de qualquer personagem dela. O silêncio vale para todos os personagens e canais e persiste após reinício. O God Mode, a recarga simulada e o atalho de login ficam indisponíveis.
+Use `NODE_ENV=production` e `npm start`. Configure `DBI_DATA_DIR` com o diretório persistente do alpha quando estiver hospedado. O painel dos criadores mostra diagnóstico do servidor e permite silenciar ou liberar o chat de uma conta pelo nome de qualquer personagem dela. O silêncio vale para todos os personagens e canais e persiste após reinício.
+
+Durante o alpha, qualquer conta autenticada pode usar o **God Mode**. Para os criadores, ele aparece como aba do **Painel dos criadores**. Os demais jogadores veem o botão **God Mode**. A lista `DBI_CREATOR_ACCOUNT_IDS` continua controlando o acesso à moderação. Recarga simulada de moeda, concessão de itens premium, limpeza de VIP e atalho de login continuam indisponíveis no alpha.
 
 ## Observação de jogadores
 
