@@ -23,12 +23,24 @@ test('chefe raro da Cratera de Nail, separado da Neva, mais raro que ela e no Go
   assert.equal(mobStats(FREEZA_TERCEIRA, AREA).name, 'Freeza 3ª Forma BOSS');
 });
 
-test('derruba as 4 peças do set da Força Freeza, com as chances do Freeza BOSS', () => {
-  const drops = Object.fromEntries(dropsEspecificos(FREEZA_TERCEIRA).map(d => [d.id ?? d.item ?? d[0], d]));
-  const freeza = Object.fromEntries(dropsEspecificos('freezaBoss').map(d => [d.id ?? d.item ?? d[0], d]));
-  for (const id of ['armadura-freeza', 'botas-freeza', 'capacete-freeza', 'saia-freeza']) {
-    assert.ok(drops[id], id + ' cai'); assert.deepEqual(drops[id], freeza[id], id + ' com a mesma chance');
+// Pedro, 10/12/2026: a chance da peça acompanha a força da forma. O 3ª Forma, mais forte, fica como estava; o Freeza
+// BOSS derruba 10% menos.
+test('derruba as 4 peças do set da Força Freeza; o Freeza BOSS, mais fraco, derruba 10% menos', () => {
+  const chance = tipo => Object.fromEntries(dropsEspecificos(tipo).map(d => [d.id ?? d.item ?? d[0], d.chance ?? d.fracaoLoot ?? d[1]]));
+  const drops = chance(FREEZA_TERCEIRA), freeza = chance('freezaBoss');
+  // Chances reais por abate (tabela × escala de chefe .45 de calibrarDrops).
+  const esperado = { 'armadura-freeza': .09, 'botas-freeza': .108, 'capacete-freeza': .1125, 'saia-freeza': .099 };
+  for (const [id, c] of Object.entries(esperado)) {
+    assert.ok(Math.abs(drops[id] - c) < 1e-9, id + ' no 3ª Forma continua ' + c);
+    assert.ok(Math.abs(freeza[id] - c * 0.9) < 1e-9, id + ' no Freeza BOSS: 10% mais difícil');
   }
+});
+
+test('o Freeza 3ª Forma é mais forte que o Freeza BOSS (~10%), sem passar do nível da hunt', () => {
+  const t = mobStats(FREEZA_TERCEIRA, AREA), b = mobStats('freezaBoss', 'vegeta-cratera');
+  for (const k of ['hp', 'attack', 'xp']) assert.ok(Math.abs(t[k] / b[k] - 1.1) < 0.001, k);
+  assert.ok(t.defesa > b.defesa); assert.equal(t.level, 690);
+  assert.ok(t.hp > 2 * mobStats('neva', AREA).hp, 'muito acima da Neva');
 });
 
 test('Chuva de Raios da Morte: aviso, depois 8 raios um atrás do outro; cada um persegue o alvo e acerta', () => {

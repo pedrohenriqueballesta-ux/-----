@@ -195,7 +195,16 @@ export function mobStats(type, area = 'inicial') {
   const chefe = TIPOS_CHEFE.has(type) ? { name: nomeDeChefe(base.name), ...(base.nave ? { nave: { ...base.nave, nome: nomeDeChefe(base.nave.nome) } } : {}) } : {};
   const { nivelBase: _nivelBase, ...atributosOriginais } = base;
   const mob = { ...AGGRO_PADRAO, aggro: AGGRO_PADRAO.aggro + (grande ? 80 : 0) + 2 * (base.corpo || 0), perseguicao: grande ? 560 : AGGRO_PADRAO.perseguicao, ...atributosOriginais, ...atributosEscalados, ...chefe };
+  if (type === 'freezaTerceira' && area === 'norte') Object.assign(mob, acimaDoFreezaBoss());
   return { ...mob, projetil:configurarProjetilMob(type,mob) };
+}
+// Freeza 3ª Forma (Pedro, 10/12/2026): mais forte que o Freeza BOSS — ~10% acima dele em HP, ataque, defesa e XP —
+// mesmo morando na Cratera de Nail (hunt 570–690). O nível mostrado continua o da hunt (690): nenhum mob passa da faixa. A forma de nave do Freeza BOSS (ataque ×1,35 a partir de
+// 40% de vida) continua batendo mais forte nessa fase.
+export const FREEZA_TERCEIRA_ACIMA_DO_BOSS = 1.1;
+function acimaDoFreezaBoss() {
+  const b = mobStats('freezaBoss', 'vegeta-cratera'), f = FREEZA_TERCEIRA_ACIMA_DO_BOSS;
+  return { hp: Math.round(b.hp * f), attack: Math.round(b.attack * f), xp: Math.round(b.xp * f), defesa: Math.max(b.defesa, Math.round(b.defesa * f)) };
 }
 function balancearInimigo(tipo, especies, base, [inicio, fim]) {
   const chefe = TIPOS_CHEFE.has(tipo);
