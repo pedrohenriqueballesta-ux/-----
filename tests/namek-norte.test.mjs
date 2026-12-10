@@ -57,8 +57,9 @@ test('população nova contém oito Nails, oito Piccolos e Neva raro; só nasce 
 });
 test('Neva nasce na cratera em 10 s com opção de teste, avisa só a hunt e segue tempo raro configurado',()=>{
   const g=new Game({now:1000,random:()=>.5,chefeJa:true}),p=g.addPlayer('norte'),outro=g.addPlayer('outro');g.levar(p,lugar('norte'));g.levar(outro,lugar('inicial'));
-  const n=[...g.mobs.values()].find(m=>m.type==='neva');assert.ok(n.raro);assert.equal(n.hp,0);assert.equal(n.deadUntil-g.time,10);assert.ok(CHEFES.has(n.type));
-  passar(g,10.05);assert.ok(n.hp>0);const c=CHEFES_RAROS.norte;assert.ok(Math.hypot(n.x-c.x,n.y-c.y)<=c.r+1);
+  const n=[...g.mobs.values()].find(m=>m.type==='neva');assert.ok(n.raro);assert.equal(n.hp,0);assert.equal(n.deadUntil,Infinity);assert.ok(CHEFES.has(n.type));
+  // Sorteio da hora de caça (no modo de teste, 10 s e sempre dá chefe; com random .5, a Neva).
+  p.connected=true;p.ultimoAbate=g.time;passar(g,10.05);assert.ok(n.hp>0);const c=CHEFES_RAROS.norte;assert.ok(Math.hypot(n.x-c.x,n.y-c.y)<=c.r+1);
   assert.ok(g.events.some(e=>e.playerId===p.id&&e.text?.includes('Neva')));assert.equal(g.events.some(e=>e.playerId===outro.id&&e.text?.includes('Neva')),false);
   assert.deepEqual(TEMPO_CHEFE_RARO.neva,{minimo:2700,maximo:5400});
   const ponto=pontoNoCirculo(()=>.5,'norte');assert.ok(Math.hypot(ponto.x-c.x,ponto.y-c.y)<=c.r);

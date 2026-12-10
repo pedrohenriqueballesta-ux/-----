@@ -1,5 +1,6 @@
 import { PLANETS, areaPorId } from '../nucleo/config.mjs';
 import { mobStats, janelaRenascimento, TIPOS_CHEFE } from '../nucleo/enemies.mjs';
+import { CATEGORIA_DO_CHEFE, CATEGORIAS_CHEFE } from './sorteio-chefes.mjs';
 import { chaveBestiario, metaDrops, abatesDeChefeUnico } from './progresso-bestiario.mjs';
 import { SOCA_E_ATIRA } from '../nucleo/game.mjs';
 import { NOVOS_ITENS, dropsEspecificos } from './catalogo-itens.mjs';
@@ -23,7 +24,9 @@ export function criarBestiario(inimigos) {
       planeta:z.planet, nomePlaneta:PLANETS[z.planet].name, nivel:atributos.level, recomendado:[...z.nivel], categoria, raro,
       hp:atributos.hp, ataque:atributos.attack, defesa:atributos.defesa, xp:atributos.xp, velocidade:atributos.speed,
       agressivo:atributos.agressivo, aggro:atributos.aggro, perseguicao:atributos.perseguicao, ataques,
-      renascimento:[respawn.minimo, respawn.maximo],
+      // Chefe por tempo: não renasce sozinho, sai no sorteio da hora de caça (Pedro, 10/12/2026).
+      ...(CATEGORIA_DO_CHEFE[m.type] ? { renascimento:null, aparecimento:{ categoria:CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[m.type]].nome, chance:CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[m.type]].chance } }
+        : { renascimento:[respawn.minimo, respawn.maximo] }),
       zeni:faixaZeniMob(atributos.level, raro),
       drops:[{item:'cristal-azul',nome:NOVOS_ITENS['cristal-azul'].nome,fracaoLoot:fracaoCristal},
         {item:'seed15',nome:'Semente dos Deuses 15%',chance:RECOMPENSAS_MOBS.chanceSemente15}, ...dropsEspecificos(m.type)],

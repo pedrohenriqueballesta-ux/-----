@@ -78,17 +78,17 @@ test('desconectar também guarda a cópia por 5 min', () => {
   assert.ok(!g.mobs.has(um.id));
 });
 
-test('o chefe por tempo continua de onde parou quando a cópia é desfeita e aberta de novo', () => {
+test('o chefe por tempo sorteado continua vivo quando a cópia é desfeita e aberta de novo', () => {
   const { g, p } = cena();
   g.levar(p, lugar('dificil'));
-  const chefe = daCopia(g, p.id, 'dificil').find(m => m.type === 'boss'), volta = chefe.deadUntil;
-  g.levar(p, lugar('vila')); g.tick(.05); g.time += INSTANCIA_HUNT.guarda + 1; g.proximaRevisaoInstancias = 0; g.tick(.05);
+  const chefe = daCopia(g, p.id, 'dificil').find(m => m.type === 'boss');
+  assert.equal(chefe.hp, 0); assert.equal(chefe.deadUntil, Infinity, 'só aparece no sorteio');
+  g.levar(p, lugar('vila')); g.proximaRevisaoInstancias = 0; g.tick(.05); g.time += INSTANCIA_HUNT.guarda + 1; g.proximaRevisaoInstancias = 0; g.tick(.05);
   g.levar(p, lugar('dificil'));
-  const denovo = daCopia(g, p.id, 'dificil').find(m => m.type === 'boss');
-  assert.notEqual(denovo.id, chefe.id); assert.equal(denovo.hp, 0); assert.equal(denovo.deadUntil, volta, 'mesmo tempo de volta');
-  // Vivo quando a cópia some: volta vivo.
-  g.time = denovo.deadUntil; g.tick(.05); assert.ok(denovo.hp > 0);
-  g.levar(p, lugar('vila')); g.tick(.05); g.time += INSTANCIA_HUNT.guarda + 1; g.proximaRevisaoInstancias = 0; g.tick(.05);
+  assert.equal(daCopia(g, p.id, 'dificil').find(m => m.type === 'boss').hp, 0, 'cópia nova, chefe continua fora');
+  // Sorteado e vivo quando a cópia some: volta vivo.
+  p.relogioCaca.vivos.boss = { area: 'dificil', ate: g.time + 3600 };
+  g.levar(p, lugar('vila')); g.proximaRevisaoInstancias = 0; g.tick(.05); g.time += INSTANCIA_HUNT.guarda + 1; g.proximaRevisaoInstancias = 0; g.tick(.05);
   g.levar(p, lugar('dificil'));
   const vivo = daCopia(g, p.id, 'dificil').find(m => m.type === 'boss');
   assert.equal(vivo.hp, vivo.maxHp, 'o chefe vivo esperou por ele');
