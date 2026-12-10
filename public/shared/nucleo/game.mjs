@@ -11,7 +11,7 @@ import {perfilPersonagem} from '../sistemas/perfil.mjs';
 import {registrarMissao,listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
 import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,tempoAteSuperC17,SUPER_C17,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
 import {registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
-import {FREEZA_TERCEIRA,CHUVA_RAIOS_MORTE,duracaoChuva} from '../sistemas/freeza-terceira.mjs';
+import {FREEZA_TERCEIRA,CHUVA_RAIOS_MORTE,duracaoChuva,SUPERNOVA_TERCEIRA} from '../sistemas/freeza-terceira.mjs';
 import {registrarAbateSaga,chefePendente,ilhaLiberada,AREA_ILHA,ABSORCAO_C20,BOLA_CAUDA,CELL_PERFEITO} from '../sistemas/saga-cell.mjs';
 import {acaoCorreio} from '../sistemas/correio.mjs';
 import {restaurarNovidades} from '../sistemas/novidades.mjs';
@@ -2416,6 +2416,7 @@ export class Game {
       if (this.time >= m.telegraph.until) {
         const t = m.telegraph;
         if (t.kind === 'shot' && t.chuvaRaios) m.chuvaRaios = { alvoId: t.alvoId, restantes: CHUVA_RAIOS_MORTE.raios, proximo: this.time };
+        else if (t.kind === 'shot' && t.supernovaTerceira) { const S = SUPERNOVA_TERCEIRA; this.dispararProjetilMob(m, t.alvoId, { visual: S.visual, damage: m.attack * S.dano, speed: S.velocidade }); }
         else if (t.kind === 'shot' && t.especial) { const E = ESPECIAIS_ANDROIDES[m.type] || ESPECIAIS_FLORESTA[m.type]; if (E) this.dispararProjetilMob(m, t.alvoId, { visual: E.visual, damage: m.attack * E.dano, speed: E.velocidade }); }
         else if (t.kind === 'shot' && t.kame) { const a = this.alvoDoCombate(t.alvoId); this.dispararProjetilMob(m, t.alvoId, { visual: 'kameCell', damage: m.attack * CELL_PERFEITO.kameDano, speed: Math.max(1, a ? distance(m, a) / CELL_PERFEITO.kameTempoVoo : 520), emissor: { x: m.x, y: m.y } }); }
         else if (t.kind === 'shot' && !t.beam) this.dispararProjetilMob(m,t.alvoId);
@@ -2475,6 +2476,14 @@ export class Game {
     // Saga dos Androides: C17 Infernal (rajadas brancas) e Super C17 (Shocking Death Ball). Os dois são TARGET: aviso curto
     // com a animação do golpe e, ao soltar, o projétil persegue o alvo e acerta. Sem distância mínima (lição da cauda do
     // Semiperfeito: o mob que persegue chega perto antes). Números PROVISÓRIOS em ESPECIAIS_ANDROIDES.
+    // Freeza 3ª Forma: Supernova (recarga própria): ergue o dedo e carrega; ao soltar, a bola persegue o alvo.
+    if (m.type === FREEZA_TERCEIRA && target && closest <= SUPERNOVA_TERCEIRA.alcance && this.time >= m.attackReady && this.time >= (m.supernovaReady ??= this.time + SUPERNOVA_TERCEIRA.primeira)) {
+      const S = SUPERNOVA_TERCEIRA, soltar = this.time + S.carga;
+      m.facing = norm(target.x - m.x, target.y - m.y); m.supernovaReady = soltar + S.recarga; m.attackReady = soltar + S.recuperacao;
+      m.telegraph = { kind: 'shot', supernovaTerceira: true, alvoId: target.id, x: m.x, y: m.y, dx: m.facing.x, dy: m.facing.y, until: soltar, started: this.time, radius: 30 };
+      m.strike = { started: this.time, release: soltar, until: soltar + S.recuperacao, direction: m.facing, kind: S.golpe };
+      return;
+    }
     // Freeza 3ª Forma: começa a Chuva de Raios da Morte (aviso com a pose dos dois dedos; os raios saem em seguida).
     if (m.type === FREEZA_TERCEIRA && target && closest <= CHUVA_RAIOS_MORTE.alcance && this.time >= m.attackReady && this.time >= (m.especialReady || 0)) {
       const C = CHUVA_RAIOS_MORTE, soltar = this.time + C.aviso, fim = soltar + duracaoChuva(C);
@@ -2548,6 +2557,13 @@ export class Game {
         if(avancarVooTarget(s,alvo,this.time)) {
           s.ttl=0;
           this.hit(dono,alvo,s.damage,{ignorarEsquiva:true});
+          // Raio da Morte do Freeza 3ª Forma: cada raio que acerta deixa a explosão rosa no alvo (arte de 09/12/2026).
+          if(s.visual===CHUVA_RAIOS_MORTE.visual)this.emit('impactoRaioMorte',{alvoId:alvo.id,x:alvo.x,y:alvo.y,planet:s.planet,area:s.area});
+          // Supernova do Freeza 3ª Forma: explode em área em volta do alvo; quem estiver perto leva o mesmo dano.
+          if(s.visual===SUPERNOVA_TERCEIRA.visual){
+            for(const p of this.alvosDosMobs())if(p!==alvo&&p.connected&&p.hp>0&&this.mesmoLugar(p,alvo)&&!this.protegido(p)&&Math.hypot(p.x-alvo.x,p.y-alvo.y)<SUPERNOVA_TERCEIRA.raio)this.hit(dono,p,s.damage,{ignorarEsquiva:true});
+            this.emit('impactoSupernovaTerceira',{alvoId:alvo.id,x:alvo.x,y:alvo.y,radius:SUPERNOVA_TERCEIRA.raio,planet:s.planet,area:s.area});
+          }
         }
         continue;
       }

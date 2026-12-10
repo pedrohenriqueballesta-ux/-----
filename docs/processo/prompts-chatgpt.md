@@ -11,6 +11,26 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
+## Freeza 3ª Forma — explosão da Supernova (09/12/2026), FEITA (veio 1024×1024 certinho) — pasta `~/Desktop/Freeza 3a Forma - Supernova - pedir ao GPT/`
+
+A 6ª folha (pose) já chegou e está no jogo; a bola reaproveita `freeza-supernova-bola.webp` do Freeza BOSS. Falta só a
+explosão: 1024×1024, 4×4, 16 quadros, fundo preto, centro no centro da célula, ~230 px no maior quadro (= raio de 110
+do jogo). Anexar a bola e o molde de escala (Freeza, Goku e a área). Prompt completo em `PROMPT.txt` da pasta.
+
+## Freeza 3ª Forma — 6ª folha, Supernova (09/12/2026), FEITA
+
+Só a pose (5×4, 1024×1536, magenta, mesmo formato das 5 folhas dele): ergue o braço com o dedo para o céu, junta
+energia (brilho pequeno na ponta do dedo) e arremessa para frente. A bola gigante fica para uma folha de efeito à parte.
+Anexar o Repouso (identidade) e a folha da Chuva de Raios (modelo de formato). Prompt completo em `PROMPT.txt` da pasta.
+
+## Freeza 3ª Forma — Chuva de Raios da Morte: impacto e raio em voo (09/12/2026) — pasta `~/Desktop/Freeza 3a Forma - pedir ao GPT/`
+
+Duas folhas num chat só: impacto (1024×1024, 4×4, 16 quadros, centro da explosão no centro da célula, ~140 px no maior
+quadro) e, depois de "próxima", raio em voo (1024×512, 4×2, loop, horizontal para a direita, ponta no centro). Anexar a
+folha do especial do Freeza, o molde de escala (Freeza e Goku do jogo, linha do dedo ao peito) e o print do raio
+provisório. **Fundo preto** (o rosa sumiria no recorte magenta). Vieram em 1254×1254 e 1774×887; na integração foram
+reduzidas ao tamanho pedido e o preto virou transparência. Prompt completo em `PROMPT.txt` da pasta.
+
 ## Purificador de Almas (Gogeta) — esfera em voo e impacto (02/12/2026) — pasta `~/idle-dbz/referencias/gogeta-base/purificador-enviar-ao-chatgpt/`
 
 Três folhas num chat só: esfera em voo (1024×1024, 4×4, loop, rastro para a esquerda), impacto parte A e parte B

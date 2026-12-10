@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -5,7 +6,7 @@ import { Game } from '../public/shared/nucleo/game.mjs';
 import { lugar, areaPorId } from '../public/shared/nucleo/config.mjs';
 import { CHEFES_TESTE, TIPOS_CHEFE, TEMPO_CHEFE_RARO, mobStats } from '../public/shared/nucleo/enemies.mjs';
 import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
-import { FREEZA_TERCEIRA, CHUVA_RAIOS_MORTE } from '../public/shared/sistemas/freeza-terceira.mjs';
+import { FREEZA_TERCEIRA, CHUVA_RAIOS_MORTE, SUPERNOVA_TERCEIRA } from '../public/shared/sistemas/freeza-terceira.mjs';
 
 // Freeza 3ª Forma (Pedro, 09/12/2026): chefe raro novo da Cratera de Nail (hunt do Piccolo Daimaoh), mais raro que a
 // Neva, derruba o set da Força Freeza e tem a Chuva de Raios da Morte: 8 raios em 2 s, cada um persegue o alvo.
@@ -48,6 +49,9 @@ test('Chuva de Raios da Morte: aviso, depois 8 raios um atrás do outro; cada um
   assert.ok(Math.abs(total - m.attack * C.danoTotal) < 1e-6, 'dano total = ×' + C.danoTotal + ' o ataque');
   const hp = p.hp; for (let i = 0; i < 80 && raios().length; i++) { p.x += 3; g.tick(.05); }
   assert.ok(p.hp < hp, 'acertou mesmo com o alvo andando');
+  const impactos = g.events.filter(e => e.type === 'impactoRaioMorte' && e.alvoId === p.id);
+  assert.ok(impactos.length >= 1 && impactos.every(e => e.area === AREA), 'cada acerto deixa a explosão no alvo');
+  assert.ok(existsSync(new URL('../public/assets/skills/raio-da-morte/voo.png', import.meta.url)) && existsSync(new URL('../public/assets/skills/raio-da-morte/impacto.png', import.meta.url)), 'arte do raio e do impacto');
   assert.ok(m.especialReady > g.time, 'tem recarga');
 });
 
@@ -62,8 +66,8 @@ test('morto no meio da Chuva, os raios que faltavam não saem quando ele renasce
   assert.equal(m.chuvaRaios, null);
 });
 
-test('5 folhas próprias (5×4, no tamanho do PNG), com a do especial', async () => {
-  for (const [arq, S] of [['parado', 'PARADO'], ['andar', 'PASSO'], ['soco', 'SOCO'], ['ki', 'KI'], ['especial', 'ESPECIAL']]) {
+test('6 folhas próprias (5×4, no tamanho do PNG), com a do especial e a da Supernova', async () => {
+  for (const [arq, S] of [['parado', 'PARADO'], ['andar', 'PASSO'], ['soco', 'SOCO'], ['ki', 'KI'], ['especial', 'ESPECIAL'], ['supernova', 'SUPERNOVA']]) {
     const f = (await import('../public/art/personagens/freeza-terceira/freeza-terceira-' + arq + '.mjs'))['FREEZA_TERCEIRA_' + S];
     const png = await readFile(new URL('../public' + f.file, import.meta.url));
     assert.equal(f.rows, 5); assert.equal(f.columns, 4);
@@ -71,6 +75,48 @@ test('5 folhas próprias (5×4, no tamanho do PNG), com a do especial', async ()
   }
   globalThis.Image ??= class { complete = true; naturalWidth = 1024; };
   const { GOLPE } = await import('../public/art/atlas.mjs');
-  assert.ok(GOLPE.freezaTerceira && GOLPE.freezaTerceiraKi && GOLPE.freezaTerceiraEspecial);
+  assert.ok(GOLPE.freezaTerceira && GOLPE.freezaTerceiraKi && GOLPE.freezaTerceiraEspecial && GOLPE.freezaTerceiraSupernova);
   assert.ok(areaPorId(AREA));
+});
+
+// Supernova (Pedro, 09/12/2026): recarga própria; a bola persegue o alvo e explode em área.
+function cenaSupernova() {
+  const g = new Game({ now: 1000, populate: false });
+  const p = g.addPlayer('p', 'Goku', { level: 900 }); p.connected = true; g.levar(p, lugar(AREA));
+  const m = g.addMob(FREEZA_TERCEIRA, p.x + 300, p.y + 250, AREA); m.attackReady = 0;
+  p.x = m.x + 300; p.y = m.y; p.seguroAte = 0; p.hp = 1e12;
+  return { g, p, m };
+}
+test('Supernova: não é o primeiro golpe; depois carrega com o dedo erguido e a bola persegue o alvo', () => {
+  const S = SUPERNOVA_TERCEIRA, { g, p, m } = cenaSupernova();
+  g.updateMob(m, .05);
+  assert.equal(m.strike?.kind, CHUVA_RAIOS_MORTE.golpe, 'o primeiro especial é a Chuva');
+  assert.ok(m.supernovaReady >= g.time + S.primeira - .1, 'a Supernova espera um pouco antes da primeira');
+  m.telegraph = null; m.strike = null; m.chuvaRaios = null; m.attackReady = 0; m.especialReady = g.time + 99; m.supernovaReady = 0;
+  g.updateMob(m, .05);
+  assert.equal(m.strike?.kind, S.golpe); assert.ok(m.telegraph?.supernovaTerceira); assert.equal(m.telegraph.alvoId, p.id);
+  assert.ok(Math.abs(m.telegraph.until - g.time - S.carga) < 1e-9, 'carga');
+  assert.ok(m.supernovaReady > g.time + S.recarga, 'recarga própria');
+  const bolas = () => g.projectiles.filter(s => s.owner === m.id && s.visual === S.visual);
+  assert.equal(bolas().length, 0, 'na carga a bola ainda não saiu');
+  const solta = m.telegraph.until; while (g.time < solta + .01) { g.time += .05; g.updateMob(m, .05); }
+  assert.equal(bolas().length, 1); const b = bolas()[0];
+  assert.equal(b.kind, 'mobKiTarget'); assert.equal(b.alvoId, p.id);
+  assert.ok(Math.abs(b.damage - m.attack * S.dano) < 1e-6);
+  const hp = p.hp; for (let i = 0; i < 80 && bolas().length; i++) { p.x += 3; g.tick(.05); }
+  assert.ok(p.hp < hp, 'acertou mesmo com o alvo andando');
+  assert.ok(g.events.some(e => e.type === 'impactoSupernovaTerceira' && e.alvoId === p.id && e.radius === S.raio), 'explosão no alvo');
+  assert.ok(existsSync(new URL('../public/assets/skills/supernova-terceira/explosao.png', import.meta.url)), 'arte da explosão');
+});
+test('Supernova: a explosão pega quem está perto do alvo e poupa quem está longe', () => {
+  const S = SUPERNOVA_TERCEIRA, { g, p, m } = cenaSupernova();
+  const perto = g.addPlayer('q', 'Goku', { level: 900 }); perto.connected = true; g.levar(perto, lugar(AREA));
+  const longe = g.addPlayer('r', 'Goku', { level: 900 }); longe.connected = true; g.levar(longe, lugar(AREA));
+  for (const j of [perto, longe]) { j.seguroAte = 0; j.hp = 1e12; }
+  perto.x = p.x + S.raio * .5; perto.y = p.y; longe.x = p.x + S.raio * 3; longe.y = p.y;
+  g.dispararProjetilMob(m, p.id, { visual: S.visual, damage: 1000, speed: S.velocidade });
+  const [hpPerto, hpLonge] = [perto.hp, longe.hp];
+  for (let i = 0; i < 60 && g.projectiles.some(s => s.visual === S.visual); i++) g.tick(.05);
+  assert.ok(perto.hp < hpPerto, 'quem está na área leva dano');
+  assert.equal(longe.hp, hpLonge, 'quem está longe não leva');
 });
