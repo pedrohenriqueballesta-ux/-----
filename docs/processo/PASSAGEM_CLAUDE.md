@@ -1066,8 +1066,12 @@ As seis folhas, espelhamento, Genki e prévias seguem na mesma entrega; sem PR/m
 
 - Chefe raro NOVO da Cratera de Nail (hunt do Piccolo Daimaoh, Namek), tipo `freezaTerceira`. Nasce num ponto sorteado
   da hunt (`CHEFE_RARO_POR_TIPO`, para não cair no círculo da Neva); respawn 3–6 h (mais raro que a Neva). PROVISÓRIO.
-- Drops: as 4 peças do set da Força Freeza com as mesmas chances do Freeza BOSS, mais Cristal Vermelho (todo mob precisa
-  de um material).
+- Drops: as 4 peças do set da Força Freeza, mais Cristal Vermelho (todo mob precisa de um material).
+- **Força e drops (Pedro, 10/12/2026):** a chance da peça do set acompanha a força da forma (mais forte = um pouco mais
+  fácil). O 3ª Forma fica ~10% acima do Freeza BOSS em HP, ataque, defesa e XP (`acimaDoFreezaBoss` em `mobStats`; o
+  nível mostrado segue 690, teto da hunt) e mantém as chances (reais, com a escala de chefe 0,45: armadura 9%, botas
+  10,8%, capacete 11,25%, cintura 9,9%); o Freeza BOSS derruba 10% menos. Set raro de propósito: com o sorteio de
+  chefes, ~20 abates de Freeza (~6.700 h de caça) para o set completo — Pedro manteve.
 - Ataques: soco, rajada de ki amarela e a **Chuva de Raios da Morte** (`sistemas/freeza-terceira.mjs`): aviso 0,6 s com a
   pose dos dois dedos, depois 8 raios (um a cada 0,25 s), cada um persegue o alvo; dano total ×2,4 o ataque; recarga 9 s.
   Ele fica parado disparando; morto no meio, os raios que faltavam somem. Arte do raio em voo e do impacto
