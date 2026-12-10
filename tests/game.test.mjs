@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, CONFIG, PLANETS, PORTAIS, statsFor, xpForLevel, bagWeight, lugar } from '../public/shared/index.mjs';
 import { createGameServer } from '../server.mjs';
+import { abrirHunts } from './_instancias.mjs';
 
 const world = () => new Game({ now: 1000, populate: false, random: () => 0.99 });
 function advance(game, seconds) { for (let i = 0; i < Math.ceil(seconds / 0.05); i++) game.tick(0.05); }
@@ -431,7 +432,7 @@ test('andar por clique contorna quina de casa e recorte de penhasco sem travar',
 });
 
 test('hunt fácil: 20 mobs, metade Pássaro e metade Inseto de Namek, os dois de perto', () => {
-  const game = new Game({ now: 1000, random: () => 0.5 });
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 }));
   const mobs = [...game.mobs.values()].filter(m => m.area === 'inicial');
   assert.equal(mobs.length, 20);
   assert.equal(mobs.filter(m => m.type === 'passaro').length, 10);
@@ -481,7 +482,7 @@ test('Veterano de Namek se aproxima enquanto ataca, em vez de ficar parado atira
 });
 
 test('hunt difícil tem Porunga (de perto, voando) no lugar do Saibaman de elite', () => {
-  const game = new Game({ now: 1000, random: () => 0.5 });
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 }));
   const dificil = [...game.mobs.values()].filter(m => m.area === 'dificil');
   assert.ok(dificil.some(m => m.type === 'porunga' && m.name === 'Porunga'));
   assert.equal(dificil.filter(m => m.type === 'melee').length, 0);
@@ -492,10 +493,11 @@ test('hunt difícil tem Porunga (de perto, voando) no lugar do Saibaman de elite
 
 test('chefe raro: nasce no círculo do planalto entre 45 e 90 minutos, e de novo no mesmo intervalo', async () => {
   const { CIRCULO_DO_CHEFE } = await import('../public/shared/nucleo/enemies.mjs');
-  const game = new Game({ now: 1000, random: () => 0.5 }), chefe = [...game.mobs.values()].find(m => m.type === 'boss');
-  assert.equal(chefe.hp, 0, 'não está no mapa quando o servidor liga');
+  // Hunt instanciada: o chefe é o da cópia de quem está no planalto.
+  const game = new Game({ now: 1000, random: () => 0.5 }), p = naArea(game, game.addPlayer('a'), 'dificil');
+  const chefe = [...game.mobs.values()].find(m => m.type === 'boss' && m.instancia === p.id);
+  assert.equal(chefe.hp, 0, 'não está no mapa quando a cópia abre');
   assert.ok(chefe.deadUntil - game.time >= 45 * 60 && chefe.deadUntil - game.time <= 90 * 60);
-  const p = naArea(game, game.addPlayer('a'), 'dificil');
   game.time = chefe.deadUntil; game.tick(0.05);
   assert.equal(chefe.hp, chefe.maxHp, 'apareceu');
   assert.ok(Math.hypot(chefe.x - CIRCULO_DO_CHEFE.x, chefe.y - CIRCULO_DO_CHEFE.y) <= CIRCULO_DO_CHEFE.r + 1, 'dentro do círculo');
@@ -505,7 +507,7 @@ test('chefe raro: nasce no círculo do planalto entre 45 e 90 minutos, e de novo
 });
 
 test('modo de teste do chefe: nasce em 10 s e volta em 60 s (o jogo normal não muda)', () => {
-  const game = new Game({ now: 1000, random: () => 0.5, chefeJa: true }), chefe = [...game.mobs.values()].find(m => m.type === 'boss');
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5, chefeJa: true })), chefe = [...game.mobs.values()].find(m => m.type === 'boss');
   assert.equal(chefe.deadUntil - game.time, 10);
   game.time = chefe.deadUntil; game.tick(0.05); assert.equal(chefe.hp, chefe.maxHp);
   game.hit(null, chefe, 1e9); assert.ok(Math.abs(chefe.deadUntil - game.time - 60) < 0.01);

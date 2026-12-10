@@ -9,9 +9,10 @@ import { mobStats, janelaRenascimento } from '../public/shared/nucleo/enemies.mj
 import { areaPorId, lugar } from '../public/shared/nucleo/config.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../public/shared/sistemas/recompensas-mobs.mjs';
 import { createGameServer } from '../server.mjs';
+import { abrirHunts } from './_instancias.mjs';
 
 test('catálogo cobre todas as espécies/locais do mundo, inclusive chefes ainda mortos', () => {
-  const g=new Game(),catalogo=criarBestiario(g.mobs.values());
+  const g=abrirHunts(new Game()),catalogo=criarBestiario(g.mobs.values());
   const especies=new Set([...g.mobs.values()].map(m=>m.area+':'+m.type));
   assert.deepEqual(new Set(catalogo.map(m=>m.id)),especies);
   assert.equal(catalogo.length,47); // Freeza 3ª Forma na Cratera de Nail (09/12/2026). Floresta do Sudeste (04/12/2026): Zarbon sai; Chaos, Tenshinhan e Tenshinhan BOSS entram. Três fichas novas da Cratera de Nail (Pedro, 09/11); Pássaro e Inseto provisórios no Descampado da Terra (22/11).
@@ -33,7 +34,7 @@ test('drops e Zeni do catálogo mostram recompensas e chances do servidor', () =
   assert.deepEqual(faixaZeniMob(25),[4,7]);
   assert.deepEqual(faixaZeniMob(100),[10,13]);
   assert.deepEqual(faixaZeniMob(150,true),[278,278]);
-  const g=new Game(),catalogo=criarBestiario(g.mobs.values());
+  const g=abrirHunts(new Game()),catalogo=criarBestiario(g.mobs.values());
   for(const m of catalogo){
     assert.deepEqual(m.zeni,faixaZeniMob(m.nivel,m.raro));
     assert.deepEqual(m.drops.slice(0,2).map(d=>d.item),['cristal-azul','seed15']);
@@ -76,7 +77,7 @@ test('API oculta atributos e chances até os abates exigidos e separa personagen
   const app = await createGameServer({ port: 0, dataDir: null });
   try {
     const base = 'http://127.0.0.1:' + app.port;
-    const catalogo = criarBestiario([...app.game.mobs.values(), ...CHEFES_PESSOAIS_BESTIARIO]);
+    const catalogo = criarBestiario([...app.game.mobsDoMundo(), ...CHEFES_PESSOAIS_BESTIARIO]);
     const r = await fetch(base + '/api/bestiario');
     assert.equal(r.status, 401);
     const sessao = await criarSessaoTeste(base, 'Bestiario');

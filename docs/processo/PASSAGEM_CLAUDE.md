@@ -1082,3 +1082,26 @@ As seis folhas, espelhamento, Genki e prévias seguem na mesma entrega; sem PR/m
   virou transparência), desenhada por `render/vfx/supernova-terceira.mjs` com o diâmetro da área. NÚMEROS PROVISÓRIOS.
 - Arte: 5 folhas do Pedro, recorte `conectado` com tolerância 220 e bolsões 90 (a pele rosa e a cabeça roxa somem no
   recorte padrão).
+
+## Hunts instanciadas (etapa 1 de 3) — 10/12/2026
+
+Decisão do Pedro: toda hunt vira **cópia individual** (o quadrado de chegada é parte dela); vilas, cidades e a Terra
+seguem compartilhadas. Ninguém entra na cópia de outro jogador, por enquanto. Próximas etapas: 2) chefe por tempo vira
+sorteio por hora de caça; 3) cidades em instâncias de até 150 com aba de chat Local.
+
+- `public/shared/mundo/instancias.mjs`: `huntInstanciada(area)` (toda área não segura), `INSTANCIA_HUNT.guarda` = 5 min.
+- `Game.populate()` não cria mais mobs de hunt: guarda o molde (`moldesHunt`, de `spawnPoints`). `garantirInstancia(p,
+  area)` abre a cópia ao entrar (`levar`) e a cada tick para quem está numa hunt; os mobs levam `instancia = p.id`.
+- `sincronizarInstancias()`: cópia de quem saiu (outra área ou desconectou) fica guardada 5 min; depois
+  `encerrarInstancia` tira os mobs e guarda o estado do chefe por tempo (`chefesGuardados`: vivo ou tempo de volta), que
+  volta igual na próxima cópia (só em memória; a etapa 2 troca isso pelo sorteio salvo no banco).
+- `mesmoLugar` compara também a cópia (`instanciaDe`): jogador = ele mesmo; mob = `instancia` ou `dono` (chefe de saga);
+  projétil/clone = o dono; evento/efeito = `instancia` marcada. Mob sem cópia (teste, evento) continua de todos.
+- `emit` marca a cópia pelo `playerId`/`mobId`/`targetId`/`alvoId` (menos `message` e `chat`); o snapshot filtra.
+- `separarMobs` e a colisão de `moverMob` agrupam por lugar e cópia (`agruparMobsPorLugar`), para não crescer com o
+  quadrado do número de jogadores.
+- `mobsDoMundo()`: catálogo de todos os mobs (os do molde, sem cópia aberta) — o bestiário do servidor usa isso.
+- God Mode: invocar chefe por tempo abre a cópia daquela hunt para quem invoca e revive o chefe dela.
+- Testes: `tests/hunts-instanciadas.test.mjs`; `tests/_instancias.mjs` (`abrirHunts`) abre todas as cópias para conferir
+  a composição das hunts. Testes que usavam um segundo jogador "observando" na mesma hunt agora conferem o efeito no
+  snapshot do próprio jogador e que o outro, em outra cópia, não vê.

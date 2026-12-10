@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, PLANETS, PLANETAS_DE_HUNT, PORTAIS, ZONES, MERCADORES, HOUSES, DECORACAO, zonasDe, lugar } from '../public/shared/index.mjs';
 import { casaBloqueia, decoracaoBloqueia } from '../public/shared/nucleo/config.mjs';
 import { podeAndar } from '../public/shared/mundo/passagem.mjs';
+import { abrirHunts } from './_instancias.mjs';
 
 // Regras que valem para todo planeta de hunt (Namekusei hoje; Planeta Vegeta em seguida): quando um
 // planeta novo entrar, estes testes conferem a ficha dele sem precisar de teste novo.
@@ -61,7 +62,7 @@ test('mercador só atende quem está no mesmo planeta e na mesma área', () => {
 });
 
 test('mobs nascem no planeta da área deles', () => {
-  const game = new Game({ now: 1000, random: () => 0.5 });
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 }));
   assert.ok(game.mobs.size > 0);
   for (const m of game.mobs.values()) assert.equal(m.planet, lugar(m.area).planet, m.type + ' em ' + m.area);
 });
@@ -113,7 +114,7 @@ test('Namekusei: caça automática nas três hunts originais sem ficar presa em 
 
 test('Planícies Vermelhas: Tsufurujin Guerreiro < General < Hatchiyack, os três socam e disparam ki', async () => {
   const { SOCA_E_ATIRA } = await import('../public/shared/nucleo/game.mjs');
-  const game = new Game({ now: 1000, random: () => 0.5 });
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 }));
   const mobs = [...game.mobs.values()].filter(m => m.area === 'vegeta-planicies');
   const n = t => mobs.filter(m => m.type === t).length;
   assert.deepEqual([n('tsufuruGuerreiro'), n('tsufuruGeneral'), n('hatchiyack')], [8, 5, 3]);
@@ -125,7 +126,7 @@ test('Planícies Vermelhas: Tsufurujin Guerreiro < General < Hatchiyack, os trê
 
 test('Cânions: Dodoria < Zarbon, 10 na hunt (6 / 4); Floresta Seca: Nappa < Raditz < Bardock, 16 (8 / 5 / 3)', async () => {
   const { SOCA_E_ATIRA } = await import('../public/shared/nucleo/game.mjs');
-  const game = new Game({ now: 1000, random: () => 0.5 });
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 }));
   const em = area => [...game.mobs.values()].filter(m => m.area === area);
   const n = (area, t) => em(area).filter(m => m.type === t).length;
   assert.deepEqual([n('vegeta-canions', 'dodoria'), n('vegeta-canions', 'zarbon')], [6, 4]);
@@ -143,7 +144,7 @@ test('Campos de Lava: Oozaru < Oozaru Guerreiro; Oozaru Dourado é chefe raro de
   const { SOCA_E_ATIRA, CHEFES } = await import('../public/shared/nucleo/game.mjs');
   const { renasceEm, pontoNoCirculo } = await import('../public/shared/nucleo/enemies.mjs');
   const { podeAndar } = await import('../public/shared/mundo/passagem.mjs');
-  const game = new Game({ now: 1000, random: () => 0.5 });
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 }));
   const mobs = [...game.mobs.values()].filter(m => m.area === 'vegeta-lava');
   const n = t => mobs.filter(m => m.type === t).length;
   assert.ok(n('oozaru') > n('oozaruGuerreiro') && n('oozaruGuerreiro') > 0 && n('oozaruDourado') === 1 && n('oozaruSuper') === 0);
@@ -192,7 +193,7 @@ test('Freeza BOSS: nasce em pé (Death Beam), entra na nave a 40% da vida e fica
 
 test('Grande Cratera: Rei Vegeta < Broly no lugar dos Porungas; o Freeza continua como chefe raro', async () => {
   const { SOCA_E_ATIRA } = await import('../public/shared/nucleo/game.mjs');
-  const game = new Game({ now: 1000, random: () => 0.5 });
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 }));
   const mobs = [...game.mobs.values()].filter(m => m.area === 'vegeta-cratera');
   const n = t => mobs.filter(m => m.type === t).length;
   assert.equal(n('porunga'), 0);

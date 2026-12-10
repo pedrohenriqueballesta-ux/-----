@@ -32,13 +32,14 @@ test('no SSJ4 o Kamehameha da tecla 2 continua azul e no nível do personagem',(
   assert.ok(g.cast(p,'kame').ok);assert.equal(p.charge.cor,undefined);assert.equal(p.charge.nivel,estagioKame(p.level).nivel);
 });
 test('Super Kamehameha: só no SSJ4, carmesim, último nível, custo/recarga/dano próprios e recarga separada do Kamehameha',()=>{
+  // Hunt instanciada (10/12/2026): outro jogador na mesma hunt está em outra cópia e não vê; o efeito vai no snapshot do próprio jogador.
   const {g,p,m}=cena(),obs=g.addPlayer('o');g.levar(obs,lugar('inicial'));
   assert.equal(g.cast(p,'superKamehameha').ok,false,'fora do SSJ4 não sai');
   g.cast(p,'transform');assert.equal(p.forma,'ssj4');
   const ki=p.ki;assert.ok(g.cast(p,'superKamehameha').ok);assert.equal(p.ki,ki-SUPER_KAME.custo);
   assert.equal(p.charge.cor,'carmesim');assert.equal(p.charge.nivel,ultimo);
   passar(g,KAME.carga+.05);
-  const k=g.snapshot(obs.id).kamehamehas.find(x=>x.owner===p.id);assert.ok(k);assert.equal(k.cor,'carmesim');assert.equal(k.nivel,ultimo);
+  const k=g.snapshot(p.id).kamehamehas.find(x=>x.owner===p.id);assert.ok(k);assert.equal(k.cor,'carmesim');assert.equal(k.nivel,ultimo);
   assert.ok(g.snapshot(p.id).self.superKameRemaining>0);assert.equal(g.snapshot(p.id).self.kameRemaining,0,'a recarga do Kamehameha é outra');
   passar(g,2);
   const def=100/(100+(m.defesa??1)*3);assert.equal(m.maxHp-m.hp,Math.round(p.stats.attack*SUPER_KAME.dano*def));

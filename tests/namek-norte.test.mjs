@@ -10,6 +10,7 @@ import {criarBestiario} from '../public/shared/sistemas/bestiario.mjs';
 import {faixaZeniMob} from '../public/shared/sistemas/recompensas-mobs.mjs';
 import {FOLHAS_NAMEK_NORTE} from '../public/art/cenario/namek-norte.mjs';
 import {duelo,caca} from '../ferramentas/simular_namek_norte.mjs';
+import { abrirHunts } from './_instancias.mjs';
 globalThis.Image=class {complete=true;naturalWidth=1024;};
 const {LUTADORES,drawLutador}=await import('../public/art/lutadores.mjs');
 const {art}=await import('../public/art/assets.mjs');
@@ -81,7 +82,7 @@ test('nada vaza para Planícies ou Vegeta: dano, alvo, projétil e snapshot',()=
   g.dispararProjetilMob(m,p.id);g.levar(p,lugar('vegeta-planicies'));g.tick(.05);assert.equal(g.projectiles.some(a=>a.owner===m.id),false);
 });
 test('bestiário registra as quatro fichas (com o Freeza 3ª Forma), magia de Neva, recompensas padrão e retratos',()=>{
-  const g=new Game({random:()=>.5}),fichas=criarBestiario(g.mobs.values()).filter(m=>m.area==='norte');assert.equal(fichas.length,4);
+  const g=abrirHunts(new Game({random:()=>.5})),fichas=criarBestiario(g.mobs.values()).filter(m=>m.area==='norte');assert.equal(fichas.length,4);
   const n=fichas.find(m=>m.tipo==='neva');assert.equal(n.raro,true);assert.match(n.ataques,/Magia da mão/);assert.deepEqual(n.zeni,faixaZeniMob(n.nivel,true));
   for(const f of fichas){assert.equal(f.nomePlaneta,'Namekusei');assert.deepEqual(f.recomendado,[570,690]);assert.ok(f.xp>0);assert.deepEqual(f.drops.slice(0,2).map(d=>d.item),['cristal-azul','seed15']);assert.ok(f.drops.length>2);if(f.tipo!=='freezaTerceira')assert.ok(FOLHAS_NAMEK_NORTE[f.tipo]);}
 });

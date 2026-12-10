@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { abrirHunts } from './_instancias.mjs';
 globalThis.Image = class { complete = true; naturalWidth = 1024; };
 const { Game } = await import('../public/shared/nucleo/game.mjs');
 const { PARADO } = await import('../public/art/parado.mjs');
@@ -10,7 +11,7 @@ const { VOADORES } = await import('../public/art/voadores.mjs');
 // Tipo de mob no mundo → `kind` da caminhada (PASSO). Os que voam pairam parados e ficam de fora (Pedro, 10/11/2026).
 const KIND = { subboss: 'alien', freezaBoss: 'freezaPe' };
 test('todo mob que anda no mundo tem folha PARADO (5×4) com a imagem registrada', () => {
-  const tipos = new Set([...new Game({ now: 1000 }).mobs.values()].map(m => m.type).filter(t => !(t in VOADORES)));
+  const tipos = new Set([...abrirHunts(new Game({ now: 1000 })).mobs.values()].map(m => m.type).filter(t => !(t in VOADORES)));
   assert.ok(tipos.size >= 20);
   for (const t of tipos) {
     const kind = KIND[t] || t, p = PARADO[kind];

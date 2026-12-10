@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, PLANETS, lugar } from '../public/shared/index.mjs';
 import { naEscala } from '../public/shared/nucleo/config.mjs';
 import { podeAndar, emTerra } from '../public/shared/mundo/passagem.mjs';
+import { abrirHunts } from './_instancias.mjs';
 
 const world = () => new Game({ now: 1000, populate: false, random: () => 0.99 });
 
@@ -34,7 +35,7 @@ test('quem nasce dentro da água consegue sair dela', () => {
 
 test('regiões e mobs de cada planeta ficam em terra firme, e o mercador na Vila', async () => {
   const { ZONES, MERCHANT } = await import('../public/shared/nucleo/config.mjs');
-  const game = new Game({ now: 1000, random: () => 0.5 });
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 }));
   const mobs = [...game.mobs.values()];
   assert.ok(mobs.filter(m => m.area === 'inicial').length >= 12, 'Planícies com mobs suficientes');
   assert.ok(mobs.filter(m => m.area === 'media').length >= 8, 'Campo de Batalha com mobs suficientes');
@@ -75,7 +76,7 @@ test('casas destruídas ficam no Campo de Batalha, em terra, longe do subchefe',
   const { HOUSES, ZONES } = await import('../public/shared/nucleo/config.mjs');
   const campo = ZONES.find(z => z.id === 'media'), ruinas = HOUSES.filter(c => c.ruina);
   assert.equal(ruinas.length, 6);
-  const game = new Game({ now: 1000, random: () => 0.5 }), chefe = [...game.mobs.values()].find(m => m.type === 'subboss');
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 })), chefe = [...game.mobs.values()].find(m => m.type === 'subboss');
   for (const c of ruinas) {
     assert.ok(c.x > campo.x && c.x < campo.x + campo.w && c.y > campo.y && c.y < campo.y + campo.h, 'ruína ' + c.sprite + ' fora do Campo de Batalha');
     assert.ok(emTerra('namek', c.x, c.y));
@@ -120,7 +121,7 @@ test('cada portal fica em chão andável e é alcançável a pé da chegada da s
 
 test('todos os mobs das hunts têm rota contínua e livre de colisões desde a chegada', async () => {
   const { caminhoPorTerra, pesLivres, pontoAlcancavelDesde } = await import('../public/shared/mundo/passagem.mjs');
-  const game = new Game({ now: 1000, random: () => 0.5 });
+  const game = abrirHunts(new Game({ now: 1000, random: () => 0.5 }));
   for (const planeta of Object.values(PLANETS).filter(p => p.hunts)) for (const id of planeta.hunts) {
     const hunt = lugar(id), mobs = [...game.mobs.values()].filter(m => m.area === id);
     assert.ok(mobs.length > 0, id + ': tem alvos para validar');

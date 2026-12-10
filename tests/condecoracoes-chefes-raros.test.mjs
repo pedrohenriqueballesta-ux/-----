@@ -55,10 +55,11 @@ function nascer(g,m){
 function perto(g,p,m){
   g.levar(p,lugar(m.area));p.x=m.x;p.y=m.y;p.connected=true;
 }
-function neva(g){return [...g.mobs.values()].find(m=>m.type==='neva');}
+// Hunt instanciada: a Neva é a da cópia da Cratera de Nail do jogador.
+function neva(g,p){g.levar(p,lugar('norte'));return [...g.mobs.values()].find(m=>m.type==='neva'&&m.instancia===p.id);}
 
 test('só o ciclo natural do raro da hunt conta e mantém o crédito de combate por personagem',()=>{
-  const g=new Game(), p=g.addPlayer('p','Primeiro'), q=g.addPlayer('q','Segundo'), raro=neva(g);
+  const g=new Game(), p=g.addPlayer('p','Primeiro'), q=g.addPlayer('q','Segundo'), raro=neva(g,p);
   nascer(g,raro);perto(g,p,raro);perto(g,q,raro);
   assert.equal(g.hit(p,raro,1e9,{credito:q}),true);
   assert.equal(g.hit(p,raro,1e9,{credito:q}),false);
@@ -97,7 +98,7 @@ test('o servidor grava abate e medalha na mesma transação, sem aceitar contado
     let base='http://127.0.0.1:'+app.port;
     const u=await criarSessaoTeste(base,'Matador QA');
     const hud=d=>postTeste(base,'hud',{aba:'condecoracoes',...d},u.token);
-    const p=app.game.players.get(u.playerId), raro=neva(app.game);
+    const p=app.game.players.get(u.playerId), raro=neva(app.game,p);
     p.abatesChefesRarosHunt=9;
     assert.deepEqual(obtidas((await hud({abatesChefesRarosHunt:1000})).dados.colecao.filter(d=>d.categoria==='chefes')),[]);
     assert.equal((await hud({operacao:'destacar',ids:['rare_boss_1000']})).dados.ok,false);

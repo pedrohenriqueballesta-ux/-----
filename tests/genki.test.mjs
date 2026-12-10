@@ -123,7 +123,8 @@ test('snapshots e dano ficam no mesmo lugar; sem PvP e sem acertar dentro da saf
   const { g,p,mob } = cena(), alvo = mob(400), outro = g.addPlayer('outro'), longe = g.addPlayer('longe');
   g.levar(outro,lugar(p.area)); outro.x = alvo.x; outro.y = alvo.y; outro.seguroAte = 0;
   const vida = outro.hp; p.targetId = alvo.id; g.cast(p,'genki');
-  assert.equal(g.snapshot(outro.id).genkiCharges.length,1); assert.equal(g.snapshot(longe.id).genkiCharges.length,0);
+  // Hunt instanciada (10/12/2026): outro jogador na mesma hunt está em outra cópia e não vê; o efeito vai no snapshot do próprio jogador.
+  assert.equal(g.snapshot(p.id).genkiCharges.length,1); assert.equal(g.snapshot(outro.id).genkiCharges.length,0); assert.equal(g.snapshot(longe.id).genkiCharges.length,0);
   passar(g,4); assert.equal(outro.hp,vida);
   // O efeito já terminou neste instante; nova cena para conferir a explosão no impacto.
   const c = cena(), m = c.mob(400); c.p.targetId = m.id; c.g.cast(c.p,'genki');
