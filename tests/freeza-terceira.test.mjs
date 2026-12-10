@@ -106,6 +106,7 @@ test('Supernova: não é o primeiro golpe; depois carrega com o dedo erguido e a
   const hp = p.hp; for (let i = 0; i < 80 && bolas().length; i++) { p.x += 3; g.tick(.05); }
   assert.ok(p.hp < hp, 'acertou mesmo com o alvo andando');
   assert.ok(g.events.some(e => e.type === 'impactoSupernovaTerceira' && e.alvoId === p.id && e.radius === S.raio), 'explosão no alvo');
+  assert.ok(existsSync(new URL('../public/assets/skills/supernova-terceira/explosao.png', import.meta.url)), 'arte da explosão');
 });
 test('Supernova: a explosão pega quem está perto do alvo e poupa quem está longe', () => {
   const S = SUPERNOVA_TERCEIRA, { g, p, m } = cenaSupernova();

@@ -12,6 +12,7 @@ import { SUPERNOVA_BOO, CLONES_BOO } from '../shared/tecnicas/majin-boo.mjs';
 import { ESPECIAIS_FLORESTA } from '../shared/sistemas/chefes-floresta.mjs';
 import { CHUVA_RAIOS_MORTE, SUPERNOVA_TERCEIRA, DEDO_SUPERNOVA } from '../shared/sistemas/freeza-terceira.mjs';
 import { SHEET_VIEWS } from '../art/sheet-views.mjs';
+import { carregarSupernovaTerceira, desenharExplosaoSupernovaTerceira, EXPLOSAO_SUPERNOVA_TERCEIRA } from '../render/vfx/supernova-terceira.mjs';
 import { carregarRaioDaMorte, desenharVooRaioDaMorte, desenharImpactoRaioDaMorte, IMPACTO_RAIO_MORTE } from '../render/vfx/raio-da-morte.mjs';
 import { alturaBoo, carregarBoo, drawBoo, palmaRajadaBoo, pontaAntenaChocolate } from '../art/personagens/majin-boo/boo.mjs';
 import { carregarRaioChocolate, desenharRaioChocolate, desenharChocolateAtordoado } from '../render/vfx/chocolate-beam.mjs';
@@ -296,7 +297,7 @@ function aplicarSnapshot(texto){
     if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
     if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) { carregarKame(KAME_CELL.nivel); carregarImpactoKame(); }
-    if (snapshot.mobs.some(m => m.type === 'freezaTerceira')) carregarRaioDaMorte();
+    if (snapshot.mobs.some(m => m.type === 'freezaTerceira')) { carregarRaioDaMorte(); carregarSupernovaTerceira(); }
     for (const effect of snapshot.events) {
       if (seenEvents.has(effect.id)) continue;
       seenEvents.add(effect.id);
@@ -789,7 +790,7 @@ function effects(time) {
       const p = age / 0.7; ctx.save(); ctx.globalAlpha = 1 - p;
       ctx.strokeStyle = '#d9b37a'; ctx.lineWidth = 8 * (1 - p) + 2; ctx.beginPath(); ctx.ellipse(e.x, e.y, e.radius * (0.4 + p * 0.7), e.radius * (0.4 + p * 0.7) * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();   // a rachadura entra como imagem (pedido do Pedro, 06/11), quando a arte chegar
-    } else if ((e.type === 'supernova' || e.type === 'impactoSupernovaTerceira') && age < 0.9) {   // explosão da Supernova no ponto marcado (e no alvo, na 3ª Forma)
+    } else if (e.type === 'supernova' && age < 0.9) {   // explosão da Supernova no ponto marcado
       const p = age / 0.9; ctx.save(); ctx.globalAlpha = 1 - p; ctx.globalCompositeOperation = 'lighter';
       const r = e.radius * (0.6 + p * 0.7), g = ctx.createRadialGradient(e.x, e.y - 20, 10, e.x, e.y - 20, r);
       g.addColorStop(0, '#fffbe0'); g.addColorStop(0.35, '#ffb347'); g.addColorStop(0.75, '#ff3d1a'); g.addColorStop(1, '#ff000000');
@@ -1307,6 +1308,9 @@ function frame(now) {
     });
   }
   for (const g of snapshot.genkiExplosions || []) adicionarEfeito(g, () => desenharGenki(ctx, 'explosao', g, time));
+  // Explosão da Supernova do Freeza 3ª Forma: arte do Pedro (10/12/2026), no ponto onde a bola acertou.
+  for (const e of snapshot.events || []) if (e.type === 'impactoSupernovaTerceira' && time >= e.at && time - e.at < EXPLOSAO_SUPERNOVA_TERCEIRA.duracao)
+    adicionarEfeito(e, () => desenharExplosaoSupernovaTerceira(ctx, e, time, e), .05);
   for (const e of snapshot.events || []) if (e.type === 'impactoRaioMorte' && time >= e.at && time - e.at < IMPACTO_RAIO_MORTE.duracao) {
     const mob = snapshot.mobs.find(m => m.id === e.alvoId), pes = renderPositions.get(e.alvoId) || e;
     adicionarEfeito(pes, () => desenharImpactoRaioDaMorte(ctx, e, time, pes, mob ? topoDoMob(mob) : 70), .03);

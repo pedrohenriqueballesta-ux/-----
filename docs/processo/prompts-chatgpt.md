@@ -11,7 +11,7 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
-## Freeza 3ª Forma — explosão da Supernova (09/12/2026) — pasta `~/Desktop/Freeza 3a Forma - Supernova - pedir ao GPT/`
+## Freeza 3ª Forma — explosão da Supernova (09/12/2026), FEITA (veio 1024×1024 certinho) — pasta `~/Desktop/Freeza 3a Forma - Supernova - pedir ao GPT/`
 
 A 6ª folha (pose) já chegou e está no jogo; a bola reaproveita `freeza-supernova-bola.webp` do Freeza BOSS. Falta só a
 explosão: 1024×1024, 4×4, 16 quadros, fundo preto, centro no centro da célula, ~230 px no maior quadro (= raio de 110

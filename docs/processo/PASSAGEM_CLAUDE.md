@@ -1078,6 +1078,7 @@ As seis folhas, espelhamento, Genki e prévias seguem na mesma entrega; sem PR/m
   (ponta do dedo por direção em `DEDO_SUPERNOVA`); ao soltar, a bola PERSEGUE o alvo (projétil target, visual
   `supernovaTerceira`) e explode em área: mesmo dano (×4 o ataque) em quem estiver a até 110 do alvo. Recarga própria
   de 20 s, separada da Chuva; a primeira só 6 s depois de ele ver alguém. A bola reaproveita a arte da Supernova do
-  Freeza BOSS; a explosão ainda é a do Freeza BOSS por código até chegar a arte pedida. NÚMEROS PROVISÓRIOS.
+  Freeza BOSS; a explosão é arte própria (ChatGPT, 10/12/2026, `assets/skills/supernova-terceira/explosao.png`, fundo preto
+  virou transparência), desenhada por `render/vfx/supernova-terceira.mjs` com o diâmetro da área. NÚMEROS PROVISÓRIOS.
 - Arte: 5 folhas do Pedro, recorte `conectado` com tolerância 220 e bolsões 90 (a pele rosa e a cabeça roxa somem no
   recorte padrão).
