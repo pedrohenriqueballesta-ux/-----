@@ -228,6 +228,8 @@ function balancearInimigo(tipo, especies, base, [inicio, fim]) {
 // Segundos até o mob voltar depois de derrotado.
 // Chefe raro (decisão do Pedro, 03/11): volta num tempo sorteado entre 45 e 90 minutos.
 export const CHEFE_RARO = { minimo: 45 * 60, maximo: 90 * 60 };
+// Chefe por tempo das hunts (10/12/2026): não usa mais estes tempos — aparece por sorteio da hora de caça
+// (sistemas/sorteio-chefes.mjs). Ficam para chefe raro fora de hunt instanciada (hoje nenhum).
 // Tempo de cada chefe raro, por tipo. Oozaru Super (Pedro, 05/11): entre 6 e 12 horas, "muito forte e raro".
 export const TEMPO_CHEFE_RARO = { tenshinhanBoss: CHEFE_RARO, neva: CHEFE_RARO, boss: CHEFE_RARO, maquinaPilaf: CHEFE_RARO, c20: CHEFE_RARO, oozaruSuper: { minimo: 6 * 3600, maximo: 12 * 3600 },
   oozaruDourado: { minimo: 6 * 3600, maximo: 12 * 3600 },
