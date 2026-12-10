@@ -1074,5 +1074,10 @@ As seis folhas, espelhamento, Genki e prévias seguem na mesma entrega; sem PR/m
   (ChatGPT, 09/12/2026) em `assets/skills/raio-da-morte/` (fundo preto virou transparência), desenhada por
   `render/vfx/raio-da-morte.mjs`: o raio sai da ponta dos dedos e desce ao peito do alvo; cada acerto emite
   `impactoRaioMorte` e a explosão (16 quadros, 0,5 s) acompanha o alvo.
+- **Supernova** (6ª folha, 09/12/2026, `SUPERNOVA_TERCEIRA`): ergue o dedo e a bola cresce em cima dele por 1,4 s
+  (ponta do dedo por direção em `DEDO_SUPERNOVA`); ao soltar, a bola PERSEGUE o alvo (projétil target, visual
+  `supernovaTerceira`) e explode em área: mesmo dano (×4 o ataque) em quem estiver a até 110 do alvo. Recarga própria
+  de 20 s, separada da Chuva; a primeira só 6 s depois de ele ver alguém. A bola reaproveita a arte da Supernova do
+  Freeza BOSS; a explosão ainda é a do Freeza BOSS por código até chegar a arte pedida. NÚMEROS PROVISÓRIOS.
 - Arte: 5 folhas do Pedro, recorte `conectado` com tolerância 220 e bolsões 90 (a pele rosa e a cabeça roxa somem no
   recorte padrão).
