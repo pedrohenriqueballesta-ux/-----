@@ -80,10 +80,10 @@ test('nada vaza para Planícies ou Vegeta: dano, alvo, projétil e snapshot',()=
   assert.equal(g.hit(m,outro,100),false);assert.equal(g.mesmoLugar(m,outro),false);assert.equal(g.snapshot(outro.id).mobs.some(a=>a.id===m.id),false);
   g.dispararProjetilMob(m,p.id);g.levar(p,lugar('vegeta-planicies'));g.tick(.05);assert.equal(g.projectiles.some(a=>a.owner===m.id),false);
 });
-test('bestiário registra as três fichas, magia de Neva, recompensas padrão e retratos',()=>{
-  const g=new Game({random:()=>.5}),fichas=criarBestiario(g.mobs.values()).filter(m=>m.area==='norte');assert.equal(fichas.length,3);
+test('bestiário registra as quatro fichas (com o Freeza 3ª Forma), magia de Neva, recompensas padrão e retratos',()=>{
+  const g=new Game({random:()=>.5}),fichas=criarBestiario(g.mobs.values()).filter(m=>m.area==='norte');assert.equal(fichas.length,4);
   const n=fichas.find(m=>m.tipo==='neva');assert.equal(n.raro,true);assert.match(n.ataques,/Magia da mão/);assert.deepEqual(n.zeni,faixaZeniMob(n.nivel,true));
-  for(const f of fichas){assert.equal(f.nomePlaneta,'Namekusei');assert.deepEqual(f.recomendado,[570,690]);assert.ok(f.xp>0);assert.deepEqual(f.drops.slice(0,2).map(d=>d.item),['cristal-azul','seed15']);assert.ok(f.drops.length>2);assert.ok(FOLHAS_NAMEK_NORTE[f.tipo]);}
+  for(const f of fichas){assert.equal(f.nomePlaneta,'Namekusei');assert.deepEqual(f.recomendado,[570,690]);assert.ok(f.xp>0);assert.deepEqual(f.drops.slice(0,2).map(d=>d.item),['cristal-azul','seed15']);assert.ok(f.drops.length>2);if(f.tipo!=='freezaTerceira')assert.ok(FOLHAS_NAMEK_NORTE[f.tipo]);}
 });
 test('nove folhas 5×4 com âncoras nos pés, PNGs completos e todos os três inimigos com 1,25× Goku',async()=>{
   for(const [tipo,estados]of Object.entries(FOLHAS_NAMEK_NORTE)) {

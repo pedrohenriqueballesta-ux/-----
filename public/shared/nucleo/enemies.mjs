@@ -26,7 +26,9 @@ const ATRIBUTOS = {
     // Percepção 250 provisória: evita que o tamanho dos corpos atraia grupos inteiros na ilha estreita.
     nail: { level:30, hp:2200, attack:64, xp:260, defesa:24, speed:104, corpo:20, aggro:250, name:'Nail' },
     piccoloDaimaoh: { level:40, hp:4900, attack:120, xp:1100, defesa:40, speed:100, corpo:22, aggro:250, name:'Piccolo Daimaoh' },
-    neva: { level:40, hp:40000, attack:200, xp:35000, defesa:65, speed:85, corpo:25, name:'Neva' }
+    neva: { level:40, hp:40000, attack:200, xp:35000, defesa:65, speed:85, corpo:25, name:'Neva' },
+    // Freeza 3ª Forma (Pedro, 09/12/2026): chefe raro novo, mais forte e mais raro que a Neva. PROVISÓRIO.
+    freezaTerceira: { level:40, hp:60000, attack:230, xp:50000, defesa:70, speed:92, corpo:26, name:'Freeza 3ª Forma' }
   },
   inicial: {
     passaro: { level:5, hp: 42, attack: 8, xp: 10, defesa: 1, speed: 115, name: 'Pássaro de Namek' },
@@ -171,6 +173,7 @@ export const CHEFES_TESTE = Object.freeze([
   { type:'boss', area:'dificil' },
   { type:'oozaruDourado', area:'vegeta-lava' },
   { type:'neva', area:'norte' },
+  { type:'freezaTerceira', area:'norte' },
   { type:'freezaBoss', area:'vegeta-cratera' },
   { type:'cellSemiperfeito', area:'terra-deserto', id:'cellSemiperfeito:terra-deserto', pessoal:true, distancia:220 },
   { type:'cellSemiperfeito', area:'terra-ilha', id:'cellSemiperfeito:terra-ilha', pessoal:true, distancia:220 },
@@ -228,7 +231,9 @@ export const CHEFE_RARO = { minimo: 45 * 60, maximo: 90 * 60 };
 // Tempo de cada chefe raro, por tipo. Oozaru Super (Pedro, 05/11): entre 6 e 12 horas, "muito forte e raro".
 export const TEMPO_CHEFE_RARO = { tenshinhanBoss: CHEFE_RARO, neva: CHEFE_RARO, boss: CHEFE_RARO, maquinaPilaf: CHEFE_RARO, c20: CHEFE_RARO, oozaruSuper: { minimo: 6 * 3600, maximo: 12 * 3600 },
   oozaruDourado: { minimo: 6 * 3600, maximo: 12 * 3600 },
-  freezaBoss: { minimo: 6 * 3600, maximo: 12 * 3600 } };   // Freeza: provisório, como o Oozaru Super
+  freezaBoss: { minimo: 6 * 3600, maximo: 12 * 3600 },   // Freeza: provisório, como o Oozaru Super
+  // Freeza 3ª Forma (Pedro, 09/12/2026: "resp mais raro" que a Neva): entre 3 e 6 horas, PROVISÓRIO.
+  freezaTerceira: { minimo: 3 * 3600, maximo: 6 * 3600 } };
 export function janelaRenascimento(tipo, area) {
   if (TEMPO_CHEFE_RARO[tipo]) return TEMPO_CHEFE_RARO[tipo];
   if (tipo === 'subboss') return { minimo: 60, maximo: 60 };
@@ -259,9 +264,13 @@ export const CHEFES_RAROS = {
   // Tenshinhan BOSS: num ponto sorteado da Floresta do Sudeste (Pedro, 04/12/2026); tempo provisório (o de chefe raro).
   'terra-floresta': { todaHunt: true, aviso: 'apareceu na Floresta do Sudeste!' }
 };
+// Chefe raro com lugar próprio, quando divide a hunt com outro (vale antes do da área).
+// Freeza 3ª Forma: num ponto sorteado da Cratera de Nail, longe do círculo da Neva (Pedro, 09/12/2026).
+export const CHEFE_RARO_POR_TIPO = { freezaTerceira: { todaHunt: true, aviso: 'surgiu na Cratera de Nail!' } };
+export const chefeRaroDe = (tipo, area) => CHEFE_RARO_POR_TIPO[tipo] || CHEFES_RAROS[area];
 export const CIRCULO_DO_CHEFE = CHEFES_RAROS.dificil;
-export function pontoNoCirculo(random, area = 'dificil') {
-  const c = CHEFES_RAROS[area];
+export function pontoNoCirculo(random, area = 'dificil', tipo = null) {
+  const c = chefeRaroDe(tipo, area);
   const z = areaPorId(area);
   if (c.todaHunt) for (let i = 0; i < 300; i++) {
     const x = z.x + random() * z.w, y = z.y + random() * z.h;
@@ -324,6 +333,7 @@ export function spawnPoints(random) {
     // Os oito Nails ficam na metade sul, perto da chegada; Piccolos ocupam o norte.
     ...espalhar(random, 'norte', 16, i => i < 8 ? 'piccoloDaimaoh' : 'nail', { passo:120, raio:(22 + 22) / 0.6 }),
     { type:'neva', ...pontoNoCirculo(random,'norte'), area:'norte', raro:true },
+    { type:'freezaTerceira', ...pontoNoCirculo(random,'norte','freezaTerceira'), area:'norte', raro:true },
     // Subchefe na cratera grande do Campo de Batalha; chefe no centro da arena do Planalto.
     { type: 'subboss', x: naEscala(3330), y: naEscala(2280), area: 'media' },
     // Planalto do Porunga: só Porungas (decisão do Pedro, 03/11) e o chefe raro no círculo.
