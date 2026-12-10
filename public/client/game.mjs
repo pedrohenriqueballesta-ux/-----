@@ -10,7 +10,8 @@ import { ALTURA_PICCOLO, maosLightGrenade, colunaGranadaPiccolo, carregarPiccolo
 import { carregarEfeitosBoo, desenharCargaBoo, desenharEfeitoBoo } from '../render/vfx/majin-boo.mjs';
 import { SUPERNOVA_BOO, CLONES_BOO } from '../shared/tecnicas/majin-boo.mjs';
 import { ESPECIAIS_FLORESTA } from '../shared/sistemas/chefes-floresta.mjs';
-import { CHUVA_RAIOS_MORTE } from '../shared/sistemas/freeza-terceira.mjs';
+import { CHUVA_RAIOS_MORTE, SUPERNOVA_TERCEIRA, DEDO_SUPERNOVA } from '../shared/sistemas/freeza-terceira.mjs';
+import { SHEET_VIEWS } from '../art/sheet-views.mjs';
 import { carregarRaioDaMorte, desenharVooRaioDaMorte, desenharImpactoRaioDaMorte, IMPACTO_RAIO_MORTE } from '../render/vfx/raio-da-morte.mjs';
 import { alturaBoo, carregarBoo, drawBoo, palmaRajadaBoo, pontaAntenaChocolate } from '../art/personagens/majin-boo/boo.mjs';
 import { carregarRaioChocolate, desenharRaioChocolate, desenharChocolateAtordoado } from '../render/vfx/chocolate-beam.mjs';
@@ -61,7 +62,7 @@ import { $, notify, mensagemChat, atualizarHud, ligarHud, alternarCaca, alternar
 import { instalarStatusPopout } from './stats-popout.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
-import { CAMERA, clampZoom, zoomFromWheel, cameraView, retanguloDoDesenho, worldFromPointer, advancePose, mobStrikeProgress } from '../render/mapa/camera.mjs';
+import { CAMERA, clampZoom, zoomFromWheel, cameraView, retanguloDoDesenho, worldFromPointer, advancePose, mobStrikeProgress, spriteFacing } from '../render/mapa/camera.mjs';
 // Especiais dos chefes da Floresta do Sudeste: folha 'Especial' durante o golpe e cor de cada projétil.
 const GOLPES_ESPECIAIS_FLORESTA = new Set(Object.values(ESPECIAIS_FLORESTA).map(e => e.golpe));
 // Freeza 3ª Forma: na Chuva de Raios da Morte a pose dos dois dedos (coluna do disparo) fica firme durante toda a
@@ -69,6 +70,34 @@ const GOLPES_ESPECIAIS_FLORESTA = new Set(Object.values(ESPECIAIS_FLORESTA).map(
 function progressoChuvaRaios(strike, time) {
   if (strike?.kind !== CHUVA_RAIOS_MORTE.golpe || time < strike.release || time >= strike.until) return undefined;
   return time < strike.fimRajada ? 0.65 : 0.9;
+}
+// Supernova do Freeza 3ª Forma: coluna 1 (erguendo o braço) no comecinho, coluna 2 (dedo para cima) e coluna 3 (brilho
+// maior) durante a carga, coluna 4 (arremesso) na recuperação.
+function progressoSupernovaTerceira(strike, time) {
+  if (strike?.kind !== SUPERNOVA_TERCEIRA.golpe || time < strike.started || time >= strike.until) return undefined;
+  if (time >= strike.release) return 0.9;
+  const f = (time - strike.started) / (strike.release - strike.started);
+  return f < 0.15 ? 0.1 : f < 0.5 ? 0.4 : 0.6;
+}
+// Ponta do dedo erguido no mundo, conforme a direção em que ele está virado (a folha espelha os lados esquerdos).
+function dedoSupernova(pos, facing) {
+  const view = SHEET_VIEWS[spriteFacing(facing)], [dx, alto] = DEDO_SUPERNOVA[view.row];
+  return { x: pos.x + (view.flip ? -dx : dx), y: pos.y - alto };
+}
+// A bola (arte da Supernova do Freeza BOSS) com um brilho em volta; `d` = diâmetro.
+function bolaSupernovaTerceira(x, y, d, time) {
+  const img = art.supernova, pulso = 1 + Math.sin(time * 18) * 0.04;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, d * 0.2, x, y, d * 0.9); g.addColorStop(0, '#ffb34766'); g.addColorStop(1, '#ff3a0000');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, d * 0.9, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  if (img.complete && img.naturalWidth) ctx.drawImage(img, x - d * pulso / 2, y - d * pulso / 2, d * pulso, d * pulso);
+}
+// Na carga, a bola nasce na ponta do dedo e cresce para cima dele.
+function cargaSupernovaTerceira(m, t, time) {
+  const B = SUPERNOVA_TERCEIRA.bola, pos = renderPositions.get(m.id) || m;
+  const p = Math.min(1, Math.max(0, (time - t.started) / (t.until - t.started))), e = p * p * (3 - 2 * p);
+  const d = B.inicial + (B.final - B.inicial) * e, dedo = dedoSupernova(pos, m.facing);
+  bolaSupernovaTerceira(dedo.x, dedo.y - d * 0.45, d, time);
 }
 const CORES_ESPECIAIS_FLORESTA = {
   superDodonpa: { raio: 11, nucleo: '#fff0fa', meio: '#ff3fb4', borda: '#c0008a88' },
@@ -609,7 +638,7 @@ function drawMob(m, pos, time) {
   if (snapshot.self?.targetId === m.id) { ctx.strokeStyle = '#f3c47b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 3, boss ? 39 : 24, boss ? 17 : 11, 0, 0, Math.PI * 2); ctx.stroke(); }
   const hit = floating.some(e => e.targetId === m.id && e.type === 'damage' && time - e.at >= 0 && time - e.at < 0.12);
   const phase = ((Number(m.id.replace(/\D/g, '')) || 0) % 16) / 16;
-  const attackProgress = progressoChuvaRaios(m.strike, time) ?? mobStrikeProgress(m.strike, time);
+  const attackProgress = progressoChuvaRaios(m.strike, time) ?? progressoSupernovaTerceira(m.strike, time) ?? mobStrikeProgress(m.strike, time);
   const facing = attackProgress !== null ? m.strike.direction : pos.facing;
   if (m.transicao) auraFreeza(pos.x, pos.y, (time - m.transicao.started) / (m.transicao.until - m.transicao.started), time);
   ctx.save(); if (hit) ctx.filter = 'brightness(1.7) saturate(.6)';
@@ -618,7 +647,7 @@ function drawMob(m, pos, time) {
   const drawn = (voa && drawVoador(ctx, m.type, pos.x, pos.y, time, facing, phase, attackProgress))
     || (m.type === 'guerreiro' && drawGuerreiro(ctx, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, time))
     || (m.type === 'freezaBoss' && drawFreezaBoss(ctx, m.forma || 'pe', pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, time))
-    || (m.type in LUTADORES && drawLutador(ctx, m.type, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot' || (m.strike?.kind === 'absorcao' && 'Absorcao') || (m.strike?.kind === 'cauda' && 'Cauda') || (m.strike?.kind === 'kameCell' && 'Kame') || (m.strike?.kind === 'regeneracao' && 'Regeneracao') || (m.strike?.kind === 'rajadasBrancas' && 'Rajadas') || (m.strike?.kind === 'deathBall' && 'Deathball') || ((GOLPES_ESPECIAIS_FLORESTA.has(m.strike?.kind) || m.strike?.kind === CHUVA_RAIOS_MORTE.golpe) && 'Especial'), time))
+    || (m.type in LUTADORES && drawLutador(ctx, m.type, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot' || (m.strike?.kind === 'absorcao' && 'Absorcao') || (m.strike?.kind === 'cauda' && 'Cauda') || (m.strike?.kind === 'kameCell' && 'Kame') || (m.strike?.kind === 'regeneracao' && 'Regeneracao') || (m.strike?.kind === 'rajadasBrancas' && 'Rajadas') || (m.strike?.kind === 'deathBall' && 'Deathball') || ((GOLPES_ESPECIAIS_FLORESTA.has(m.strike?.kind) || m.strike?.kind === CHUVA_RAIOS_MORTE.golpe) && 'Especial') || (m.strike?.kind === SUPERNOVA_TERCEIRA.golpe && 'Supernova'), time))
     || (m.type === 'veterano' && drawVeterano(ctx, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot', time)) || (m.type === 'boss'
     ? drawFreeza(ctx, pos.x, pos.y, size + 8, h + 5, time, m.moving, facing, phase, attackProgress, pos.travelled)
     : corpoACorpo
@@ -760,7 +789,7 @@ function effects(time) {
       const p = age / 0.7; ctx.save(); ctx.globalAlpha = 1 - p;
       ctx.strokeStyle = '#d9b37a'; ctx.lineWidth = 8 * (1 - p) + 2; ctx.beginPath(); ctx.ellipse(e.x, e.y, e.radius * (0.4 + p * 0.7), e.radius * (0.4 + p * 0.7) * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();   // a rachadura entra como imagem (pedido do Pedro, 06/11), quando a arte chegar
-    } else if (e.type === 'supernova' && age < 0.9) {   // explosão da Supernova no ponto marcado
+    } else if ((e.type === 'supernova' || e.type === 'impactoSupernovaTerceira') && age < 0.9) {   // explosão da Supernova no ponto marcado (e no alvo, na 3ª Forma)
       const p = age / 0.9; ctx.save(); ctx.globalAlpha = 1 - p; ctx.globalCompositeOperation = 'lighter';
       const r = e.radius * (0.6 + p * 0.7), g = ctx.createRadialGradient(e.x, e.y - 20, 10, e.x, e.y - 20, r);
       g.addColorStop(0, '#fffbe0'); g.addColorStop(0.35, '#ffb347'); g.addColorStop(0.75, '#ff3d1a'); g.addColorStop(1, '#ff000000');
@@ -1233,6 +1262,12 @@ function frame(now) {
       // (amarelo, fino e rápido). Projéteis target, como os dos Androides.
       // Raio da Morte do Freeza 3ª Forma: arte do Pedro (09/12/2026), da ponta dos dedos ao peito do alvo.
       if (s.visual === CHUVA_RAIOS_MORTE.visual) { desenharVooRaioDaMorte(ctx, s, time, pos); return; }
+      // Supernova do Freeza 3ª Forma: a bola sai de cima do dedo e desce até o peito do alvo enquanto voa.
+      if (s.visual === SUPERNOVA_TERCEIRA.visual) {
+        const d = SUPERNOVA_TERCEIRA.bola.final, f = Math.min(1, Math.max(0, (time - s.started) / Math.max(1e-3, (s.chegaEm ?? s.started + 1) - s.started)));
+        const alto = DEDO_SUPERNOVA[2][1] + d * 0.45, fim = 32;
+        bolaSupernovaTerceira(pos.x, pos.y - (alto + (fim - alto) * f), d, time); return;
+      }
       const cores = CORES_ESPECIAIS_FLORESTA[s.visual];
       if (cores) {
         const x = pos.x, y = pos.y - 36, r = cores.raio * (1 + .12 * Math.sin(now / 60));
@@ -1321,6 +1356,7 @@ function frame(now) {
   for (const d of drawables) if (d.y > camera.y - 150 && d.y < camera.y + height / camera.scale + Math.max(350,d.extensaoAcima ?? 0)) d.draw();
   if (world.id === 'terra') for (const npc of npcPontosTerra()) desenharBalaoNpc(ctx, npc, position);
   for (const m of snapshot.mobs) if (m.telegraph?.kind === 'supernova') bolaSupernova(m, m.telegraph, time);
+  for (const m of snapshot.mobs) if (m.telegraph?.supernovaTerceira) cargaSupernovaTerceira(m, m.telegraph, time);
   for (const m of snapshot.mobs) if (m.telegraph?.kind === 'bolaNegra') bolaNegra(m, m.telegraph, time);
   effects(time);
   const guia = tutorial?.alvoMapa();

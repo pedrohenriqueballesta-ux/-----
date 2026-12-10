@@ -116,6 +116,7 @@ import { FREEZA_TERCEIRA_PASSO } from './personagens/freeza-terceira/freeza-terc
 import { FREEZA_TERCEIRA_SOCO } from './personagens/freeza-terceira/freeza-terceira-soco.mjs';
 import { FREEZA_TERCEIRA_KI } from './personagens/freeza-terceira/freeza-terceira-ki.mjs';
 import { FREEZA_TERCEIRA_ESPECIAL } from './personagens/freeza-terceira/freeza-terceira-especial.mjs';
+import { FREEZA_TERCEIRA_SUPERNOVA } from './personagens/freeza-terceira/freeza-terceira-supernova.mjs';
 import { TAO_CYBORG_PASSO } from './personagens/tao-cyborg/tao-cyborg-andar.mjs';
 import { TAO_CYBORG_SOCO } from './personagens/tao-cyborg/tao-cyborg-soco.mjs';
 import { TAO_CYBORG_KI } from './personagens/tao-cyborg/tao-cyborg-ki.mjs';
@@ -253,7 +254,7 @@ export const GOLPE = { ...Object.fromEntries(Object.entries(FOLHAS_NAMEK_NORTE).
   tenshinhan: [TENSHINHAN_SOCO, 'tenshinhanGolpe'], tenshinhanKi: [TENSHINHAN_KI, 'tenshinhanKi'],
   chaos: [CHAOS_SOCO, 'chaosGolpe'], chaosKi: [CHAOS_KI, 'chaosKi'],
   // Freeza 3ª Forma (Pedro, 09/12/2026): soco, rajada de ki e a Chuva de Raios da Morte (especial).
-  freezaTerceira: [FREEZA_TERCEIRA_SOCO, 'freezaTerceiraGolpe'], freezaTerceiraKi: [FREEZA_TERCEIRA_KI, 'freezaTerceiraKi'], freezaTerceiraEspecial: [FREEZA_TERCEIRA_ESPECIAL, 'freezaTerceiraEspecial'],
+  freezaTerceira: [FREEZA_TERCEIRA_SOCO, 'freezaTerceiraGolpe'], freezaTerceiraKi: [FREEZA_TERCEIRA_KI, 'freezaTerceiraKi'], freezaTerceiraEspecial: [FREEZA_TERCEIRA_ESPECIAL, 'freezaTerceiraEspecial'], freezaTerceiraSupernova: [FREEZA_TERCEIRA_SUPERNOVA, 'freezaTerceiraSupernova'],
   // Chefes da Floresta (Pedro, 04/12/2026): golpe, ki e o especial (Super Dodonpa, Kikoho, Dodonpa) com folha própria.
   taoCyborg: [TAO_CYBORG_SOCO, 'taoCyborgGolpe'], taoCyborgKi: [TAO_CYBORG_KI, 'taoCyborgKi'], taoCyborgEspecial: [TAO_CYBORG_ESPECIAL, 'taoCyborgEspecial'],
   tenshinhanBoss: [TENSHINHAN_BOSS_SOCO, 'tenshinhanBossGolpe'], tenshinhanBossKi: [TENSHINHAN_BOSS_KI, 'tenshinhanBossKi'], tenshinhanBossEspecial: [TENSHINHAN_BOSS_ESPECIAL, 'tenshinhanBossEspecial'],

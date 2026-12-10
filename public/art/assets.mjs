@@ -139,6 +139,7 @@ export const art = {
   freezaTerceiraGolpe: loadImage('/assets/mobs/freeza-terceira-soco.png'),
   freezaTerceiraKi: loadImage('/assets/mobs/freeza-terceira-ki.png'),
   freezaTerceiraEspecial: loadImage('/assets/mobs/freeza-terceira-especial.png'),
+  freezaTerceiraSupernova: loadImage('/assets/mobs/freeza-terceira-supernova.png'),
   taoCyborgPasso: loadImage('/assets/mobs/tao-cyborg-andar.png'),
   taoCyborgGolpe: loadImage('/assets/mobs/tao-cyborg-soco.png'),
   taoCyborgKi: loadImage('/assets/mobs/tao-cyborg-ki.png'),
