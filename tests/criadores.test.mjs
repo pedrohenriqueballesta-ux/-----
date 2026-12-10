@@ -47,17 +47,20 @@ test('atalho de login só aparece no desenvolvimento local explícito', async ()
   }
 });
 
-test('alpha bloqueia God Mode, restaura o nível real e persiste moderação auditada', async () => {
+test('alpha libera God Mode para todos e mantém a moderação restrita aos criadores', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'dbi-criadores-alpha-'));
   let app;
   try {
-    app = await createGameServer({ port:0, ambiente:'development', dataDir:dir, idsCriadores:'' });
+    app = await createGameServer({ port:0, ambiente:'production', dataDir:dir, idsCriadores:'' });
     const criador = await criarSessaoTeste(url(app), 'Criador QA');
     const jogador = await criarSessaoTeste(url(app), 'Jogador QA');
     const p = app.game.players.get(jogador.playerId);
     p.connected = true;
     assert.equal((await postTeste(url(app), 'action', {type:'godmode'}, jogador.token)).dados.ok, true);
     assert.ok(p.level > 1);
+    assert.equal((await postTeste(url(app), 'action', {type:'godmodeLimparEfeitos'}, jogador.token)).dados.ok, false);
+    assert.equal((await postTeste(url(app), 'action', {type:'godmode'}, jogador.token)).dados.ok, true);
+    assert.equal(p.level, 1);
     await app.close();
 
     const config = { port:0, ambiente:'production', dataDir:dir, idsCriadores:criador.conta.id };
@@ -66,20 +69,18 @@ test('alpha bloqueia God Mode, restaura o nível real e persiste moderação aud
     const j = await entrar(app, jogador.token);
     assert.equal(app.game.players.get(j.playerId).godmode, false);
     assert.equal(app.game.players.get(j.playerId).level, 1);
-    for (const token of [criador.token, jogador.token]) {
-      for (const type of ['godmode', 'godmodeConfig', 'godmodeGrantItem', 'godmodeSpawnBoss', 'godmodeLimparEfeitos']) {
-        assert.equal((await postTeste(url(app), 'action', {type}, token)).res.status, 403);
-      }
-    }
+    assert.equal((await postTeste(url(app), 'action', {type:'godmode'}, criador.token)).dados.ok, true);
+    assert.equal((await postTeste(url(app), 'action', {type:'godmodeLimparEfeitos'}, criador.token)).dados.ok, false);
     const painel = (token, op = {}) => postTeste(url(app), 'hud', {aba:'criadores', ...op}, token);
     assert.equal((await painel(jogador.token)).res.status, 403);
     assert.equal((await painel(criador.token)).dados.ambiente, 'production');
-    assert.deepEqual(await permissoes(app, criador.token), {criador:true, ferramentasDev:false});
+    assert.deepEqual(await permissoes(app, criador.token), {criador:true, ferramentasDev:true});
     await entrar(app, criador.token);
     assert.equal((await painel(criador.token, {operacao:'silenciar', personagem:'Jogador QA'})).dados.ok, true);
     for (const canal of ['local', 'global', 'trade']) {
       assert.equal((await postTeste(url(app), 'action', {type:'chat', texto:'Teste', canal}, jogador.token)).dados.ok, false);
     }
+    assert.deepEqual(await permissoes(app, jogador.token), {criador:false, ferramentasDev:true});
     await app.close();
 
     app = await createGameServer(config);
@@ -89,6 +90,12 @@ test('alpha bloqueia God Mode, restaura o nível real e persiste moderação aud
     assert.equal((await postTeste(url(app), 'action', {type:'chat', texto:'Teste'}, jogador.token)).dados.ok, false);
     assert.equal((await painel(criador.token, {operacao:'liberar', personagem:'Jogador QA'})).dados.ok, true);
     assert.equal((await postTeste(url(app), 'action', {type:'chat', texto:'Teste'}, jogador.token)).dados.ok, true);
+    await app.close();
+
+    app = await createGameServer({ ...config, idsCriadores:'' });
+    await entrar(app, criador.token);
+    assert.equal((await painel(criador.token)).res.status, 403);
+    assert.deepEqual(await permissoes(app, criador.token), {criador:false, ferramentasDev:true});
     await app.close();
     app = null;
 
