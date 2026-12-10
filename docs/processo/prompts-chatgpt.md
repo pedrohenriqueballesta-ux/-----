@@ -11,6 +11,14 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
+## Freeza 3ª Forma — Chuva de Raios da Morte: impacto e raio em voo (09/12/2026) — pasta `~/Desktop/Freeza 3a Forma - pedir ao GPT/`
+
+Duas folhas num chat só: impacto (1024×1024, 4×4, 16 quadros, centro da explosão no centro da célula, ~140 px no maior
+quadro) e, depois de "próxima", raio em voo (1024×512, 4×2, loop, horizontal para a direita, ponta no centro). Anexar a
+folha do especial do Freeza, o molde de escala (Freeza e Goku do jogo, linha do dedo ao peito) e o print do raio
+provisório. **Fundo preto** (o rosa sumiria no recorte magenta). Vieram em 1254×1254 e 1774×887; na integração foram
+reduzidas ao tamanho pedido e o preto virou transparência. Prompt completo em `PROMPT.txt` da pasta.
+
 ## Purificador de Almas (Gogeta) — esfera em voo e impacto (02/12/2026) — pasta `~/idle-dbz/referencias/gogeta-base/purificador-enviar-ao-chatgpt/`
 
 Três folhas num chat só: esfera em voo (1024×1024, 4×4, loop, rastro para a esquerda), impacto parte A e parte B
