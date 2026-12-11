@@ -1129,3 +1129,21 @@ Decisão do Pedro. O chefe de task (sagas) não muda. Código em `public/shared/
 - Modo de teste (`chefeJa` / `DBI_CHEFE_JA`): hora de caça de 10 s e o sorteio sempre dá um chefe.
 - `TEMPO_CHEFE_RARO` / `renasceEm` não valem mais para os chefes das hunts (ficam para chefe raro fora de hunt).
 - Testes: `tests/sorteio-chefes.test.mjs`.
+
+## Cidades em instâncias de até 150 (etapa 3 de 3) — 10/12/2026
+
+Decisão do Pedro. Terra, Vila Namekiana, Cidade dos Saiyajins e Clareira do Centro (todo lugar que não é hunt) viram
+instâncias compartilhadas de até 150 jogadores (`INSTANCIA_CIDADE` em `public/shared/mundo/instancias.mjs`).
+
+- Cada chegada (`levar`) vai para a instância mais cheia com vaga; se nenhuma tem, abre uma nova. Não guarda a de antes.
+  O número da instância não aparece para o jogador.
+- `Game.cidades` (lugar → id → jogadores); `p.instanciaCidade` = `cidade:<planeta>|<área>#n`. `sincronizarCidades()`
+  (no tick) dá instância a quem está conectado na cidade e libera a vaga de quem saiu ou desconectou; instância vazia some.
+- `instanciaDe` devolve a instância da cidade para jogador (e projétil/efeito dele) na cidade, então `mesmoLugar`,
+  eventos e snapshot separam as instâncias como as cópias de hunt. Chat Local leva `instancia` (só a mesma instância);
+  Global e Comércio seguem para todos.
+- **Pedido de encontro** (`pedirEncontro` / `responderEncontro`): os dois na mesma cidade; o outro tem 1 min para aceitar
+  (`self.pedidosEncontro` no snapshot; aviso com Aceitar/Recusar). Aceito: vai para a instância de quem pediu se couber,
+  senão a de quem aceitou, senão a mais cheia com 2 vagas. Pedido por: clicar no nome no chat, botão Encontrar na lista
+  da guilda, ou `/encontrar Nome` no chat.
+- Testes: `tests/cidades-instanciadas.test.mjs`.

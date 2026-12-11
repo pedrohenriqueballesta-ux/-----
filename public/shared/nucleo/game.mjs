@@ -11,7 +11,7 @@ import {perfilPersonagem} from '../sistemas/perfil.mjs';
 import {registrarMissao,listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
 import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,tempoAteSuperC17,SUPER_C17,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
 import {registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
-import { INSTANCIA_HUNT, huntInstanciada, chaveInstancia } from '../mundo/instancias.mjs';
+import { INSTANCIA_HUNT, INSTANCIA_CIDADE, huntInstanciada, chaveInstancia, lugarCidade } from '../mundo/instancias.mjs';
 import { SORTEIO_CHEFES, sortearChefe, ehLendario, CATEGORIAS_CHEFE, CATEGORIA_DO_CHEFE, novoRelogioCaca } from '../sistemas/sorteio-chefes.mjs';
 import {FREEZA_TERCEIRA,CHUVA_RAIOS_MORTE,duracaoChuva,SUPERNOVA_TERCEIRA} from '../sistemas/freeza-terceira.mjs';
 import {registrarAbateSaga,chefePendente,ilhaLiberada,AREA_ILHA,ABSORCAO_C20,BOLA_CAUDA,CELL_PERFEITO} from '../sistemas/saga-cell.mjs';
@@ -87,7 +87,7 @@ export class Game {
     this.genkiCharges = []; this.genkiExplosions = []; this.ryukenExplosoes = []; this.mercado = new Mercado();this.guildas=new Guildas();this.agora=()=>Date.now();
     // Hunts instanciadas: o molde de mobs de cada hunt (de spawnPoints), as cópias abertas (jogador|hunt) e o estado do
     // chefe por tempo de cada jogador quando a cópia dele é desfeita (volta igual na próxima cópia).
-    this.moldesHunt = new Map(); this.instanciasHunt = new Map(); this.chefesPorArea = new Map();
+    this.moldesHunt = new Map(); this.instanciasHunt = new Map(); this.cidades = new Map(); this.pedidosEncontro = new Map(); this.chefesPorArea = new Map();
     if (populate) this.populate();
   }
   recarga(p, segundos) { return p.godmode && !p.godmodeOptions?.cooldownNormal ? 1 : segundos; }
@@ -165,7 +165,7 @@ export class Game {
   instanciaDe(x) {
     if (!x) return null;
     if (x.instancia) return x.instancia;
-    if (!huntInstanciada(x.area)) return null;
+    if (!huntInstanciada(x.area)) return this.instanciaCidadeDe(x);
     if (x.dono) return x.dono;
     if (this.players.has(x.id)) return x.id;
     for (const dono of [x.owner, x.ownerId, x.playerId]) {
@@ -174,6 +174,89 @@ export class Game {
       const mob = this.mobs.get(dono); if (mob) return mob.instancia || mob.dono || null;
     }
     return null;
+  }
+  // Cidade: instância do jogador (ou do dono de um projétil/efeito) que está numa cidade; null fora dela.
+  instanciaCidadeDe(x) {
+    let p = this.players.get(x.id);
+    if (!p) for (const dono of [x.owner, x.ownerId, x.playerId]) if (dono && (p = this.players.get(dono))) break;
+    return p && !huntInstanciada(p.area) ? p.instanciaCidade ?? null : null;
+  }
+  // Instâncias de uma cidade: Map id → Set de jogadores.
+  instanciasDaCidade(lugar) { let m = this.cidades.get(lugar); if (!m) this.cidades.set(lugar, m = new Map()); return m; }
+  sairDaCidade(p) {
+    const id = p.instanciaCidade; if (!id) return;
+    p.instanciaCidade = null;
+    const lugar = id.slice(id.indexOf(':') + 1, id.lastIndexOf('#')), mapa = this.cidades.get(lugar), membros = mapa?.get(id);
+    if (!membros) return;
+    membros.delete(p.id); if (!membros.size) mapa.delete(id);
+  }
+  // Põe o jogador numa instância da cidade onde está: `destino` (se tiver vaga) ou a mais cheia com vaga, ou uma nova.
+  entrarNaCidade(p, destino = null, vagasNecessarias = 1) {
+    this.sairDaCidade(p);
+    const lugar = lugarCidade(p), mapa = this.instanciasDaCidade(lugar);
+    let id = destino && (mapa.get(destino)?.size ?? 0) + vagasNecessarias <= INSTANCIA_CIDADE.vagas ? destino : null;
+    if (!id) {
+      let melhor = -1;
+      for (const [k, membros] of mapa) if (membros.size + vagasNecessarias <= INSTANCIA_CIDADE.vagas && membros.size > melhor) { melhor = membros.size; id = k; }
+    }
+    if (!id) { let n = 1; while (mapa.has('cidade:' + lugar + '#' + n)) n++; id = 'cidade:' + lugar + '#' + n; }
+    if (!mapa.has(id)) mapa.set(id, new Set());
+    mapa.get(id).add(p.id); p.instanciaCidade = id;
+    return id;
+  }
+  // Mantém as instâncias de cidade: quem está conectado numa cidade tem instância; quem saiu ou desconectou libera a vaga.
+  sincronizarCidades() {
+    for (const p of this.players.values()) {
+      const naCidade = p.connected && !p.observacaoCriador && !huntInstanciada(p.area);
+      if (!naCidade) { if (p.instanciaCidade) this.sairDaCidade(p); continue; }
+      const id = p.instanciaCidade;
+      if (!id || !id.startsWith('cidade:' + lugarCidade(p) + '#') || !this.cidades.get(lugarCidade(p))?.get(id)?.has(p.id)) this.entrarNaCidade(p);
+    }
+    for (const [para, pedidos] of this.pedidosEncontro) for (const [de, pedido] of pedidos) {
+      if (pedido.ate > this.time) continue;
+      pedidos.delete(de); if (!pedidos.size) this.pedidosEncontro.delete(para);
+      const quem = this.players.get(de), alvo = this.players.get(para);
+      if (quem && alvo) this.notify(quem, alvo.name + ' não respondeu ao pedido de encontro.');
+    }
+  }
+  // Pedido de encontro (Pedro, 10/12/2026): os dois na mesma cidade; o outro aceita em até 1 min.
+  pedirEncontro(p, nome) {
+    const alvoNome = String(nome ?? '').trim().toLocaleLowerCase('pt-BR');
+    if (!alvoNome) return this.reject(p, 'Digite o nome do personagem.');
+    const alvo = [...this.players.values()].find(j => j.connected && !j.observacaoCriador && j.name?.toLocaleLowerCase('pt-BR') === alvoNome);
+    if (!alvo) return this.reject(p, 'Ninguém com esse nome está online.');
+    if (alvo.id === p.id) return this.reject(p, 'Esse é você.');
+    if (huntInstanciada(p.area)) return this.reject(p, 'O encontro funciona dentro da cidade.');
+    if (huntInstanciada(alvo.area) || lugarCidade(alvo) !== lugarCidade(p))
+      return this.reject(p, alvo.name + ' está em ' + (areaPorId(alvo.area)?.name || 'outro lugar') + '. Vocês precisam estar na mesma cidade.');
+    if (alvo.instanciaCidade && alvo.instanciaCidade === p.instanciaCidade) return this.reject(p, 'Vocês já estão juntos aqui.');
+    let pedidos = this.pedidosEncontro.get(alvo.id); if (!pedidos) this.pedidosEncontro.set(alvo.id, pedidos = new Map());
+    pedidos.set(p.id, { ate: this.time + INSTANCIA_CIDADE.prazoEncontro });
+    this.notify(p, 'Pedido de encontro enviado para ' + alvo.name + '.');
+    this.notify(alvo, p.name + ' quer se encontrar com você. Responda em até 1 minuto.');
+    return { ok: true };
+  }
+  responderEncontro(alvo, deId, aceitar) {
+    const pedidos = this.pedidosEncontro.get(alvo.id), pedido = pedidos?.get(deId);
+    if (!pedido || pedido.ate <= this.time) return this.reject(alvo, 'Esse pedido de encontro já expirou.');
+    pedidos.delete(deId); if (!pedidos.size) this.pedidosEncontro.delete(alvo.id);
+    const p = this.players.get(deId);
+    if (!aceitar) { if (p) this.notify(p, alvo.name + ' recusou o pedido de encontro.'); return { ok: true }; }
+    if (!p?.connected || huntInstanciada(p.area) || huntInstanciada(alvo.area) || lugarCidade(p) !== lugarCidade(alvo))
+      return this.reject(alvo, 'Vocês não estão mais na mesma cidade.');
+    if (p.instanciaCidade !== alvo.instanciaCidade) {
+      // Primeiro a instância de quem pediu (se couber quem aceitou), depois a de quem aceitou; senão, a mais cheia com 2 vagas.
+      const mapa = this.instanciasDaCidade(lugarCidade(p)), cabe = id => id && (mapa.get(id)?.size ?? 0) < INSTANCIA_CIDADE.vagas;
+      if (cabe(p.instanciaCidade)) this.entrarNaCidade(alvo, p.instanciaCidade);
+      else if (cabe(alvo.instanciaCidade)) this.entrarNaCidade(p, alvo.instanciaCidade);
+      else { this.sairDaCidade(p); const id = this.entrarNaCidade(alvo, null, 2); this.entrarNaCidade(p, id); }
+    }
+    this.notify(p, 'Você e ' + alvo.name + ' estão juntos.'); this.notify(alvo, 'Você e ' + p.name + ' estão juntos.');
+    return { ok: true };
+  }
+  pedidosEncontroPara(p) {
+    return [...(this.pedidosEncontro.get(p.id) ?? [])].filter(([, x]) => x.ate > this.time)
+      .map(([de, x]) => ({ de, nome: this.players.get(de)?.name || '?', restante: Math.ceil(x.ate - this.time) }));
   }
   // Abre (ou reaproveita) a cópia da hunt `area` para o jogador `p`, com os mobs do molde e o chefe por tempo.
   garantirInstancia(p, area) {
@@ -277,6 +360,9 @@ export class Game {
     p.seguroAte = this.time + CONFIG.chegadaSegura;
     // Entrou numa hunt: a cópia dele já existe ao chegar (não espera o próximo tick).
     if (!p.observacaoCriador && huntInstanciada(p.area)) this.garantirInstancia(p, p.area);
+    // Cidade: cada chegada vai para a instância mais cheia com vaga (Pedro, 10/12/2026).
+    this.sairDaCidade(p);
+    if (p.connected && !p.observacaoCriador && !huntInstanciada(p.area)) this.entrarNaCidade(p);
     this.telemetria?.('mapa_entrou', { personagem: p.personagemId ?? p.id, planeta: p.planet, area: p.area ?? null, nivel: p.level });
   }
   usePortal(p, destinoId) {
@@ -508,13 +594,16 @@ export class Game {
       if (candidate && !candidate.observacaoCriador && candidate.id !== p.id && this.podeEnfrentarMob(p, candidate)) p.targetId = candidate.id;
       return { ok: true };
     }
+    if (kind === 'pedirEncontro') return this.pedirEncontro(p, data.nome);
+    if (kind === 'responderEncontro') return this.responderEncontro(p, String(data.de ?? ''), data.aceitar === true);
     if (kind === 'chat') {
       const texto = String(data.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
       if (!texto) return { ok: false };
       const canal = ['global', 'local', 'trade'].includes(data.canal) ? data.canal : 'local';
       // Local: só a mesma área (o evento leva planet+area → o filtro do snapshot restringe).
       // Global e Comércio: todo mundo (sem planet no evento → o filtro deixa passar para todos).
-      const lugar = canal === 'local' ? { planet: p.planet, area: p.area || null } : {};
+      // Local: só a mesma área e a mesma instância (cópia da hunt ou instância da cidade).
+      const lugar = canal === 'local' ? { planet: p.planet, area: p.area || null, instancia: this.instanciaDe(p) ?? undefined } : {};
       this.emit('chat', { nome: p.name, texto, canal, ...lugar });
       return { ok: true };
     }
@@ -2691,6 +2780,7 @@ export class Game {
     this.atualizarKamehamehas();
     this.sincronizarChefesPessoais();
     this.sincronizarInstancias();
+    this.sincronizarCidades();
     this.sorteioDeChefes(dt);
     this.combateBoo.atualizarEfeitos(dt);
     this.combateBoo.atualizarClones(dt);
@@ -2787,7 +2877,7 @@ export class Game {
         booLancado: p.hp > 0 && p.booLancado && this.time - p.booLancado.started < .32 ? p.booLancado : null,
         granadaPiccoloLancada: p.hp>0 && this.time-(p.granadaPiccoloLancada?.liberadaEm ?? -Infinity)<.16 ? p.granadaPiccoloLancada : null,
         charge: p.charge, dashing: this.time < p.dashUntil, dead: p.hp <= 0 })),
-      self: self ? { name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self,this.agora()),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
+      self: self ? { pedidosEncontro:this.pedidosEncontroPara(self), name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self,this.agora()),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,

@@ -140,6 +140,13 @@ button{cursor:pointer}
 .hud-chat-linhas p{margin:0 0 calc(2 * var(--u))}
 .hud-chat-linhas b{color:var(--ouro)}
 .hud-chat-linhas b.chat-nome{color:#5fd0ff}
+.hud-chat-linhas b.chat-nome-clicavel{cursor:pointer}
+.hud-chat-linhas b.chat-nome-clicavel:hover{text-decoration:underline}
+.pedidos-encontro{position:fixed;top:calc(96 * var(--u, 1px));left:50%;transform:translateX(-50%);z-index:30;display:grid;gap:6px}
+.pedido-encontro{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--borda-azul, #3a6fd0);border-radius:8px;background:#07122ef5;color:#fff;font-size:14px;box-shadow:0 6px 16px #0008}
+.pedido-encontro button{padding:4px 12px;border:0;border-radius:5px;background:#ffffff18;color:#fff;cursor:pointer}
+.pedido-encontro button.aceitar{background:#2f7d3a}
+.pedido-encontro button:hover{filter:brightness(1.25)}
 /* Campo de digitar do chat (local). Enter envia; teclas aqui não acionam o jogo. */
 .hud-chat-form{display:flex;gap:calc(4 * var(--u));margin-top:calc(4 * var(--u))}
 .hud-chat-form input{flex:1;min-width:0;padding:calc(4 * var(--u)) calc(8 * var(--u));border-radius:calc(6 * var(--u));border:calc(1 * var(--u)) solid var(--borda-azul);background:#07122699;color:#fff;font-size:calc(12 * var(--u))}
