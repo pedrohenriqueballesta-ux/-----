@@ -190,11 +190,12 @@ export class Game {
     if (!membros) return;
     membros.delete(p.id); if (!membros.size) mapa.delete(id);
   }
-  // Põe o jogador numa instância da cidade onde está: `destino` (se tiver vaga) ou a mais cheia com vaga, ou uma nova.
-  entrarNaCidade(p, destino = null, vagasNecessarias = 1) {
+  // Põe o jogador numa instância da cidade onde está: `destino` (se tiver vaga, ou sempre com `reservada`) ou a mais
+  // cheia com vaga, ou uma nova.
+  entrarNaCidade(p, destino = null, vagasNecessarias = 1, reservada = false) {
     this.sairDaCidade(p);
     const lugar = lugarCidade(p), mapa = this.instanciasDaCidade(lugar);
-    let id = destino && (mapa.get(destino)?.size ?? 0) + vagasNecessarias <= INSTANCIA_CIDADE.vagas ? destino : null;
+    let id = destino && (reservada || (mapa.get(destino)?.size ?? 0) + vagasNecessarias <= INSTANCIA_CIDADE.vagas) ? destino : null;
     if (!id) {
       let melhor = -1;
       for (const [k, membros] of mapa) if (membros.size + vagasNecessarias <= INSTANCIA_CIDADE.vagas && membros.size > melhor) { melhor = membros.size; id = k; }
@@ -249,7 +250,7 @@ export class Game {
       const mapa = this.instanciasDaCidade(lugarCidade(p)), cabe = id => id && (mapa.get(id)?.size ?? 0) < INSTANCIA_CIDADE.vagas;
       if (cabe(p.instanciaCidade)) this.entrarNaCidade(alvo, p.instanciaCidade);
       else if (cabe(alvo.instanciaCidade)) this.entrarNaCidade(p, alvo.instanciaCidade);
-      else { this.sairDaCidade(p); const id = this.entrarNaCidade(alvo, null, 2); this.entrarNaCidade(p, id); }
+      else { this.sairDaCidade(p); const id = this.entrarNaCidade(alvo, null, 2); this.entrarNaCidade(p, id, 1, true); }   // a vaga de p já foi reservada
     }
     this.notify(p, 'Você e ' + alvo.name + ' estão juntos.'); this.notify(alvo, 'Você e ' + p.name + ' estão juntos.');
     return { ok: true };

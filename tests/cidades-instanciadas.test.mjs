@@ -93,3 +93,14 @@ test('na hunt a cópia continua individual: o encontro não leva ninguém para a
   assert.equal(g.action(a.id, { type: 'pedirEncontro', nome: b.name }).ok, false);
   assert.ok(!a.instanciaCidade); assert.equal(g.instanciaDe(a), a.id);
 });
+
+test('encontro com as duas instâncias lotadas: os dois acabam juntos mesmo se a escolhida encher no caminho', () => {
+  const g = mundo();
+  for (let i = 0; i < 150; i++) jogador(g, 'c' + i);
+  for (let i = 0; i < 150; i++) jogador(g, 'd' + i);
+  for (let i = 0; i < 148; i++) jogador(g, 'e' + i);              // terceira instância com 2 vagas
+  const a = g.players.get('c0'), b = g.players.get('d0');
+  g.action(a.id, { type: 'pedirEncontro', nome: b.name }); g.action(b.id, { type: 'responderEncontro', de: a.id, aceitar: true });
+  assert.equal(a.instanciaCidade, b.instanciaCidade); assert.equal(a.instanciaCidade, g.players.get('e0').instanciaCidade, 'a mais cheia com 2 vagas');
+  assert.ok(tamanhos(g, 'namek|vila').every(n => n <= 150));
+});
