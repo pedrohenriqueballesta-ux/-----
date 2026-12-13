@@ -155,6 +155,8 @@ button{cursor:pointer}
 .tecnica kbd{position:absolute;top:calc(-4 * var(--u));left:calc(4 * var(--u));z-index:2;min-width:calc(18 * var(--u));padding:0 calc(3 * var(--u));border:calc(1 * var(--u)) solid #fff;border-radius:calc(3 * var(--u));background:#000c;font:700 calc(12 * var(--u))/1.3 system-ui}
 .tecnica-icone{position:relative;display:grid;place-items:center;width:calc(84 * var(--u));height:calc(70 * var(--u));border:calc(1.5 * var(--u)) solid #5a7ab8;border-radius:calc(8 * var(--u));background-color:rgba(10,20,48,.55);background-image:url('/assets/skills-anime-sheet.png');background-repeat:no-repeat;background-size:344% 236%;overflow:hidden}
 .sprite-kame{background-position:4.6% 8.2%}.sprite-kaioken{background-position:50.1% 8.2%}.sprite-barrier{background-position:95.8% 8.2%}
+/* Enquadramento do terceiro quadro frontal do soco do Goku na forma base. */
+.tecnica-icone.sprite-soco{background-image:url('/assets/goku/base/soco.png');background-size:620% 1028%;background-position:65% 5%}
 .tecnica-icone.sprite-galick{background-image:url('/assets/skills/galick-gun/icone.png');background-size:contain;background-position:center;background-repeat:no-repeat}
 .sprite-transform{background-position:26.3% 88.7%}.sprite-genki{background-position:73.4% 88.7%}
 .icone-transformacao{background-color:transparent!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
@@ -412,6 +414,13 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .bestiario h2{margin:0;color:var(--ouro-claro);font-size:23px}
 .bestiario>header button{border:0;background:none;font-size:22px;padding:4px 8px}
 .bestiario-filtros{flex-shrink:0;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:14px}
+.bestiario-ordenar{border:1px solid var(--borda-azul);border-radius:8px;background:#10243c;color:var(--texto);padding:6px 10px;cursor:pointer}
+.bestiario-ordenar[aria-pressed="true"]{border-color:var(--ouro);color:var(--ouro-claro);background:#183858}
+.bestiario-ordenar:disabled{opacity:.65;cursor:default}
+.bestiario-filtros .bestiario-ordenar{grid-column:1/-1;justify-self:start}
+.hud-missao{display:grid;gap:4px}
+.em-login .hud-missao{display:none}
+.hud-missao-especie{color:#bae8ff;overflow-wrap:anywhere}
 .bestiario input,.bestiario select{min-width:0;width:100%;padding:8px;border:1px solid #466486;border-radius:7px;background:#10243c}
 .bestiario-resumo{color:#b7c6d9;margin:10px 0;font-size:12px}
 .bestiario-corpo{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;flex:1;min-height:0}
@@ -754,6 +763,30 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .enciclopedia-abas button[aria-pressed="true"]{border-color:var(--ouro);background:#183858;color:var(--ouro-claro)}
 .enciclopedia-painel{display:flex;flex:1;flex-direction:column;min-height:0}
 .enciclopedia-painel[hidden]{display:none}
+.treinamento-saldo{flex-shrink:0;margin:8px 0;color:var(--ouro-claro);font-weight:700}
+.treinamento-filtros{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px}
+.treinamento-filtros label{display:grid;gap:4px;flex:1 1 150px;color:#b5c7da;font-size:12px}
+.treinamento-filtros select{min-width:0;padding:6px 8px;border:1px solid var(--borda-azul);border-radius:8px;background:#10243c;color:var(--texto);font:inherit}
+.treinamento-lista{min-height:0;overflow:auto;display:grid;gap:10px;align-content:start;padding:2px}
+.treinamento-tecnica{border:1px solid var(--borda-azul);border-radius:8px;background:#09192bbd;padding:10px}
+.treinamento-tecnica:focus{outline:2px solid var(--ouro);outline-offset:-2px}
+.treinamento-grupo{display:grid;gap:8px}
+.treinamento-grupo-titulo{margin:0;color:#b5c7da;font-size:13px}
+.treinamento-tecnica h4{display:flex;align-items:center;gap:10px;margin:0 0 6px;color:var(--ouro-claro)}
+.treinamento-tecnica h4 :is(img,.tecnica-icone){width:34px;height:34px;object-fit:contain;flex-shrink:0}
+.treinamento-requisito{margin:4px 0 8px;color:var(--ouro-claro);font-size:12px}
+.bestiario-barra-abates{display:block;width:100%;height:8px;accent-color:var(--ouro)}
+.treinamento-melhoria,.treinamento-rodape{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0}
+.treinamento-melhoria{border-top:1px solid var(--borda-azul)}
+.treinamento-melhoria small{display:block;color:#b5c7da}
+.treinamento-painel button{padding:6px 12px;border:1px solid var(--borda-azul);border-radius:8px;background:#183858;color:var(--texto)}
+.treinamento-painel button:disabled{opacity:.65;cursor:default}
+.treinamento-status{margin:0;color:var(--ouro-claro)}
+.hud-sala-treino{position:fixed;z-index:8;top:calc(92 * var(--u));left:50%;transform:translateX(-50%);display:grid;gap:4px;width:max-content;max-width:min(390px,72vw);padding:8px 12px;border:1px solid var(--borda-azul);border-radius:8px;background:#091d33ed;color:var(--texto);font:12px system-ui}
+.hud-sala-treino[hidden]{display:none}.hud-sala-treino strong{color:var(--ouro-claro)}
+.sala-treino-acoes{display:flex;flex-wrap:wrap;gap:4px}
+.sala-treino-acoes button{border:1px solid var(--borda-azul);border-radius:5px;background:#173857;color:var(--texto);padding:4px 7px;font:inherit;cursor:pointer}
+@media(max-width:480px){.enciclopedia-abas{gap:4px}.enciclopedia-abas button{padding:6px 8px}.treinamento-rodape{flex-wrap:wrap}}
 .catalogo-item-filtros{display:grid;grid-template-columns:1.3fr 1fr 1.2fr 1.2fr;gap:7px;margin:12px 0 0}
 .catalogo-item-filtros :is(input,select){width:100%;min-width:0;padding:7px;border:1px solid #466486;border-radius:7px;background:#10243c;color:var(--texto)}
 .catalogo-item-resumo{color:#b7c6d9;margin:8px 0;font-size:12px}

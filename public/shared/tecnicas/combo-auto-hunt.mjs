@@ -1,4 +1,5 @@
 import { HELLZONE, LIGHT_GRENADE, GRANADAS_PICCOLO, custoGranadaPiccolo } from './granadas-piccolo.mjs';
+import { custoTreinado } from './treinamento-config.mjs';
 import { MYSTIC_ATTACK, custoMysticAttack } from './mystic-attack.mjs';
 import { MAKANKOSAPPO } from './makankosappo.mjs';
 import { CONFIG } from '../nucleo/config.mjs';
@@ -55,5 +56,5 @@ export function validarCombo(valor, vocacao) {
 
 export function kiPermiteCombo(p, id, minimo = 0) {
   const custo = Object.hasOwn(GRANADAS_PICCOLO,id) ? custoGranadaPiccolo(GRANADAS_PICCOLO[id],p.stats.ki) : id === MYSTIC_ATTACK.id ? custoMysticAttack(p.stats.ki) : Object.hasOwn(TECNICAS_BOO, id) ? custoTecnicaBoo(TECNICAS_BOO[id], p.stats.ki) : custos[id];
-  return p.ki >= p.stats.ki * minimo / 100 && p.ki - custo >= p.stats.ki * p.comboAutoHunt.reserva / 100;
+  return p.ki >= p.stats.ki * minimo / 100 && p.ki - custoTreinado(p, id, custo) >= p.stats.ki * p.comboAutoHunt.reserva / 100;
 }

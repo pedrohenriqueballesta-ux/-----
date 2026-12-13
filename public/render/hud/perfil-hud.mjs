@@ -12,6 +12,8 @@ import {dadosTecnica} from './barra-tecnicas-hud.mjs';
 import {iconeDaForma} from '../../shared/tecnicas/formas.mjs';
 import {formaBigBangAttack} from '../../shared/tecnicas/big-bang-attack.mjs';
 import {formaFinalFlash} from '../../shared/tecnicas/final-flash.mjs';
+import {catalogoTreinamento} from '../../shared/tecnicas/treinamento.mjs';
+import {tradutor} from '../../client/i18n.mjs';
 const skinsGoku = [
  { forma: 'base', nome: 'Goku · Base', icone: '/assets/goku-portrait.png' },
  { forma: 'natalino', nome: 'Goku · Natalino', icone: '/assets/goku-portrait.png' }
@@ -23,7 +25,7 @@ const skinsPorVocacao = {
 };
 const desenhistas = { goku: drawGoku, vegeta: drawVegeta, boo: drawBoo, piccolo: drawPiccolo };
 
-export function montarPerfil(container,{acao,consultar}={}){
+export function montarPerfil(container,{acao,consultar,abrirTreinamento}={}){
  let montaria=null;
  const montar=botao('Montar montaria',()=>acao?.({type:'montaria',valor:montaria?null:montariaOpcoes[montariaIndice].id}));
  let skinOpcoes = skinsGoku, vocacaoArmario = null, skinPreferida = 'base';
@@ -114,8 +116,13 @@ export function montarPerfil(container,{acao,consultar}={}){
  const acoesTecnicas = el('div', null, 'perfil-tecnicas-acoes');
  const aviso = el('p', 'Arraste técnicas para a barra. Para equipar consumíveis, use a mochila.', 'hud-nota');
  const restaurarBarra = botao('Voltar ao padrão', () => acao?.({ type: 'restaurarBarraPadrao' }));
+ const t = tradutor(document.documentElement.lang);
+ const treino = botao(t('treinoAba'), () => abrirTreinamento?.());
+ const rotuloTreinar = t('treinoAcao');
+ const tVerMelhorias = t('treinoVerMelhorias');
+ treino.hidden = !abrirTreinamento;
  restaurarBarra.title = 'Restaurar os oito slots da barra de habilidades';
- acoesTecnicas.append(aviso, restaurarBarra);
+ acoesTecnicas.append(aviso, treino, restaurarBarra);
  painelTecnicas.append(acoesTecnicas);
  const lista=el('div',null,'perfil-tecnicas-lista');painelTecnicas.append(lista);container.append(abas,painelDados,painelTecnicas);mostrar('personagem');
  let ultimo=null;
@@ -127,7 +134,10 @@ export function montarPerfil(container,{acao,consultar}={}){
   seletor.append(new Option('Colocar no slot…',''));for(let i=1;i<=8;i++)seletor.append(new Option('Tecla '+i,String(i)));
   card.addEventListener('dragstart',e=>{if(!card.draggable){e.preventDefault();return;}e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('application/x-dbi-tecnica',t.id);});
   seletor.onchange=()=>{const slot=Number(seletor.value)-1;seletor.value='';if(!ultimo||slot<0)return;const novos=barraValida(ultimo.barraTecnicas,ultimo.hotkeysConsumiveis,ultimo.seedSelected),anterior=novos.indexOf(t.id);if(anterior>=0)novos[anterior]=novos[slot];novos[slot]=t.id;acao?.({type:'configurarBarra',slots:novos});};
-  texto.append(titulo,detalhes,estado);card.append(img,texto,seletor);lista.append(card);return {t,card,detalhes,estado,seletor,formaId,img};
+  const treinar=botao(rotuloTreinar,()=>abrirTreinamento?.(t.id));
+  treinar.className='perfil-tecnica-treinar';
+  treinar.setAttribute('aria-label',rotuloTreinar+' · '+t.nome);
+  texto.append(titulo,detalhes,estado);card.append(img,texto,seletor,treinar);lista.append(card);return {t,card,detalhes,estado,seletor,formaId,img,treinar};
  });
  let ultimoEstado=null, textoEfeitos=null;
  try {
@@ -164,7 +174,8 @@ export function montarPerfil(container,{acao,consultar}={}){
  let atualizarPersonalizacao=desenharPreview;
  const atualizar=s=>{condecoracoes.atualizar(s);const p=s?.self?.perfil;if(!p)return;ultimoEstado=s;ultimo=s.self;const equipadas=barraValida(s.self.barraTecnicas,s.self.hotkeysConsumiveis,s.self.seedSelected);
  const tecnicas = new Set(tecnicasDoPerfil(s.self.vocacao).map(t=>t.id));
- for(const {t,card,detalhes,estado,seletor,formaId,img} of cards){
+ const treinaveis = new Map(catalogoTreinamento(s.self).map(t => [t.id,t.liberada]));
+ for(const {t,card,detalhes,estado,seletor,formaId,img,treinar} of cards){
   card.hidden = !tecnicas.has(t.id);
   card.querySelector('strong').textContent=s.self.vocacao==='vegeta'?(NOMES_TECNICAS_VEGETA[t.id]||t.nome):t.nome;
   const nivel = nivelDaTecnica(t, s.self.vocacao);
@@ -178,6 +189,14 @@ export function montarPerfil(container,{acao,consultar}={}){
   detalhes.textContent=t.planejada?'Nv. '+nivel+' · Em desenvolvimento':`Nv. ${nivel} · ${d.custo} · recarga ${d.recarga}${t.duracao?' · duração '+Math.round(t.duracao/60)+' min':''}`;
   estado.textContent=t.planejada?'':(slot>=0?'Na barra: tecla '+(slot+1):liberada?'Disponível':'Libera no nível '+nivel)+requerForma;
   seletor.disabled=!liberada;
+  treinar.hidden=!abrirTreinamento||!treinaveis.has(t.id);
+  if (!treinar.hidden) {
+   const rotulo = treinaveis.get(t.id) ? rotuloTreinar : tVerMelhorias;
+   if (treinar.textContent !== rotulo) {
+    treinar.textContent=rotulo;
+    treinar.setAttribute('aria-label',rotulo+' · '+t.nome);
+   }
+  }
  }
  montaria=s.self.montaria;
  if(!s.self.vipMontaria)montariaIndice=0;

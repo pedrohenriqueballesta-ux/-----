@@ -123,11 +123,16 @@ export const ZONES = [
     { id: 'terra-floresta', name: 'Floresta do Sudeste', nivel: [380, 470], cor: '#d6e632', x: 40128, y: 18, w: 4686, h: 2400, chegada: { x: 41982, y: 1042 } }
   ])
 ];
-export const areaPorId = id => ZONES.find(z => z.id === id) || null;
+export const SALA_TREINO = Object.freeze({ id:'sala-treino', planet:'sala-treino', name:'Sala de Treino',
+  cor:'#f2bf68', x:0, y:0, w:1080, h:720, chegada:Object.freeze({x:540,y:560}),
+  saida:Object.freeze({x:540,y:655}), segura:false, pvp:false });
+export const idSalaTreino = jogador => SALA_TREINO.id + ':' + jogador;
+export const areaDaSalaTreino = id => typeof id === 'string' && (id === SALA_TREINO.id || id.startsWith(SALA_TREINO.id + ':'));
+export const areaPorId = id => areaDaSalaTreino(id) ? { ...SALA_TREINO, id } : ZONES.find(z => z.id === id) || null;
 // Safe zone na chegada de cada hunt (pedido de 07/11/2026); lado provisório de 180 unidades.
 export function zonaSeguraDaHunt(area) {
   const z = areaPorId(area);
-  return z && !z.segura ? { x: z.chegada.x - 90, y: z.chegada.y - 90, w: 180, h: 180 } : null;
+  return z && !z.segura && !areaDaSalaTreino(area) ? { x: z.chegada.x - 90, y: z.chegada.y - 90, w: 180, h: 180 } : null;
 }
 export function naZonaSegura(p) {
   return pontoNaZonaSegura(p.planet, p.area, p.x, p.y);
@@ -202,6 +207,8 @@ export function casaBloqueia(planet, x, y) {
 // na ordem de dificuldade. Para um planeta novo: ficha aqui, áreas em ZONES, máscara em passagem.mjs,
 // mobs em enemies.mjs e portais da Vila em PORTAIS.
 export const PLANETS = {
+  [SALA_TREINO.planet]: { id:SALA_TREINO.planet, name:SALA_TREINO.name, w:SALA_TREINO.w, h:SALA_TREINO.h,
+    escala:1, fundo:'#081522', imagem:'/assets/hud/bestiario.png', spawn:SALA_TREINO.chegada },
   // Cidade do Oeste: mapa grande integrado ao renderer da Terra. O spawn fica no largo
   // central e a saída interplanetária é a porta da nave, não mais a nuvem do lobby antigo.
   terra: { id: 'terra', name: 'Terra', w: TAMANHO_TERRA.w, h: TAMANHO_TERRA.h, solo: 'terraSolo', spawn: PRACA_TERRA.chegada,
@@ -271,8 +278,21 @@ export const PORTAIS = [
     'terra-floresta': { x: 1740, y: 585 },
     'terra-deserto': { x: 1304, y: 686 },
     'terra-ilha': { x: 1600, y: 693 }
-  }, { x: 1461, y: 348 })
+  }, { x: 1461, y: 348 }),
+  ...['terra','vila','vegeta-cidade','terra-hub'].map(id => {
+    const origem = lugar(id);
+    const [dx,dy] = id === 'terra' ? [0,135] : id === 'terra-hub' ? [114,-28] : [135,0];
+    return { id:'entrada-treino-'+id, planet:origem.planet, area:origem.area,
+      x:origem.chegada.x + dx, y:origem.chegada.y + dy, destinos:[SALA_TREINO.id] };
+  }),
 ];
+
+export function portaisNoLugar(planet, area, retornoTreino) {
+  if (planet === SALA_TREINO.planet && areaDaSalaTreino(area) && retornoTreino) {
+    return [{ id:'saida-sala-treino', planet, area, ...SALA_TREINO.saida, destinos:[retornoTreino] }];
+  }
+  return PORTAIS.filter(portal => portal.planet === planet && portal.area === (area || null));
+}
 
 // Decoração de Namekusei (árvores, arbustos e pedras; decisão do Pedro, 03/11/2026). Posições geradas por
 // ferramentas/gerar_decoracao.mjs. Só TRONCOS e PEDRAS GRANDES bloqueiam, com uma área pequena

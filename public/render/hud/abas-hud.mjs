@@ -8,17 +8,20 @@ import {montarCorreio} from './correio-hud.mjs';
 import {instalarPerfilPublico} from './perfil-publico-hud.mjs';
 import {montarRanking} from './ranking-hud.mjs';
 import {montarGuildas} from './guildas-hud.mjs';
+import {textoAcompanhamentoBestiario} from './bestiario.mjs';
 const nomes={personagem:'Personagem',ajustes:'Configurações',missoes:'Missões',correio:'Mensagens e novidades',ranking:'Ranking',guilda:'Guildas'};
-export function instalarAbasHud(ctx,{autoHunt,avisar}){
+export function instalarAbasHud(ctx,{autoHunt,avisar,abrirTreinamento}){
  const janela=el('dialog',null,'hud-funcional'),cabecalho=el('header'),titulo=el('h2'),fechar=el('button','×'),status=el('p','','hud-status'),corpo=el('div',null,'hud-funcional-corpo'),rastreio=el('aside',null,'hud-missao');
- rastreio.append(el('span',null,'hud-missao-texto'));
+ const missaoAcompanhada=el('span',null,'hud-missao-texto'), especieAcompanhada=el('span',null,'hud-missao-especie');
+ rastreio.hidden=true;
+ rastreio.append(missaoAcompanhada,especieAcompanhada);
  janela.id='hudFuncionalDialog';janela.setAttribute('aria-labelledby','hudFuncionalTitulo');titulo.id='hudFuncionalTitulo';fechar.type='button';fechar.setAttribute('aria-label','Fechar janela');cabecalho.append(titulo,fechar);janela.append(cabecalho,status,corpo);document.body.append(janela,rastreio);
  const atualizarIndicador=instalarIndicadorAtividades();
  let aba=null,atualizador=null,modulo=null,ultimaPreferencia='',origem=null;
  const executar=async dados=>{try{const r=await ctx.api('action',dados);status.textContent=r.ok?'Alteração salva.':r.reason||'Não foi possível concluir.';return r;}catch(e){status.textContent=e.message;return{ok:false,reason:e.message};}};
  const consultar=d=>ctx.api('hud',d);
  const perfilPublico=instalarPerfilPublico({consultar,soltarTeclas:ctx.soltarTeclas});
- const opcoes={sairConta:ctx.sairConta,selecionarPersonagem:ctx.selecionarPersonagem,reverTutorial:ctx.reverTutorial,acao:executar,api:ctx.api,consultar,perfilPublico,avisar,autoHunt:()=>{janela.close();autoHunt();},abrirGuilda:()=>abrir('guilda')};
+ const opcoes={sairConta:ctx.sairConta,selecionarPersonagem:ctx.selecionarPersonagem,reverTutorial:ctx.reverTutorial,acao:executar,api:ctx.api,consultar,perfilPublico,avisar,autoHunt:()=>{janela.close();autoHunt();},abrirGuilda:()=>abrir('guilda'),abrirTreinamento:tecnica=>{ctx.soltarTeclas();abrirTreinamento(tecnica);}};
  const limpar=()=>{modulo?.fechar?.();modulo=null;atualizador=null;};
  janela.addEventListener('close',()=>{if(janela.open)return;limpar();ctx.soltarTeclas();origem?.focus({preventScroll:true});});fechar.onclick=()=>janela.close();
  janela.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();janela.close();}e.stopPropagation();});
@@ -40,9 +43,17 @@ export function instalarAbasHud(ctx,{autoHunt,avisar}){
   ctx.soltarTeclas();if(!janela.open)janela.show();atualizador(ctx.snapshot());fechar.focus({preventScroll:true});return true;
  };
  const atualizar=s=>{
-  if(!s?.self)return;const p=s.self.preferencias,sig=JSON.stringify(p);
+  if(!s?.self){rastreio.hidden=true;return;}const p=s.self.preferencias,sig=JSON.stringify(p);
   if(sig!==ultimaPreferencia){ultimaPreferencia=sig;const root=document.documentElement;root.style.setProperty('--hud-escala',p.escalaHud);root.style.setProperty('--hud-opacidade',p.opacidade);root.classList.toggle('hud-reduzir-animacoes',p.reduzirAnimacoes);root.classList.toggle('hud-sem-extras',!p.informacoesExtras);root.dataset.avisos=String(p.notificacoes);dispatchEvent(new Event('resize'));}
-  const m=s.self.missoes.find(m=>m.acompanhada);rastreio.hidden=!m;rastreio.querySelector('.hud-missao-texto').textContent=m?'◎ '+m.nome+' · '+m.progresso+' / '+m.meta:'';
+  const m=s.self.missoes.find(m=>m.acompanhada), especie=s.bestiarioAcompanhado;
+  rastreio.hidden=!m&&!especie;
+  missaoAcompanhada.hidden=!m;
+  especieAcompanhada.hidden=!especie;
+  if(m) missaoAcompanhada.textContent='◎ '+m.nome+' · '+m.progresso+' / '+m.meta;
+  if(especie){
+   const texto=textoAcompanhamentoBestiario(especie,document.documentElement.lang);
+   if(especieAcompanhada.textContent!==texto)especieAcompanhada.textContent=texto;
+  }
   atualizarIndicador(s.eventos?.indicador);
   if(janela.open)atualizador?.(s);
  };

@@ -1,3 +1,5 @@
+import { custoTreinado, fatorFormaTreinada, fatorTreinamento } from '../tecnicas/treinamento-config.mjs';
+import { podeRedistribuir } from '../tecnicas/treinamento.mjs';
 import { registrarAbateChefeRaro } from '../sistemas/progresso-chefes-raros.mjs';
 import { registrarAbateCacador } from '../sistemas/progresso-cacador.mjs';
 import { registrarAbateBestiario } from '../sistemas/progresso-bestiario.mjs';
@@ -20,7 +22,8 @@ import {Guildas} from '../sistemas/guildas.mjs';
 // Rodam no servidor; o navegador apenas apresenta o estado que chega daqui.
 import { montariaValida, velocidadeMovimento, vipMontariaAtiva } from '../sistemas/montarias.mjs';
 import { tecnicaPorId, nivelRajadaKi } from '../tecnicas/barra-tecnicas.mjs';
-import { CONFIG, OBSTACLES, PLANETS, PORTAIS, RAIO_PORTAL, areaPorId, lugar, mercadorPerto, naZonaSegura, zonaSeguraDaHunt } from './config.mjs';
+import { CONFIG, OBSTACLES, PLANETS, RAIO_PORTAL, SALA_TREINO, areaPorId, lugar, mercadorPerto, naZonaSegura, portaisNoLugar, zonaSeguraDaHunt } from './config.mjs';
+import { entrarNaSalaTreino, sairDaSalaTreino, estadoSalaTreino, registrarDanoDaSala, registrarTecnicaDaSala } from '../sistemas/sala-treino.mjs';
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
 import { statsFor, fatorArma, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, reterCapacidadeDoExtensor, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, multiplicadorDaForma, danoDaFormaPiccolo, formaValidaPiccolo, POTENCIAL_PICCOLO, ORANGE_PICCOLO } from '../tecnicas/formas.mjs';
@@ -85,9 +88,15 @@ export class Game {
     this.genkiCharges = []; this.genkiExplosions = []; this.ryukenExplosoes = []; this.mercado = new Mercado();this.guildas=new Guildas();this.agora=()=>Date.now();
     if (populate) this.populate();
   }
-  recarga(p, segundos) { return p.godmode && !p.godmodeOptions?.cooldownNormal ? 1 : segundos; }
+  recarga(p, segundos, tecnica) {
+    return p.godmode && !p.godmodeOptions?.cooldownNormal ? 1 : segundos * fatorTreinamento(p, tecnica, 'recarga');
+  }
   uid(prefix) { return prefix + (++this.serial); }
-  emit(type, data = {}) { this.events.push({ id: this.uid('e'), type, at: this.time, ...data }); }
+  emit(type, data = {}) {
+    const jogador = data.playerId && this.players.get(data.playerId);
+    const local = jogador?.salaTreino && !data.planet ? { planet:jogador.planet, area:jogador.area } : {};
+    this.events.push({ id:this.uid('e'), type, at:this.time, ...local, ...data });
+  }
   notify(p, text) { this.emit('message', { playerId: p.id, text }); }
   notificarNovidade(p, novidade) {
     if (!p || !validarNovidade(novidade) || p.novidades.some(n => n.id === novidade.id)) return false;
@@ -98,7 +107,10 @@ export class Game {
     const p = createPlayer(id, name, saved, this.time);
     this.players.set(id, p); return p;
   }
-  exportPlayer(p) { return serializePlayer(p); }
+  exportPlayer(p) {
+    return serializePlayer(p.salaTreino ? { ...p, ...p.salaTreino.inicio, ...p.salaTreino.recargas } : p);
+  }
+  sairDaSalaTreino(p) { return sairDaSalaTreino(this, p); }
   addMob(type, x, y, area = 'inicial') {
     ({ x, y } = pontoDeSpawnForaDaSafeZone(area, { x, y }));
     const info = mobStats(type, area);
@@ -150,11 +162,13 @@ export class Game {
     this.telemetria?.('mapa_entrou', { personagem: p.personagemId ?? p.id, planeta: p.planet, area: p.area ?? null, nivel: p.level });
   }
   usePortal(p, destinoId) {
-    const portal = PORTAIS.find(o => o.planet === p.planet && o.area === (p.area || null) && o.destinos.includes(destinoId) && distance(p, o) <= RAIO_PORTAL + 45);
+    const portal = portaisNoLugar(p.planet, p.area, p.salaTreino?.retorno)
+      .find(o => o.destinos.includes(destinoId) && distance(p, o) <= RAIO_PORTAL + 45);
     const destino = lugar(destinoId);
     if (!portal || !destino) return this.reject(p, 'Chegue perto de um portal para viajar.');
     if (destino.area === AREA_ILHA && !ilhaLiberada(p)) return this.reject(p, 'A Ilha da Arena abre durante a Saga do Cell: vença o Cell Semiperfeito no Deserto das Mesas.');
-    this.levar(p, destino, {preservarForma:true});
+    if (destinoId === SALA_TREINO.id) entrarNaSalaTreino(this, p);
+    else if (!this.sairDaSalaTreino(p)) this.levar(p, destino, {preservarForma:true});
     const aviso = destino.nivel && p.level < destino.nivel[0] ? ' Recomendado a partir do nível ' + destino.nivel[0] + '. Abaixo do recomendado, você recebe mais dano dos inimigos.' : '';
     this.notify(p, 'Portal: ' + destino.name + '.' + aviso); return { ok: true };
   }
@@ -175,7 +189,7 @@ export class Game {
   }
   alvoDaObservacao(p) {
     const alvo = p.observacaoCriador?.alvo;
-    return alvo?.connected && !alvo.observacaoCriador && this.players.get(alvo.id) === alvo ? alvo : null;
+    return alvo?.connected && !alvo.observacaoCriador && !alvo.salaTreino && this.players.get(alvo.id) === alvo ? alvo : null;
   }
   setInput(id, data) {
     const p = this.players.get(id); if (!p || !p.connected || p.observacaoCriador) return;
@@ -306,6 +320,18 @@ export class Game {
   processarAcao(id, data, carteiraPremium) {
     const p = this.players.get(id); if (!p || !p.connected || p.observacaoCriador || p.hp <= 0) return { ok: false, reason: 'Personagem indisponível.' };
     const kind = data.type;
+    if (p.salaTreino && ['usarConsumivel','food','seed','potion','godmode','godmodeConfig','godmodeGrantItem','godmodeSpawnBoss'].includes(kind))
+      return this.reject(p, 'Use os controles da Sala de Treino para ajustar os recursos de teste.');
+    if (kind === 'salaTreinoRecursos') {
+      if (!p.salaTreino) return {ok:false, reason:'Entre na Sala de Treino.'};
+      if (data.recurso === 'ki') p.ki = p.stats.ki;
+      else if (data.recurso === 'hp') p.hp = p.stats.hp * .3;
+      else if (data.recurso === 'medicoes') {
+        p.salaTreino.ultimoDano = p.salaTreino.danoTotal = p.salaTreino.acertos = 0;
+        p.salaTreino.ultimaTecnica = null;
+      } else return {ok:false};
+      return {ok:true};
+    }
     if (kind === 'restaurarBarraPadrao') {
       p.barraTecnicas = barraPadrao({}, p.seedSelected, p.level, p.forma, p.vocacao);
       p.barraPersonalizada = false;
@@ -480,7 +506,7 @@ export class Game {
     // Caça automática: roda a hunt inteira onde o jogador está (sem escolher região).
     if (kind === 'hunt') {
       const z = areaPorId(p.area);
-      if (data.enabled !== false && (!z || z.segura)) return this.reject(p, 'A caça automática funciona dentro das hunts. Entre por um portal da Vila.');
+      if (data.enabled !== false && (!z || z.segura || p.salaTreino)) return this.reject(p, 'A caça automática funciona dentro das hunts. Entre por um portal da Vila.');
       p.saidaSegura = null; p.autoHunt = data.enabled !== false; p.moveTo = null; p.targetId = null; p.caca = null; p.patrulha = null; p.patrulhasRecentes = []; p.alvosRecentes = []; p.abatesRecentes = []; p.rota = null;
       if (p.autoHunt) {
         p.proximoIndiceCombo = 0;
@@ -689,13 +715,17 @@ export class Game {
     return resultado;
   }
   cast(p,skill,automated=false,formaSolicitada=null){
+    const kiAntes = p.ki;
     const r=this.executarTecnica(p,skill,automated,formaSolicitada);
     this.verificarKiDaForma(p);
-    if (r.ok && skill !== 'basic' && skill !== 'ki') {
-      if (skill !== 'heal') registrarMissao(p,'skills',1,this.agora());
+    if (r.ok) {
       const id = ['transform','kaioken'].includes(skill) ? 'form:' + p.forma : 'skill:' + skill;
       const tecnica = tecnicaPorId(id);
-      if (tecnica) this.emit('skillShout', { playerId:p.id, planet:p.planet, area:p.area, x:p.x, y:p.y, text:tecnica.nome + '!' });
+      if (p.salaTreino && !Object.hasOwn(TECNICAS_BOO,skill)) registrarTecnicaDaSala(p,skill,tecnica?.nome ?? 'Transformação',Math.max(0,kiAntes-p.ki));
+      if (skill !== 'basic' && skill !== 'ki') {
+        if (skill !== 'heal' && !p.salaTreino) registrarMissao(p,'skills',1,this.agora());
+        if (tecnica) this.emit('skillShout', { playerId:p.id, planet:p.planet, area:p.area, x:p.x, y:p.y, text:tecnica.nome + '!' });
+      }
     }
     return r;
   }
@@ -731,7 +761,7 @@ export class Game {
     const target = this.targetOf(p) || this.nearestMob(p, skill === 'basic' ? 70 : 430);
     if (skill === 'basic') {
       if (this.time < p.basicReady) return { ok: false };
-      p.basicReady = this.time + 0.45;
+      p.basicReady = this.time + 0.45 * fatorTreinamento(p, 'basic', 'recarga');
       const dir = this.aimDirection(p, target); if (p.autoHunt) p.facing = dir;
       this.emit('punch', { x: p.x, y: p.y, dx: dir.x, dy: dir.y, playerId: p.id, ...(p.vocacao === 'piccolo' ? { forma:p.forma } : {}) });
       if (p.vocacao === 'boo') {
@@ -744,7 +774,7 @@ export class Game {
         p.charge = { piccoloBasico: 'soco', direction: dir, targetId: target?.id, automated, until: this.time + .18 };
         return { ok:true };
       }
-      if (target && this.distanciaAoCorpo(p, target) <= 70) this.hit(p, target, p.stats.attack * multiplicadorDaForma(p.forma, 'soco') * fatorArma(p.stats.atkArma));
+      if (target && this.distanciaAoCorpo(p, target) <= 70) this.hit(p, target, p.stats.attack * multiplicadorDaForma(p.forma, 'soco') * fatorArma(p.stats.atkArma) * fatorTreinamento(p, 'basic', 'dano'));
       return { ok: true };
     }
     if (skill === 'dash') {
@@ -756,8 +786,8 @@ export class Game {
     if (skill === 'ki') {
       const nivelRajada = nivelRajadaKi(p.vocacao);
       if (p.level < nivelRajada) return automated ? { ok: false } : this.reject(p, 'Rajada de Ki libera no nível ' + nivelRajada + '.');
-      if (this.time < p.shotReady || p.ki < CONFIG.skillCosts.ki || p.charge) return { ok: false };
-      p.ki -= CONFIG.skillCosts.ki; p.shotReady = this.time + CONFIG.skillCooldowns.ki;
+      if (this.time < p.shotReady || p.ki < custoTreinado(p, 'ki', CONFIG.skillCosts.ki) || p.charge) return { ok: false };
+      p.ki -= custoTreinado(p, 'ki', CONFIG.skillCosts.ki); p.shotReady = this.time + CONFIG.skillCooldowns.ki * fatorTreinamento(p, 'ki', 'recarga');
       const dir = this.aimDirection(p, target); if (p.autoHunt) p.facing = dir;
       this.emit('kiShot', {x:p.x,y:p.y,playerId:p.id,
         ...(p.vocacao === 'piccolo' ? { dx:dir.x, dy:dir.y, forma:p.forma } : {})});
@@ -783,14 +813,14 @@ export class Game {
       if (p.vocacao !== 'vegeta') return automated ? { ok:false } : this.reject(p, 'O Galick Gun é exclusivo do Vegeta.');
       const estagio = estagioGalick(p.level);
       if (!estagio) return automated ? { ok: false } : this.reject(p, 'Galick Gun libera no nível ' + CONFIG.skills.galick + '.');
-      if (p.charge || this.time < p.galickReady || p.ki < GALICK.custo)
+      if (p.charge || this.time < p.galickReady || p.ki < custoTreinado(p, 'galick', GALICK.custo))
         return automated ? { ok: false } : this.reject(p, 'Galick Gun em recarga ou Ki insuficiente.');
       const alvo = this.mobs.get(p.targetId);
       if (!this.alvoValidoFeixe(p, alvo) || this.distanciaAoCorpo(p, alvo) > estagio.alcance + GALICK.mao)
         return automated ? { ok: false } : this.reject(p, 'Selecione um mob vivo dentro do alcance do Galick Gun.');
       p.facing = norm(alvo.x - p.x, alvo.y - p.y);
-      p.ki -= GALICK.custo;
-      p.galickReady = this.time + this.recarga(p, GALICK.recarga);
+      p.ki -= custoTreinado(p, 'galick', GALICK.custo);
+      p.galickReady = this.time + this.recarga(p, GALICK.recarga, 'galick');
       p.charge = { targetId: alvo.id, automated, until: this.time + GALICK.carga, started: this.time,
         direction: p.facing, galick: true, versao: estagio.versao, alcance: estagio.alcance };
       return { ok: true };
@@ -799,7 +829,7 @@ export class Game {
       const superKame = skill === 'superKamehameha', nome = superKame ? 'Super Kamehameha' : 'Kamehameha';
       if (p.level < CONFIG.skills[skill]) return automated ? { ok: false } : this.reject(p, nome + ' libera no nível ' + CONFIG.skills[skill] + '.');
       if (superKame && !usaSuperKame(p)) return automated ? { ok: false } : this.reject(p, 'O Super Kamehameha só sai no Super Saiyajin 4.');
-      const custo = superKame ? SUPER_KAME.custo : CONFIG.skillCosts.kame, pronto = superKame ? p.superKameReady || 0 : p.kameReady;
+      const custo = custoTreinado(p, skill, superKame ? SUPER_KAME.custo : CONFIG.skillCosts.kame), pronto = superKame ? p.superKameReady || 0 : p.kameReady;
       if (p.charge || p.ryuken || this.time < pronto || p.ki < custo) return automated ? { ok: false } : this.reject(p, nome + ' em recarga ou Ki insuficiente.');
       const alvoKame = this.mobs.get(p.targetId);
       const nivel = superKame ? ESTAGIOS_KAME.at(-1).nivel : estagioKame(p.level).nivel, alcance = estagioKame(nivel).alcance + KAME.mao;
@@ -807,8 +837,8 @@ export class Game {
         return automated ? { ok: false } : this.reject(p, 'Selecione um mob vivo dentro do alcance do ' + nome + '.');
       const dir = norm(alvoKame.x - p.x, alvoKame.y - p.y);p.facing = dir;
       p.ki -= custo;
-      if (superKame) p.superKameReady = this.time + this.recarga(p, SUPER_KAME.recarga);
-      else p.kameReady = this.time + this.recarga(p, CONFIG.skillCooldowns.kame);
+      if (superKame) p.superKameReady = this.time + this.recarga(p, SUPER_KAME.recarga, skill);
+      else p.kameReady = this.time + this.recarga(p, CONFIG.skillCooldowns.kame, skill);
       p.charge = { kame: true, targetId: alvoKame.id, automated, until: this.time + KAME.carga, started: this.time + KAME.carga - KAME.primeiroFeixe * KAME.quadro, direction: dir, nivel,
         ...(superKame ? { cor: SUPER_KAME.cor, superKame: true } : {}) };
       return { ok: true };
@@ -817,20 +847,20 @@ export class Game {
       if (p.level < CONFIG.skills.barrier) return automated ? { ok: false } : this.reject(p, 'Barreira de Ki libera no nível ' + CONFIG.skills.barrier + '.');
       if (this.time < p.barrierReady || p.ki < CONFIG.skillCosts.barrier) return automated ? { ok: false } : this.reject(p, 'Barreira em recarga ou Ki insuficiente.');
       // Duração pela forma e recarga contada a partir do fim (Pedro, 01/12/2026; ver barreira-ki.mjs).
-      p.ki -= CONFIG.skillCosts.barrier; p.barrierUntil = this.time + duracaoBarreira(p.forma, p.vocacao);
+      p.ki -= CONFIG.skillCosts.barrier; p.barrierUntil = this.time + duracaoBarreira(p.forma, p.vocacao) * fatorTreinamento(p, 'barrier', 'duracao');
       p.barrierReady = p.barrierUntil + this.recarga(p, CONFIG.skillCooldowns.barrier);
       p.barrierStarted = this.time; // Só sincroniza a animação nos clientes.
       this.emit('barrier', { x: p.x, y: p.y, playerId: p.id }); this.notify(p, 'Barreira de Ki ativada!'); return { ok: true };
     }
     if (skill === 'genki') {
       if (p.level < CONFIG.skills.genki) return automated ? { ok: false } : this.reject(p, 'Genki Dama libera no nível ' + CONFIG.skills.genki + '.');
-      if (this.time < p.genkiReady || p.ki < CONFIG.skillCosts.genki || p.charge || this.genkiCharges.some(g => g.owner === p.id)) return automated ? { ok: false } : this.reject(p, 'Genki Dama em recarga ou Ki insuficiente.');
-      const dir = this.aimDirection(p, target); if (p.autoHunt) p.facing = dir; p.ki -= CONFIG.skillCosts.genki; p.genkiReady = this.time + this.recarga(p, CONFIG.skillCooldowns.genki);
+      if (this.time < p.genkiReady || p.ki < custoTreinado(p, 'genki', CONFIG.skillCosts.genki) || p.charge || this.genkiCharges.some(g => g.owner === p.id)) return automated ? { ok: false } : this.reject(p, 'Genki Dama em recarga ou Ki insuficiente.');
+      const dir = this.aimDirection(p, target); if (p.autoHunt) p.facing = dir; p.ki -= custoTreinado(p, 'genki', CONFIG.skillCosts.genki); p.genkiReady = this.time + this.recarga(p, CONFIG.skillCooldowns.genki, 'genki');
       p.genkiLancado = null;p.genkiDirecao = null;
       this.genkiCharges.push({ id: this.uid('g'), x: p.x, y: p.y, planet: p.planet, area: p.area,
         owner: p.id, automated, targetId: target?.id || null, direction: dir,
         aim: p.aim ? { x: p.aim.x, y: p.aim.y - GENKI.alturaAlvo } : null, started: this.time, until: this.time + GENKI.carga,
-        damage: p.stats.attack * multiplicadorDaForma(p.forma, 'genki') });
+        damage: p.stats.attack * multiplicadorDaForma(p.forma, 'genki') * fatorTreinamento(p, 'genki', 'dano') });
       this.emit('genki', { x: p.x, y: p.y, dx: dir.x, dy: dir.y, playerId: p.id }); return { ok: true };
     }
     return { ok: false };
@@ -840,7 +870,7 @@ export class Game {
   dispararRajada(p, dir) {
     const cores = { goku: '#0072FB', vegeta: '#B52CFF', boo: '#FF62BA', piccolo: '#8CFF4A' };
     this.projectiles.push({ id: this.uid('s'), x: p.x, y: p.y, planet: p.planet, area: p.area, dx: dir.x, dy: dir.y, speed: 470,
-      owner: p.id, ownerType: 'player', damage: p.stats.attack * multiplicadorDaForma(p.forma, 'rajada'),
+      owner: p.id, ownerType: 'player', damage: p.stats.attack * multiplicadorDaForma(p.forma, 'rajada') * fatorTreinamento(p, 'ki', 'dano'),
       ttl: 0.95, kind: 'ki', started: this.time,
       ...(p.vocacao === 'boo' ? { emissorBoo: { forma: p.forma, x: p.x, y: p.y } } : {}),
       ...(p.vocacao === 'piccolo' ? { emissorPiccolo: { x: p.x, y: p.y, forma: p.forma } } : {}), cor: 285, corHex: cores[p.vocacao], tamanho: 48, fps: 12 });
@@ -856,12 +886,12 @@ export class Game {
     const skill = CHOCOLATE_BEAM;
     if (p.vocacao !== 'boo') return falha('Raio de Chocolate é exclusivo do Majin Boo.');
     if (p.level < skill.nivel) return falha('Raio de Chocolate libera no nível ' + skill.nivel + '.');
-    if (p.charge || p.ki < skill.custo || p.chocolateBeamReady > this.time) return falha('Raio de Chocolate em recarga ou Ki insuficiente.');
+    if (p.charge || p.ki < custoTreinado(p, 'chocolateBeam', skill.custo) || p.chocolateBeamReady > this.time) return falha('Raio de Chocolate em recarga ou Ki insuficiente.');
     const alvo = this.mobs.get(p.targetId);
     if (!this.alvoValidoChocolate(p, alvo) || this.distanciaAoCorpo(p, alvo) > skill.alcance)
       return falha('Selecione um inimigo disponível no alcance e fora da zona segura.');
-    p.ki -= skill.custo;
-    p.chocolateBeamReady = this.time + this.recarga(p, skill.recarga);
+    p.ki -= custoTreinado(p, 'chocolateBeam', skill.custo);
+    p.chocolateBeamReady = this.time + this.recarga(p, skill.recarga, 'chocolateBeam');
     p.facing = norm(alvo.x - p.x, alvo.y - p.y);
     p.charge = { chocolateBeam: true, targetId: alvo.id, automated, direction: p.facing, forma: p.forma,
       started: this.time, until: this.time + skill.carga };
@@ -880,7 +910,7 @@ export class Game {
     p.charge = null;
     p.chocolateLancado = { started: this.time, direction: carga.direction, automated: carga.automated };
     this.projectiles.push({id:this.uid('s'),kind:'chocolateBeam',owner:p.id,targetId:alvo.id,
-      damage: p.stats.attack * estagioTecnicasBoo(carga.forma).danoChocolate,
+      damage: p.stats.attack * estagioTecnicasBoo(carga.forma).danoChocolate * fatorTreinamento(p, CHOCOLATE_BEAM.id, 'dano'),
       planet:p.planet,area:p.area,x:p.x,y:p.y,origem:{x:p.x,y:p.y},direction:carga.direction,
       forma:carga.forma,started:this.time,ttl:CHOCOLATE_BEAM.alcance/CHOCOLATE_BEAM.velocidade+.1,percorrido:0});
   }
@@ -939,7 +969,7 @@ export class Game {
     this.limparEfeitosFormaPiccolo(p, disponivel.forma);
     p.forma = disponivel.forma;
     atualizarBarraPadrao(p);
-    p.formaAte = disponivel.duracao ? this.time + disponivel.duracao : 0;
+    p.formaAte = disponivel.duracao ? this.time + disponivel.duracao * fatorFormaTreinada(p, disponivel.forma) : 0;
     if (p.forma === 'kaioken') this.emit('kaioken', { x: p.x, y: p.y, playerId: p.id });
     this.notify(p, disponivel.nome + ' ativado!' + (disponivel.duracao ? ' Duração: ' + Math.round(disponivel.duracao / 60) + ' min.' : ''));
     return { ok: true };
@@ -1003,15 +1033,15 @@ export class Game {
     }
   }
   lancarRyuken(p, automated = false) {
-    if (p.charge || p.ryuken || this.time < p.ryukenReady || p.ki < RYUKEN.custo)
+    if (p.charge || p.ryuken || this.time < p.ryukenReady || p.ki < custoTreinado(p, 'ryuken', RYUKEN.custo))
       return automated ? { ok: false } : this.reject(p, 'Ryuken em recarga ou Ki insuficiente.');
     const alvo = this.mobs.get(p.targetId);
     const alcance = estagioKame(p.level).alcance + KAME.mao;
     if (!this.alvoValidoFeixe(p, alvo) || this.distanciaAoCorpo(p, alvo) > alcance)
       return automated ? { ok: false } : this.reject(p, 'Selecione um mob vivo dentro do alcance do Ryuken.');
     const dir = norm(alvo.x - p.x, alvo.y - p.y); p.facing = dir;
-    p.ki -= RYUKEN.custo; p.ryukenReady = this.time + this.recarga(p, RYUKEN.recarga);
-    p.ryuken = { automated, targetId: alvo.id, started: this.time, until: this.time + RYUKEN.lancamento, direction: dir, damage: p.stats.attack * danoRyuken(p.forma) };
+    p.ki -= custoTreinado(p, 'ryuken', RYUKEN.custo); p.ryukenReady = this.time + this.recarga(p, RYUKEN.recarga, 'ryuken');
+    p.ryuken = { automated, targetId: alvo.id, started: this.time, until: this.time + RYUKEN.lancamento, direction: dir, damage: p.stats.attack * danoRyuken(p.forma) * fatorTreinamento(p, 'ryuken', 'dano') };
     this.emit('ryuken', { x: p.x, y: p.y, playerId: p.id });
     this.verificarKiDaForma(p);
     return { ok: true };
@@ -1127,22 +1157,22 @@ export class Game {
     const cura = curaPorNivel(p.level);
     if (p.hp >= p.stats.hp) return falha('Sua vida já está cheia.');
     if (this.time + 1e-9 < p.healReady) return falha('Cura de Vida em recarga.');
-    if (p.ki < cura.custo) return falha('Ki insuficiente para curar vida.');
+    if (p.ki < custoTreinado(p, 'heal', cura.custo)) return falha('Ki insuficiente para curar vida.');
     // Um único caminho para tecla, botão e automação: reserva a recarga antes de curar.
-    p.healReady = this.time + this.recarga(p, CURA.cooldown); p.ki -= cura.custo;
-    registrarMissao(p,'skills',1,this.agora());
-    return this.aplicarCura(p,p.stats.hp*cura.percentual*fatorCombateAleatorio(this.randomCombat));
+    p.healReady = this.time + this.recarga(p, CURA.cooldown, 'heal'); p.ki -= custoTreinado(p, 'heal', cura.custo);
+    if (!p.salaTreino) registrarMissao(p,'skills',1,this.agora());
+    return this.aplicarCura(p,p.stats.hp*cura.percentual*fatorTreinamento(p,'heal','cura')*fatorCombateAleatorio(this.randomCombat));
   }
   regenerarNamekuseijin(p, automated) {
     const t=REGENERACAO_NAMEKUSEIJIN, falha=motivo=>automated?{ok:false}:this.reject(p,motivo);
     if (p.vocacao !== 'piccolo' || !formaValidaPiccolo(p.forma) || p.level < t.nivel)
       return falha('Regeneração Namekuseijin libera no nível '+t.nivel+' do Piccolo.');
-    const custo=custoRegeneracaoNamekuseijin(p.stats.ki);
+    const custo=custoTreinado(p,t.id,custoRegeneracaoNamekuseijin(p.stats.ki));
     if (p.hp>=p.stats.hp) return falha('Sua vida já está cheia.');
     if (p.charge || (p.regeneracaoNamekuseijinReady ?? 0)>this.time || p.ki<custo)
       return falha('Regeneração Namekuseijin em recarga ou Ki insuficiente.');
     p.ki-=custo;
-    p.regeneracaoNamekuseijinReady=this.time+this.recarga(p,t.recarga);
+    p.regeneracaoNamekuseijinReady=this.time+this.recarga(p,t.recarga,t.id);
     p.moving=false;
     p.charge={regeneracaoNamekuseijin:true,started:this.time,until:this.time+t.pose,direction:p.facing,automated};
     return {ok:true};
@@ -1168,11 +1198,17 @@ export class Game {
       if ((!ignorarEsquiva && this.time < target.dashUntil) || this.protegido(target)) return false;
     }
     const defense = playerTarget ? target.stats.defense : target.defesa ?? 1;
-    const guardedRaw = playerTarget && this.time < target.barrierUntil ? raw * 0.28 : raw;
+    const guardedRaw = playerTarget && this.time < target.barrierUntil ? raw * Math.max(0, 0.28 - 0.72 * (fatorTreinamento(target, 'barrier', 'absorcao') - 1)) : raw;
     const nivelDefensor = playerTarget ? target.level : cloneTarget ? this.players.get(target.ownerId).level : null;
     const riscoHunt = nivelDefensor != null && attacker && this.mobs.has(attacker.id)
       ? fatorDanoDaHunt(nivelDefensor, areaPorId(target.area)?.nivel?.[0]) : 1;
     const damage = Math.max(1, Math.round(guardedRaw * riscoHunt * fatorCombateAleatorio(this.randomCombat) * 100 / (100 + defense * 3)));
+    if (target.bonecoTreino) {
+      registrarDanoDaSala(credito, damage);
+      this.emit('damage', { planet:target.planet, area:target.area, x:target.x, y:target.y-20, amount:damage,
+        targetId:target.id, autorId:credito?.id });
+      return true;
+    }
     const hpAntes=target.hp;
     if(playerTarget) analisar(target,'danoRecebido',Math.min(hpAntes,damage));
     if(credito && this.players.has(credito.id)) analisar(credito,'danoCausado',Math.min(hpAntes,damage));
@@ -1323,6 +1359,7 @@ export class Game {
   // Raio no chão, incluindo a largura extra dos gigantes (pedido do Pedro, 07/11).
   raioMob(m) { return 22 + (m.corpo || 0); }
   moverMob(m, dx, dy, colidir = false, evitarZonaSegura = false) {
+    if (m.bonecoTreino) return false;
     const raio = this.raioMob(m), passos = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 4));
     const mundo = PLANETS[m.planet];
     const livre = (x, y) => x >= raio && y >= raio && x <= mundo.w - raio && y <= mundo.h - raio
@@ -1404,9 +1441,9 @@ export class Game {
   }
   updatePlayer(p, dt) {
     if (p.observacaoCriador) return;
-    analisar(p,'segundos',dt);
+    if (!p.salaTreino) analisar(p,'segundos',dt);
     p.moving = false;
-    if (!p.connected) { this.limparEfeitosFormaPiccolo(p); if (p.charge?.booTecnica || p.charge?.bigBangAttack || p.charge?.chocolateBeam || p.charge?.booKi || p.charge?.booSoco || p.charge?.piccoloBasico || p.charge?.makankosappo || p.charge?.mysticAttack || p.charge?.regeneracaoNamekuseijin || p.charge?.granadaPiccolo) p.charge = null; p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); return; }
+    if (!p.connected) { this.sairDaSalaTreino(p); this.limparEfeitosFormaPiccolo(p); if (p.charge?.booTecnica || p.charge?.bigBangAttack || p.charge?.chocolateBeam || p.charge?.booKi || p.charge?.booSoco || p.charge?.piccoloBasico || p.charge?.makankosappo || p.charge?.mysticAttack || p.charge?.regeneracaoNamekuseijin || p.charge?.granadaPiccolo) p.charge = null; p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); return; }
     const extensor = p.equipamentos.mochila;
     if (extensor && p.bonusPremium.extensores[extensor] !== undefined) {
       p.bonusPremium.extensores[extensor] -= dt;
@@ -1428,7 +1465,7 @@ export class Game {
       if (this.time >= p.respawnAt) { this.levar(p, lugar(p.area || 'terra')); p.hp = p.stats.hp; p.ki = p.stats.ki; }
       return;
     }
-    avancarPocaoXp(p, dt);
+    if (!p.salaTreino) avancarPocaoXp(p, dt);
     if (p.forma === 'gogeta' && p.formaAte > 0 && this.time >= p.formaAte) {
       p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); this.notify(p, 'A fusão de Gogeta terminou. Forma base.');
     }
@@ -1452,7 +1489,7 @@ export class Game {
     if (p.charge?.regeneracaoNamekuseijin) {
       if (!p.charge.liberada && this.time-p.charge.started+1e-9>=REGENERACAO_NAMEKUSEIJIN.pulso) {
         p.charge.liberada=true;
-        this.aplicarCura(p,p.stats.hp*REGENERACAO_NAMEKUSEIJIN.cura,false);
+        this.aplicarCura(p,p.stats.hp*REGENERACAO_NAMEKUSEIJIN.cura*fatorTreinamento(p,REGENERACAO_NAMEKUSEIJIN.id,'cura'),false);
       }
       if (this.time>=p.charge.until) p.charge=null;
       return;
@@ -1478,7 +1515,7 @@ export class Game {
         else {
           const alvo = this.mobs.get(ataque.targetId) || this.players.get(ataque.targetId);
           if (alvo?.hp > 0 && this.mesmoLugar(p, alvo) && !naZonaSegura(alvo) && this.distanciaAoCorpo(p, alvo) <= 70)
-            this.hit(p, alvo, p.stats.attack * fatorArma(p.stats.atkArma) * danoDaFormaPiccolo(p.forma));   // Socos com animação de preparo também usam a arma.
+            this.hit(p, alvo, p.stats.attack * fatorArma(p.stats.atkArma) * danoDaFormaPiccolo(p.forma) * fatorTreinamento(p, 'basic', 'dano'));   // Socos com animação de preparo também usam a arma.
         }
       }
       return;
@@ -1606,9 +1643,9 @@ export class Game {
       p.targetId = target?.id || null;
     }
     if (p.autoHunt && (p.autoSkills || p.autoAttack) && target && !p.charge && !conjurandoCombo && !this.kamehamehas.some(k => k.owner === p.id && !k.impacto)) {
-      const attackFactor = multiplicadorDaForma(p.forma, 'soco') * fatorArma(p.stats.atkArma);
+      const attackFactor = multiplicadorDaForma(p.forma, 'soco') * fatorArma(p.stats.atkArma) * fatorTreinamento(p, 'basic', 'dano');
       const danoBasico = Math.max(1, Math.round(p.stats.attack * attackFactor * 100 / (100 + (target.defesa ?? 1) * 3)));
-      const danoKi = Math.max(1, Math.round(p.stats.attack * multiplicadorDaForma(p.forma, 'rajada') * 100 / (100 + (target.defesa ?? 1) * 3)));
+      const danoKi = Math.max(1, Math.round(p.stats.attack * multiplicadorDaForma(p.forma, 'rajada') * fatorTreinamento(p, 'ki', 'dano') * 100 / (100 + (target.defesa ?? 1) * 3)));
       const basicoPronto = this.time >= p.basicReady;
       const pertoParaBasico = this.distanciaAoCorpo(p, target) <= 70;
       const morreriaNoBasico = p.autoAttack && pertoParaBasico && basicoPronto && target.hp <= danoBasico;
@@ -1666,7 +1703,7 @@ export class Game {
     this.kamehamehas.push({ id: this.uid('k'), owner: p.id, planet: p.planet, area: p.area, ...origemKame(p, carga.direction, alvo),
       targetId: alvo.id, direction: carga.direction, nivel: carga.nivel, cor: carga.cor,
       started: this.time - KAME.primeiroFeixe * KAME.quadro, galick: false, distancia: null,
-      damage: p.stats.attack * (carga.superKame ? SUPER_KAME.dano : multiplicadorDaForma(p.forma, 'kame')),
+      damage: p.stats.attack * (carga.superKame ? SUPER_KAME.dano : multiplicadorDaForma(p.forma, 'kame')) * fatorTreinamento(p, carga.superKame ? 'superKamehameha' : 'kame', 'dano'),
       automated: carga.automated, ...(carga.automated ? { emissor: { x: p.x, y: p.y } } : {}), atingidos: new Set() });
   }
   atualizarCargaGalick(p) {
@@ -1681,7 +1718,7 @@ export class Game {
     if (this.time < carga.until || foraDoAlcance) return;
     this.kamehamehas.push({ id: this.uid('k'), owner: p.id, planet: p.planet, area: p.area,
       galick: true, versao: carga.versao, alcance: carga.alcance, targetId: alvo.id, castStarted: carga.started, started: this.time,
-      direction: carga.direction, distancia: 0, damage: p.stats.attack * GALICK.dano,
+      direction: carga.direction, distancia: 0, damage: p.stats.attack * GALICK.dano * fatorTreinamento(p, 'galick', 'dano'),
       ...(carga.automated ? { emissor: { x: p.x, y: p.y } } : {}) });
     p.charge = null;
   }
@@ -1721,7 +1758,7 @@ export class Game {
     if (p.vocacao !== 'vegeta') return falha('O Big Bang Attack é exclusivo do Vegeta.');
     if (p.level < BIG_BANG_ATTACK.nivel) return falha('Big Bang Attack libera no nível ' + BIG_BANG_ATTACK.nivel + '.');
     if (!formaBigBangAttack(p.forma)) return falha('Big Bang Attack requer Super Saiyajin ou superior.');
-    if (p.charge || p.finalFlashAtivo || this.time < p.bigBangAttackReady || p.ki < BIG_BANG_ATTACK.custo)
+    if (p.charge || p.finalFlashAtivo || this.time < p.bigBangAttackReady || p.ki < custoTreinado(p, 'bigBangAttack', BIG_BANG_ATTACK.custo))
       return falha('Big Bang Attack em recarga, outra conjuração ativa ou Ki insuficiente.');
     const alvo = this.mobs.get(p.targetId);
     if (!this.alvoValidoBigBangAttack(p, alvo)) return falha('Selecione um mob vivo para o Big Bang Attack.');
@@ -1729,8 +1766,8 @@ export class Game {
     if (distance(origem, alvo) - this.raioMob(alvo) > BIG_BANG_ATTACK.alcance)
       return falha('Alvo fora do alcance do Big Bang Attack.');
     p.facing = origem.direction;
-    p.ki -= BIG_BANG_ATTACK.custo;
-    p.bigBangAttackReady = this.time + this.recarga(p, BIG_BANG_ATTACK.recarga);
+    p.ki -= custoTreinado(p, 'bigBangAttack', BIG_BANG_ATTACK.custo);
+    p.bigBangAttackReady = this.time + this.recarga(p, BIG_BANG_ATTACK.recarga, 'bigBangAttack');
     p.charge = { bigBangAttack: true, targetId: alvo.id, direction: p.facing, started: this.time,
       until: this.time + BIG_BANG_ATTACK.carga, automated };
     return { ok: true };
@@ -1739,15 +1776,15 @@ export class Game {
   iniciarPurificador(p, automated) {
     const falha = motivo => automated ? { ok: false } : this.reject(p, motivo);
     if (!usaPurificador(p)) return falha('O Purificador de Almas só sai na forma Gogeta.');
-    if (p.charge || p.finalFlashAtivo || this.time < (p.purificadorReady || 0) || p.ki < PURIFICADOR.custo)
+    if (p.charge || p.finalFlashAtivo || this.time < (p.purificadorReady || 0) || p.ki < custoTreinado(p, 'purificador', PURIFICADOR.custo))
       return falha('Purificador de Almas em recarga, outra conjuração ativa ou Ki insuficiente.');
     const alvo = this.mobs.get(p.targetId) || (automated ? this.alvoMaisProximo(p, PURIFICADOR.alcance) : null);
     if (!this.alvoValidoFeixe(p, alvo)) return falha('Selecione um mob vivo para o Purificador de Almas.');
     if (this.distanciaAoCorpo(p, alvo) > PURIFICADOR.alcance) return falha('Alvo fora do alcance do Purificador de Almas.');
     p.targetId = alvo.id;
     p.facing = norm(alvo.x - p.x, alvo.y - p.y);
-    p.ki -= PURIFICADOR.custo;
-    p.purificadorReady = this.time + this.recarga(p, PURIFICADOR.recarga);
+    p.ki -= custoTreinado(p, 'purificador', PURIFICADOR.custo);
+    p.purificadorReady = this.time + this.recarga(p, PURIFICADOR.recarga, 'purificador');
     p.charge = { purificador: true, targetId: alvo.id, direction: p.facing, started: this.time, until: this.time + PURIFICADOR.carga, automated };
     return { ok: true };
   }
@@ -1761,7 +1798,7 @@ export class Game {
     this.projectiles.push({ id: this.uid('s'), kind: 'purificador', ownerType: 'player', owner: p.id,
       planet: p.planet, area: p.area, targetId: alvo.id, x: p.x + d.x * PURIFICADOR.mao, y: p.y + d.y * PURIFICADOR.mao,
       altura: PURIFICADOR.alturaMao, dx: d.x, dy: d.y, started: this.time, speed: PURIFICADOR.velocidade,
-      restante: PURIFICADOR.alcance * 1.5, damage: p.stats.attack * PURIFICADOR.dano, ttl: 1 });
+      restante: PURIFICADOR.alcance * 1.5, damage: p.stats.attack * PURIFICADOR.dano * fatorTreinamento(p, 'purificador', 'dano'), ttl: 1 });
     p.charge = null;
   }
   atualizarPurificador(s, dt) {
@@ -1787,15 +1824,15 @@ export class Game {
   iniciarBigBangKame(p, automated) {
     const falha = motivo => automated ? { ok: false } : this.reject(p, motivo);
     if (!usaBigBangKame(p)) return falha('O Big Bang Kamehameha só sai na forma Vegetto.');
-    if (p.charge || p.finalFlashAtivo || this.time < (p.bigBangKameReady || 0) || p.ki < BIG_BANG_KAME.custo)
+    if (p.charge || p.finalFlashAtivo || this.time < (p.bigBangKameReady || 0) || p.ki < custoTreinado(p, 'bigBangKame', BIG_BANG_KAME.custo))
       return falha('Big Bang Kamehameha em recarga, outra conjuração ativa ou Ki insuficiente.');
     const alvo = this.mobs.get(p.targetId) || (automated ? this.alvoMaisProximo(p, BIG_BANG_KAME.alcance) : null);
     if (!this.alvoValidoFeixe(p, alvo)) return falha('Selecione um mob vivo para o Big Bang Kamehameha.');
     if (this.distanciaAoCorpo(p, alvo) > BIG_BANG_KAME.alcance) return falha('Alvo fora do alcance do Big Bang Kamehameha.');
     p.targetId = alvo.id;
     p.facing = norm(alvo.x - p.x, alvo.y - p.y);
-    p.ki -= BIG_BANG_KAME.custo;
-    p.bigBangKameReady = this.time + this.recarga(p, BIG_BANG_KAME.recarga);
+    p.ki -= custoTreinado(p, 'bigBangKame', BIG_BANG_KAME.custo);
+    p.bigBangKameReady = this.time + this.recarga(p, BIG_BANG_KAME.recarga, 'bigBangKame');
     p.charge = { bigBangKame: true, targetId: alvo.id, direction: p.facing, started: this.time, until: this.time + BIG_BANG_KAME.carga, automated };
     return { ok: true };
   }
@@ -1809,7 +1846,7 @@ export class Game {
     this.projectiles.push({ id: this.uid('s'), kind: 'bigBangKame', ownerType: 'player', owner: p.id,
       planet: p.planet, area: p.area, targetId: alvo.id, x: p.x + d.x * BIG_BANG_KAME.mao, y: p.y + d.y * BIG_BANG_KAME.mao,
       altura: BIG_BANG_KAME.alturaMao, dx: d.x, dy: d.y, started: this.time, speed: BIG_BANG_KAME.velocidade,
-      restante: BIG_BANG_KAME.alcance * 1.5, damage: p.stats.attack * BIG_BANG_KAME.dano, ttl: 1 });
+      restante: BIG_BANG_KAME.alcance * 1.5, damage: p.stats.attack * BIG_BANG_KAME.dano * fatorTreinamento(p, 'bigBangKame', 'dano'), ttl: 1 });
     p.charge = null;
   }
   atualizarBigBangKame(s, dt) {
@@ -1848,7 +1885,7 @@ export class Game {
     this.projectiles.push({ id: this.uid('s'), kind: 'bigBangAttack', ownerType: 'player', owner: p.id,
       planet: p.planet, area: p.area, targetId: alvo.id, ...origem, dx: direction.x, dy: direction.y, direcaoLancamento: direction,
       started: this.time, speed: BIG_BANG_ATTACK.velocidade, restante: BIG_BANG_ATTACK.alcance,
-      damage: p.stats.attack * BIG_BANG_ATTACK.dano, ttl: 1 });
+      damage: p.stats.attack * BIG_BANG_ATTACK.dano * fatorTreinamento(p, 'bigBangAttack', 'dano'), ttl: 1 });
     p.charge = null;
   }
   atualizarBigBangAttack(s, dt) {
@@ -1891,14 +1928,14 @@ export class Game {
     if (p.vocacao !== 'vegeta') return falha('O Final Flash é exclusivo do Vegeta.');
     if (p.level < FINAL_FLASH.nivel) return falha('Final Flash libera no nível ' + FINAL_FLASH.nivel + '.');
     if (!formaFinalFlash(p.forma)) return falha('Final Flash requer Super Saiyajin ou superior.');
-    if (p.charge || p.finalFlashAtivo || this.time < p.finalFlashReady || p.ki < FINAL_FLASH.custo)
+    if (p.charge || p.finalFlashAtivo || this.time < p.finalFlashReady || p.ki < custoTreinado(p, 'finalFlash', FINAL_FLASH.custo))
       return falha('Final Flash em recarga, outra conjuração ativa ou Ki insuficiente.');
     const alvo = this.mobs.get(p.targetId);
     if (!this.alvoValidoFinalFlash(p, alvo)) return falha('Selecione um mob vivo dentro do alcance do Final Flash.');
     p.facing = this.direcaoFinalFlash(p, alvo);
     p.moving = false;
-    p.ki -= FINAL_FLASH.custo;
-    p.finalFlashReady = this.time + this.recarga(p, FINAL_FLASH.recarga);
+    p.ki -= custoTreinado(p, 'finalFlash', FINAL_FLASH.custo);
+    p.finalFlashReady = this.time + this.recarga(p, FINAL_FLASH.recarga, 'finalFlash');
     p.charge = { finalFlash: true, targetId: alvo.id, direction: p.facing,
       started: this.time, until: this.time + FINAL_FLASH.carga, automated };
     return { ok: true };
@@ -1919,7 +1956,7 @@ export class Game {
     const efeito = { id: this.uid('k'), owner: p.id, planet: p.planet, area: p.area, ...origem,
       finalFlash: true, targetId: alvo.id, direction: carga.direction, started: this.time,
       emissor: { x: p.x, y: p.y }, automated: carga.automated,
-      distanciaPrevista: FINAL_FLASH.alcance, damage: p.stats.attack * FINAL_FLASH.dano };
+      distanciaPrevista: FINAL_FLASH.alcance, damage: p.stats.attack * FINAL_FLASH.dano * fatorTreinamento(p, 'finalFlash', 'dano') };
     this.kamehamehas.push(efeito);
     p.finalFlashAtivo = efeito;
     p.charge = null;
@@ -1968,7 +2005,7 @@ export class Game {
     const falha=motivo=>automated?{ok:false}:this.reject(p,motivo);
     if (p.vocacao!=='piccolo' || !formaValidaPiccolo(p.forma) || p.level<t.nivel)
       return falha(t.nome+' libera no nível '+t.nivel+' do Piccolo.');
-    const custo=custoGranadaPiccolo(t,p.stats.ki);
+    const custo=custoTreinado(p,t.id,custoGranadaPiccolo(t,p.stats.ki));
     if (p.charge || this.time<(p[t.id+'Ready'] ?? 0) || p.ki<custo)
       return falha(t.nome+' em recarga, outra conjuração ativa ou Ki insuficiente.');
     if (this.protegido(p)) return falha('Saia da safe zone para atacar.');
@@ -1978,7 +2015,7 @@ export class Game {
     if (!direction || (radial && automated && !DIRECOES_HELLZONE.some(d=>this.contatoGranadaPiccolo(p,d,t.alcance).alvo)))
       return falha('Nenhum inimigo ao alcance de '+t.nome+'.');
     p.ki-=custo;
-    p[t.id+'Ready']=this.time+this.recarga(p,t.recarga);
+    p[t.id+'Ready']=this.time+this.recarga(p,t.recarga,t.id);
     p.moving=false;
     p.facing=direction;
     p.charge={granadaPiccolo:t.id, id:this.uid('piccolo'), direction, targetId:radial ? null : alvo.id,
@@ -1999,7 +2036,7 @@ export class Game {
       const s={id:this.uid('s'),kind:'granadaPiccolo',tecnica:t.id,castId:carga.id,owner:p.id,ownerId:p.id,ownerType:'player',
         planet:p.planet,area:p.area,x:p.x,y:p.y,emissor:{x:p.x,y:p.y,forma:p.forma},montaria:p.montaria,
         targetId:carga.targetId,direcaoLancamento:d,
-        dx:d.x,dy:d.y,started:this.time,restante:t.alcance,speed:t.velocidade,damage:p.stats.attack*t.dano*danoDaFormaPiccolo(p.forma),ttl:1};
+        dx:d.x,dy:d.y,started:this.time,restante:t.alcance,speed:t.velocidade,damage:p.stats.attack*t.dano*danoDaFormaPiccolo(p.forma)*fatorTreinamento(p,t.id,'dano'),ttl:1};
       Object.defineProperty(s,'atingidos',{value:atingidos});
       this.projectiles.push(s);
     }
@@ -2050,15 +2087,15 @@ export class Game {
     const t=MYSTIC_ATTACK, falha=mensagem=>automated?{ok:false}:this.reject(p,mensagem);
     if (p.vocacao !== 'piccolo' || !formaValidaPiccolo(p.forma)) return falha('Mystic Attack é exclusivo do Piccolo.');
     if (p.level < t.nivel) return falha('Mystic Attack libera no nível '+t.nivel+'.');
-    if (p.charge || (p.mysticAttackReady ?? 0)>this.time || p.ki<custoMysticAttack(p.stats.ki)) return falha('Mystic Attack em recarga ou Ki insuficiente.');
+    if (p.charge || (p.mysticAttackReady ?? 0)>this.time || p.ki<custoTreinado(p,t.id,custoMysticAttack(p.stats.ki))) return falha('Mystic Attack em recarga ou Ki insuficiente.');
     if (naZonaSegura(p)) return falha('Saia da safe zone para atacar.');
     const alvo=this.targetOf(p) || this.nearestMob(p,t.alcance+48);
     if (!this.alvoValidoFeixe(p,alvo)) return falha('Selecione um inimigo ao alcance de Mystic Attack.');
     const direction=distance(p,alvo)?this.aimDirection(p,alvo):p.facing;
     const fim=this.contatoMysticAttack(p,alvo,direction);
     if (!fim) return falha('O alvo está fora de alcance ou encoberto.');
-    p.ki-=custoMysticAttack(p.stats.ki);
-    p.mysticAttackReady=this.time+this.recarga(p,t.recarga);
+    p.ki-=custoTreinado(p,t.id,custoMysticAttack(p.stats.ki));
+    p.mysticAttackReady=this.time+this.recarga(p,t.recarga,t.id);
     p.moving=false;
     p.facing=direction;
     p.charge={mysticAttack:true,id:this.uid('mystic'),targetId:alvo.id,started:this.time,until:this.time+t.duracao,direction,fim,automated};
@@ -2086,7 +2123,7 @@ export class Game {
       carga.fim=fim;
       p.facing=carga.direction=direction;
       if (idade+1e-8<t.contato) return;
-      if (!this.hit(p,alvo,p.stats.attack*t.dano*danoDaFormaPiccolo(p.forma))) { p.charge=null; return; }
+      if (!this.hit(p,alvo,p.stats.attack*t.dano*danoDaFormaPiccolo(p.forma)*fatorTreinamento(p,t.id,'dano'))) { p.charge=null; return; }
       carga.liberada=true;
       if (alvo.hp>0 && !alvo.raro && !CHEFES.has(alvo.type) && !this.mobPresoPorMystic(alvo)) {
         carga.puxando=true;
@@ -2119,14 +2156,14 @@ export class Game {
     if (p.vocacao !== 'piccolo' || !formaValidaPiccolo(p.forma)) return falha('Makankosappo é exclusivo do Piccolo.');
     const estagio = estagioMakankosappo(p.level);
     if (!estagio) return falha('Makankosappo libera no nível ' + MAKANKOSAPPO.nivel + '.');
-    if (p.charge || this.time < (p.makankosappoReady ?? 0) || p.ki < MAKANKOSAPPO.custo) return falha('Makankosappo indisponível agora.');
+    if (p.charge || this.time < (p.makankosappoReady ?? 0) || p.ki < custoTreinado(p, 'makankosappo', MAKANKOSAPPO.custo)) return falha('Makankosappo indisponível agora.');
     if (naZonaSegura(p)) return falha('Saia da safe zone para atacar.');
     const alvo = this.targetOf(p) || this.nearestMob(p, estagio.alcance + 48);
     if (!this.alvoValidoFeixe(p, alvo) || this.distanciaAoCorpo(p, alvo) > estagio.alcance) return falha('Selecione um inimigo ao alcance do Makankosappo.');
     const direction = distance(p, alvo) ? this.aimDirection(p, alvo) : p.facing;
     if (automated && this.obstaculoNoTrajeto(p, direction, this.distanciaAoCorpo(p, alvo)) !== null) return { ok:false };
-    p.ki -= MAKANKOSAPPO.custo;
-    p.makankosappoReady = this.time + this.recarga(p, MAKANKOSAPPO.recarga);
+    p.ki -= custoTreinado(p, 'makankosappo', MAKANKOSAPPO.custo);
+    p.makankosappoReady = this.time + this.recarga(p, MAKANKOSAPPO.recarga, 'makankosappo');
     p.moving = false;
     p.facing = direction;
     p.charge = { makankosappo:true, versao:estagio.versao, targetId:alvo.id, direction, started:this.time, until:this.time+MAKANKOSAPPO.carga, automated };
@@ -2146,7 +2183,7 @@ export class Game {
     p.charge = null;
     const feixe={ makankosappo:true, id:this.uid('mak'), owner:p.id, planet:p.planet, area:p.area,
       x:p.x, y:p.y, emissor:{ x:p.x, y:p.y, forma:p.forma }, direction:carga.direction, targetId:alvo.id, versao:estagio.versao,
-      alcance:estagio.alcance, automated:carga.automated, started:this.time, damage:p.stats.attack*estagio.dano*danoDaFormaPiccolo(p.forma) };
+      alcance:estagio.alcance, automated:carga.automated, started:this.time, damage:p.stats.attack*estagio.dano*danoDaFormaPiccolo(p.forma)*fatorTreinamento(p,MAKANKOSAPPO.id,'dano') };
     p.makankosappoAtivo=feixe;
     this.kamehamehas.push(feixe);
   }
@@ -2384,6 +2421,7 @@ export class Game {
     pt ||= pontoDeSpawnForaDaSafeZone(c.area, z.chegada); this.pontosSaga.set(chave, pt); return pt;
   }
   updateMob(m, dt, {invocacaoDeTeste=false}={}) {
+    if (m.bonecoTreino) return;
     m.moving = false;
     if (m.hp <= 0) { if (this.time >= m.deadUntil) { m.hp = m.maxHp; if (m.raro) { m.invocacaoDeTeste = invocacaoDeTeste || this.chefeJa; const pt = pontoNoCirculo(this.random, m.area, m.type); m.homeX = pt.x; m.homeY = pt.y; this.anunciarChefe(m); } const nascimento = pontoDeSpawnForaDaSafeZone(m.area, { x: m.homeX, y: m.homeY }); m.homeX = nascimento.x; m.homeY = nascimento.y; m.x = m.homeX; m.y = m.homeY; m.attackReady = this.time + 1; if (m.type === 'freezaBoss') this.formaFreeza(m, 'pe'); m.strike = null; } return; }
     if (m.chocolate?.until > this.time || this.mobPresoPorMystic(m)) return;
@@ -2640,7 +2678,9 @@ export class Game {
         autoHeal: self.autoHeal, healThreshold: self.healThreshold,
         autoHealExtra: self.autoHealExtra, healExtraThreshold: self.healExtraThreshold,
         kiThreshold: self.kiThreshold, energyPotionThreshold: self.energyPotionThreshold, seedThreshold: self.seedThreshold,
-        cura: { ...curaPorNivel(self.level), cooldown: CURA.cooldown, remaining: Math.max(0, self.healReady - this.time) },
+        cura: { ...curaPorNivel(self.level), custo: custoTreinado(self, 'heal', curaPorNivel(self.level).custo),
+          percentual: curaPorNivel(self.level).percentual * fatorTreinamento(self, 'heal', 'cura'),
+          cooldown: CURA.cooldown * fatorTreinamento(self, 'heal', 'recarga'), remaining: Math.max(0, self.healReady - this.time) },
         autoFood: self.autoFood, autoKi: self.autoKi, autoEnergyPotion: self.autoEnergyPotion, autoSeed: self.autoSeed, targetId: self.targetId,
         foodId: self.foodId, foodRemaining: Math.max(0, self.foodUntil - this.time), seedRemaining: Math.max(0, self.seedReady - this.time),
         kiRemaining: Math.max(0, self.kiReady - this.time), shotRemaining: Math.max(0, self.shotReady - this.time), basicRemaining: Math.max(0, self.basicReady - this.time), seedSelected: self.seedSelected,
@@ -2658,15 +2698,23 @@ export class Game {
         ryukenRemaining: Math.max(0, (self.ryukenReady || 0) - this.time),
         novidades: self.novidades.map(n => ({...n})), mercado:{...this.mercado.resumo(self),saldoPremium,pertoDoMercador:Boolean(mercadorPerto(self)),entregasPremium:{...self.entregasPremium},extensores:{...self.bonusPremium.extensores}},
         bestiarioRevisao: self.bestiarioRevisao,
+        treinamentoVersao: self.treinamento.versao, treinamentoNivel: self.levelReal ?? self.level,
+        treinamentoZonaSegura: podeRedistribuir(self),
+        treinamento: { ranks: { ...self.treinamento.ranks } },
+        salaTreino: estadoSalaTreino(self,this.time),
         transformed: self.transformed, kills: self.kills, bossKills: self.bossKills, godmode: !!self.godmode,
         beneficiosDeTeste:this.beneficiosDeTeste, godmodeOptions:{...self.godmodeOptions}, godmodeLevelMax:CONFIG.progression.nivelMaximo,
         penalidadeMorte: self.hp <= 0 ? self.penalidadeMorte ?? null : null,
         respawnRemaining: Math.max(0, self.respawnAt - this.time) } : null,
-      mobs: [...this.mobs.values()].filter(m => m.hp > 0 && aqui(m) && this.podeEnfrentarMob(alvoObservado || self, m)).map(m => ({ id: m.id, type: m.type, area: m.area, name: m.name, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, moving: m.moving, facing: m.facing, telegraph: m.telegraph, strike: m.strike && this.time < m.strike.until ? m.strike : null, forma: m.forma, transicao: m.transicao, chocolate: m.chocolate?.until > this.time ? m.chocolate : null, raioContato: Math.max(19, this.raioMob(m)) })),
+      mobs: [...this.mobs.values()].filter(m => m.hp > 0 && aqui(m) && this.podeEnfrentarMob(alvoObservado || self, m)).map(m => ({ id: m.id, type: m.bonecoTreino ? 'bonecoTreino' : m.type, area: m.area, name: m.name, x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, moving: m.moving, facing: m.facing, telegraph: m.telegraph, strike: m.strike && this.time < m.strike.until ? m.strike : null, forma: m.forma, transicao: m.transicao, chocolate: m.chocolate?.until > this.time ? m.chocolate : null, raioContato: Math.max(19, this.raioMob(m)) })),
       kamehamehas: this.kamehamehas.filter(aqui).map(({ atingidos, damage, ...k }) => k),
       genkiCharges: this.genkiCharges.filter(aqui).map(({ damage, ...g }) => g),
       genkiExplosions: this.genkiExplosions.filter(aqui),
       ryukenExplosoes: this.ryukenExplosoes.filter(aqui),
-      projectiles: this.projectiles.filter(aqui), loot: this.loot.filter(aqui), events: this.events.filter(e => (!e.playerId || e.playerId === id || e.type !== 'message') && (!e.planet || aqui(e))) };
+      projectiles: this.projectiles.filter(aqui), loot: this.loot.filter(aqui), events: this.events.filter(e => {
+        if (e.type === 'message' && e.playerId && e.playerId !== id) return false;
+        if (e.planet) return aqui(e);
+        return here.planet !== SALA_TREINO.planet || e.playerId === id || e.type === 'chat';
+      }) };
   }
 }
