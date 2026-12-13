@@ -195,7 +195,16 @@ export function mobStats(type, area = 'inicial') {
   const chefe = TIPOS_CHEFE.has(type) ? { name: nomeDeChefe(base.name), ...(base.nave ? { nave: { ...base.nave, nome: nomeDeChefe(base.nave.nome) } } : {}) } : {};
   const { nivelBase: _nivelBase, ...atributosOriginais } = base;
   const mob = { ...AGGRO_PADRAO, aggro: AGGRO_PADRAO.aggro + (grande ? 80 : 0) + 2 * (base.corpo || 0), perseguicao: grande ? 560 : AGGRO_PADRAO.perseguicao, ...atributosOriginais, ...atributosEscalados, ...chefe };
+  if (type === 'freezaTerceira' && area === 'norte') Object.assign(mob, acimaDoFreezaBoss());
   return { ...mob, projetil:configurarProjetilMob(type,mob) };
+}
+// Freeza 3ª Forma (Pedro, 10/12/2026): mais forte que o Freeza BOSS — ~10% acima dele em HP, ataque, defesa e XP —
+// mesmo morando na Cratera de Nail (hunt 570–690). O nível mostrado continua o da hunt (690): nenhum mob passa da faixa. A forma de nave do Freeza BOSS (ataque ×1,35 a partir de
+// 40% de vida) continua batendo mais forte nessa fase.
+export const FREEZA_TERCEIRA_ACIMA_DO_BOSS = 1.1;
+function acimaDoFreezaBoss() {
+  const b = mobStats('freezaBoss', 'vegeta-cratera'), f = FREEZA_TERCEIRA_ACIMA_DO_BOSS;
+  return { hp: Math.round(b.hp * f), attack: Math.round(b.attack * f), xp: Math.round(b.xp * f), defesa: Math.max(b.defesa, Math.round(b.defesa * f)) };
 }
 function balancearInimigo(tipo, especies, base, [inicio, fim]) {
   const chefe = TIPOS_CHEFE.has(tipo);
@@ -228,6 +237,8 @@ function balancearInimigo(tipo, especies, base, [inicio, fim]) {
 // Segundos até o mob voltar depois de derrotado.
 // Chefe raro (decisão do Pedro, 03/11): volta num tempo sorteado entre 45 e 90 minutos.
 export const CHEFE_RARO = { minimo: 45 * 60, maximo: 90 * 60 };
+// Chefe por tempo das hunts (10/12/2026): não usa mais estes tempos — aparece por sorteio da hora de caça
+// (sistemas/sorteio-chefes.mjs). Ficam para chefe raro fora de hunt instanciada (hoje nenhum).
 // Tempo de cada chefe raro, por tipo. Oozaru Super (Pedro, 05/11): entre 6 e 12 horas, "muito forte e raro".
 export const TEMPO_CHEFE_RARO = { tenshinhanBoss: CHEFE_RARO, neva: CHEFE_RARO, boss: CHEFE_RARO, maquinaPilaf: CHEFE_RARO, c20: CHEFE_RARO, oozaruSuper: { minimo: 6 * 3600, maximo: 12 * 3600 },
   oozaruDourado: { minimo: 6 * 3600, maximo: 12 * 3600 },

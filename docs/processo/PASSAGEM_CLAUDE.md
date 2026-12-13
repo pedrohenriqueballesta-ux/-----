@@ -1066,8 +1066,12 @@ As seis folhas, espelhamento, Genki e prévias seguem na mesma entrega; sem PR/m
 
 - Chefe raro NOVO da Cratera de Nail (hunt do Piccolo Daimaoh, Namek), tipo `freezaTerceira`. Nasce num ponto sorteado
   da hunt (`CHEFE_RARO_POR_TIPO`, para não cair no círculo da Neva); respawn 3–6 h (mais raro que a Neva). PROVISÓRIO.
-- Drops: as 4 peças do set da Força Freeza com as mesmas chances do Freeza BOSS, mais Cristal Vermelho (todo mob precisa
-  de um material).
+- Drops: as 4 peças do set da Força Freeza, mais Cristal Vermelho (todo mob precisa de um material).
+- **Força e drops (Pedro, 10/12/2026):** a chance da peça do set acompanha a força da forma (mais forte = um pouco mais
+  fácil). O 3ª Forma fica ~10% acima do Freeza BOSS em HP, ataque, defesa e XP (`acimaDoFreezaBoss` em `mobStats`; o
+  nível mostrado segue 690, teto da hunt) e mantém as chances (reais, com a escala de chefe 0,45: armadura 9%, botas
+  10,8%, capacete 11,25%, cintura 9,9%); o Freeza BOSS derruba 10% menos. Set raro de propósito: com o sorteio de
+  chefes, ~20 abates de Freeza (~6.700 h de caça) para o set completo — Pedro manteve.
 - Ataques: soco, rajada de ki amarela e a **Chuva de Raios da Morte** (`sistemas/freeza-terceira.mjs`): aviso 0,6 s com a
   pose dos dois dedos, depois 8 raios (um a cada 0,25 s), cada um persegue o alvo; dano total ×2,4 o ataque; recarga 9 s.
   Ele fica parado disparando; morto no meio, os raios que faltavam somem. Arte do raio em voo e do impacto
@@ -1082,3 +1086,46 @@ As seis folhas, espelhamento, Genki e prévias seguem na mesma entrega; sem PR/m
   virou transparência), desenhada por `render/vfx/supernova-terceira.mjs` com o diâmetro da área. NÚMEROS PROVISÓRIOS.
 - Arte: 5 folhas do Pedro, recorte `conectado` com tolerância 220 e bolsões 90 (a pele rosa e a cabeça roxa somem no
   recorte padrão).
+
+## Hunts instanciadas (etapa 1 de 3) — 10/12/2026
+
+Decisão do Pedro: toda hunt vira **cópia individual** (o quadrado de chegada é parte dela); vilas, cidades e a Terra
+seguem compartilhadas. Ninguém entra na cópia de outro jogador, por enquanto. Próximas etapas: 2) chefe por tempo vira
+sorteio por hora de caça; 3) cidades em instâncias de até 150 com aba de chat Local.
+
+- `public/shared/mundo/instancias.mjs`: `huntInstanciada(area)` (toda área não segura), `INSTANCIA_HUNT.guarda` = 5 min.
+- `Game.populate()` não cria mais mobs de hunt: guarda o molde (`moldesHunt`, de `spawnPoints`). `garantirInstancia(p,
+  area)` abre a cópia ao entrar (`levar`) e a cada tick para quem está numa hunt; os mobs levam `instancia = p.id`.
+- `sincronizarInstancias()`: cópia de quem saiu (outra área ou desconectou) fica guardada 5 min; depois
+  `encerrarInstancia` tira os mobs e guarda o estado do chefe por tempo (`chefesGuardados`: vivo ou tempo de volta), que
+  volta igual na próxima cópia (só em memória; a etapa 2 troca isso pelo sorteio salvo no banco).
+- `mesmoLugar` compara também a cópia (`instanciaDe`): jogador = ele mesmo; mob = `instancia` ou `dono` (chefe de saga);
+  projétil/clone = o dono; evento/efeito = `instancia` marcada. Mob sem cópia (teste, evento) continua de todos.
+- `emit` marca a cópia pelo `playerId`/`mobId`/`targetId`/`alvoId` (menos `message` e `chat`); o snapshot filtra.
+- `separarMobs` e a colisão de `moverMob` agrupam por lugar e cópia (`agruparMobsPorLugar`), para não crescer com o
+  quadrado do número de jogadores.
+- `mobsDoMundo()`: catálogo de todos os mobs (os do molde, sem cópia aberta) — o bestiário do servidor usa isso.
+- God Mode: invocar chefe por tempo abre a cópia daquela hunt para quem invoca e revive o chefe dela.
+- Testes: `tests/hunts-instanciadas.test.mjs`; `tests/_instancias.mjs` (`abrirHunts`) abre todas as cópias para conferir
+  a composição das hunts. Testes que usavam um segundo jogador "observando" na mesma hunt agora conferem o efeito no
+  snapshot do próprio jogador e que o outro, em outra cópia, não vê.
+
+## Chefe por tempo por sorteio da hora de caça (etapa 2 de 3) — 10/12/2026
+
+Decisão do Pedro. O chefe de task (sagas) não muda. Código em `public/shared/sistemas/sorteio-chefes.mjs` e
+`Game.sorteioDeChefes(dt)` (chamado no tick, depois de `sincronizarInstancias`).
+
+- Categorias e chances por sorteio: Comum 15% (Neva, Porunga BOSS, Máquina do Pilaf) · Incomum 5% (nenhum hoje) ·
+  Raro 1,5% (C20, Tenshinhan BOSS, Oozaru Dourado) · Lendário 0,3% (Freeza 3ª Forma, Freeza BOSS).
+- Relógio de caça (`p.relogioCaca`, salvo no personagem): total do jogador; anda em hunt com chefe por tempo ou na
+  cidade, só até 10 min depois do último mob morto (`p.ultimoAbate`, não salvo). Em hunt sem chefe por tempo não anda.
+- Cada hora fechada vira um sorteio (`pendentes`). Ele é usado na hunt com chefe livre em que o jogador está; na
+  cidade, ou com os chefes dali já vivos, fica pendente para a próxima hunt com chefe livre (Pedro). Um número por
+  sorteio, faixas por chance (o mais raro primeiro) → no máximo um chefe (Cratera de Nail tem dois).
+- Chefe sorteado: nasce na cópia do jogador com o aviso de sempre (só ele); Lendário também no chat Global
+  (`Sistema`). Fica em `relogioCaca.vivos` até 24 h, mesmo com a cópia desfeita, e não é sorteado de novo enquanto
+  vivo. Morto, `deadUntil = Infinity`: só volta em outro sorteio. Hora sem chefe não avisa; o tempo não aparece.
+- Bestiário: chefe por tempo mostra "Aparece: Sorteio por hora de caça · categoria (chance)" no lugar do renascimento.
+- Modo de teste (`chefeJa` / `DBI_CHEFE_JA`): hora de caça de 10 s e o sorteio sempre dá um chefe.
+- `TEMPO_CHEFE_RARO` / `renasceEm` não valem mais para os chefes das hunts (ficam para chefe raro fora de hunt).
+- Testes: `tests/sorteio-chefes.test.mjs`.

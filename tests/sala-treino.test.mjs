@@ -19,6 +19,7 @@ test('entrada de treino fica em chão acessível e a saída devolve à origem', 
     assert.equal(g.usePortal(p,SALA_TREINO.id).ok,false,'longe do portal');
     p.x=entrada.x;p.y=entrada.y;
     assert.equal(g.usePortal(p,SALA_TREINO.id).ok,true);
+    assert.equal(g.instanciasHunt.size,0,'a sala não abre uma cópia de hunt');
     assert.equal(g.snapshot(p.id).mobs.filter(m=>m.type==='bonecoTreino').length,3);
     assert.equal(g.usePortal(p,'media').ok,false,'não viaja direto para uma hunt');
     const [saida] = portaisNoLugar(p.planet,p.area,p.salaTreino.retorno);

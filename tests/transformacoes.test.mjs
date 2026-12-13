@@ -125,7 +125,9 @@ test('automação não alterna nem desliga formas; entrada automática exige bas
 });
 test('snapshot entrega a forma para observador do mesmo lugar e exclui outras hunts',()=>{
   const {g,p}=cena(FORMAS[0].nivel),b=g.addPlayer('b'),c=g.addPlayer('c');g.levar(b,lugar('inicial'));g.levar(c,lugar('media'));
-  g.cast(p,'kaioken');assert.equal(g.snapshot(b.id).players.find(j=>j.id===p.id).forma,'kaioken');
+  g.cast(p,'kaioken');
+  // Hunt instanciada (10/12/2026): outro jogador na mesma hunt está em outra cópia e não vê; o efeito vai no snapshot do próprio jogador.
+  assert.equal(g.snapshot(p.id).players.find(j=>j.id===p.id).forma,'kaioken');assert.equal(g.snapshot(b.id).players.some(j=>j.id===p.id),false);
   assert.equal(g.snapshot(c.id).players.some(j=>j.id===p.id),false);
 });
 test('soco, rajada e Genki aplicam bônus somente à forma ativa',()=>{

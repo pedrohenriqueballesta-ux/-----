@@ -86,17 +86,18 @@ test('custo 40 Ki, recarga 10 s e dano ×13,5 uma vez por mob dentro da base do 
   passar(g,.2);assert.equal(g.cast(p,'ryuken').ok,true);
 });
 test('o dragão acompanha o alvo que se move e o snapshot leva lançamento, voo e explosão',()=>{
+  // Hunt instanciada (10/12/2026): outro jogador na mesma hunt está em outra cópia e não vê; o efeito vai no snapshot do próprio jogador.
   const {g,p}=cena(),alvo=mob(g,p,200),obs=g.addPlayer('o');g.levar(obs,lugar('inicial'));p.targetId=alvo.id;g.cast(p,'transform');
-  g.cast(p,'ryuken');assert.ok(g.snapshot(obs.id).players.find(j=>j.id===p.id).ryuken);
+  g.cast(p,'ryuken');assert.ok(g.snapshot(p.id).players.find(j=>j.id===p.id).ryuken);
   passar(g,RYUKEN.lancamento+.1);
-  const voo=g.snapshot(obs.id).projectiles.find(s=>s.kind==='ryuken');assert.ok(voo);
+  const voo=g.snapshot(p.id).projectiles.find(s=>s.kind==='ryuken');assert.ok(voo);
   alvo.y+=60;ateAcertar(g,alvo);
   assert.ok(alvo.hp<alvo.maxHp,'alcançou o alvo depois que ele se moveu');
-  const [impacto]=g.snapshot(obs.id).ryukenExplosoes;
+  const [impacto]=g.snapshot(p.id).ryukenExplosoes;
   assert.deepEqual([impacto.x,impacto.y],[alvo.x,alvo.y]);
   alvo.x+=30;alvo.y+=40;
   g.time=impacto.started+RYUKEN.impacto-.01;g.atualizarRyukens(0);
-  assert.deepEqual(g.snapshot(obs.id).ryukenExplosoes,[impacto],'efeito permanece no ponto de contato');
+  assert.deepEqual(g.snapshot(p.id).ryukenExplosoes,[impacto],'efeito permanece no ponto de contato');
   g.time+=.02;g.atualizarRyukens(0);
   assert.equal(g.ryukenExplosoes.length,0);
 });

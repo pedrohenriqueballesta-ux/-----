@@ -107,7 +107,7 @@ export async function createGameServer({
     };
     return estado;
   };
-  const catalogoBestiario = criarBestiario([...game.mobs.values(), ...CHEFES_PESSOAIS_BESTIARIO]);
+  const catalogoBestiario = criarBestiario([...game.mobsDoMundo(), ...CHEFES_PESSOAIS_BESTIARIO]);
   const fichasBestiario = new Map(catalogoBestiario.map(ficha => [ficha.id, ficha]));
   const cacheAcompanhamento = new WeakMap();
   function fichaAcompanhada(p, especies) {

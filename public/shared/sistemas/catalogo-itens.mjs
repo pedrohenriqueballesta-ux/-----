@@ -63,11 +63,13 @@ const equipamentos = [
   ["armadura-shin-elite","Armadura Celestial de Elite",4.75,24000,"lendario","peito",245,35,6.4,0,"@Shin de Elite"],
   ["calca-shin-elite","Calça Celestial de Elite",1.45,11000,"epico","calca",230,13,3.9,0,"@Shin de Elite"],
   ["espada-janemba","Espada de Janemba",5.7,29000,"lendario","arma",265,5,4.5,49,"@Janemba"],
-  ["armadura-freeza","Armadura da Força Freeza",6.71,4600,"epico","peito",140,26,2.55,0,{"freezaBoss":0.2,"freezaTerceira":0.2}],
-  ["botas-freeza","Botas da Força Freeza",2.31,2250,"epico","botas",122,14,1.8,0,{"freezaBoss":0.24,"freezaTerceira":0.24}],
-  ["capacete-freeza","Capacete da Força Freeza",1.78,2150,"epico","cabeca",121,13,1.72,0,{"freezaBoss":0.25,"freezaTerceira":0.25}],
+  // Set da Força Freeza (Pedro, 10/12/2026): a chance da peça acompanha a força da forma. O Freeza 3ª Forma, mais forte,
+  // fica como estava; o Freeza BOSS, mais fraco, derruba 10% menos (×0,9).
+  ["armadura-freeza","Armadura da Força Freeza",6.71,4600,"epico","peito",140,26,2.55,0,{"freezaBoss":0.18,"freezaTerceira":0.2}],
+  ["botas-freeza","Botas da Força Freeza",2.31,2250,"epico","botas",122,14,1.8,0,{"freezaBoss":0.216,"freezaTerceira":0.24}],
+  ["capacete-freeza","Capacete da Força Freeza",1.78,2150,"epico","cabeca",121,13,1.72,0,{"freezaBoss":0.225,"freezaTerceira":0.25}],
   // Peça da Força Freeza: só do Freeza BOSS (Pedro, 01/12/2026: saiu de Dodoria e Zarbon).
-  ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"raro","calca",116,10,1.32,0,{"freezaBoss":0.22,"freezaTerceira":0.22}],
+  ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"raro","calca",116,10,1.32,0,{"freezaBoss":0.198,"freezaTerceira":0.22}],
   ["colete-fusao","Colete Metamoru",2.85,14000,"epico","peito",220,21,5.4,0,"@Gogeta ou Gotenks"],
   ["calca-fusao","Calça Metamoru",1.48,14500,"epico","calca",222,19,4.8,0,"@Gogeta ou Gotenks"],
   ["botas-futuro","Botas do Futuro",1.76,1750,"raro","botas",123,11,2.05,0,"@Trunks do Futuro"],

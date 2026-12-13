@@ -13,6 +13,8 @@ import {perfilPersonagem} from '../sistemas/perfil.mjs';
 import {registrarMissao,listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
 import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,tempoAteSuperC17,SUPER_C17,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
 import {registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
+import { INSTANCIA_HUNT, huntInstanciada, chaveInstancia } from '../mundo/instancias.mjs';
+import { SORTEIO_CHEFES, sortearChefe, ehLendario, CATEGORIAS_CHEFE, CATEGORIA_DO_CHEFE, novoRelogioCaca } from '../sistemas/sorteio-chefes.mjs';
 import {FREEZA_TERCEIRA,CHUVA_RAIOS_MORTE,duracaoChuva,SUPERNOVA_TERCEIRA} from '../sistemas/freeza-terceira.mjs';
 import {registrarAbateSaga,chefePendente,ilhaLiberada,AREA_ILHA,ABSORCAO_C20,BOLA_CAUDA,CELL_PERFEITO} from '../sistemas/saga-cell.mjs';
 import {acaoCorreio} from '../sistemas/correio.mjs';
@@ -86,6 +88,9 @@ export class Game {
     this.combateBoo = new CombateBoo(this);
     this.projectiles = []; this.kamehamehas = []; this.loot = []; this.events = []; this.serial = 0;
     this.genkiCharges = []; this.genkiExplosions = []; this.ryukenExplosoes = []; this.mercado = new Mercado();this.guildas=new Guildas();this.agora=()=>Date.now();
+    // Hunts instanciadas: o molde de mobs de cada hunt (de spawnPoints), as cópias abertas (jogador|hunt) e o estado do
+    // chefe por tempo de cada jogador quando a cópia dele é desfeita (volta igual na próxima cópia).
+    this.moldesHunt = new Map(); this.instanciasHunt = new Map(); this.chefesPorArea = new Map();
     if (populate) this.populate();
   }
   recarga(p, segundos, tecnica) {
@@ -95,7 +100,15 @@ export class Game {
   emit(type, data = {}) {
     const jogador = data.playerId && this.players.get(data.playerId);
     const local = jogador?.salaTreino && !data.planet ? { planet:jogador.planet, area:jogador.area } : {};
-    this.events.push({ id:this.uid('e'), type, at:this.time, ...local, ...data });
+    const e = { id: this.uid('e'), type, at: this.time, ...local, ...data };
+    // Efeito numa hunt instanciada só aparece na cópia de quem o causou (mensagem e chat seguem as próprias regras).
+    if (e.instancia === undefined && type !== 'message' && type !== 'chat') {
+      const ref = this.players.get(e.playerId) || this.mobs.get(e.mobId) || this.mobs.get(e.targetId) || this.players.get(e.targetId)
+        || this.players.get(e.alvoId) || this.mobs.get(e.alvoId);
+      const instancia = ref && this.instanciaDe(ref);
+      if (instancia) e.instancia = instancia;
+    }
+    this.events.push(e);
   }
   notify(p, text) { this.emit('message', { playerId: p.id, text }); }
   notificarNovidade(p, novidade) {
@@ -112,15 +125,30 @@ export class Game {
   }
   sairDaSalaTreino(p) { return sairDaSalaTreino(this, p); }
   addMob(type, x, y, area = 'inicial') {
+    const m = this.novoMob(type, x, y, area);
+    this.mobs.set(m.id, m); return m;
+  }
+  novoMob(type, x, y, area = 'inicial') {
     ({ x, y } = pontoDeSpawnForaDaSafeZone(area, { x, y }));
     const info = mobStats(type, area);
-    const m = { id: this.uid('m'), type, area, x, y, homeX: x, homeY: y, ...info, maxHp: info.hp,
+    return { id: this.uid('m'), type, area, x, y, homeX: x, homeY: y, ...info, maxHp: info.hp,
       attackReady: this.time + 1, telegraph: null, deadUntil: 0, moving: false,
       facing: { x: 0, y: 1 }, strike: null, planet: areaPorId(area)?.planet || 'namek' };
-    this.mobs.set(m.id, m); return m;
+  }
+  // Todos os mobs que o mundo tem, para catálogos (bestiário): os de fora das hunts e um de cada ponto do molde das
+  // hunts instanciadas, sem precisar de nenhuma cópia aberta.
+  mobsDoMundo() {
+    const doMolde = [...this.moldesHunt.values()].flat().map(s => ({ ...this.novoMob(s.type, s.x, s.y, s.area), ...(s.raro ? { raro: true, chefeRaroDeHunt: true } : {}) }));
+    return [...[...this.mobs.values()].filter(m => !m.instancia), ...doMolde];
   }
   populate() {
     for (const s of spawnPoints(this.random)) {
+      // Hunt instanciada: os mobs nascem na cópia de cada jogador quando ele entra (garantirInstancia).
+      if (huntInstanciada(s.area)) {
+        if (!this.moldesHunt.has(s.area)) this.moldesHunt.set(s.area, []); this.moldesHunt.get(s.area).push(s);
+        if (s.raro) { if (!this.chefesPorArea.has(s.area)) this.chefesPorArea.set(s.area, []); this.chefesPorArea.get(s.area).push(s.type); }
+        continue;
+      }
       const m = this.addMob(s.type, s.x, s.y, s.area);
       // O chefe raro não está no mapa quando o servidor liga: aparece depois do primeiro sorteio.
       if (s.raro) { m.raro = true; m.chefeRaroDeHunt = true; m.hp = 0; m.deadUntil = this.time + (this.chefeJa ? 10 : renasceEm(m.type, this.random, m.area)); }
@@ -130,6 +158,10 @@ export class Game {
   // dano, alvo, aggro, projéteis, loot e o que cada jogador recebe no snapshot.
   mesmoLugar(a, b) {
     if (!(a && b) || a.observacaoCriador || b.observacaoCriador || a.planet !== b.planet || (a.area || null) !== (b.area || null)) return false;
+    // Hunt instanciada: cada jogador só vê e enfrenta o que é da cópia dele. O que não tem cópia (mob avulso de teste,
+    // evento) continua de todos.
+    const ia = this.instanciaDe(a), ib = this.instanciaDe(b);
+    if (ia && ib && ia !== ib) return false;
     // Chefe pessoal da Saga do Cell (`dono`): só existe para o dono — o que ele vê, ataca e o que o atinge.
     const privado = x => x.dono || (x.owner && this.mobs.get(x.owner)?.dono) || null;
     const pessoa = x => this.players.has(x.id) ? x.id : x.owner && this.players.has(x.owner) ? x.owner : null;
@@ -137,6 +169,100 @@ export class Game {
     if (pa && pessoa(b) && pa !== pessoa(b)) return false;
     if (pb && pessoa(a) && pb !== pessoa(a)) return false;
     return true;
+  }
+  // De qual cópia de hunt algo é (id do jogador dono da cópia), ou null fora de hunt / sem cópia. Vale para jogador, mob
+  // da cópia (`instancia`), chefe pessoal de saga (`dono`), projétil e clone (pelo dono) e evento/efeito marcado.
+  instanciaDe(x) {
+    if (!x) return null;
+    if (x.instancia) return x.instancia;
+    if (!huntInstanciada(x.area)) return null;
+    if (x.dono) return x.dono;
+    if (this.players.has(x.id)) return x.id;
+    for (const dono of [x.owner, x.ownerId, x.playerId]) {
+      if (!dono) continue;
+      if (this.players.has(dono)) return dono;
+      const mob = this.mobs.get(dono); if (mob) return mob.instancia || mob.dono || null;
+    }
+    return null;
+  }
+  // Abre (ou reaproveita) a cópia da hunt `area` para o jogador `p`, com os mobs do molde e o chefe por tempo.
+  garantirInstancia(p, area) {
+    const chave = chaveInstancia(p.id, area);
+    let inst = this.instanciasHunt.get(chave);
+    if (inst) return inst;
+    inst = { dono: p.id, area, saiuEm: null, mobs: new Set() };
+    const vivos = this.relogioCaca(p).vivos;
+    for (const s of this.moldesHunt.get(area) || []) {
+      const m = this.addMob(s.type, s.x, s.y, s.area); m.instancia = p.id; inst.mobs.add(m.id);
+      if (!s.raro) continue;
+      // Chefe por tempo: só aparece quando o sorteio da hora de caça dá ele (sorteioDeChefes). Se já foi sorteado e
+      // ainda espera o jogador (até 24 h), volta vivo no ponto dele, sem novo aviso.
+      m.raro = true; m.chefeRaroDeHunt = true; m.hp = 0; m.deadUntil = Infinity;
+      if (vivos[s.type]?.area === area && vivos[s.type].ate > this.time) this.nascerChefeSorteado(m, false);
+    }
+    this.instanciasHunt.set(chave, inst);
+    return inst;
+  }
+  // Desfaz a cópia: guarda o estado do chefe por tempo e tira os mobs dela do mundo.
+  encerrarInstancia(chave, inst) {
+    for (const id of inst.mobs) {
+      const m = this.mobs.get(id); if (!m) continue;
+      this.mobs.delete(id);   // o chefe sorteado vivo continua salvo no relógio de caça do jogador
+    }
+    this.instanciasHunt.delete(chave);
+  }
+  relogioCaca(p) { return p.relogioCaca ??= novoRelogioCaca(); }
+  // Põe o chefe por tempo vivo no ponto dele (sorteado agora ou esperando o jogador). `avisar`: só quando acabou de sair.
+  nascerChefeSorteado(m, avisar = true) {
+    if (avisar) { m.deadUntil = this.time; this.updateMob(m, 0); return; }
+    const pt = pontoNoCirculo(this.random, m.area, m.type), casa = pontoDeSpawnForaDaSafeZone(m.area, pt);
+    Object.assign(m, { hp: m.maxHp, deadUntil: 0, homeX: casa.x, homeY: casa.y, x: casa.x, y: casa.y, attackReady: this.time + 1, invocacaoDeTeste: this.chefeJa });
+    if (m.type === 'freezaBoss') this.formaFreeza(m, 'pe');
+  }
+  // Sorteio do chefe por tempo (sistemas/sorteio-chefes.mjs): relógio de caça, sorteios pendentes e prazo de 24 h.
+  sorteioDeChefes(dt) {
+    const hora = this.chefeJa ? 10 : SORTEIO_CHEFES.hora;
+    for (const p of this.players.values()) {
+      const r = this.relogioCaca(p);
+      for (const [tipo, v] of Object.entries(r.vivos)) {
+        if (v.ate > this.time) continue;
+        delete r.vivos[tipo];   // esperou 24 h: vai embora
+        const inst = this.instanciasHunt.get(chaveInstancia(p.id, v.area));
+        for (const id of inst?.mobs ?? []) { const m = this.mobs.get(id); if (m?.type === tipo && m.hp > 0) { m.hp = 0; m.deadUntil = Infinity; m.telegraph = null; m.ameaca = null; } }
+      }
+      if (!p.connected || p.observacaoCriador) continue;
+      const temChefe = this.chefesPorArea.has(p.area), caca = huntInstanciada(p.area);
+      // O relógio anda na hunt com chefe por tempo, ou na cidade, até 10 min depois do último mob morto.
+      if ((temChefe || !caca) && this.time - (p.ultimoAbate ?? -Infinity) <= SORTEIO_CHEFES.janela) {
+        r.segundos += dt;
+        while (r.segundos >= hora) { r.segundos -= hora; r.pendentes = Math.min(r.pendentes + 1, SORTEIO_CHEFES.maxPendentes); }
+      }
+      if (!r.pendentes || !temChefe || !caca) continue;
+      const livres = this.chefesPorArea.get(p.area).filter(t => !r.vivos[t]);
+      if (!livres.length) continue;   // chefes daqui já vivos: o sorteio espera outra hunt
+      r.pendentes--;
+      const tipo = sortearChefe(livres, this.random, { garantido: this.chefeJa });
+      if (!tipo) continue;
+      const inst = this.garantirInstancia(p, p.area);
+      const m = [...inst.mobs].map(id => this.mobs.get(id)).find(m => m?.type === tipo);
+      if (!m) continue;
+      r.vivos[tipo] = { area: p.area, ate: this.time + SORTEIO_CHEFES.espera };
+      this.nascerChefeSorteado(m);
+      if (ehLendario(tipo)) this.emit('chat', { nome: 'Sistema', canal: 'global',
+        texto: p.name + ' encontrou ' + m.name + ' (' + CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[tipo]].nome + ') em ' + (areaPorId(p.area)?.name || p.area) + '!' });
+    }
+  }
+  // Abre a cópia de quem está numa hunt; a de quem saiu (outra área, desconectou) fica guardada por INSTANCIA_HUNT.guarda.
+  sincronizarInstancias() {
+    for (const p of this.players.values())
+      if (p.connected && !p.observacaoCriador && huntInstanciada(p.area)) this.garantirInstancia(p, p.area);
+    if (this.time < (this.proximaRevisaoInstancias || 0)) return; this.proximaRevisaoInstancias = this.time + 1;
+    for (const [chave, inst] of this.instanciasHunt) {
+      const p = this.players.get(inst.dono);
+      if (p && p.connected && !p.observacaoCriador && p.area === inst.area) { inst.saiuEm = null; continue; }
+      inst.saiuEm ??= this.time;
+      if (this.time - inst.saiuEm >= INSTANCIA_HUNT.guarda) this.encerrarInstancia(chave, inst);
+    }
   }
   // Proteção permanente na Terra, Vila e quadrado da hunt, além da proteção breve de chegada.
   protegido(p) { return !p.area || Boolean(areaPorId(p.area)?.segura) || naZonaSegura(p) || this.time < p.seguroAte; }
@@ -159,6 +285,8 @@ export class Game {
     p.planet = destino.planet; p.area = destino.area; p.x = destino.chegada.x; p.y = destino.chegada.y;
     p.abatesRecentes = []; p.saidaSegura = null; p.autoHunt = false; p.moveTo = null; p.targetId = null; p.charge = null; p.chocolateLancado = null; p.booLancado = null; p.rota = null; p.input = { x: 0, y: 0 };
     p.seguroAte = this.time + CONFIG.chegadaSegura;
+    // Entrou numa hunt: a cópia dele já existe ao chegar (não espera o próximo tick).
+    if (!p.observacaoCriador && huntInstanciada(p.area)) this.garantirInstancia(p, p.area);
     this.telemetria?.('mapa_entrou', { personagem: p.personagemId ?? p.id, planeta: p.planet, area: p.area ?? null, nivel: p.level });
   }
   usePortal(p, destinoId) {
@@ -486,7 +614,9 @@ export class Game {
         this.notify(p, m.name + ' invocado em ' + areaPorId(escolha.area).name + ', só para você (teste, não conta para a saga).');
         return { ok:true };
       }
-      const chefe = [...this.mobs.values()].find(m => m.type === escolha.type && m.area === escolha.area);
+      // O chefe por tempo vive na cópia da hunt de quem invoca (abre a cópia se ainda não existe).
+      if (huntInstanciada(escolha.area) && this.moldesHunt.has(escolha.area)) this.garantirInstancia(p, escolha.area);
+      const chefe = [...this.mobs.values()].find(m => m.type === escolha.type && m.area === escolha.area && (!m.instancia || m.instancia === p.id));
       if (!chefe) return { ok:false, reason:'Este chefe não está disponível neste mundo.' };
       if (chefe.hp > 0) return { ok:false, reason:chefe.name + ' já está vivo em ' + areaPorId(chefe.area).name + '.' };
       // O mesmo ciclo de renascimento reposiciona o chefe no local próprio e limpa o estado de combate.
@@ -1085,7 +1215,7 @@ export class Game {
             if (mob===alvo || !estaNaBaseDoRyuken(mob,pesAlvo) || !this.alvoValidoFeixe(p,mob)) continue;
             this.hit(p,mob,s.damage);
           }
-          this.ryukenExplosoes.push({id:this.uid('rx'),...pesAlvo,planet:s.planet,area:s.area,started:this.time});
+          this.ryukenExplosoes.push({id:this.uid('rx'),...pesAlvo,planet:s.planet,area:s.area,instancia:this.instanciaDe(s),started:this.time});
         }
         s.ttl = 0;
       } else { s.x += d.x * passo; s.y += d.y * passo; }
@@ -1142,7 +1272,7 @@ export class Game {
         for (const extra of [...this.mobs.values(), ...this.players.values()]) {
           if (extra.id !== atingido.id && extra.id !== p.id && alvoValido(extra, s) && distance(extra, atingido) <= s.radius) this.hit(p, extra, s.damage * 0.45);
         }
-        this.genkiExplosions.push({ id: this.uid('gx'), x: s.x, y: s.y, planet: s.planet, area: s.area, started: this.time });
+        this.genkiExplosions.push({ id: this.uid('gx'), x: s.x, y: s.y, planet: s.planet, area: s.area, instancia: this.instanciaDe(s), started: this.time });
         s.ttl = 0;
       } else {
         s.x = fim.x; s.y = fim.y;
@@ -1232,9 +1362,13 @@ export class Game {
       else {
         target.chocolate = null;
         target.mysticDono = null;
-        target.deadUntil = this.time + (target.raro && this.chefeJa ? 60 : renasceEm(target.type, this.random, target.area)); target.telegraph = null; target.chuvaRaios = null; target.ameaca = null; target.voltando = false;
+        // Chefe por tempo de cópia de hunt não renasce sozinho: só volta num novo sorteio.
+        if (target.chefeRaroDeHunt && target.instancia) { target.deadUntil = Infinity; const dono = this.players.get(target.instancia); if (dono?.relogioCaca?.vivos[target.type]?.area === target.area) delete dono.relogioCaca.vivos[target.type]; }
+        else target.deadUntil = this.time + (target.raro && this.chefeJa ? 60 : renasceEm(target.type, this.random, target.area));
+        target.telegraph = null; target.chuvaRaios = null; target.ameaca = null; target.voltando = false;
         if (credito && this.players.has(credito.id)) {
           const attacker = credito;
+          attacker.ultimoAbate = this.time;   // relógio de caça do sorteio de chefes
           if (attacker.autoHunt && !CHEFES.has(target.type)) {
             const anteriores = (attacker.abatesRecentes ?? []).filter(id => id !== target.id);
             attacker.abatesRecentes = [...anteriores, target.id].slice(-4);
@@ -1365,7 +1499,7 @@ export class Game {
     const livre = (x, y) => x >= raio && y >= raio && x <= mundo.w - raio && y <= mundo.h - raio
       && (!evitarZonaSegura || !naZonaSegura({ planet: m.planet, area: m.area, x, y }))
       && pesLivres(m.planet, x, y, raio / 0.6, m.area)
-      && (!colidir || ![...this.mobs.values()].some(outro => outro !== m && outro.hp > 0 && this.mesmoLugar(m, outro)
+      && (!colidir || ![...(this.mobsPorLugar?.get(this.chaveLugar(m)) ?? this.mobs.values())].some(outro => outro !== m && outro.hp > 0 && this.mesmoLugar(m, outro)
         && Math.hypot(x - outro.x, y - outro.y) < raio + this.raioMob(outro) - 0.001));
     // Passos curtos impedem atravessar uma parede ou outro corpo entre dois ticks.
     for (let i = 0; i < passos; i++) {
@@ -1374,7 +1508,23 @@ export class Game {
     }
   }
   separarMobs() {
-    const vivos = [...this.mobs.values()].filter(m => m.hp > 0);
+    // Cada lugar (planeta, área e cópia da hunt) é resolvido à parte: com uma cópia por jogador, comparar todos com
+    // todos crescia com o quadrado do número de jogadores.
+    for (const vivos of this.agruparMobsPorLugar().values()) if (vivos.length > 1) this.separarGrupo(vivos);
+  }
+  chaveLugar(m) { return m.planet + '|' + (m.area || '') + '|' + (this.instanciaDe(m) || ''); }
+  // Mobs vivos por lugar (planeta, área e cópia da hunt). Mob sem cópia entra também em todas as cópias da área.
+  agruparMobsPorLugar() {
+    const grupos = new Map(), avulsos = [];
+    for (const m of this.mobs.values()) if (m.hp > 0) {
+      const chave = this.chaveLugar(m);
+      if (!grupos.has(chave)) grupos.set(chave, []); grupos.get(chave).push(m);
+      if (!this.instanciaDe(m) && huntInstanciada(m.area)) avulsos.push(m);
+    }
+    for (const m of avulsos) for (const [chave, lista] of grupos) if (chave.startsWith(m.planet + '|' + m.area + '|') && !lista.includes(m)) lista.push(m);
+    return grupos;
+  }
+  separarGrupo(vivos) {
     // Resolve também nascimento, renascimento e crescimento da forma do Freeza.
     for (let rodada = 0; rodada < 32; rodada++) {
       let sobrepostos = false;
@@ -2461,10 +2611,10 @@ export class Game {
         else if (t.kind === 'shot') this.projectiles.push({ id: this.uid('s'), x: m.x, y: m.y, planet: m.planet, area: m.area, dx: t.dx, dy: t.dy, speed: t.beam ? FREEZA.beamVelocidade : 250, owner: m.id, ownerType: 'mob', damage: m.attack * (t.dano || 1), ttl: t.beam ? 0.75 : 2, kind: t.kame ? 'kameCell' : t.beam ? 'deathbeam' : undefined });
         else if (t.kind === 'bolaNegra') {   // a bola chega no alvo e explode em área pequena
           for (const p of this.alvosDosMobs()) if (p.connected && p.hp > 0 && this.mesmoLugar(p, m) && Math.hypot(p.x - t.tx, p.y - t.ty) < t.radius) this.hit(m, p, m.attack * (t.dano || 1.4));
-          this.emit('bolaNegra', { x: t.tx, y: t.ty, radius: t.radius, planet: m.planet, area: m.area });
+          this.emit('bolaNegra', { x: t.tx, y: t.ty, radius: t.radius, planet: m.planet, area: m.area, mobId: m.id });
         } else if (t.kind === 'pancada') {
           for (const p of this.alvosDosMobs()) if (p.connected && p.hp > 0 && this.mesmoLugar(p, m) && Math.hypot(p.x - t.x, p.y - t.y) < t.radius) this.hit(m, p, m.attack * 1.3);
-          this.emit('pancada', { x: t.x, y: t.y, radius: t.radius, planet: m.planet, area: m.area });
+          this.emit('pancada', { x: t.x, y: t.y, radius: t.radius, planet: m.planet, area: m.area, mobId: m.id });
         }
         else if (t.kind === 'absorcao') {   // C20: suga vida e Ki de quem ainda está ao alcance da mão e se cura com isso
           const a = this.players.get(t.alvoId);
@@ -2478,7 +2628,7 @@ export class Game {
         }
         else if (t.kind === 'supernova') {
           for (const p of this.alvosDosMobs()) if (p.connected && p.hp > 0 && this.mesmoLugar(p, m) && Math.hypot(p.x - t.x, p.y - t.y) < t.radius) this.hit(m, p, m.attack * 1.6);
-          this.emit('supernova', { x: t.x, y: t.y, radius: t.radius, planet: m.planet, area: m.area });
+          this.emit('supernova', { x: t.x, y: t.y, radius: t.radius, planet: m.planet, area: m.area, mobId: m.id });
         }
         else for (const p of this.alvosDosMobs()) if (p.connected && p.hp > 0 && this.mesmoLugar(p, m) && Math.hypot(p.x - t.x, p.y - t.y) < t.radius) this.hit(m, p, m.attack);
         m.telegraph = null; m.attackReady = this.time + (t.kind === 'shot' && !t.beam ? m.projetil?.cooldown ?? 0.95 : m.type === 'cellSemiperfeito' && t.kind === 'bolaNegra' ? 1.2 : m.type === 'oozaruDourado' ? OOZARU_DOURADO.bolaRecarga : m.type === 'freezaBoss' ? (m.forma === 'nave' ? FREEZA.novaRecarga : 1.6) : grande ? 1.5 : 0.95);
@@ -2576,9 +2726,13 @@ export class Game {
     for (const p of this.players.values()) this.updatePlayer(p, dt);
     this.atualizarKamehamehas();
     this.sincronizarChefesPessoais();
+    this.sincronizarInstancias();
+    this.sorteioDeChefes(dt);
     this.combateBoo.atualizarEfeitos(dt);
     this.combateBoo.atualizarClones(dt);
+    this.mobsPorLugar = this.agruparMobsPorLugar();
     for (const m of this.mobs.values()) this.updateMob(m, dt);
+    this.mobsPorLugar = null;
     this.separarMobs();
     this.atualizarGenkis(dt);
     this.atualizarRyukens(dt);
@@ -2713,6 +2867,7 @@ export class Game {
       ryukenExplosoes: this.ryukenExplosoes.filter(aqui),
       projectiles: this.projectiles.filter(aqui), loot: this.loot.filter(aqui), events: this.events.filter(e => {
         if (e.type === 'message' && e.playerId && e.playerId !== id) return false;
+        if (e.instancia && e.instancia !== this.instanciaDe(here)) return false;
         if (e.planet) return aqui(e);
         return here.planet !== SALA_TREINO.planet || e.playerId === id || e.type === 'chat';
       }) };

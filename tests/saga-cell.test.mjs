@@ -5,13 +5,15 @@ import { PORTAIS, lugar } from '../public/shared/nucleo/config.mjs';
 import { createPlayer, exportPlayer } from '../public/shared/nucleo/characters.mjs';
 import { METAS_SAGA_CELL, BILHETE_LABORATORIO } from '../public/shared/sistemas/saga-cell.mjs';
 import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
+import { abrirHunts } from './_instancias.mjs';
 
 // Saga do Cell (Pedro, 25/11/2026): bilhete do C20 → filhos do Cell → Semiperfeito → Ilha → Semiperfeito → Cell Perfeito.
 const etapa = (g, p, n) => g.action(p.id, { type: 'resgatarMissao', id: 'saga-cell-' + n });
 const estado = (g, p, n) => g.snapshot(p.id).self.missoes.find(m => m.id === 'saga-cell-' + n).estado;
 function abater(g, p, tipo, area, quantos) {
   for (let i = 0; i < quantos; i++) {
-    const m = [...g.mobs.values()].find(m => m.type === tipo && m.area === area && !m.dono);
+    // Hunt instanciada: o mob da cópia do próprio jogador.
+    const m = [...g.mobs.values()].find(m => m.type === tipo && m.area === area && !m.dono && (!m.instancia || m.instancia === p.id));
     assert.ok(m, 'há ' + tipo + ' em ' + area);
     m.hp = m.maxHp; p.x = m.x; p.y = m.y;
     assert.equal(g.hit(p, m, 1e9), true); m.hp = m.maxHp;   // volta logo, para a próxima volta do laço
@@ -24,7 +26,7 @@ function viajar(g, p, destino) {
 }
 
 test('Saga do Cell: o C20 é o chefe raro do Deserto e derruba o Bilhete de Ouro do Dr. Gero (50%)', () => {
-  const g = new Game({ now: 1000 });
+  const g = abrirHunts(new Game({ now: 1000 }));
   assert.ok([...g.mobs.values()].some(m => m.type === 'c20' && m.area === 'terra-deserto' && m.raro));
   assert.deepEqual(dropsEspecificos('c20').find(d => d.item === BILHETE_LABORATORIO)?.chance, .5);
   for (const tipo of ['cellJr', 'cellImperfeito']) assert.ok([...g.mobs.values()].some(m => m.type === tipo && m.area === 'terra-deserto'), tipo);

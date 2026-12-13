@@ -7,13 +7,14 @@ import { lugar, areaPorId } from '../public/shared/nucleo/config.mjs';
 import { CHEFES_TESTE, TIPOS_CHEFE, TEMPO_CHEFE_RARO, mobStats } from '../public/shared/nucleo/enemies.mjs';
 import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
 import { FREEZA_TERCEIRA, CHUVA_RAIOS_MORTE, SUPERNOVA_TERCEIRA } from '../public/shared/sistemas/freeza-terceira.mjs';
+import { abrirHunts } from './_instancias.mjs';
 
 // Freeza 3ª Forma (Pedro, 09/12/2026): chefe raro novo da Cratera de Nail (hunt do Piccolo Daimaoh), mais raro que a
 // Neva, derruba o set da Força Freeza e tem a Chuva de Raios da Morte: 8 raios em 2 s, cada um persegue o alvo.
 const AREA = 'norte';
 
 test('chefe raro da Cratera de Nail, separado da Neva, mais raro que ela e no God Mode', () => {
-  const g = new Game({ now: 1000 }), f = [...g.mobs.values()].filter(m => m.type === FREEZA_TERCEIRA);
+  const g = abrirHunts(new Game({ now: 1000 })), f = [...g.mobs.values()].filter(m => m.type === FREEZA_TERCEIRA);
   assert.equal(f.length, 1); assert.equal(f[0].area, AREA); assert.ok(f[0].raro, 'chefe raro');
   assert.ok([...g.mobs.values()].some(m => m.type === 'neva' && m.raro), 'a Neva continua');
   assert.ok(TIPOS_CHEFE.has(FREEZA_TERCEIRA));
@@ -22,12 +23,24 @@ test('chefe raro da Cratera de Nail, separado da Neva, mais raro que ela e no Go
   assert.equal(mobStats(FREEZA_TERCEIRA, AREA).name, 'Freeza 3ª Forma BOSS');
 });
 
-test('derruba as 4 peças do set da Força Freeza, com as chances do Freeza BOSS', () => {
-  const drops = Object.fromEntries(dropsEspecificos(FREEZA_TERCEIRA).map(d => [d.id ?? d.item ?? d[0], d]));
-  const freeza = Object.fromEntries(dropsEspecificos('freezaBoss').map(d => [d.id ?? d.item ?? d[0], d]));
-  for (const id of ['armadura-freeza', 'botas-freeza', 'capacete-freeza', 'saia-freeza']) {
-    assert.ok(drops[id], id + ' cai'); assert.deepEqual(drops[id], freeza[id], id + ' com a mesma chance');
+// Pedro, 10/12/2026: a chance da peça acompanha a força da forma. O 3ª Forma, mais forte, fica como estava; o Freeza
+// BOSS derruba 10% menos.
+test('derruba as 4 peças do set da Força Freeza; o Freeza BOSS, mais fraco, derruba 10% menos', () => {
+  const chance = tipo => Object.fromEntries(dropsEspecificos(tipo).map(d => [d.id ?? d.item ?? d[0], d.chance ?? d.fracaoLoot ?? d[1]]));
+  const drops = chance(FREEZA_TERCEIRA), freeza = chance('freezaBoss');
+  // Chances reais por abate (tabela × escala de chefe .45 de calibrarDrops).
+  const esperado = { 'armadura-freeza': .09, 'botas-freeza': .108, 'capacete-freeza': .1125, 'saia-freeza': .099 };
+  for (const [id, c] of Object.entries(esperado)) {
+    assert.ok(Math.abs(drops[id] - c) < 1e-9, id + ' no 3ª Forma continua ' + c);
+    assert.ok(Math.abs(freeza[id] - c * 0.9) < 1e-9, id + ' no Freeza BOSS: 10% mais difícil');
   }
+});
+
+test('o Freeza 3ª Forma é mais forte que o Freeza BOSS (~10%), sem passar do nível da hunt', () => {
+  const t = mobStats(FREEZA_TERCEIRA, AREA), b = mobStats('freezaBoss', 'vegeta-cratera');
+  for (const k of ['hp', 'attack', 'xp']) assert.ok(Math.abs(t[k] / b[k] - 1.1) < 0.001, k);
+  assert.ok(t.defesa > b.defesa); assert.equal(t.level, 690);
+  assert.ok(t.hp > 2 * mobStats('neva', AREA).hp, 'muito acima da Neva');
 });
 
 test('Chuva de Raios da Morte: aviso, depois 8 raios um atrás do outro; cada um persegue o alvo e acerta', () => {
@@ -108,15 +121,17 @@ test('Supernova: não é o primeiro golpe; depois carrega com o dedo erguido e a
   assert.ok(g.events.some(e => e.type === 'impactoSupernovaTerceira' && e.alvoId === p.id && e.radius === S.raio), 'explosão no alvo');
   assert.ok(existsSync(new URL('../public/assets/skills/supernova-terceira/explosao.png', import.meta.url)), 'arte da explosão');
 });
-test('Supernova: a explosão pega quem está perto do alvo e poupa quem está longe', () => {
+// Hunt instanciada (10/12/2026): outro jogador perto do alvo está em outra cópia da hunt e não é atingido.
+test('Supernova: a explosão acerta o alvo e não atravessa para a cópia de outro jogador', () => {
   const S = SUPERNOVA_TERCEIRA, { g, p, m } = cenaSupernova();
   const perto = g.addPlayer('q', 'Goku', { level: 900 }); perto.connected = true; g.levar(perto, lugar(AREA));
   const longe = g.addPlayer('r', 'Goku', { level: 900 }); longe.connected = true; g.levar(longe, lugar(AREA));
   for (const j of [perto, longe]) { j.seguroAte = 0; j.hp = 1e12; }
   perto.x = p.x + S.raio * .5; perto.y = p.y; longe.x = p.x + S.raio * 3; longe.y = p.y;
   g.dispararProjetilMob(m, p.id, { visual: S.visual, damage: 1000, speed: S.velocidade });
-  const [hpPerto, hpLonge] = [perto.hp, longe.hp];
+  const [hpAlvo, hpPerto, hpLonge] = [p.hp, perto.hp, longe.hp];
   for (let i = 0; i < 60 && g.projectiles.some(s => s.visual === S.visual); i++) g.tick(.05);
-  assert.ok(perto.hp < hpPerto, 'quem está na área leva dano');
+  assert.ok(p.hp < hpAlvo, 'o alvo leva dano');
+  assert.equal(perto.hp, hpPerto, 'outro jogador perto, mas em outra cópia, não leva');
   assert.equal(longe.hp, hpLonge, 'quem está longe não leva');
 });
