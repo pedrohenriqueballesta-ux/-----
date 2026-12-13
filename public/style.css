@@ -384,6 +384,18 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .mapa-card { width: 740px; }
 .mapa-onde { margin: 0 0 10px; font-size: 14px; color: #cfe0ff; }
 .mapa-tela { width: 100%; height: auto; display: block; border-radius: 8px; border: 2px solid #2a3b66; image-rendering: auto; }
+.mapa-tela[hidden], .mapa-lista[hidden], .mapa-nota[hidden] { display: none; }
+.mapa-regioes:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mapa-regiao { margin: 0; min-width: 0; background: #071726; border: 1px solid #2a3b66; border-radius: 8px; overflow: hidden; }
+.mapa-regiao.aqui { border-color: var(--cor); }
+.mapa-regiao.mapa-clareira { grid-column: 1 / -1; justify-self: center; width: min(100%, 280px); }
+.mapa-regiao canvas { display: block; width: 100%; height: auto; background: #0b2235; }
+.mapa-regiao figcaption { display: grid; gap: 3px; padding: 6px 8px; font-size: 13px; }
+.mapa-regiao strong { color: var(--cor); }
+.mapa-regiao small { color: #c2d6e9; font-size: 11px; }
+@media (max-width: 550px) {
+  .mapa-regioes:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .mapa-lista { list-style: none; padding: 0; margin: 12px 0 6px; display: grid; gap: 6px; font-size: 13px; }
 .mapa-lista li { padding-left: 16px; position: relative; color: #d6e2f5; }
 .mapa-lista li::before { content: ""; position: absolute; left: 0; top: .4em; width: 9px; height: 9px; border-radius: 50%; background: var(--cor); }
@@ -638,6 +650,8 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .hud-funcional .atividade-painel .missoes-abas button{margin:0;min-width:0}
 .atividade-painel .missoes-abas{margin:0;gap:8px}
 .hud-funcional[data-hud-view="missoes"] .hud-lista{min-width:0}
+.missoes-grupo { gap: 8px; }
+.missoes-grupo > h3 { padding: 5px 0; border-bottom: 1px solid #3c6079; font-size: 15px; }
 .hud-funcional[data-hud-view="missoes"] .hud-card{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;
   padding:16px 20px;border:1px solid #1673a8;border-radius:12px;
