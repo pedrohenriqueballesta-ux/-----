@@ -7,7 +7,7 @@ import { caminhoPorTerra, pesLivres } from '../public/shared/mundo/passagem.mjs'
 
 test('portais da Clareira ficam em círculo, separados e acessíveis a partir da chegada', () => {
  const z=lugar('terra-hub'), entradas=PORTAIS.filter(p=>p.area===z.area);
- assert.equal(entradas.length,7);
+ assert.equal(entradas.length,8);
  for(const p of entradas) {
   assert.ok(pesLivres(p.planet,p.x,p.y,20,p.area));
   assert.ok(caminhoPorTerra(p.planet,z.chegada,p,p.area));

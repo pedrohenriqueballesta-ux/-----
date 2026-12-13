@@ -20,7 +20,8 @@ import {atualizarRetratoVocacao} from '../render/hud/vocacao-retrato.mjs';
 // janela do portal e mapa). O resto do cliente (mapa, rede, teclado, joystick) fica em game.mjs.
 // A HUD está em troca (ramo hud-nova): qualquer elemento pode sumir da página sem derrubar o jogo.
 // `$` devolve um elemento vazio que aceita tudo e não faz nada, e avisa no console uma vez por id.
-import { CONFIG, PLANETS, PORTAIS, ZONES, zonasDe, areaPorId, lugar } from '../shared/index.mjs';
+import { CONFIG, PLANETS, PORTAIS, SALA_TREINO, ZONES, zonasDe, areaPorId, lugar } from '../shared/index.mjs';
+import { instalarSalaTreinoHud } from '../render/hud/sala-treino-hud.mjs';
 import { instalarLoja } from '../render/hud/loja.mjs';
 import { instalarBestiario } from '../render/hud/bestiario.mjs';
 import { instalarNovidadesHud } from '../render/hud/novidades-hud.mjs';
@@ -33,6 +34,7 @@ let atualizarDetalhes = () => {};
 let atualizarComboAutoHunt;
 let novidadesHud = null;
 let bestiarioHud = null;
+let atualizarSalaTreinoHud = null;
 let atualizarPainelCriadores;
 let lojaHud = null;let abasHud=null;let godmodeHud=null;
 const avisados = new Set();
@@ -144,6 +146,7 @@ export function atualizarHud(snapshot, playerId) {
   const s = snapshot?.self, p = snapshot?.players.find(v => v.id === playerId); if (!s || !p) return;
   atualizarHuntAnalyzer(s.huntAnalyzer,playerId,s.lootIgnorado);
   bestiarioHud?.atualizar();
+  atualizarSalaTreinoHud?.(s.salaTreino);
   const retrato = document.getElementById('playerPortrait');
   if (retrato) atualizarRetratoVocacao(retrato, s.vocacao);
   $('playerName').textContent = p.name; $('levelBadge').textContent = 'Nv. ' + s.level;
@@ -249,7 +252,7 @@ export function atualizarHud(snapshot, playerId) {
 
 // Cor de cada destino: a da área (config.mjs: verde, laranja e vermelho para as hunts de Namekusei, azul
 // para a Vila); azul para a Terra e as saídas (portal com vários destinos).
-export const COR_DESTINO = { ...Object.fromEntries(ZONES.map(z => [z.id, z.cor])), terra: '#5fb6ff', saida: '#5fd8ff' };
+export const COR_DESTINO = { ...Object.fromEntries(ZONES.map(z => [z.id, z.cor])), [SALA_TREINO.id]:SALA_TREINO.cor, terra: '#5fb6ff', saida: '#5fd8ff' };
 const imagemDoDestino = id => PLANETS[lugar(id).planet].imagem;
 
 // Janela do portal: um cartão por destino. Encostar no portal abre (client/game.mjs); escolher viaja.
@@ -257,15 +260,16 @@ const imagemDoDestino = id => PLANETS[lugar(id).planet].imagem;
 export function abrirPortal(portal) {
   const nivel = ctx?.snapshot()?.self?.level || 1;
   const interplanetario = portal.destinos.some(id => lugar(id).planet !== portal.planet);
-  $('portalTitulo').textContent = interplanetario ? 'PORTAL — ESCOLHA O PLANETA' : portal.destinos.length > 1 ? 'SAÍDA — ESCOLHA O DESTINO' : 'PORTAL';
+  const treino = portal.destinos.includes(SALA_TREINO.id), voltaTreino = portal.planet === SALA_TREINO.planet;
+  $('portalTitulo').textContent = treino ? 'PORTAL — SALA DE TREINO' : voltaTreino ? 'SAÍDA — SALA DE TREINO' : interplanetario ? 'PORTAL — ESCOLHA O PLANETA' : portal.destinos.length > 1 ? 'SAÍDA — ESCOLHA O DESTINO' : 'PORTAL';
   $('portalDestinos').replaceChildren(...portal.destinos.map(id => {
     const d = lugar(id), botao = document.createElement('button');
     botao.type = 'button'; botao.className = 'world-card';
     const orbe = document.createElement('span'); orbe.className = 'world-orb';
     orbe.style.backgroundImage = 'url(' + imagemDoDestino(id) + ')'; orbe.style.borderColor = COR_DESTINO[id];
-    const nome = document.createElement('strong'); nome.textContent = d.planet === 'terra' ? 'Terra' : d.planet !== ctx?.snapshot()?.planet ? PLANETS[d.planet].name + ' — ' + d.name : d.name;
+    const nome = document.createElement('strong'); nome.textContent = treino || voltaTreino || d.planet === ctx?.snapshot()?.planet || d.planet === 'terra' ? d.name : PLANETS[d.planet].name + ' — ' + d.name;
     const info = document.createElement('small');
-    info.textContent = d.nivel ? 'Nível ' + d.nivel[0] + '–' + d.nivel[1] + (nivel < d.nivel[0] ? ' · mais dano recebido' : '') : 'Área segura';
+    info.textContent = treino ? 'Prática individual · sem recompensas' : d.nivel ? 'Nível ' + d.nivel[0] + '–' + d.nivel[1] + (nivel < d.nivel[0] ? ' · mais dano recebido' : '') : 'Área segura';
     if (d.nivel && nivel < d.nivel[0]) info.classList.add('perigo');
     botao.append(orbe, nome, info);
     botao.onclick = () => { $('portalDialog').close(); action({ type: 'portal', destino: id }); };
@@ -623,6 +627,7 @@ export function abrirLojaNpc() { lojaHud?.abrir(); }
 export function ligarHud(contexto) {
   document.getElementById('huntAnalyzerReset')?.addEventListener('click',()=>action({type:'huntAnalyzerReset'}));
   ctx = contexto;
+  atualizarSalaTreinoHud = instalarSalaTreinoHud(dados=>ctx.api('action',dados),notify);
   godmodeHud = instalarGodmodeHud(action);
   atualizarPainelCriadores = instalarPainelCriadores({ api: dados => ctx.api('hud', dados), soltarTeclas: () => ctx.soltarTeclas() });
   instalarIconesAnimados();
@@ -633,12 +638,12 @@ export function ligarHud(contexto) {
     if (b) action({ type: 'autoloot', item: b.dataset.autolootRecolher, recolher: true });
   });
   atualizarComboAutoHunt = instalarComboAutoHunt($('autoHuntDialog'), dados => ctx.api('action', dados));
-  abasHud=instalarAbasHud(ctx,{autoHunt:alternarAutoHunt,avisar:notify});
+  abasHud=instalarAbasHud(ctx,{autoHunt:alternarAutoHunt,avisar:notify,abrirTreinamento:tecnica=>bestiarioHud.abrirTreinamento(tecnica)});
   atualizarDetalhes = instalarDetalhesHabilidades();
   novidadesHud = instalarNovidadesHud(action);
   lojaHud = instalarLoja({janela:document.getElementById('shopDialog'),obterEstado:()=>ctx?.snapshot()?.self,comprar:dados=>ctx.api('action',dados),avisar:notify,tele:tipo=>ctx?.tele?.(tipo)});
   // Menus do topo: Loja, Mapa e Mochila abrem janelas; os outros ainda não têm tela.
-  bestiarioHud = instalarBestiario(() => ctx?.snapshot());
+  bestiarioHud = instalarBestiario(() => ctx?.snapshot(), dados => ctx.api('hud', dados));
   const telas = {store:instalarStore(ctx),battlepass:instalarBattlePass(ctx), bestiario:bestiarioHud.alternar, loja: () => lojaHud.abrir(), mapa: abrirMapa, mochila: alternarMochila };
   montarMochila();
   const mochila=$('mochilaDialog'),minimizar=$('mochilaMinimizar');

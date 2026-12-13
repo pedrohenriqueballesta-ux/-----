@@ -5,6 +5,8 @@ import { velocidadeMovimento } from '../sistemas/montarias.mjs';
 import { distance, norm } from '../nucleo/math.mjs';
 import { caminhoPorTerra, pesLivres } from '../mundo/passagem.mjs';
 import { TIPOS_CHEFE } from '../nucleo/enemies.mjs';
+import { custoTreinado, fatorTreinamento } from './treinamento-config.mjs';
+import { registrarTecnicaDaSala } from '../sistemas/sala-treino.mjs';
 
 const EPSILON = 1e-6;
 const lugarDe = ({ planet, area, x, y }) => ({ planet, area, x, y });
@@ -63,7 +65,7 @@ export class CombateBoo {
     if (p.vocacao !== 'boo') return falha('Técnica exclusiva do Majin Boo.');
     if (p.level < tecnica.nivel) return falha(tecnica.nome + ' libera no nível ' + tecnica.nivel + '.');
     if (naZonaSegura(p)) return falha('Saia da safe zone para usar esta técnica.');
-    if (p.charge || p.dashUntil > g.time || p.ki < custoTecnicaBoo(tecnica, p.stats.ki)
+    if (p.charge || p.dashUntil > g.time || p.ki < custoTreinado(p, tecnica.id, custoTecnicaBoo(tecnica, p.stats.ki))
       || p[tecnica.id + 'Ready'] > g.time) return falha(tecnica.nome + ' indisponível: verifique Ki, recarga e conjuração.');
     const alvo = tecnica === NOVA ? this.alvoSupernova(p, p.targetId) : null;
     if (tecnica === NOVA && !alvo) return falha('Marque um inimigo dentro do alcance da Supernova.');
@@ -102,19 +104,21 @@ export class CombateBoo {
       const falha = motivo => { p.charge = null; if (!carga.automated) g.notify(p, motivo); };
       const alvo = tecnica === NOVA ? this.alvoSupernova(p, carga.targetId) : null;
       const pontos = tecnica === CLONES ? this.pontosDosClones({ ...carga.origem, id: p.id }, carga.direction, estagio.clones) : null;
-      const custo = custoTecnicaBoo(tecnica, p.stats.ki);
+      const custo = custoTreinado(p, tecnica.id, custoTecnicaBoo(tecnica, p.stats.ki));
       if (p.ki < custo) return falha('Ki insuficiente ao concluir a conjuração.');
       if (tecnica === NOVA && !alvo) return falha('O alvo saiu do alcance da Supernova.');
       if (tecnica === CLONES && !pontos) return falha('Não há espaço para a invocação.');
       p.ki -= custo;
-      p[tecnica.id + 'Ready'] = g.time + g.recarga(p, tecnica.recarga);
+      p[tecnica.id + 'Ready'] = g.time + g.recarga(p, tecnica.recarga, tecnica.id);
+      registrarTecnicaDaSala(p,tecnica.id,tecnica.nome,custo);
       carga.liberada = true;
       if (tecnica === CLONES) this.materializar(p, carga, pontos);
       else {
         const efeito = { ...lugarDe(alvo || p), id: carga.id, tipo: tecnica.id, ownerId: p.id,
           raio: carga.raio, started: g.time, expiresAt: g.time + tecnica.duracao };
-        if (tecnica === NOVA) { efeito.pulsos = 0; efeito.dano = p.stats.attack * estagio.danoNova; efeito.atracao = estagio.atracao; }
-        else for (const m of this.mobsNaArea(efeito, efeito.raio)) g.hit(p, m, p.stats.attack * estagio.danoAngry);
+        const fatorDano = fatorTreinamento(p, tecnica.id, 'dano');
+        if (tecnica === NOVA) { efeito.pulsos = 0; efeito.dano = p.stats.attack * estagio.danoNova * fatorDano; efeito.atracao = estagio.atracao; }
+        else for (const m of this.mobsNaArea(efeito, efeito.raio)) g.hit(p, m, p.stats.attack * estagio.danoAngry * fatorDano);
         this.efeitos.set(efeito.id, efeito);
         p.booLancado = { tipo: tecnica.id, started: g.time, direction: carga.direction, automated: carga.automated,
           origem: lugarDe(p), forma: carga.forma };
@@ -129,9 +133,10 @@ export class CombateBoo {
       const id = this.game.uid('c');
       this.clones.set(id, { ...ponto, id, ownerId: p.id, grupo: carga.id,
         connected: true, autoHunt: true, forma: carga.forma, facing: carga.direction, moving: false,
-        hp: maxHp, maxHp, defesa: p.stats.defense * CLONES.defesa, ataque: p.stats.attack * CLONES.dano,
+        hp: maxHp, maxHp, defesa: p.stats.defense * CLONES.defesa, ataque: p.stats.attack * CLONES.dano * fatorTreinamento(p, CLONES.id, 'dano'),
         ready: carga.until, ordem: i, quantidade: pontos.length,
-        revealAt: carga.started + CLONES.revela, activeAt: carga.until, expiresAt: carga.until + CLONES.duracao });
+        revealAt: carga.started + CLONES.revela, activeAt: carga.until,
+        expiresAt: carga.until + CLONES.duracao * fatorTreinamento(p, CLONES.id, 'duracao') });
     });
   }
 

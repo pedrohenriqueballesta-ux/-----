@@ -3,7 +3,7 @@
 import { NAMEK_PASSAGEM } from './namek-passagem.mjs';
 import { VEGETA_PASSAGEM } from './vegeta-passagem.mjs';
 import { TERRA_HUNTS_PASSAGEM } from './terra-hunts-passagem.mjs';
-import { OBSTACLES, PLANETS, areaPorId, casaBloqueia, decoracaoBloqueia, pontoNaZonaSegura } from '../nucleo/config.mjs';
+import { OBSTACLES, PLANETS, SALA_TREINO, areaPorId, casaBloqueia, decoracaoBloqueia, pontoNaZonaSegura } from '../nucleo/config.mjs';
 import { andavelNaTerra, dentroDaCidade, GRADE_TERRA } from './terra.mjs';
 
 function decodificar({ cols, rows, linhas }) {
@@ -174,6 +174,7 @@ function vizinhosLivres(g, c, validarArestas = true) {
   return livres;
 }
 export function caminhoPorTerra(planet, de, ate, area = null, alcanceFinal = 0, evitarZonaSegura = false) {
+  if (planet === SALA_TREINO.planet) return retaLivre(planet,area,de,ate.x,ate.y,15,false) ? [{x:ate.x,y:ate.y}] : null;
   if (!MASCARAS[planet]) return null;
   // Ativar a caça dentro do quadrado permite sair. Depois disso a rota usa o bloqueio completo.
   evitarZonaSegura = evitarZonaSegura && !pontoNaZonaSegura(planet, area, de.x, de.y);

@@ -27,7 +27,8 @@ import {montarEntrada,requisitarAuth} from './entrada.mjs';
 import {instalarTutorial} from './tutorial.mjs';
 import {instalarTrilhaSonora} from './audio.mjs';
 import {PADRAO_PREFERENCIAS} from '../shared/sistemas/preferencias.mjs';
-import { OBSTACLES, MERCADORES, PLANETS, HOUSES, PORTAIS, RAIO_PORTAL, DECORACAO, DECORACAO_ESCALA, areaPorId, lugar } from '../shared/index.mjs';
+import { OBSTACLES, MERCADORES, PLANETS, HOUSES, RAIO_PORTAL, DECORACAO, DECORACAO_ESCALA, SALA_TREINO, areaPorId, idSalaTreino, lugar, portaisNoLugar } from '../shared/index.mjs';
+import { desenharPisoTreino, desenharBonecoTreino } from '../render/mapa/sala-treino.mjs';
 import { deslocar } from '../shared/mundo/passagem.mjs';
 import { frenteDaCasa, zonaSeguraDaHunt } from '../shared/nucleo/config.mjs';
 import { desenharRachaduras } from '../render/vfx/safe-zone.mjs';
@@ -204,7 +205,7 @@ function mapaProntoParaRevelar(destino = null) {
 }
 const transicaoTeleport = criarTransicaoTeleport({
   viajar: destino => api('action', { type: 'portal', destino }),
-  pronto: id => mapaProntoParaRevelar(lugar(id)),
+  pronto: id => mapaProntoParaRevelar(lugar(id === SALA_TREINO.id ? idSalaTreino(playerId) : id)),
   concluir: () => { mapaEmPreparo = null; keys.clear(); touchVector = { x: 0, y: 0 }; pointerAim = null; },
   avisar: mensagem => notify(mensagem)
 });
@@ -634,6 +635,11 @@ function drawPlayer(p, pos, time, somenteCorpo = false) {
 // Chefe e subchefe são desenhados grandes; o subchefe usa a sentinela ampliada (arte provisória).
 const grande = m => m.type === 'boss' || m.type === 'subboss' || m.type === 'oozaruSuper' || m.type === 'oozaruDourado' || m.type === 'freezaBoss';
 function drawMob(m, pos, time) {
+  if (m.type === 'bonecoTreino') {
+    const atingido = floating.some(e => e.targetId===m.id && e.type==='damage' && time>=e.at && time-e.at<.15);
+    desenharBonecoTreino(ctx,pos.x,pos.y,snapshot.self?.targetId===m.id,atingido);
+    return;
+  }
   const boss = grande(m), size = boss ? 76 : 40, h = boss ? 100 : 53;
   shadow(pos.x, pos.y, boss ? 35 : 17);
   if (snapshot.self?.targetId === m.id) { ctx.strokeStyle = '#f3c47b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 3, boss ? 39 : 24, boss ? 17 : 11, 0, 0, Math.PI * 2); ctx.stroke(); }
@@ -900,9 +906,11 @@ function drawMinimap(world = PLANETS.namek, area = null) {
 }
 // Portais do lugar onde o jogador está. Cor e texto pelo destino: portal de uma hunt leva a cor dela;
 // portal com vários destinos (saída de hunt) e o caminho Terra ↔ Vila ficam azuis.
-const portaisAqui = () => PORTAIS.filter(o => o.planet === snapshot.planet && o.area === (snapshot.area || null));
+const portaisAqui = () => portaisNoLugar(snapshot.planet,snapshot.area,snapshot.self?.salaTreino?.retorno);
 const corDoPortal = o => o.destinos.length === 1 ? COR_DESTINO[o.destinos[0]] : COR_DESTINO.saida;
 function textoDoPortal(o) {
+  if (o.destinos[0] === SALA_TREINO.id) return SALA_TREINO.name;
+  if (o.planet === SALA_TREINO.planet) return 'Saída · ' + lugar(o.destinos[0]).name;
   if (o.planet === 'terra') return 'Planetas';
   if (o.destinos.length > 1) return 'Saída';
   const d = lugar(o.destinos[0]);
@@ -915,7 +923,7 @@ function destinosDoPortal(o) {
   return o.destinos.map(id => {
     if (id === 'terra') return 'Terra';
     const d = lugar(id), nome = d.planet !== snapshot.planet ? PLANETS[d.planet].name : d.name;
-    return nome + (d.nivel ? ' · Nv. ' + d.nivel[0] + '–' + d.nivel[1] : '');
+    return (id === SALA_TREINO.id ? d.name : nome) + (d.nivel ? ' · Nv. ' + d.nivel[0] + '–' + d.nivel[1] : '');
   }).join(' / ');
 }
 // Encostar no portal abre a janela de destinos uma vez; só abre de novo depois de sair do círculo
@@ -1051,9 +1059,11 @@ function frame(now) {
       }
     }
   } else {
-    // Planeta Terra: gramado verde limpo e seguro (tela inicial).
-    ctx.fillStyle = '#5a8f3c'; ctx.fillRect(0, 0, world.w, world.h);
-    ctx.strokeStyle = '#3c6428'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, world.w, world.h);
+    if (world.id === SALA_TREINO.planet) desenharPisoTreino(ctx,world);
+    else {
+      ctx.fillStyle = '#5a8f3c'; ctx.fillRect(0, 0, world.w, world.h);
+      ctx.strokeStyle = '#3c6428'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, world.w, world.h);
+    }
     for (const o of portaisAqui()) drawPortal(ctx, o, time, corDoPortal(o), textoDoPortal(o), RAIO_PORTAL);
   }
   // Efeitos entram na mesma ordem de profundidade dos personagens e das casas.

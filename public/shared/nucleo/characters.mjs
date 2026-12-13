@@ -1,7 +1,8 @@
 import { abatesChefesRarosDoSave } from '../sistemas/progresso-chefes-raros.mjs';
 import { restaurarRelogioCaca } from '../sistemas/sorteio-chefes.mjs';
 import { abatesCacadorDoSave } from '../sistemas/progresso-cacador.mjs';
-import { restaurarAbatesBestiario } from '../sistemas/progresso-bestiario.mjs';
+import { idDeFichaBestiarioValido, restaurarAbatesBestiario } from '../sistemas/progresso-bestiario.mjs';
+import { restaurarTreinamento } from '../tecnicas/treinamento.mjs';
 import { FORMAS_BOO, FORMAS_PICCOLO } from '../tecnicas/formas.mjs';
 import { DURACAO_EXTENSOR, ITENS_PREMIUM } from '../sistemas/itens-premium.mjs';
 import { restaurarBonusPremium } from '../sistemas/bonus-premium.mjs';
@@ -407,6 +408,8 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     abatesCacador: abatesCacadorDoSave(saved), abatesChefesRarosHunt: abatesChefesRarosDoSave(saved),
     relogioCaca: restaurarRelogioCaca(saved?.relogioCaca), ultimoAbate: -Infinity,
     bestiarioAbates: restaurarAbatesBestiario(saved?.bestiarioAbates), bestiarioRevisao: 0,
+    bestiarioAcompanhado: idDeFichaBestiarioValido(saved?.bestiarioAcompanhado) ? saved.bestiarioAcompanhado : null,
+    treinamento: restaurarTreinamento(saved?.treinamento),
     autoAttack: false, autoSkills: false, autoHunt: false, targetId: null,
     comboAutoHunt: validarCombo(saved?.comboAutoHunt, vocacao.id),
     hotkeysConsumiveis:hotkeys,barraPersonalizada,barraKameManual,barraTecnicas:barraSalva,
@@ -454,6 +457,8 @@ export function exportPlayer(p) {
     abatesCacador: p.abatesCacador, abatesChefesRarosHunt:p.abatesChefesRarosHunt,
     relogioCaca: structuredClone(p.relogioCaca),
     bestiarioAbates: { ...p.bestiarioAbates },
+    bestiarioAcompanhado: p.bestiarioAcompanhado,
+    treinamento: restaurarTreinamento(p.treinamento),
     correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),chefesFloresta:structuredClone(p.chefesFloresta),
     novidades: restaurarNovidades(p.novidades),
     bonusPremium: restaurarBonusPremium(p.bonusPremium), entregasPremium: { ...p.entregasPremium },

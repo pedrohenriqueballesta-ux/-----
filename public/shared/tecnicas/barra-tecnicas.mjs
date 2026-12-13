@@ -1,4 +1,5 @@
 import {ITENS_PREMIUM} from '../sistemas/itens-premium.mjs';
+import {custoTreinado} from './treinamento-config.mjs';
 import { REGENERACAO_NAMEKUSEIJIN, custoRegeneracaoNamekuseijin } from './regeneracao-namekuseijin.mjs';
 import { MYSTIC_ATTACK, custoMysticAttack } from './mystic-attack.mjs';
 import { HELLZONE, LIGHT_GRENADE, GRANADAS_PICCOLO, custoGranadaPiccolo } from './granadas-piccolo.mjs';
@@ -36,7 +37,7 @@ export const TECNICAS=Object.freeze([
  ...Object.values(TECNICAS_BOO).map(t=>({id:'skill:'+t.id,nome:t.nome,nivel:t.nivel,imagem:t.icone,custo:t.ki+'% do Ki máximo',recarga:t.recarga+' s'})),
  {id:'skill:chocolateBeam',nome:CHOCOLATE_BEAM.nome,nivel:CHOCOLATE_BEAM.nivel,imagem:CHOCOLATE_BEAM.icone,custo:CHOCOLATE_BEAM.custo+' Ki',recarga:CHOCOLATE_BEAM.recarga.toLocaleString('pt-BR')+' s'},
  {id:'skill:heal',nome:'Cura de Vida',nivel:1,icone:'sprite-cura',custo:'Conforme o nível',recarga:'0,7 s'},
- {id:'skill:basic',nome:'Ataque básico',nivel:1,icone:'sprite-kaioken',custo:'0 Ki',recarga:'0,45 s'},
+ {id:'skill:basic',nome:'Ataque básico',nivel:1,icone:'sprite-soco',custo:'0 Ki',recarga:'0,45 s'},
  {id:'skill:dash',nome:'Imagem Residual',nivel:CONFIG.skills.dash,icone:'sprite-barrier',custo:'0 Ki',recarga:'4 s'},
  {id:'skill:kame',nome:'Kamehameha',nivel:CONFIG.skills.kame,icone:'sprite-kame',custo:`${CONFIG.skillCosts.kame} Ki`,recarga:`${CONFIG.skillCooldowns.kame} s`},
  {id:'skill:galick',nome:'Galick Gun',nivel:CONFIG.skills.galick,icone:'sprite-galick',custo:`${GALICK.custo} Ki`,recarga:`${GALICK.recarga} s`},
@@ -65,7 +66,7 @@ export const TECNICAS=Object.freeze([
 const ids=new Set(TECNICAS.map(t=>t.id));
 // A lista do Profile mostra apenas magias e transformações do personagem.
 // Ataques básicos, movimento e itens continuam utilizáveis por seus outros controles.
-export const MAGIAS_PERSONAGEM=Object.freeze(TECNICAS.filter(t=>Object.hasOwn(GRANADAS_PICCOLO,t.id.slice(6))||['skill:ki','skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin','skill:chocolateBeam','skill:heal','skill:kame','skill:galick','skill:bigBangAttack','skill:finalFlash','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha','skill:purificador','skill:bigBangKame'].includes(t.id)||Object.hasOwn(TECNICAS_BOO,t.id.slice(6))||(t.id.startsWith('form:')&&t.id!=='form:auto')));
+export const MAGIAS_PERSONAGEM=Object.freeze(TECNICAS.filter(t=>Object.hasOwn(GRANADAS_PICCOLO,t.id.slice(6))||['skill:basic','skill:ki','skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin','skill:chocolateBeam','skill:heal','skill:kame','skill:galick','skill:bigBangAttack','skill:finalFlash','skill:barrier','skill:genki','skill:ryuken','skill:superKamehameha','skill:purificador','skill:bigBangKame'].includes(t.id)||Object.hasOwn(TECNICAS_BOO,t.id.slice(6))||(t.id.startsWith('form:')&&t.id!=='form:auto')));
 export const NOMES_TECNICAS_VEGETA=Object.freeze({'skill:heal':'Cura de Vida','skill:kame':'Kamehameha','skill:barrier':'Barreira de Ki','skill:ryuken':'Golpe do Orgulho'});
 export const tecnicaPorId=id=>TECNICAS.find(t=>t.id===id)||null;
 const tecnicasPiccolo = new Set(['skill:heal', 'skill:ki', 'skill:basic', 'skill:makankosappo', 'skill:mysticAttack', 'skill:regeneracaoNamekuseijin']);
@@ -83,7 +84,7 @@ export function tecnicaDaVocacao(id, vocacao = 'goku') {
 
 export function tecnicasDoPerfil(vocacao) {
  return MAGIAS_PERSONAGEM.filter(({id})=>tecnicaDaVocacao(id,vocacao)
-  &&(vocacao!=='vegeta'||id.startsWith('form:')||id==='skill:heal'||id==='skill:ki'||id==='skill:galick'||id==='skill:finalFlash'||id==='skill:bigBangAttack'));
+  &&(vocacao!=='vegeta'||id.startsWith('form:')||['skill:basic','skill:heal','skill:ki','skill:galick','skill:finalFlash','skill:bigBangAttack'].includes(id)));
 }
 
 export const acaoDaTecnica=(id, estado)=>id?.startsWith('skill:')?{type:'skill',skill:id.slice(6)}:id==='form:auto'?{type:'transform', ...(estado ? { forma: formaDisponivel(estado.level, estado.vocacao)?.forma } : {})}:id?.startsWith('form:')?{type:'transform',forma:id.slice(5)}:id?.startsWith('item:')?acaoConsumivel(id.slice(5)):null;
@@ -118,25 +119,26 @@ export function nivelDaTecnica(tecnica, vocacao) {
 
 export function tecnicaDisponivel(id,estado){
  const tecnica=tecnicaPorId(id);
+ const temKi=custo=>estado.ki>=custoTreinado(estado,id.slice(6),custo);
  const granada=GRANADAS_PICCOLO[id?.slice(6)];
  if(granada&&estado) return estado.vocacao==='piccolo'&&formaValidaPiccolo(estado.forma)&&estado.level>=granada.nivel&&
-  estado.ki>=custoGranadaPiccolo(granada,estado.stats?.ki)&&!(estado[granada.id+'Remaining']>0);
+  temKi(custoGranadaPiccolo(granada,estado.stats?.ki))&&!(estado[granada.id+'Remaining']>0);
  const boo=TECNICAS_BOO[id?.slice(6)];
  if(boo&&estado) return estado.vocacao==='boo'&&estado.level>=boo.nivel&&
-  estado.ki>=custoTecnicaBoo(boo,estado.stats.ki)&&!(estado[boo.id+'Remaining']>0);
+  temKi(custoTecnicaBoo(boo,estado.stats.ki))&&!(estado[boo.id+'Remaining']>0);
  return Boolean(tecnica&&estado&&estado.level>=nivelDaTecnica(tecnica,estado.vocacao)&&tecnicaDaVocacao(id,estado.vocacao)&&
-   (id!=='skill:ki'||(estado.ki>=CONFIG.skillCosts.ki&&!(estado.shotRemaining>0)))&&
-   (id!=='skill:chocolateBeam'||(estado.ki>=CHOCOLATE_BEAM.custo&&!(estado.chocolateBeamRemaining>0)))&&
-   (id!=='skill:regeneracaoNamekuseijin'||(formaValidaPiccolo(estado.forma)&&estado.ki>=custoRegeneracaoNamekuseijin(estado.stats?.ki)&&!(estado.regeneracaoNamekuseijinRemaining>0)))&&
-   (id!=='skill:mysticAttack'||(formaValidaPiccolo(estado.forma)&&estado.ki>=custoMysticAttack(estado.stats?.ki)&&!(estado.mysticAttackRemaining>0)))&&
-   (id!=='skill:makankosappo'||(formaValidaPiccolo(estado.forma)&&estado.ki>=MAKANKOSAPPO.custo&&!(estado.makankosappoRemaining>0)))&&
-   (id!=='skill:galick'||(estado.ki>=GALICK.custo&&!(estado.galickRemaining>0)))&&
-   (id!=='skill:finalFlash'||(formaFinalFlash(estado.forma)&&estado.ki>=FINAL_FLASH.custo&&!(estado.finalFlashRemaining>0)))&&
-   (id!=='skill:bigBangAttack'||(formaBigBangAttack(estado.forma)&&estado.ki>=BIG_BANG_ATTACK.custo&&!(estado.bigBangAttackRemaining>0)))&&
+   (id!=='skill:ki'||(temKi(CONFIG.skillCosts.ki)&&!(estado.shotRemaining>0)))&&
+   (id!=='skill:chocolateBeam'||(temKi(CHOCOLATE_BEAM.custo)&&!(estado.chocolateBeamRemaining>0)))&&
+   (id!=='skill:regeneracaoNamekuseijin'||(formaValidaPiccolo(estado.forma)&&temKi(custoRegeneracaoNamekuseijin(estado.stats?.ki))&&!(estado.regeneracaoNamekuseijinRemaining>0)))&&
+   (id!=='skill:mysticAttack'||(formaValidaPiccolo(estado.forma)&&temKi(custoMysticAttack(estado.stats?.ki))&&!(estado.mysticAttackRemaining>0)))&&
+   (id!=='skill:makankosappo'||(formaValidaPiccolo(estado.forma)&&temKi(MAKANKOSAPPO.custo)&&!(estado.makankosappoRemaining>0)))&&
+   (id!=='skill:galick'||(temKi(GALICK.custo)&&!(estado.galickRemaining>0)))&&
+   (id!=='skill:finalFlash'||(formaFinalFlash(estado.forma)&&temKi(FINAL_FLASH.custo)&&!(estado.finalFlashRemaining>0)))&&
+   (id!=='skill:bigBangAttack'||(formaBigBangAttack(estado.forma)&&temKi(BIG_BANG_ATTACK.custo)&&!(estado.bigBangAttackRemaining>0)))&&
    (id!=='skill:ryuken'||usaRyuken(estado))&&
    (id!=='skill:superKamehameha'||estado.forma===SUPER_KAME.forma)&&
-   (id!=='skill:purificador'||(estado.forma===PURIFICADOR.forma&&estado.ki>=PURIFICADOR.custo&&!(estado.purificadorRemaining>0)))&&
-   (id!=='skill:bigBangKame'||(estado.forma===BIG_BANG_KAME.forma&&estado.ki>=BIG_BANG_KAME.custo&&!(estado.bigBangKameRemaining>0))));
+   (id!=='skill:purificador'||(estado.forma===PURIFICADOR.forma&&temKi(PURIFICADOR.custo)&&!(estado.purificadorRemaining>0)))&&
+   (id!=='skill:bigBangKame'||(estado.forma===BIG_BANG_KAME.forma&&temKi(BIG_BANG_KAME.custo)&&!(estado.bigBangKameRemaining>0))));
 }
 export function barraValida(valor,hotkeys={},semente=15){
  if(!Array.isArray(valor)||valor.length!==8)return barraPadrao(hotkeys,semente);

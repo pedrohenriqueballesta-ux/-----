@@ -28,7 +28,7 @@ export function operarObservacao(game, p, { operacao, personagem }) {
   if (operacao === 'observar') {
     const nome = chaveNome(personagem);
     const encontrados = [...game.players.values()].filter(j =>
-      j !== p && j.connected && !j.observacaoCriador && chaveNome(j.name) === nome);
+      j !== p && j.connected && !j.observacaoCriador && !j.salaTreino && chaveNome(j.name) === nome);
     if (encontrados.length !== 1) return { ok:false, reason:'Personagem online não encontrado.' };
     [alvo] = encontrados;
     game.iniciarObservacaoCriador(p, alvo);

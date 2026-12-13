@@ -1,14 +1,16 @@
-import {criarSessaoTeste} from './auth-helper.mjs';
+import {criarSessaoTeste, postTeste, reentrarSessaoTeste} from './auth-helper.mjs';
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
-import { CHEFES_PESSOAIS_BESTIARIO } from '../public/shared/sistemas/progresso-bestiario.mjs';
+import { CHEFES_PESSOAIS_BESTIARIO, registrarAbateBestiario } from '../public/shared/sistemas/progresso-bestiario.mjs';
 import { bestiarioDoPersonagem, criarBestiario } from '../public/shared/sistemas/bestiario.mjs';
 import { mobStats, janelaRenascimento } from '../public/shared/nucleo/enemies.mjs';
 import { areaPorId, lugar } from '../public/shared/nucleo/config.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../public/shared/sistemas/recompensas-mobs.mjs';
 import { createGameServer } from '../server.mjs';
+import { fichasMaisPertoDoPonto, textoAcompanhamentoBestiario } from '../public/render/hud/bestiario.mjs';
+import { marcosDaEspecie } from '../public/shared/tecnicas/treinamento.mjs';
 import { CATEGORIA_DO_CHEFE, CATEGORIAS_CHEFE } from '../public/shared/sistemas/sorteio-chefes.mjs';
 import { abrirHunts } from './_instancias.mjs';
 
@@ -101,7 +103,7 @@ test('API oculta atributos e chances até os abates exigidos e separa personagen
     }
     const { ficha: bloqueada } = await carregar();
     assert.deepEqual(Object.keys(bloqueada).sort(), [
-      'abates', 'abatesParaDrops', 'id', 'local', 'nome', 'nomePlaneta', 'planeta', 'recomendado', 'tipo'
+      'abates', 'abatesParaDrops', 'id', 'local', 'nome', 'nomePlaneta', 'planeta', 'progresso', 'recomendado', 'tipo'
     ]);
     assert.equal(bloqueada.abates, 0);
     assert.equal(bloqueada.abatesParaDrops, 50);
@@ -175,4 +177,55 @@ test('subchefes revelam a ficha completa no primeiro abate', () => {
   assert.equal(revelada.abates, 1);
   assert.equal(revelada.hp, mob.maxHp);
   assert.deepEqual(revelada.drops, catalogo[0].drops);
+});
+
+test('filtro ordena por abates restantes, reúne a espécie e exclui fichas concluídas', () => {
+  const ficha = (id,tipo,abates) => ({ id, tipo, progresso:marcosDaEspecie(abates) });
+  const fichas = [ficha('a:alien','alien',4900),ficha('b:inseto','inseto',995),ficha('c:inseto','inseto',995),
+    ficha('d:passaro','passaro',10000),ficha('a:saibaman','saibaman',1001),ficha('b:robo','robo',0)];
+  assert.deepEqual(fichasMaisPertoDoPonto(fichas).map(f=>f.id),['b:inseto','a:alien','b:robo','a:saibaman']);
+  assert.equal(fichas.length,6);
+});
+
+test('acompanha uma espécie por personagem com atualização na HUD e restauração no save', async () => {
+  const app = await createGameServer({port:0,dataDir:null});
+  try {
+    const base = 'http://127.0.0.1:' + app.port;
+    const { token, playerId } = await criarSessaoTeste(base,'Rastreio QA');
+    const outro = await criarSessaoTeste(base,'Outro Rastreio');
+    const p = app.game.players.get(playerId);
+    const headers = {Authorization:'Bearer '+token};
+    const acompanhar = async id => (await postTeste(base,'hud',{aba:'bestiario',operacao:'acompanhar',id},token)).dados;
+    const painel = async (valor=token) => (await fetch(base+'/api/bestiario',{headers:{Authorization:'Bearer '+valor}})).json();
+    p.bestiarioAbates['inicial:inseto'] = 4779;
+    assert.equal((await acompanhar('inicial:especie-inexistente')).ok,false);
+    const seguido = (await acompanhar('inicial:inseto')).acompanhado;
+    assert.deepEqual(seguido.progresso,marcosDaEspecie(4779));
+    assert.equal((await painel(outro.token)).acompanhado,null);
+    registrarAbateBestiario(p,{area:'media',type:'inseto'});
+    const controle = new AbortController();
+    try {
+      const stream = await fetch(base+'/api/events',{headers,signal:controle.signal});
+      const reader = stream.body.getReader(), decoder = new TextDecoder();
+      let buffer = '';
+      do {
+        const bloco = await reader.read();
+        assert.equal(bloco.done,false);
+        buffer += decoder.decode(bloco.value,{stream:true});
+      } while (!buffer.includes('data: ') || !buffer.slice(buffer.indexOf('data: ')).includes('\n\n'));
+      const snapshot = JSON.parse(buffer.split('data: ')[1].split('\n\n')[0]);
+      assert.deepEqual(snapshot.bestiarioAcompanhado.progresso,marcosDaEspecie(4780));
+      assert.match(textoAcompanhamentoBestiario(snapshot.bestiarioAcompanhado,'pt-BR'),/4\.780\/5\.000.*faltam 220/);
+    } finally {
+      controle.abort();
+    }
+    await reentrarSessaoTeste(base,token);
+    assert.equal((await painel()).acompanhado.id,'inicial:inseto');
+    assert.equal((await acompanhar('inicial:passaro')).acompanhado.id,'inicial:passaro');
+    assert.equal((await acompanhar(null)).acompanhado,null);
+    await reentrarSessaoTeste(base,token);
+    assert.equal((await painel()).acompanhado,null);
+  } finally {
+    await app.close();
+  }
 });

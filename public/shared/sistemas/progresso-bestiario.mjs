@@ -16,11 +16,13 @@ export function restaurarAbatesBestiario(salvo) {
     /^[\w-]+:[\w-]+$/.test(chave) && Number.isSafeInteger(abates) && abates > 0));
 }
 
+export const idDeFichaBestiarioValido = id => typeof id === 'string' && /^[\w-]+:[\w-]+$/.test(id);
+
 export function registrarAbateBestiario(p, mob) {
   if (!mob.area || mob.teste || p.godmode) return;
   const chave = chaveBestiario(mob);
   const abates = p.bestiarioAbates[chave] ?? 0;
-  if (abates >= metaDrops(mob)) return;
+  if (abates >= Number.MAX_SAFE_INTEGER) return;
   p.bestiarioAbates[chave] = abates + 1;
   p.bestiarioRevisao++;
 }

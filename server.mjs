@@ -17,8 +17,9 @@ import { existsSync, realpathSync } from 'node:fs';
 import { resolve, dirname, basename, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { bestiarioDoPersonagem, criarBestiario } from './public/shared/sistemas/bestiario.mjs';
+import { acompanhamentoBestiario, bestiarioDoPersonagem, criarBestiario } from './public/shared/sistemas/bestiario.mjs';
 import { CHEFES_PESSOAIS_BESTIARIO } from './public/shared/sistemas/progresso-bestiario.mjs';
+import { alterarTreinamento, estadoTreinamento, progressoPorEspecie } from './public/shared/tecnicas/treinamento.mjs';
 import { Game } from './public/shared/index.mjs';
 import { ehUpgradeWebSocket, aceitarUpgrade } from './server/ws.mjs';
 import { Telemetria } from './server/telemetria.mjs';
@@ -97,6 +98,7 @@ export async function createGameServer({
   const snapshotJogador = (p, conta) => {
     const estado = game.snapshot(p.id, economiaPremium.carteira(conta).saldo);
     estado.permissoes = { criador: criador(conta.id), ferramentasDev: ferramentasDev(conta.id) };
+    estado.bestiarioAcompanhado = fichaAcompanhada(p);
     if (p.observacaoCriador) estado.observacao = observacaoPublica(p, game);
     estado.eventos = {
       revisao: eventos.revisao,
@@ -106,6 +108,17 @@ export async function createGameServer({
     return estado;
   };
   const catalogoBestiario = criarBestiario([...game.mobsDoMundo(), ...CHEFES_PESSOAIS_BESTIARIO]);
+  const fichasBestiario = new Map(catalogoBestiario.map(ficha => [ficha.id, ficha]));
+  const cacheAcompanhamento = new WeakMap();
+  function fichaAcompanhada(p, especies) {
+    const ficha = fichasBestiario.get(p.bestiarioAcompanhado);
+    if (!ficha) return null;
+    const cache = cacheAcompanhamento.get(p);
+    if (!especies && cache?.ficha.id === ficha.id && cache.revisao === p.bestiarioRevisao) return cache.ficha;
+    const resumo = acompanhamentoBestiario(ficha, p, especies);
+    cacheAcompanhamento.set(p, { ficha:resumo, revisao:p.bestiarioRevisao });
+    return resumo;
+  }
   // streams = conexões SSE (reserva); sockets = conexões WebSocket (canal preferido do jogo).
   const sessions = new Map(), streams = new Map(), sockets = new Map(), rates = new Map();
   let stored = {}, closing = false, filaSave = Promise.resolve(), armazenamento = null;
@@ -134,7 +147,7 @@ export async function createGameServer({
   };
   const cookie=(req,token,limpar=false)=>cookieSessao+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(limpar?0:Math.floor(AUTH_CONFIG.sessaoMs/1000))+((req.socket.encrypted||req.headers['x-forwarded-proto']==='https'||process.env.COOKIE_SECURE==='true')?'; Secure':'');
   const guardar=p=>{const a=autenticacao.contas.get(p.contaId),c=a?.personagens.find(c=>c.id===p.personagemId);if(c)c.save=game.exportPlayer(p);};
-  const congelar=id=>{const p=sessions.get(id);if(p){eventos.desconectar(p.personagemId);encerrarObservacao(p,'observador_saiu');if(p.sessaoInicio)telemetria.registrar('sessao_fim',{conta:p.contaId,personagem:p.personagemId,nivel:p.level,duracaoS:Math.round((Date.now()-p.sessaoInicio)/1000)});guardar(p);p.forma='base';p.connected=false;p.autoHunt=false;p.input={x:0,y:0};p.moveTo=null;p.targetId=null;sessions.delete(id);}const respostas=streams.get(id);streams.delete(id);for(const r of respostas||[])r.end();const conexoes=sockets.get(id);sockets.delete(id);for(const c of conexoes||[])c.fechar();const sessao=autenticacao.sessoes.get(id);if(sessao){sessao.ativo=null;sessao.selecionado=null;}};
+  const congelar=id=>{const p=sessions.get(id);if(p){eventos.desconectar(p.personagemId);encerrarObservacao(p,'observador_saiu');if(p.sessaoInicio)telemetria.registrar('sessao_fim',{conta:p.contaId,personagem:p.personagemId,nivel:p.level,duracaoS:Math.round((Date.now()-p.sessaoInicio)/1000)});game.sairDaSalaTreino(p);guardar(p);p.forma='base';p.connected=false;p.autoHunt=false;p.input={x:0,y:0};p.moveTo=null;p.targetId=null;sessions.delete(id);}const respostas=streams.get(id);streams.delete(id);for(const r of respostas||[])r.end();const conexoes=sockets.get(id);sockets.delete(id);for(const c of conexoes||[])c.fechar();const sessao=autenticacao.sessoes.get(id);if(sessao){sessao.ativo=null;sessao.selecionado=null;}};
   const congelarConta=id=>{for(const[h,p]of sessions)if(p.contaId===id)congelar(h);};
   const exigir=req=>{const a=autenticacao.sessao(auth(req));if(!a)throw new FalhaAuth('sessaoExpirada',401);return a;};
   const mundo=req=>{const a=exigir(req),p=sessions.get(a.id);if(!p||!a.ativo||a.ativo!==a.selecionado||p.personagemId!==a.ativo||p.contaId!==a.conta.id)throw new FalhaAuth('selecionePersonagem',403);return{...a,p};};
@@ -250,7 +263,10 @@ export async function createGameServer({
       if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, version: '0.6.0', players: online() });
       if (req.method === 'GET' && url.pathname === '/api/bestiario') {
         const { p } = mundo(req);
-        return json(res, 200, { revisao:p.bestiarioRevisao, inimigos:bestiarioDoPersonagem(catalogoBestiario, p) });
+        const especies = progressoPorEspecie(p.bestiarioAbates);
+        const inimigos = bestiarioDoPersonagem(catalogoBestiario, p, especies);
+        return json(res, 200, { revisao:p.bestiarioRevisao, inimigos, treinamento:estadoTreinamento(p, especies),
+          acompanhado:fichaAcompanhada(p, especies) });
       }
       if (req.method === 'GET' && url.pathname === '/api/mercado') {mundo(req);return json(res,200,game.mercado.publico());}
       if(url.pathname==='/api/join')return json(res,401,{error:'autenticacaoObrigatoria'});
@@ -283,6 +299,20 @@ export async function createGameServer({
           return json(res, 200, {ok:false, reason:'Encerre a observação para jogar.'});
         if(url.pathname==='/api/premium'){const r=economiaPremium.processar(acesso.conta,p,data);if(r.ok)await save();return json(res,200,r);}
         if(url.pathname==='/api/hud'){
+          if (data.aba === 'bestiario' && data.operacao === 'acompanhar') {
+            if (data.id !== null && !fichasBestiario.has(data.id)) return json(res, 200, { ok:false });
+            if (p.bestiarioAcompanhado !== data.id) {
+              p.bestiarioAcompanhado = data.id;
+              p.bestiarioRevisao++;
+              await save();
+            }
+            return json(res, 200, { ok:true, acompanhado:fichaAcompanhada(p), revisao:p.bestiarioRevisao });
+          }
+          if (data.aba === 'treinamento') {
+            const resultado = alterarTreinamento(p, data);
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
           if (data.aba === 'criadores') {
             if (!criador(acesso.conta.id)) throw new FalhaAuth('permissaoNegada', 403);
             if (COMANDOS_OBSERVACAO.has(data.operacao)) {

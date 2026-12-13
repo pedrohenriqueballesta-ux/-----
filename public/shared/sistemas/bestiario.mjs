@@ -5,6 +5,7 @@ import { chaveBestiario, metaDrops, abatesDeChefeUnico } from './progresso-besti
 import { SOCA_E_ATIRA } from '../nucleo/game.mjs';
 import { NOVOS_ITENS, dropsEspecificos } from './catalogo-itens.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from './recompensas-mobs.mjs';
+import { marcosDaEspecie, progressoPorEspecie } from '../tecnicas/treinamento.mjs';
 
 // Usa as espécies cadastradas no mundo, inclusive os chefes que ainda não nasceram.
 // Atributos vêm da ficha base, nunca da vida/dano temporário do mob em combate.
@@ -36,12 +37,19 @@ export function criarBestiario(inimigos) {
   }).sort((a,b) => a.recomendado[0]-b.recomendado[0] || Number(a.raro)-Number(b.raro) || a.nome.localeCompare(b.nome,'pt-BR'));
 }
 
-export function bestiarioDoPersonagem(catalogo, p) {
+export function bestiarioDoPersonagem(catalogo, p, especies = progressoPorEspecie(p.bestiarioAbates)) {
   return catalogo.map(ficha => {
     const { id, tipo, nome, local, planeta, nomePlaneta, recomendado, abatesParaDrops, drops, ...atributos } = ficha;
-    const abates = Math.min(abatesParaDrops, Math.max(p.bestiarioAbates[id] ?? 0, abatesDeChefeUnico(p, id)));
-    const resumo = { id, tipo, nome, local, planeta, nomePlaneta, recomendado, abatesParaDrops, abates };
+    const abates = Math.max(p.bestiarioAbates[id] ?? 0, abatesDeChefeUnico(p, id));
+    const progresso = marcosDaEspecie(Math.max(abates, especies.get(tipo) ?? 0));
+    const resumo = { id, tipo, nome, local, planeta, nomePlaneta, recomendado, abatesParaDrops, abates, progresso };
     if (!abates) return resumo;
     return { ...resumo, ...atributos, ...(abates >= abatesParaDrops ? { drops } : {}) };
   });
+}
+
+export function acompanhamentoBestiario(ficha, p, especies = progressoPorEspecie(p.bestiarioAbates)) {
+  const { id, tipo, nome, nomePlaneta, local } = ficha;
+  const abates = Math.max(especies.get(tipo) ?? 0, abatesDeChefeUnico(p, id));
+  return { id, tipo, nome, nomePlaneta, local, progresso: marcosDaEspecie(abates) };
 }
