@@ -19,7 +19,7 @@ test('catálogo integra os ícones, pesos, descrições e preços sem mudar os c
     assert.ok(existsSync(new URL('../public' + item.icone, import.meta.url)), item.id);
     assert.equal(item, ITENS_NEGOCIAVEIS[item.id]);
     assert.ok(item.precoReferencia > 0);
-    if (['epico', 'lendario'].includes(item.raridade)) {
+    if (item.tipo !== 'consumivel' && ['epico', 'lendario'].includes(item.raridade)) {
       assert.equal(item.precoNpc, null);
       assert.doesNotMatch(descricaoItem(item), /Venda ao NPC/);
     } else assert.ok(item.precoReferencia > item.precoNpc && item.precoNpc > 0);
@@ -34,6 +34,7 @@ test('catálogo integra os ícones, pesos, descrições e preços sem mudar os c
   assert.ok(NOVOS_ITENS['botas-vegeta'].kiPorSegundo > NOVOS_ITENS['armadura-vegeta'].kiPorSegundo);
   assert.ok(NOVOS_ITENS['calca-goku'].defesa > NOVOS_ITENS['calca-shin-elite'].defesa);
   assert.equal(CONFIG.itemWeights.ki, .2);
+  assert.equal(NOVOS_ITENS['carne-oozaru'].precoNpc, 30);
 });
 
 test('criação entrega o conjunto inicial uma vez e reconexão preserva peças e materiais', () => {
@@ -353,7 +354,9 @@ test('catálogo combina busca sem acento, categoria e raridade com as ordens dis
   assert.ok(botas.every(i => i.slot === 'botas' && i.raridade === 'epico'));
   assert.deepEqual(filtrarItensCatalogo(itens, { busca:'botas', raridade:'epico', tipo:'botas', ordem:'za' }), [...botas].reverse());
   assert.ok(filtrarItensCatalogo(itens, { busca:'Pocao de Energia', tipo:'consumivel' }).some(i => i.id === 'pocao-energia'));
-  assert.ok(filtrarItensCatalogo(itens, { tipo:'consumivel', raridade:'sem-raridade' }).some(i => i.id === 'food'));
+  assert.ok(filtrarItensCatalogo(itens, { tipo:'consumivel', raridade:'comum' }).some(i => i.id === 'food'));
+  assert.ok(filtrarItensCatalogo(itens, { tipo:'consumivel', raridade:'lendario' }).some(i => i.id === 'seed100'));
+  assert.deepEqual(filtrarItensCatalogo(itens, { tipo:'consumivel', raridade:'sem-raridade' }), []);
   assert.equal(filtrarItensCatalogo(itens, { ordem:'raridade' })[0].raridade, 'lendario');
   assert.ok(filtrarItensCatalogo(itens, { tipo:'calca', busca:'Calcas' }).every(i => i.slot === 'calca'));
   assert.deepEqual(filtrarItensCatalogo(itens, { busca:'armadura inexistente' }), []);

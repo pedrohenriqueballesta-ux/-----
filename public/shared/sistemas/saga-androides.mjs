@@ -19,7 +19,7 @@ export const CHEFE_INFERNAL = Object.freeze({ type: 'c17Infernal', area: AREA_NE
 // com o modo de teste (DBI_CHEFE_JA=1), 10 s.
 export const SUPER_C17 = Object.freeze({ type: 'superC17', area: AREA_NEVE, tempo: Object.freeze({ minimo: 45 * 60, maximo: 90 * 60 }), tempoTeste: 10 });
 export const MISSAO_ANDROIDES = Object.freeze({
-  id: ID_TASK_ANDROIDES, categoria: 'saga', aceitar: true,
+  id: ID_TASK_ANDROIDES, categoria: 'saga', aceitar: true, area: AREA_NEVE,
   nome: 'Os Androides · Caçada nas Montanhas Nevadas',
   descricao: 'Aceite a task e derrote C16, C17 e C18 nas Montanhas Nevadas. Depois, o C17 Infernal vem atrás de você.',
   recompensa: { zeni: 1500, xp: 1500 }

@@ -1,4 +1,5 @@
 import { aplicarRaridadeItem } from '../render/hud/hud-elementos.mjs';
+import { desenharMapaTerra } from '../render/hud/mapa-terra.mjs';
 import { acaoConsumivel } from '../shared/tecnicas/consumiveis-hotkeys.mjs';
 import { NOVOS_ITENS } from '../shared/sistemas/catalogo-itens.mjs';
 import { ITENS_PREMIUM } from '../shared/sistemas/itens-premium.mjs';
@@ -285,15 +286,25 @@ function abrirMapa() {
   if($('mapaDialog').open){$('mapaDialog').close();return;}
   const snapshot = ctx?.snapshot(), aqui = snapshot?.self?.area, tela = $('mapaTela');
   const mundo = PLANETS[snapshot?.planet]?.hunts ? PLANETS[snapshot.planet] : PLANETS['terra-hunts'], zonas = zonasDe(mundo.id);
+  const mapaTerra = mundo.id === 'terra-hunts', regioes = $('mapaRegioes'), lista = $('mapaLista');
+  const portais = PORTAIS.filter(o => o.planet === mundo.id);
+  const eu = snapshot?.planet === mundo.id ? snapshot.players.find(v => v.id === snapshot.selfId) : null;
   $('mapaTitulo').textContent = 'MAPA — ' + mundo.name.toUpperCase();
   $('mapaOnde').textContent = 'Você está em: ' + (areaPorId(aqui)?.name ? PLANETS[areaPorId(aqui).planet].name + ' — ' + areaPorId(aqui).name : 'Terra (lobby)');
-  $('mapaLista').replaceChildren(...zonas.map(z => {
+  regioes.hidden = !mapaTerra;
+  tela.hidden = lista.hidden = mapaTerra;
+  $('mapaLegendaTerra').hidden = !mapaTerra;
+  $('mapaDialog').show();
+  if (mapaTerra) {
+    desenharMapaTerra(regioes, mundo, zonas, portais, aqui, eu, COR_DESTINO);
+    return;
+  }
+  lista.replaceChildren(...zonas.map(z => {
     const item = document.createElement('li'); item.style.setProperty('--cor', COR_DESTINO[z.id]);
     item.classList.toggle('aqui', z.id === aqui);
     item.textContent = z.name + (z.nivel ? ' · nível ' + z.nivel[0] + '–' + z.nivel[1] : ' · área segura') + (z.id === aqui ? ' · você está aqui' : '');
     return item;
   }));
-  $('mapaDialog').show();
   const c = tela.getContext?.('2d'); if (!c) return;
   const kx = tela.width / mundo.w, ky = tela.height / mundo.h, solo = new Image();
   const desenhar = () => {
@@ -310,29 +321,19 @@ function abrirMapa() {
       c.fillStyle = o.destinos.length === 1 ? COR_DESTINO[o.destinos[0]] : COR_DESTINO.saida;
       c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); c.strokeStyle='#fff'; c.lineWidth=1.5; c.stroke();
     };
-    const portais = PORTAIS.filter(o => o.planet === mundo.id);
-    for (const o of portais) if (o.area !== 'terra-hub') marcarPortal(o,o.x*kx,o.y*ky);
-    if (mundo.id === 'terra-hunts') {
-      const hub = areaPorId('terra-hub').chegada, centro = {x:88,y:77};
-      c.fillStyle='#071a30f5';c.strokeStyle='#b27f28';c.lineWidth=1;
-      c.beginPath();c.roundRect(18,13,140,107,8);c.fill();c.stroke();
-      c.font='bold 11px system-ui';c.fillStyle='#ffe199';c.textAlign='center';
-      c.fillText('Portais da Clareira',centro.x,28);
-      for (const portal of portais.filter(o=>o.area==='terra-hub')) {
-        marcarPortal(portal,centro.x+(portal.x-hub.x)*.17,centro.y+(portal.y-hub.y)*.17,5);
-      }
-    }
-    const eu = snapshot?.players.find(v => v.id === snapshot.selfId);
-    if (eu && snapshot.planet === mundo.id) { c.fillStyle = '#ff2bd6'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(eu.x * kx, eu.y * ky, 6, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    for (const o of portais) marcarPortal(o,o.x*kx,o.y*ky);
+    if (eu) { c.fillStyle = '#ff2bd6'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(eu.x * kx, eu.y * ky, 6, 0, Math.PI * 2); c.fill(); c.stroke(); }
   };
   solo.onload = desenhar; solo.src = mundo.soloUrl; desenhar();
 }
 
 // Mochila: consumíveis usam no clique e equipamentos ocupam o espaço correspondente à peça.
 const ITENS_MOCHILA = [
-  { key: 'food', nome: 'Presunto', icone: '/assets/inventario/comida.png', tipo: 'consumivel', usar: { type: 'food' } },
-  { key: 'ki', nome: 'Poção de Ki', icone: '/assets/inventario/pocao_ki.png', tipo: 'consumivel', usar: { type: 'potion' } },
-  ...CONFIG.seedPotencies.map(n => ({ key: 'seed' + n, nome: 'Semente ' + n + '%', icone: ITENS_NEGOCIAVEIS['seed' + n].icone, marca: n + '%', tipo: 'consumivel', usar: { type: 'seed', potency: n } })),
+  ...['food', 'ki'].map(key => ({ ...ITENS_NEGOCIAVEIS[key], key, usar: acaoConsumivel(key) })),
+  ...CONFIG.seedPotencies.map(n => {
+    const key = 'seed' + n;
+    return { ...ITENS_NEGOCIAVEIS[key], key, marca: n + '%', usar: acaoConsumivel(key) };
+  }),
   ...Object.values({ ...NOVOS_ITENS, ...ITENS_PREMIUM }).map(item => ({ ...item, key: item.id, usar: acaoConsumivel(item.id) }))
 ];
 // Espaços de equipamento: caixa de cada um na imagem do modelo (px de 853×1280), dentro da área (x, y, l, a).

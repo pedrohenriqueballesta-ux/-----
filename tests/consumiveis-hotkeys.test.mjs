@@ -3,7 +3,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../public/shared/nucleo/game.mjs';
 import {createPlayer,exportPlayer} from '../public/shared/nucleo/characters.mjs';
+import {ITENS_NEGOCIAVEIS} from '../public/shared/sistemas/itens-negociaveis.mjs';
+import {aplicarRaridadeItem} from '../public/render/hud/hud-elementos.mjs';
 const cena=()=>{const g=new Game({now:1000,populate:false});return {g,p:g.addPlayer('p')};};
+test('comidas, poções e sementes têm cor por raridade e mantêm a categoria de consumíveis',()=>{
+ const raridades = {food:'comum',ki:'comum','fruta-namek':'comum','carne-dinossauro':'incomum',
+  'carne-porunga':'raro','carne-oozaru':'epico','pocao-energia':'incomum',
+  seed15:'comum',seed30:'incomum',seed50:'raro',seed100:'lendario'};
+ for (const [id, raridade] of Object.entries(raridades)) {
+  const item = ITENS_NEGOCIAVEIS[id];
+  assert.equal(item.tipo, 'consumivel', id);
+  assert.equal(aplicarRaridadeItem({dataset:{}}, id).dataset.raridadeItem, raridade, id);
+  assert.ok(Number.isFinite(item.precoNpc), id);
+ }
+});
 test('slots 7 e 8 recebem somente consumíveis existentes, sem gastar estoque',()=>{
  const {g,p}=cena();const antes=JSON.stringify(p.inventory);
  assert.equal(g.action('p',{type:'atribuirConsumivelHotkey',slot:7,item:'ki'}).ok,true);

@@ -14,6 +14,50 @@ import {createGameServer} from '../server.mjs';
 function cena(){const g=new Game({populate:false}),a=g.addPlayer('a','Lider'),b=g.addPlayer('b','Membro'),c=g.addPlayer('c','Terceiro');return{g,a,b,c};}
 const criar={operacao:'criar',nome:'Guerreiros Z',sigla:'DBZ',descricao:'Caça cooperativa',emblema:'★',requisito:1};
 const contas=(...p)=>p.map(p=>({id:p.mercadoId,nome:p.name,nivel:p.level,kills:p.kills}));
+test('cada vocação acompanha e resgata somente seus marcos de técnica e forma',()=>{
+ const g=new Game({populate:false});
+ const marcos={
+  goku:['Kamehameha',80,'Super Saiyajin',100],
+  vegeta:['Galick Gun',40,'Super Saiyajin',100],
+  boo:['Raio de Chocolate',30,'Evil Boo',100],
+  piccolo:['Makankosappo',75,'Fusão com Nail',100]
+ };
+ for(const [vocacao,[tecnica,nivelTecnica,forma,nivelForma]] of Object.entries(marcos)){
+  const p=g.addPlayer(vocacao,vocacao,{vocacao,level:nivelTecnica-1});
+  const lista=()=>g.snapshot(p.id).self.missoes;
+  const principais=()=>lista().filter(m=>m.categoria==='principal');
+  const [primeira,segunda]=principais();
+  assert.equal(principais().length,2);
+  assert.equal(primeira.vocacao,vocacao);
+  assert.ok(primeira.descricao.includes(tecnica));
+  assert.ok(segunda.descricao.includes(forma));
+  assert.equal(primeira.meta,nivelTecnica);
+  assert.equal(segunda.meta,nivelForma);
+  assert.ok(lista().some(m=>m.id==='caca-diaria'));
+  assert.equal(g.action(p.id,{type:'resgatarMissao',id:primeira.id}).ok,false);
+  p.level=nivelTecnica;
+  assert.equal(principais()[0].estado,'concluida');
+  assert.equal(principais()[1].estado,'bloqueada');
+  assert.equal(g.action(p.id,{type:'resgatarMissao',id:primeira.id}).ok,true);
+  p.level=nivelForma;
+  assert.equal(principais()[1].estado,'concluida');
+  if(vocacao!=='goku'){
+   assert.equal(g.action(p.id,{type:'acompanharMissao',id:'primeiros-passos'}).ok,false);
+   assert.equal(g.action(p.id,{type:'resgatarMissao',id:'primeiros-passos'}).ok,false);
+  }
+ }
+});
+test('save antigo de Boo preserva recompensas já pagas e limpa o acompanhamento de Goku',()=>{
+ const g=new Game({populate:false});
+ const boo=g.addPlayer('boo','Boo',{vocacao:'boo',level:100,missoes:{
+  resgatadas:['primeiros-passos','dominio-ki'],acompanhada:'dominio-ki'
+ }});
+ assert.deepEqual(boo.missoes.resgatadas,['boo-raio-de-chocolate','boo-evil-boo']);
+ assert.equal(boo.missoes.acompanhada,null);
+ assert.equal(g.action(boo.id,{type:'resgatarMissao',id:'boo-raio-de-chocolate'}).ok,false);
+ const restaurado=g.addPlayer('restaurado','Boo',g.exportPlayer(boo));
+ assert.deepEqual(restaurado.missoes.resgatadas,boo.missoes.resgatadas);
+});
 test('preferências validam campos e persistem sem modificar combate ou automação',()=>{const{g,a}=cena();assert.deepEqual(preferenciasValidas(null),PADRAO_PREFERENCIAS);g.action(a.id,{type:'preferencias',valor:{fps:30,escalaHud:9,numerosDano:false,autoHunt:true,ataque:9000}});assert.equal(a.preferencias.fps,30);assert.equal(a.preferencias.escalaHud,1.2);assert.equal(a.autoHunt,false);assert.equal(a.stats.attack,12);const b=g.addPlayer('restaurado',a.name,g.exportPlayer(a));assert.deepEqual(b.preferencias,a.preferencias);assert.equal(preferenciasValidas({fps:999,particulas:'false'}).fps,60);});
 test('perfil usa atributos reais, bônus atuais e não cria regeneração passiva',()=>{const{g,a}=cena();a.forma='kaioken';let p=g.snapshot(a.id).self.perfil;assert.ok(Math.abs(p.ataqueAtual-12*1.4)<1e-9);assert.equal(p.regeneracao.hp.total,0);assert.equal(p.base.attack,12);a.foodUntil=g.time+10;p=g.snapshot(a.id).self.perfil;assert.ok(p.regeneracao.hp.total>0);});
 test('missões usam mortes confirmadas, coleta e técnicas aceitas; eventos visuais não progridem',()=>{const{g,a}=cena();Object.assign(a,{planet:'namek',area:'inicial',x:1000,y:1000});g.emit('damage',{playerId:a.id});assert.equal(a.missoes.diaria.contagens.kills,0);const m=g.addMob('saibaman',1000,1020,'inicial');g.hit(a,m,1e8);assert.equal(a.missoes.diaria.contagens.kills,1);const antes=a.missoes.diaria.contagens.skills;g.cast(a,'nao-existe');assert.equal(a.missoes.diaria.contagens.skills,antes);a.hp=1;g.cast(a,'heal');assert.equal(a.missoes.diaria.contagens.skills,antes+1);g.cast(a,'heal');assert.equal(a.missoes.diaria.contagens.skills,antes+1);});

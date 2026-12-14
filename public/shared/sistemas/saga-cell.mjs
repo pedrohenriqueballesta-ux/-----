@@ -7,7 +7,7 @@
 //      Semiperfeito reaparece na Ilha (evento único, só para este personagem); vencê-lo encerra a etapa.
 //   4. O Cell Perfeito espera no Deserto (a arena do laboratório), só para este personagem. A vitória fecha a saga.
 // Os chefes da cadeia são pessoais: só o dono vê, ataca e é atacado por eles (Game.mesmoLugar, campo `dono`).
-// Por ora as tasks ficam no painel de Missões; depois passam para o Mestre Kame, na Kame House.
+// As etapas aparecem na aba Tasks da Central de Atividades.
 // QUANTIDADES, RECOMPENSAS E PONTOS SÃO PROVISÓRIOS (Pedro: "as quantidades ficam em aberto para o balanceamento").
 export const BILHETE_LABORATORIO = 'bilhete-laboratorio';   // "Bilhete de Ouro do Dr. Gero" (nome no catálogo de itens)
 // Absorção de energia do C20: alcance da mão, aviso antes de sugar, recarga, fração do ataque como dano, fração do Ki
@@ -36,19 +36,19 @@ export const CHEFES_DA_SAGA = Object.freeze({
   perfeito: Object.freeze({ type: 'cellPerfeito', area: AREA_DESERTO, distancia: 240 })
 });
 const ETAPAS = [
-  { id: 'saga-cell-1', nome: 'Saga do Cell · O bilhete do C20',
+  { id: 'saga-cell-1', area: AREA_DESERTO, nome: 'Saga do Cell · O bilhete do C20',
     descricao: 'O C20 aparece de vez em quando no Deserto das Mesas. Derrote-o e traga o Bilhete de Ouro do Dr. Gero.', recompensa: {} },
-  { id: 'saga-cell-2', nome: 'Saga do Cell · Os filhos do Cell', descricao: 'Derrote os Cell Jr. e os Cell Imperfeitos do Deserto das Mesas.',
+  { id: 'saga-cell-2', area: AREA_DESERTO, nome: 'Saga do Cell · Os filhos do Cell', descricao: 'Derrote os Cell Jr. e os Cell Imperfeitos do Deserto das Mesas.',
     recompensa: { zeni: 300, xp: 200 } },
-  { id: 'saga-cell-3', nome: 'Saga do Cell · O Cell Semiperfeito',
+  { id: 'saga-cell-3', area: AREA_DESERTO, nome: 'Saga do Cell · O Cell Semiperfeito',
     descricao: 'O Cell Semiperfeito apareceu no Deserto das Mesas. Derrote-o para liberar a Ilha da Arena.', recompensa: { zeni: 600, xp: 500 } },
-  { id: 'saga-cell-4', nome: 'Saga do Cell · A Ilha da Arena',
+  { id: 'saga-cell-4', area: AREA_ILHA, nome: 'Saga do Cell · A Ilha da Arena',
     descricao: 'Na Ilha da Arena, derrote C17, C18 e Cell Imperfeito. Depois, enfrente o Cell Semiperfeito quando ele reaparecer.',
     recompensa: { zeni: 900, xp: 800 } },
-  { id: 'saga-cell-5', nome: 'Saga do Cell · O Cell Perfeito',
+  { id: 'saga-cell-5', area: AREA_DESERTO, nome: 'Saga do Cell · O Cell Perfeito',
     descricao: 'Volte ao Deserto das Mesas: o Cell Perfeito espera na arena do laboratório.', recompensa: { zeni: 2000, xp: 2000, itens: { seed30: 1 } } }
 ];
-export const MISSOES_SAGA_CELL = Object.freeze(ETAPAS.map((e, i) => Object.freeze({ ...e, etapa: i, categoria: 'saga' })));
+export const MISSOES_SAGA_CELL = Object.freeze(ETAPAS.map((e, i) => Object.freeze({ ...e, etapa: i, categoria: 'saga', aba: 'tasks' })));
 
 const inteiro = n => Number.isSafeInteger(n) && n >= 0 ? Math.min(n, 1e6) : 0;
 export function restaurarSagaCell(v) {
@@ -74,13 +74,13 @@ export function registrarAbateSaga(p, mob) {
   const s = p.sagaCell; if (!s || p.godmode) return null;
   if (mob.dono === p.id) {
     const pendente = chefePendente(p);
-    if (pendente && pendente.type === mob.type && pendente.area === mob.area) { s.venceu = true; return mob.name + ' derrotado! Fale com a missão da Saga do Cell para continuar.'; }
+    if (pendente && pendente.type === mob.type && pendente.area === mob.area) { s.venceu = true; return mob.name + ' derrotado! Abra a aba Tasks para resgatar a etapa da Saga do Cell.'; }
     return null;
   }
   const metas = metasDa(s.etapa), chave = mob.area === AREA_ILHA && mob.type === 'cellImperfeito' ? 'cellImperfeito' : mob.type;
   if (!metas || mob.area !== areaDasContagens(s.etapa) || !(chave in metas) || s.contagens[chave] >= metas[chave]) return null;
   const antes = metasCumpridas(s); s.contagens[chave]++;
-  if (!antes && metasCumpridas(s)) return s.etapa === 3 ? 'O Cell Semiperfeito reapareceu na Ilha da Arena!' : 'Objetivos cumpridos! Resgate a missão da Saga do Cell.';
+  if (!antes && metasCumpridas(s)) return s.etapa === 3 ? 'O Cell Semiperfeito reapareceu na Ilha da Arena!' : 'Objetivos cumpridos! Resgate a etapa da Saga do Cell na aba Tasks.';
   return null;
 }
 function progresso(s, etapa, p) {
@@ -110,7 +110,7 @@ export function listarSagaCell(p) {
 // Entrega a etapa atual: aplica o que ela pede e avança. Recompensas são pagas pelo chamador (missoes.mjs).
 export function entregarEtapaSaga(p, id) {
   const s = p.sagaCell, m = MISSOES_SAGA_CELL.find(x => x.id === id);
-  if (!m || m.etapa !== s.etapa || !concluida(s, p)) return { ok: false, reason: 'Missão indisponível para resgate.' };
+  if (!m || m.etapa !== s.etapa || !concluida(s, p)) return { ok: false, reason: 'Task indisponível para resgate.' };
   if (s.etapa === 0) { p.inventory[BILHETE_LABORATORIO]--; if (!p.inventory[BILHETE_LABORATORIO]) delete p.inventory[BILHETE_LABORATORIO]; }
   s.etapa++; s.venceu = false; for (const k of Object.keys(s.contagens)) s.contagens[k] = 0;
   const aviso = s.etapa === 2 ? 'O Cell Semiperfeito apareceu no Deserto das Mesas!' : s.etapa === 3 ? 'A Ilha da Arena está liberada!'

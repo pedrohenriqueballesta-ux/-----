@@ -24,6 +24,7 @@ test('Saga dos Androides: os abates só contam depois de aceitar a task', () => 
   const g = new Game({ now: 1000 }), p = g.addPlayer('p', 'Goku', { level: 700 }); p.connected = true;
   g.levar(p, lugar('terra-neve'));
   assert.equal(missao(g, p).estado, 'disponivel'); assert.equal(missao(g, p).aceitar, true);
+  assert.equal(missao(g, p).area, 'terra-neve');
   abater(g, p, 'androide18', 2); assert.equal(p.sagaAndroides.contagens.androide18, 0, 'sem aceitar não conta');
   assert.equal(g.action(p.id, { type: 'aceitarMissao', id: ID_TASK_ANDROIDES }).ok, true);
   assert.equal(missao(g, p).estado, 'andamento');

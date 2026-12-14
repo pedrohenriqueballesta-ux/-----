@@ -35,6 +35,10 @@ test('Saga do Cell: o C20 é o chefe raro do Deserto e derruba o Bilhete de Ouro
 
 test('Saga do Cell: a cadeia completa, com chefes pessoais e a Ilha da Arena trancada até o Semiperfeito', () => {
   const g = new Game({ now: 1000 }), p = g.addPlayer('p', 'Goku', { level: 62 }), q = g.addPlayer('q', 'Outro', { level: 62 });
+  const tasks = g.snapshot(p.id).self.missoes.filter(m => m.id.startsWith('saga-cell-'));
+  assert.equal(tasks.length, 5);
+  assert.ok(tasks.every(m => m.aba === 'tasks' && !m.aceitar));
+  assert.deepEqual(tasks.map(m => m.area), ['terra-deserto', 'terra-deserto', 'terra-deserto', 'terra-ilha', 'terra-deserto']);
   p.connected = q.connected = true;
   g.levar(p, lugar('terra-hub')); g.levar(q, lugar('terra-deserto'));
   assert.equal(viajar(g, p, 'terra-ilha').ok, false, 'Ilha trancada no começo');
