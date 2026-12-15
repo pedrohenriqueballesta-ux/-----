@@ -12,6 +12,7 @@ export function taxasRegeneracao(p, tempo, agora) {
     hpComida: comida?.hpPorSegundo ?? 0,
     kiComida: comida?.kiPorSegundo ?? 0,
     kiEquipamento: ativo ? p.stats.kiEquipamento ?? 0 : 0,
+    hpEquipamento: ativo ? p.stats.hpEquipamento ?? 0 : 0,
     kiNatural: repouso ? 4 * (1 + bonusDaily(p,agora).ki / 100) : 0,
     drenoForma: ativo && p.forma !== 'base' && !p.godmode ? CONFIG.transformacao.drenoKi : 0
   };
