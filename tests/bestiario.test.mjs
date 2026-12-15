@@ -18,7 +18,9 @@ test('catálogo cobre todas as espécies/locais do mundo, inclusive chefes ainda
   const g=abrirHunts(new Game()),catalogo=criarBestiario(g.mobs.values());
   const especies=new Set([...g.mobs.values()].map(m=>m.area+':'+m.type));
   assert.deepEqual(new Set(catalogo.map(m=>m.id)),especies);
-  assert.equal(catalogo.length,48);
+  // 47: o Yamcha comum saiu do Vale da Cachoeira; a ficha do chefe de task (yamchaBoss) vem de CHEFES_PESSOAIS_BESTIARIO.
+  assert.equal(catalogo.length,47);
+  assert.ok(!catalogo.some(m=>m.tipo==='yamcha'),'Yamcha só como chefe de task');
   assert.ok(!catalogo.some(m=>m.tipo==='oozaruSuper'),'espécie reservada não aparece como encontrada no mundo');
   for(const m of catalogo){
     const stats=mobStats(m.tipo,m.area);assert.equal(m.hp,stats.hp);assert.equal(m.ataque,stats.attack);assert.equal(m.defesa,stats.defesa);assert.equal(m.xp,stats.xp);

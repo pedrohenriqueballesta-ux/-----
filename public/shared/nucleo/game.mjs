@@ -688,11 +688,16 @@ export class Game {
   // Drop do abate (DECIDIDO, Pedro, 01/12/2026): com as chances de sempre, vai direto para a mochila de quem matou,
   // a qualquer distância. Não existe item no chão: se não couber (peso ou espaço da grade), o item se perde. Isso
   // obriga o jogador a manter capacidade e espaço livres na mochila.
-  entregarDrop(p, item, x, y, perdidos) {
+  entregarDrop(p, item, x, y, perdidos, quantidade = 1) {
     // Item que o jogador marcou para não recolher (Autoloot): some sem aviso e não conta no Loot Tracker.
     if (p.lootIgnorado?.includes(item)) return false;
-    if (!this.addItem(p, item)) { perdidos.push(ITENS_NEGOCIAVEIS[item]?.nome ?? item); return false; }
-    analisar(p, 'drops', 1, item); analisar(p, 'loot', 1, item); registrarAtividadePasse(p, 'coleta', 1, this.agora());
+    // Drop em quantidade: entra o que couber na mochila; o resto vai para o aviso de loot perdido.
+    let entregues = 0;
+    while (entregues < quantidade && this.addItem(p, item)) entregues++;
+    if (entregues < quantidade)
+      perdidos.push((ITENS_NEGOCIAVEIS[item]?.nome ?? item) + (quantidade > 1 ? ' ×' + (quantidade - entregues) : ''));
+    if (!entregues) return false;
+    analisar(p, 'drops', entregues, item); analisar(p, 'loot', entregues, item); registrarAtividadePasse(p, 'coleta', 1, this.agora());
     this.emit('pickup', { x, y, playerId: p.id, item });
     return true;
   }
@@ -1406,9 +1411,10 @@ export class Game {
             this.entregarDrop(attacker, 'seed15', target.x + 12, target.y, perdidos);
           }
           let posicaoDrop = 0;
-          for (const { item, chance } of dropsEspecificos(target.type)) {
+          for (const { item, chance, quantidade } of dropsEspecificos(target.type)) {
             if (this.random() >= Math.min(1,chance*fatorLoot)) continue;
-            this.entregarDrop(attacker, item, target.x - 14 - posicaoDrop++ * 9, target.y, perdidos);
+            const unidades = quantidade ? quantidade[0] + Math.floor(this.random() * (quantidade[1] - quantidade[0] + 1)) : 1;
+            this.entregarDrop(attacker, item, target.x - 14 - posicaoDrop++ * 9, target.y, perdidos, unidades);
           }
           this.avisarLootPerdido(attacker, perdidos);
           if (this.mobs.get(target.id)===target &&

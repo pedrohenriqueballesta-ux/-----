@@ -24,8 +24,8 @@ const recursos = [
   ["pele-oozaru","Pele de Oozaru",0.31,118,"incomum",{"oozaru":0.31,"oozaruGuerreiro":0.46,"oozaruDourado":1}],
   ["carne-porunga","Carne de Porunga",0.24,19,"raro",{"porunga":0.34,"boss":0.9}],
   ["garra-porunga","Garra de Porunga",0.12,102,"incomum",{"porunga":0.24,"boss":1}],
-  // Yamcha (Vale da Cachoeira, 25/11/2026): drop PROVISÓRIO.
-  ["pocao-energia","Poção de Energia",0.10,PRECOS_POCOES['pocao-energia']/2,"incomum",{"yamcha":0.2,"veterano":0.11,"tsufuruGeneral":0.16,"subboss":0.24,"dodoria":0.12,"taoPaiPai":0.12,"chaos":0.12,"zarbon":0.19,"tenshinhan":0.19}],
+  // O chefe Yamcha também solta esta poção, em quantidade (DROPS_EM_QUANTIDADE, mais abaixo).
+  ["pocao-energia","Poção de Energia",0.10,PRECOS_POCOES['pocao-energia']/2,"incomum",{"veterano":0.11,"tsufuruGeneral":0.16,"subboss":0.24,"dodoria":0.12,"taoPaiPai":0.12,"chaos":0.12,"zarbon":0.19,"tenshinhan":0.19}],
   ["presa-oozaru","Presa de Oozaru",0.2,255,"raro",{"oozaru":0.085,"oozaruGuerreiro":0.15,"oozaruDourado":1}],
   ["scouter-danificado","Scouter Saiyajin Danificado",0.08,96,"incomum",{"raditz":0.21,"bardock":0.25,"reiVegeta":0.3,"dodoria":0.13,"taoPaiPai":0.13,"chaos":0.13,"zarbon":0.18,"tenshinhan":0.18,"freezaBoss":0.48,"oozaruGuerreiro":0.13,"oozaruDourado":0.44}],
 ];
@@ -180,6 +180,15 @@ for (const item of Object.values(NOVOS_ITENS)) {
     if (!porMob.has(mob)) porMob.set(mob, []);
     porMob.get(mob).push(Object.freeze({ item: item.id, nome: item.nome, chance }));
   }
+}
+// Drops que caem em quantidade: cada linha é um sorteio independente e, se sair, entrega de min a max unidades.
+// Chefe Yamcha (pedido de 15/12/2026): 20% para cada poção, de 2 a 10 de cada uma (PROVISÓRIO).
+const DROPS_EM_QUANTIDADE = { yamchaBoss: [['pocao-energia', .2, 2, 10], ['ki', .2, 2, 10]] };
+const NOMES_FORA_DO_CATALOGO = { ki: 'Poção de Ki' };
+for (const [mob, linhas] of Object.entries(DROPS_EM_QUANTIDADE)) {
+  if (!porMob.has(mob)) porMob.set(mob, []);
+  for (const [item, chance, minimo, maximo] of linhas)
+    porMob.get(mob).push(Object.freeze({ item, nome: NOVOS_ITENS[item]?.nome ?? NOMES_FORA_DO_CATALOGO[item], chance, quantidade: Object.freeze([minimo, maximo]) }));
 }
 for (const drops of porMob.values()) Object.freeze(drops);
 const semDrops = Object.freeze([]);
