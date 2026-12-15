@@ -42,6 +42,9 @@ const equipamentos = [
   ["calca-broly","Calça de Broly",2.7,1280,"epico","calca",132,15,1.4,0,{"broly":0.0078}],
   ["traje-broly-super","Traje de Broly Super",5.35,2850,"epico","peito",145,27,2.3,0,{"broly":0.0035}],
   ["bastao-magico","Bastão Mágico",1.35,135,"incomum","arma",22,1,0.38,7,{"nail":0.013,"neva":0.07,"boss":0.24}],
+  // Espada do Yamcha (pedido de 15/12/2026): drop de 15% do chefe Yamcha, sem nível mínimo. Atk 14 = ataque físico
+  // ×1,28. Preço base 8000 para a venda ao NPC dar 1000 Z (equipamento de drop vende a 12,5% do preço base). PROVISÓRIO.
+  ["espada-yamcha","Espada do Yamcha",3.2,8000,"raro","arma",1,0,0.52,14,{"yamchaBoss":0.15}],
   // Set do Janemba (Pedro, 01/12/2026): botas e chifres saíram de Dodoria, Zarbon e Freeza BOSS e esperam o mob
   // Janemba, como a espada. Os ids antigos ficam para não mexer em quem já tem as peças no save.
   ["botas-blindadas-roxas","Botas do Janemba",2.82,620,"raro","botas",72,9,0.56,0,"@Janemba"],

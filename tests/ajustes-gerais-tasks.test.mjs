@@ -4,8 +4,8 @@ import { Game } from '../public/shared/nucleo/game.mjs';
 import { PORTAIS, lugar } from '../public/shared/nucleo/config.mjs';
 import { tasksHunt } from '../public/shared/sistemas/tasks-hunt.mjs';
 import { spawnPoints, mobStats } from '../public/shared/nucleo/enemies.mjs';
-import { bagWeight } from '../public/shared/nucleo/characters.mjs';
-import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
+import { bagWeight, fatorArma } from '../public/shared/nucleo/characters.mjs';
+import { dropsEspecificos, NOVOS_ITENS, descricaoItem } from '../public/shared/sistemas/catalogo-itens.mjs';
 import { xpForLevel } from '../public/shared/sistemas/progressao.mjs';
 import { caminhoPorTerra, pesLivres } from '../public/shared/mundo/passagem.mjs';
 
@@ -116,6 +116,24 @@ test('Yamcha BOSS solta Poção de Energia e Poção de Ki em quantidade de 2 a 
  r=matar(.19,p=>bagWeight(p.inventory)+0.2*2+0.05);
  assert.ok(r.ganho('pocao-energia')+r.ganho('ki')<6);
  assert.match(r.g.events.filter(e=>e.type==='message').map(e=>e.text).join(' '),/Mochila cheia: .*×\d/);
+});
+
+test('Espada do Yamcha: 15% no chefe Yamcha, rara, sem nível mínimo e com Atk 14 no golpe básico', () => {
+ const item=NOVOS_ITENS['espada-yamcha'];
+ assert.deepEqual({nome:item.nome,raridade:item.raridade,slot:item.slot,nivel:item.nivel,defesa:item.defesa,kiPorSegundo:item.kiPorSegundo,ataque:item.ataque,peso:item.peso,precoNpc:item.precoNpc},
+  {nome:'Espada do Yamcha',raridade:'raro',slot:'arma',nivel:1,defesa:0,kiPorSegundo:.52,ataque:14,peso:3.2,precoNpc:1000});
+ assert.equal(dropsEspecificos('yamchaBoss').find(d=>d.item==='espada-yamcha').chance,.15);
+ assert.match(descricaoItem(item),/Atk 14 \(ataque físico ×1,28\)/);
+ // Sorteio fixo .14 (< 15%): a espada cai na mochila de quem derrotou o chefe.
+ const g=new Game({populate:false,random:()=>.14}),p=g.addPlayer('e','Teste',{level:1});p.connected=true;
+ g.levar(p,lugar('terra-montanhas'));p.missoes.tasksAtivas[tasksHunt().find(t=>t.area==='terra-montanhas').id]=1e6;
+ g.proximaSincroniaSaga=0;g.sincronizarChefesPessoais();
+ const m=[...g.mobs.values()].find(m=>m.type==='yamchaBoss');p.x=m.x;p.y=m.y;p.seguroAte=0;
+ assert.ok(g.hit(p,m,1e9));assert.equal(p.inventory['espada-yamcha'],1);
+ // Nível 1 já equipa; o Atk entra no golpe básico pelo fatorArma (1 + 14 ÷ 50).
+ const res=g.equiparItem(p,'espada-yamcha',{slot:'arma',esperado:p.equipamentos.arma??null});
+ assert.notEqual(res?.ok,false,JSON.stringify(res));
+ assert.equal(p.equipamentos.arma,'espada-yamcha');assert.equal(p.stats.atkArma,14);assert.equal(fatorArma(p.stats.atkArma),1.28);
 });
 
 test('Vale da Cachoeira não tem Yamcha comum: ele só nasce como chefe de task', () => {
