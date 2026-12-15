@@ -13,15 +13,24 @@ export function xpForLevel(level) {
 }
 
 // Perde níveis inteiros e transporta a porcentagem da barra de XP para o nível de destino.
-export function progressoAposMorte(nivel, xp) {
-  if (nivel <= 1) return { nivel: 1, xp: 0, perda: xp };
+export function progressoAposMorte(nivel, xp, protecao = 0) {
+  const reducao = Math.max(0, Math.min(1, Number(protecao) || 0));
+  if (nivel <= 1) {
+    const perda = xp - Math.floor(xp * reducao);
+    return { nivel: 1, xp: xp - perda, perda };
+  }
   const { niveisPorFaixa } = CONFIG.progression.perdaXpMorte;
   const destino = Math.max(1, nivel - 1 - Math.floor((nivel - 1) / niveisPorFaixa));
   const fracao = Math.min(xp / xpForLevel(nivel), 1 - 1 / xpForLevel(nivel));
   const xpRestante = Math.floor(fracao * xpForLevel(destino));
   let perda = xp - xpRestante;
   for (let n = destino; n < nivel; n++) perda += xpForLevel(n);
-  return { nivel: destino, xp: xpRestante, perda };
+  const protegido = Math.floor(perda * reducao);
+  let nivelFinal = destino, xpFinal = xpRestante + protegido;
+  while (nivelFinal < nivel && xpFinal >= xpForLevel(nivelFinal)) {
+    xpFinal -= xpForLevel(nivelFinal++);
+  }
+  return { nivel: nivelFinal, xp: xpFinal, perda: perda - protegido };
 }
 
 // Mobs abaixo do jogador continuam rendendo XP, em escala progressiva e sem corte abrupto.

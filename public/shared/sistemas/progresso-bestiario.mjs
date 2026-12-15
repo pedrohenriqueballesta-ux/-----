@@ -22,6 +22,7 @@ export const idDeFichaBestiarioValido = id => typeof id === 'string' && /^[\w-]+
 
 export function registrarAbateBestiario(p, mob) {
   if (!mob.area || mob.teste || p.godmode) return;
+  if (TIPOS_CHEFE.has(mob.type) && (mob.worldBoss || mob.eventoOcorrenciaId || mob.eventoInstanciaId || mob.invocacaoDeTeste)) return;
   const chave = chaveBestiario(mob);
   const abates = p.bestiarioAbates[chave] ?? 0;
   if (abates >= Number.MAX_SAFE_INTEGER) return;
@@ -35,5 +36,9 @@ export function abatesDeChefeUnico(p, chave) {
   if (chave === chaveBestiario(CHEFES_DA_SAGA.semiIlha)) return Number(etapa >= 4 || (etapa === 3 && venceu === true));
   if (chave === chaveBestiario(CHEFES_DA_SAGA.perfeito)) return Number(etapa >= 5 || (etapa === 4 && venceu === true));
   if (chave === chaveBestiario(CHEFE_INFERNAL)) return Number(p.sagaAndroides?.venceuInfernal === true);
+  if (CHEFES_TASK.some(c => chaveBestiario(c) === chave && p.missoes?.chefesTaskVencidos?.includes(c.type))) return 1;
+  if (chave === chaveBestiario(CHEFE_CYBORG)) return Number(p.chefesFloresta?.cyborgVencido === true);
+  if (chave === chaveBestiario(CHEFE_TSURU)) return p.chefesFloresta?.tsuruVencidos ?? 0;
+  if (chave === 'terra-neve:superC17') return p.sagaAndroides?.superVencidos ?? 0;
   return 0;
 }

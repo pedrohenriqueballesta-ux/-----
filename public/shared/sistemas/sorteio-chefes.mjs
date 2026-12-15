@@ -38,12 +38,12 @@ export const ehLendario = tipo => CATEGORIA_DO_CHEFE[tipo] === 'lendario';
 
 // Um número sorteado; cada chefe livre ocupa uma faixa do tamanho da sua chance (o mais raro primeiro).
 // Devolve o tipo sorteado ou null. `garantido` (modo de teste do chefe) sempre devolve um dos livres.
-export function sortearChefe(livres, random = Math.random, { garantido = false } = {}) {
+export function sortearChefe(livres, random = Math.random, { garantido = false, bonusRelativo = 0 } = {}) {
   const ordem = [...livres].sort((a, b) => chanceDoChefe(a) - chanceDoChefe(b));
   if (!ordem.length) return null;
   if (garantido) return ordem[Math.min(ordem.length - 1, Math.floor(random() * ordem.length))];
   let r = random(), acumulado = 0;
-  for (const tipo of ordem) { acumulado += chanceDoChefe(tipo); if (r < acumulado) return tipo; }
+  for (const tipo of ordem) { acumulado = Math.min(1, acumulado + chanceDoChefe(tipo) * (1 + bonusRelativo)); if (r < acumulado) return tipo; }
   return null;
 }
 

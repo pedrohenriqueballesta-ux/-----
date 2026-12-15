@@ -425,7 +425,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .bestiario>header{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .bestiario h2{margin:0;color:var(--ouro-claro);font-size:23px}
 .bestiario>header button{border:0;background:none;font-size:22px;padding:4px 8px}
-.bestiario-filtros{flex-shrink:0;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:14px}
+.bestiario-filtros{flex-shrink:0;display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:14px}
 .bestiario-ordenar{border:1px solid var(--borda-azul);border-radius:8px;background:#10243c;color:var(--texto);padding:6px 10px;cursor:pointer}
 .bestiario-ordenar[aria-pressed="true"]{border-color:var(--ouro);color:var(--ouro-claro);background:#183858}
 .bestiario-ordenar:disabled{opacity:.65;cursor:default}
@@ -807,6 +807,18 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .treinamento-melhoria small{display:block;color:#b5c7da}
 .treinamento-painel button{padding:6px 12px;border:1px solid var(--borda-azul);border-radius:8px;background:#183858;color:var(--texto)}
 .treinamento-painel button:disabled{opacity:.65;cursor:default}
+.bosstiario-melhorias{flex-shrink:0}
+.bosstiario-melhorias summary{width:fit-content;padding:5px 10px;border:1px solid var(--borda-azul);border-radius:6px;color:var(--ouro-claro);cursor:pointer}
+.bosstiario-aviso:empty{display:none}
+.bosstiario-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;max-height:min(30dvh,240px);margin-top:8px;overflow:auto}
+.bosstiario-cartao{min-width:0;padding:10px;border:1px solid var(--borda-azul);border-radius:8px;background:#10243c}
+.bosstiario-cartao h4{margin:0;color:var(--ouro-claro);font-size:14px}
+.bosstiario-cartao p{margin:5px 0;font-size:12px}
+.bosstiario-cartao button{min-height:32px;padding:5px 10px;border:1px solid var(--borda-azul);border-radius:6px;background:#183858;color:var(--texto)}
+.bosstiario-cartao button:disabled{opacity:.65;cursor:default}
+.bosstiario-marcos{display:flex;flex-wrap:wrap;gap:4px 8px;margin:6px 0 0;padding:0;list-style:none;font-size:11px}
+.bosstiario-marcos .concluido{color:#9be5aa}
+@media(max-width:420px){.enciclopedia-abas{flex-wrap:wrap}.enciclopedia-abas button{flex:1 1 40%}}
 .treinamento-status{margin:0;color:var(--ouro-claro)}
 .hud-sala-treino{position:fixed;z-index:8;top:calc(92 * var(--u));left:50%;transform:translateX(-50%);display:grid;gap:4px;width:max-content;max-width:min(390px,72vw);padding:8px 12px;border:1px solid var(--borda-azul);border-radius:8px;background:#091d33ed;color:var(--texto);font:12px system-ui}
 .hud-sala-treino[hidden]{display:none}.hud-sala-treino strong{color:var(--ouro-claro)}

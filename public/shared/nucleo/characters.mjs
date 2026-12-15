@@ -2,7 +2,8 @@ import { abatesChefesRarosDoSave } from '../sistemas/progresso-chefes-raros.mjs'
 import { restaurarRelogioCaca } from '../sistemas/sorteio-chefes.mjs';
 import { abatesCacadorDoSave } from '../sistemas/progresso-cacador.mjs';
 import { idDeFichaBestiarioValido, restaurarAbatesBestiario } from '../sistemas/progresso-bestiario.mjs';
-import { restaurarTreinamento } from '../tecnicas/treinamento.mjs';
+import { restaurarCreditoTreinoChefes, restaurarTreinamento } from '../tecnicas/treinamento.mjs';
+import { importarAbatesBoss, restaurarBosstiario } from '../sistemas/bosstiario.mjs';
 import { FORMAS_BOO, FORMAS_PICCOLO } from '../tecnicas/formas.mjs';
 import { DURACAO_EXTENSOR, ITENS_PREMIUM } from '../sistemas/itens-premium.mjs';
 import { restaurarBonusPremium } from '../sistemas/bonus-premium.mjs';
@@ -296,6 +297,7 @@ export function lootIgnoradoValido(lista) {
 }
 export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
   if (saved) saved = migrarSave(saved); // sobe saves antigos para a shape atual antes de usar
+  const bestiarioAbates = restaurarAbatesBestiario(saved?.bestiarioAbates);
   const level = clamp(Math.floor(Number(saved?.level) || 1), 1, CONFIG.progression.nivelMaximo);
   const vocacao = vocacaoDoPersonagem(saved);
   const equipamentos = Object.fromEntries(Object.entries(saved?.equipamentos ?? {}).filter(([slot, id]) =>
@@ -407,7 +409,9 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     input: { x: 0, y: 0 }, facing: { x: 1, y: 0 }, aim: null, inputAt: now,
     abatesCacador: abatesCacadorDoSave(saved), abatesChefesRarosHunt: abatesChefesRarosDoSave(saved),
     relogioCaca: restaurarRelogioCaca(saved?.relogioCaca), ultimoAbate: -Infinity,
-    bestiarioAbates: restaurarAbatesBestiario(saved?.bestiarioAbates), bestiarioRevisao: 0,
+    bestiarioAbates, bestiarioRevisao: 0,
+    creditoTreinoChefes: restaurarCreditoTreinoChefes(saved?.creditoTreinoChefes, bestiarioAbates),
+    bosstiario: restaurarBosstiario(saved?.bosstiario),
     bestiarioAcompanhado: idDeFichaBestiarioValido(saved?.bestiarioAcompanhado) ? saved.bestiarioAcompanhado : null,
     treinamento: restaurarTreinamento(saved?.treinamento),
     autoAttack: false, autoSkills: false, autoHunt: false, targetId: null,
@@ -437,6 +441,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     correioResgatadas:(Array.isArray(saved?.correioResgatadas)?saved.correioResgatadas:[]).filter(id=>typeof id==='string'&&id.length<=120),preferencias:preferenciasValidas(saved?.preferencias??{musicaAtiva:false}),sagaCell:restaurarSagaCell(saved?.sagaCell),sagaAndroides:restaurarSagaAndroides(saved?.sagaAndroides,saved?.missoes),chefesFloresta:restaurarChefesFloresta(saved?.chefesFloresta),missoes:restaurarMissoes(saved?.missoes),
     novidades: restaurarNovidades(saved?.novidades),
     lastBagNotice: -Infinity, bossKills: Number(saved?.bossKills) || 0 };
+  importarAbatesBoss(p);
   // Layout dos espaços da mochila: restaura o do save (sanitizado em reconciliarSlots) ou gera o padrão.
   p.slots = Array.isArray(saved?.slots)
     ? saved.slots.map(slot => slot?.item === 'crystal' ? { ...slot, item: 'cristal-azul' } : slot)
@@ -456,7 +461,8 @@ export function exportPlayer(p) {
     zeni: p.godmode && p.zeniReal != null ? p.zeniReal : p.zeni, godmode: p.godmode, godmodeOptions:opcoesGodmodeValidas(p.godmodeOptions),
     abatesCacador: p.abatesCacador, abatesChefesRarosHunt:p.abatesChefesRarosHunt,
     relogioCaca: structuredClone(p.relogioCaca),
-    bestiarioAbates: { ...p.bestiarioAbates },
+    bestiarioAbates: { ...p.bestiarioAbates }, creditoTreinoChefes:p.creditoTreinoChefes,
+    bosstiario:restaurarBosstiario(p.bosstiario),
     bestiarioAcompanhado: p.bestiarioAcompanhado,
     treinamento: restaurarTreinamento(p.treinamento),
     correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),chefesFloresta:structuredClone(p.chefesFloresta),

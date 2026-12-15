@@ -18,8 +18,9 @@ import { existsSync, realpathSync } from 'node:fs';
 import { resolve, dirname, basename, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { acompanhamentoBestiario, bestiarioDoPersonagem, criarBestiario } from './public/shared/sistemas/bestiario.mjs';
+import { acompanhamentoBestiario, bestiarioDoPersonagem, criarBestiario, fichaBestiario } from './public/shared/sistemas/bestiario.mjs';
 import { CHEFES_PESSOAIS_BESTIARIO } from './public/shared/sistemas/progresso-bestiario.mjs';
+import { abatesBoss, comprarMelhoriaBoss, estadoBosstiario, idBossColetivo, progressoBoss, restaurarBosstiario } from './public/shared/sistemas/bosstiario.mjs';
 import { alterarTreinamento, estadoTreinamento, progressoPorEspecie } from './public/shared/tecnicas/treinamento.mjs';
 import { Game } from './public/shared/index.mjs';
 import { ehUpgradeWebSocket, aceitarUpgrade } from './server/ws.mjs';
@@ -97,6 +98,7 @@ export async function createGameServer({
     },
   });
   const snapshotJogador = (p, conta) => {
+    sincronizarBosstiario(p);
     const estado = game.snapshot(p.id, economiaPremium.carteira(conta).saldo);
     estado.permissoes = { criador: criador(conta.id), ferramentasDev: ferramentasDev(conta.id) };
     estado.bestiarioAcompanhado = fichaAcompanhada(p);
@@ -109,7 +111,36 @@ export async function createGameServer({
     return estado;
   };
   const catalogoBestiario = criarBestiario([...game.mobsDoMundo(), ...CHEFES_PESSOAIS_BESTIARIO]);
-  const fichasBestiario = new Map(catalogoBestiario.map(ficha => [ficha.id, ficha]));
+  const fichasComuns = catalogoBestiario.filter(ficha => !ficha.chefe);
+  const fichasChefes = catalogoBestiario.filter(ficha => ficha.chefe);
+  const fichasBestiario = new Map(fichasComuns.map(ficha => [ficha.id, ficha]));
+  let revisaoBosstiario = -1, vitoriasBoss = new Map();
+  function sincronizarBosstiario(p) {
+    if (eventos.revisao !== revisaoBosstiario) {
+      vitoriasBoss = eventos.vitoriasBosstiario();
+      revisaoBosstiario = eventos.revisao;
+    }
+    for (const [id, total] of Object.entries(vitoriasBoss.get(p.personagemId) ?? {})) {
+      if (total <= (p.bosstiario.coletivos[id] ?? 0)) continue;
+      p.bosstiario.coletivos[id] = total;
+      p.bestiarioRevisao++;
+    }
+  }
+  function catalogoBosstiario(p) {
+    const chefes = fichasChefes.map(ficha => {
+      const abates = abatesBoss(p, ficha.id);
+      return fichaBestiario(ficha, abates, progressoBoss(ficha.id, abates));
+    });
+    for (const definicao of eventos.registro.values()) {
+      if (!definicao.especieColecaoWorldBoss) continue;
+      const id = idBossColetivo(definicao.especieColecaoWorldBoss);
+      if (chefes.some(ficha => ficha.id === id)) continue;
+      const abates = abatesBoss(p, id);
+      chefes.push({ id, coletivo:true, nome: typeof definicao.nome === 'string' ? definicao.nome : definicao.nome?.['pt-BR'] ?? definicao.especieColecaoWorldBoss,
+        local:'Evento coletivo', abates, progresso:progressoBoss(id, abates) });
+    }
+    return chefes;
+  }
   const cacheAcompanhamento = new WeakMap();
   function fichaAcompanhada(p, especies) {
     const ficha = fichasBestiario.get(p.bestiarioAcompanhado);
@@ -264,9 +295,11 @@ export async function createGameServer({
       if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, version: '0.6.0', players: online() });
       if (req.method === 'GET' && url.pathname === '/api/bestiario') {
         const { p } = mundo(req);
+        sincronizarBosstiario(p);
         const especies = progressoPorEspecie(p.bestiarioAbates);
-        const inimigos = bestiarioDoPersonagem(catalogoBestiario, p, especies);
+        const inimigos = bestiarioDoPersonagem(fichasComuns, p, especies);
         return json(res, 200, { revisao:p.bestiarioRevisao, inimigos, treinamento:estadoTreinamento(p, especies),
+          chefes:catalogoBosstiario(p), bosstiario:estadoBosstiario(p),
           acompanhado:fichaAcompanhada(p, especies) });
       }
       if (req.method === 'GET' && url.pathname === '/api/mercado') {mundo(req);return json(res,200,game.mercado.publico());}
@@ -308,6 +341,16 @@ export async function createGameServer({
               await save();
             }
             return json(res, 200, { ok:true, acompanhado:fichaAcompanhada(p), revisao:p.bestiarioRevisao });
+          }
+          if (data.aba === 'bosstiario' && data.operacao === 'comprar') {
+            sincronizarBosstiario(p);
+            const antes = restaurarBosstiario(p.bosstiario);
+            const resultado = comprarMelhoriaBoss(p, data);
+            if (resultado.ok) {
+              try { gravarAgora(); }
+              catch { p.bosstiario=antes; guardar(p); return json(res,503,{ok:false,reason:'Falha ao salvar a melhoria.'}); }
+            }
+            return json(res, 200, resultado);
           }
           if (data.aba === 'treinamento') {
             const resultado = alterarTreinamento(p, data);

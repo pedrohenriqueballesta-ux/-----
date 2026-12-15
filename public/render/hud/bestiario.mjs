@@ -1,4 +1,5 @@
 import { instalarCatalogoItens } from './catalogo-itens-hud.mjs';
+import { instalarBosstiario } from './bosstiario.mjs';
 import { COLECIONAVEIS } from '../../shared/sistemas/premium-config.mjs';
 import { aplicarRaridadeItem, marcarItemInspecionavel, nomeComRaridade } from './hud-elementos.mjs';
 import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
@@ -15,10 +16,10 @@ const intervalo = (valores,formatar=numero) => valores[0]===valores[1] ? formata
 const limpar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const retratos=new Map();
 
-export function fichasMaisPertoDoPonto(fichas) {
+export function fichasMaisPertoDoPonto(fichas, chave = ficha => ficha.tipo) {
   const porEspecie = new Map();
   for (const ficha of fichas) {
-    if (ficha.progresso.proximo !== null && !porEspecie.has(ficha.tipo)) porEspecie.set(ficha.tipo, ficha);
+    if (ficha.progresso.proximo !== null && !porEspecie.has(chave(ficha))) porEspecie.set(chave(ficha), ficha);
   }
   const faltam = ficha => ficha.progresso.proximo - ficha.progresso.abates;
   return [...porEspecie.values()].sort((a,b) => faltam(a) - faltam(b));
@@ -63,7 +64,9 @@ export function retrato(tipo) {
 
 export function instalarBestiario(obterSnapshot, api) {
   let catalogo=null,selecionado=null,carregando=false;
-  let abertura=0, personagem=null, revisao=-1, versaoTreino=-1, nivelTreino=null;
+  let fichas=null, modoBoss=false;
+  const preferenciasFicha = new Map();
+  let abertura=0, personagem=null, revisao=-1, versaoTreino=-1, nivelTreino=null, versaoBoss=-1;
   let acompanhamento=null, revisaoAcompanhamento=-1, salvandoAcompanhamento=false;
   let controleAcompanhamento=null;
   const t = (chave, args) => tradutor(document.documentElement.lang)(chave, args);
@@ -72,17 +75,18 @@ export function instalarBestiario(obterSnapshot, api) {
   const rotuloMarco = ({ abates, proximo, recompensa }) => t('treinoProximo', {
     abates:numeroLocal(proximo), faltam:numeroLocal(proximo-abates), pontos:numeroLocal(recompensa),
   });
+  const metaFinal = m => m.progresso.marcos?.at(-1).abates ?? metaDaEspecie;
   function barraDeAbates(m) {
     const barra = criar('progress', null, 'bestiario-barra-abates');
-    barra.max = metaDaEspecie;
+    barra.max = metaFinal(m);
     barra.value = Math.min(m.progresso.abates, barra.max);
     barra.setAttribute('aria-label', t('treinoMetaAbates', { abates:numeroLocal(m.progresso.abates), meta:numeroLocal(barra.max) }));
     return barra;
   }
-  const localDaCriatura = m => m.nomePlaneta+' · '+m.local;
-  const faixaDaHunt = m => 'Nv. '+intervalo(m.recomendado);
+  const localDaCriatura = m => [m.nomePlaneta,m.local].filter(Boolean).join(' · ');
+  const faixaDaHunt = m => m.recomendado ? 'Nv. '+intervalo(m.recomendado) : null;
   function retratoDaFicha(m) {
-    const imagem = retrato(m.tipo);
+    const imagem = m.tipo ? retrato(m.tipo) : criar('canvas',null,'bestiario-retrato');
     imagem.classList.toggle('bestiario-silhueta', !m.abates);
     return imagem;
   }
@@ -92,9 +96,7 @@ export function instalarBestiario(obterSnapshot, api) {
   const filtros=criar('div',null,'bestiario-filtros');
   const busca=criar('input');busca.type='search';busca.placeholder='Buscar inimigo ou hunt';busca.setAttribute('aria-label','Buscar inimigo ou hunt');
   const planeta=criar('select');planeta.setAttribute('aria-label','Filtrar por planeta');
-  const categoria=criar('select');categoria.setAttribute('aria-label','Filtrar por categoria');
-  for(const [valor,nome] of [['','Todas as categorias'],['Comum','Comuns'],['Subchefe','Subchefes'],['Chefe raro','Chefes raros'],['Chefe de task','Chefes de task']]){const o=criar('option',nome);o.value=valor;categoria.append(o);}
-  filtros.append(busca,planeta,categoria);
+  filtros.append(busca,planeta);
   const ordenar=criar('button',t('bestiarioMaisPerto'),'bestiario-ordenar');
   ordenar.type='button';ordenar.setAttribute('aria-pressed','false');
   ordenar.onclick=()=>{
@@ -119,6 +121,10 @@ export function instalarBestiario(obterSnapshot, api) {
   const painelBestiario=criar('section',null,'enciclopedia-painel');painelBestiario.id='enciclopediaBestiario';
   const pontos=criar('p',null,'treinamento-saldo');
   painelBestiario.append(filtros,pontos,resumo,corpo);
+  const painelBoss=criar('section',null,'enciclopedia-painel');painelBoss.id='enciclopediaBosstiario';painelBoss.hidden=true;
+  const faixaBoss=criar('div',null,'bosstiario-melhorias');
+  const boss=instalarBosstiario({ criar, painel:faixaBoss, numero:numeroLocal,
+    comprar:dados=>api({ aba:'bosstiario', ...dados }) });
   const painelTreino=criar('section',null,'enciclopedia-painel treinamento-painel');painelTreino.id='enciclopediaTreinamento';painelTreino.hidden=true;
   const treino=instalarTreinamento({ criar, painel:painelTreino, t, numero:numeroLocal,
     comprar: dados => api({ aba:'treinamento', ...dados }), atualizarSaldo: texto => { pontos.textContent=texto; } });
@@ -141,16 +147,51 @@ export function instalarBestiario(obterSnapshot, api) {
     return cartao;
   }});
   let itensMontados=false;
+  function atualizarPlanetas() {
+    const todos = criar('option','Todos os planetas');
+    todos.value = '';
+    const opcoes = new Map((catalogo ?? []).filter(m=>m.planeta).map(m=>[m.planeta,m.nomePlaneta]));
+    planeta.replaceChildren(todos,...[...opcoes].map(([id,nome])=>{
+      const opcao=criar('option',nome);
+      opcao.value=id;
+      return opcao;
+    }));
+  }
+  function selecionarCatalogo(chefes) {
+    if (chefes === modoBoss) return;
+    preferenciasFicha.set(modoBoss,{ selecionado, busca:busca.value, planeta:planeta.value,
+      ordenar:ordenar.getAttribute('aria-pressed'), lista:lista.scrollTop, detalhe:detalhe.scrollTop });
+    modoBoss=chefes;
+    const estado=preferenciasFicha.get(modoBoss);
+    const painel=modoBoss?painelBoss:painelBestiario;
+    painel.append(filtros,modoBoss?faixaBoss:pontos,resumo,corpo);
+    lista.setAttribute('aria-label',modoBoss?'Chefes do Bosstiário':'Inimigos do Bestiário');
+    const buscar=modoBoss?'Buscar chefe ou hunt':'Buscar inimigo ou hunt';
+    busca.placeholder=buscar;
+    busca.setAttribute('aria-label',buscar);
+    selecionado=estado?.selecionado ?? null;
+    busca.value=estado?.busca ?? '';
+    ordenar.setAttribute('aria-pressed',estado?.ordenar ?? 'false');
+    catalogo=fichas?.[modoBoss?'chefes':'inimigos'] ?? null;
+    atualizarPlanetas();
+    planeta.value=estado?.planeta ?? '';
+    if (catalogo) {
+      filtrar();
+      lista.scrollTop=estado?.lista ?? 0;
+      detalhe.scrollTop=estado?.detalhe ?? 0;
+    }
+  }
   function selecionarAba(nome) {
-    painelBestiario.hidden=nome!=='bestiario';painelItens.hidden=nome!=='itens';painelTreino.hidden=nome!=='treinamento';
+    painelBestiario.hidden=nome!=='bestiario';painelBoss.hidden=nome!=='bosstiario';painelItens.hidden=nome!=='itens';painelTreino.hidden=nome!=='treinamento';
     for (const botao of abas.children) botao.setAttribute('aria-pressed',String(botao.dataset.enciclopediaAba===nome));
+    if (nome==='bestiario' || nome==='bosstiario') selecionarCatalogo(nome==='bosstiario');
     if (nome==='itens' && !itensMontados) { mostrarItens();itensMontados=true; }
   }
-  for (const [nome,rotulo,id] of [['bestiario','Bestiário',painelBestiario.id],['treinamento',t('treinoAba'),painelTreino.id],['itens','Itens',painelItens.id]]) {
+  for (const [nome,rotulo,id] of [['bestiario','Bestiário',painelBestiario.id],['bosstiario','Bosstiário',painelBoss.id],['treinamento',t('treinoAba'),painelTreino.id],['itens','Itens',painelItens.id]]) {
     const botao=criar('button',rotulo);botao.type='button';botao.dataset.enciclopediaAba=nome;
     botao.setAttribute('aria-controls',id);botao.onclick=()=>selecionarAba(nome);abas.append(botao);
   }
-  janela.append(header,abas,painelBestiario,painelTreino,painelItens);document.body.append(janela);
+  janela.append(header,abas,painelBestiario,painelBoss,painelTreino,painelItens);document.body.append(janela);
   const tabela = pares => {const dl=criar('dl');for(const [k,v]of pares)dl.append(criar('dt',k),criar('dd',v));return dl;};
   function atualizarControleAcompanhamento() {
     if (!controleAcompanhamento) return;
@@ -190,25 +231,45 @@ export function instalarBestiario(obterSnapshot, api) {
     for(const botao of lista.children)botao.setAttribute('aria-pressed',String(botao.dataset.inimigo===m.id));
     const topo=criar('div',null,'bestiario-apresentacao'),nomes=criar('div');
     if (m.categoria) nomes.append(criar('p',m.categoria,'bestiario-categoria'));
-    nomes.append(criar('h3',m.nome),criar('p',localDaCriatura(m)),criar('p',faixaDaHunt(m)));
+    nomes.append(criar('h3',m.nome),criar('p',localDaCriatura(m)));
+    if (m.recomendado) nomes.append(criar('p',faixaDaHunt(m)));
     topo.append(retratoDaFicha(m),nomes);
     detalhe.replaceChildren(topo);
-    const outrasHunts=[...new Set(catalogo.filter(ficha=>ficha.tipo===m.tipo).map(localDaCriatura))]
+    const outrasHunts=[...new Set(catalogo.filter(ficha=>m.tipo && ficha.tipo===m.tipo).map(localDaCriatura))]
       .filter(local=>local!==localDaCriatura(m));
     if (outrasHunts.length) detalhe.append(criar('p',t('bestiarioTambemEm',{locais:outrasHunts.join(', ')}),'bestiario-nota'));
     if (m.progresso) {
       const { abates, pontos, proximo } = m.progresso;
-      detalhe.append(criar('p', t('treinoEspecie', { abates:numeroLocal(abates), pontos:numeroLocal(pontos) }), 'treinamento-saldo'),
+      const saldo=modoBoss ? `${numeroLocal(abates)} abates · ${numeroLocal(pontos)} Pontos de Boss` :
+        t('treinoEspecie', { abates:numeroLocal(abates), pontos:numeroLocal(pontos) });
+      detalhe.append(criar('p', saldo, 'treinamento-saldo'),
         barraDeAbates(m), criar('p', proximo === null ? t('treinoCompleto') : rotuloMarco(m.progresso)));
+      if (modoBoss) {
+        const metas=criar('ul',null,'bosstiario-marcos');
+        for (const marco of m.progresso.marcos) {
+          const completo=abates>=marco.abates;
+          const linha=criar('li',`${numeroLocal(marco.abates)} abates · +${numeroLocal(marco.pontos)} pts${completo?' ✓':''}`,completo?'concluido':null);
+          metas.append(linha);
+        }
+        detalhe.append(metas);
+      }
     }
-    const acompanhar=criar('button',null,'bestiario-ordenar');acompanhar.type='button';
-    const statusAcompanhamento=criar('p',null,'bestiario-nota');statusAcompanhamento.setAttribute('role','status');
-    acompanhar.onclick=()=>alternarAcompanhamento(m,statusAcompanhamento);
-    controleAcompanhamento={botao:acompanhar,tipo:m.tipo};
-    atualizarControleAcompanhamento();
-    detalhe.append(acompanhar,statusAcompanhamento);
+    controleAcompanhamento=null;
+    if (!modoBoss) {
+      const acompanhar=criar('button',null,'bestiario-ordenar');acompanhar.type='button';
+      const statusAcompanhamento=criar('p',null,'bestiario-nota');statusAcompanhamento.setAttribute('role','status');
+      acompanhar.onclick=()=>alternarAcompanhamento(m,statusAcompanhamento);
+      controleAcompanhamento={botao:acompanhar,tipo:m.tipo};
+      atualizarControleAcompanhamento();
+      detalhe.append(acompanhar,statusAcompanhamento);
+    }
     if (!m.abates) {
-      detalhe.append(criar('p','Derrote esta criatura nesta hunt para revelar a ficha.','bestiario-desbloqueio'));
+      detalhe.append(criar('p',m.coletivo?'Participe de uma vitória contra este chefe para revelar a ficha.':
+        'Derrote esta criatura nesta hunt para revelar a ficha.','bestiario-desbloqueio'));
+      return;
+    }
+    if (m.coletivo) {
+      detalhe.append(criar('p','Consulte o evento para ver as recompensas coletivas.','bestiario-nota'));
       return;
     }
     const atributos=tabela([['Nível da criatura',numero(m.nivel)],['HP máximo',numero(m.hp)],['Ataque',numero(m.ataque)],['Defesa',numero(m.defesa)],['XP base por abate',numero(m.xp)+' XP'],['Zeni por abate',intervalo(m.zeni)+' Z'],(m.aparecimento?['Aparece','Sorteio por hora de caça · '+m.aparecimento.categoria+' ('+numero(m.aparecimento.chance*100)+'%)']:m.chefeDeTask?['Aparece','Ao cumprir a task da hunt']:['Renascimento',intervalo(m.renascimento,tempo)]),['Velocidade',numero(m.velocidade)],['Comportamento',m.agressivo?'Agressivo':'Reage ao ser atacado'],['Ataques',m.ataques],['Raio de percepção',numero(m.aggro)+' unidades'],['Limite de perseguição',numero(m.perseguicao)+' unidades']]);
@@ -227,10 +288,10 @@ export function instalarBestiario(obterSnapshot, api) {
   const filtrar = () => {
     if(!catalogo)return;
     const termo=limpar(busca.value.trim());
-    const fichas=catalogo.filter(m=>(!planeta.value||m.planeta===planeta.value)&&(!categoria.value||m.categoria===categoria.value)&&limpar(m.nome+' '+m.local+' '+m.nomePlaneta).includes(termo));
+    const filtradas=catalogo.filter(m=>(!planeta.value||m.planeta===planeta.value)&&limpar(m.nome+' '+localDaCriatura(m)).includes(termo));
     const porProximidade=ordenar.getAttribute('aria-pressed')==='true';
-    const itens=porProximidade?fichasMaisPertoDoPonto(fichas):fichas;
-    resumo.textContent=itens.length+' de '+catalogo.length+' inimigos';
+    const itens=porProximidade?fichasMaisPertoDoPonto(filtradas,modoBoss?m=>m.id:undefined):filtradas;
+    resumo.textContent=itens.length+' de '+catalogo.length+(modoBoss?' chefes':' inimigos');
     const posicao = lista.scrollTop;
     retratosVisiveis.disconnect();
     lista.replaceChildren(...itens.map(m => {
@@ -238,12 +299,13 @@ export function instalarBestiario(obterSnapshot, api) {
       botao.type = 'button';
       botao.dataset.inimigo = m.id;
       const nomes = criar('span', null, 'bestiario-lista-nomes');
-      nomes.append(criar('strong',m.nome),criar('small',localDaCriatura(m)),criar('small',faixaDaHunt(m)));
+      nomes.append(criar('strong',m.nome),criar('small',localDaCriatura(m)));
+      if (m.recomendado) nomes.append(criar('small',faixaDaHunt(m)));
       if (m.categoria) nomes.append(criar('small',m.categoria));
       if (m.progresso) {
         const { abates, proximo } = m.progresso;
         const texto=proximo===null?t('treinoCompleto'):porProximidade?t('bestiarioFaltam',{abates:numeroLocal(proximo-abates)}):
-          t('treinoMetaAbates',{abates:numeroLocal(abates),meta:numeroLocal(metaDaEspecie)});
+          t('treinoMetaAbates',{abates:numeroLocal(abates),meta:numeroLocal(metaFinal(m))});
         nomes.append(barraDeAbates(m),criar('small',texto));
       }
       botao.append(nomes);
@@ -255,7 +317,7 @@ export function instalarBestiario(obterSnapshot, api) {
     if(!itens.length){controleAcompanhamento=null;detalhe.replaceChildren(criar('p',porProximidade?t('bestiarioSemMarco'):'Nenhum inimigo encontrado.'));return;}
     exibir(itens.find(m=>m.id===selecionado)||itens[0]);
   };
-  busca.oninput=filtrar;planeta.onchange=filtrar;categoria.onchange=filtrar;
+  busca.oninput=filtrar;planeta.onchange=filtrar;
   janela.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();janela.close();}});
   async function carregar() {
     if (carregando) return;
@@ -268,22 +330,17 @@ export function instalarBestiario(obterSnapshot, api) {
       if (!resposta.ok) throw new Error('Não foi possível carregar o bestiário.');
       const dados = await resposta.json();
       if (atual !== abertura || !janela.open || personagem !== obterSnapshot()?.selfId) return;
-      if (!catalogo) {
-        const todos = criar('option','Todos os planetas');
-        todos.value = '';
-        planeta.replaceChildren(todos);
-        for (const [id,nome] of new Map(dados.inimigos.map(m => [m.planeta,m.nomePlaneta]))) {
-          const opcao = criar('option',nome);
-          opcao.value = id;
-          planeta.append(opcao);
-        }
-      }
-      catalogo = dados.inimigos;
+      fichas = { inimigos:dados.inimigos, chefes:dados.chefes };
+      const primeiraCarga = !catalogo;
+      catalogo = fichas[modoBoss?'chefes':'inimigos'];
+      if (primeiraCarga) atualizarPlanetas();
       revisao = dados.revisao;
       receberAcompanhamento(dados.acompanhado,dados.revisao);
       nivelTreino = nivel;
       versaoTreino = dados.treinamento.versao;
       treino.aplicar(dados.treinamento);
+      boss.aplicar(dados.bosstiario);
+      versaoBoss = boss.versao();
       treino.zonaSegura(obterSnapshot()?.self?.treinamentoZonaSegura ?? dados.treinamento.podeRedistribuir);
       const rolagem = detalhe.scrollTop;
       filtrar();
@@ -293,6 +350,7 @@ export function instalarBestiario(obterSnapshot, api) {
       revisao = obterSnapshot()?.self?.bestiarioRevisao ?? -1;
       nivelTreino = nivel;
       versaoTreino = obterSnapshot()?.self?.treinamentoVersao ?? -1;
+      versaoBoss = obterSnapshot()?.self?.bosstiarioVersao ?? -1;
       resumo.textContent = 'Não foi possível atualizar o bestiário.';
       const tentar = criar('button','Tentar novamente');
       tentar.type = 'button';
@@ -309,13 +367,16 @@ export function instalarBestiario(obterSnapshot, api) {
       revisao = -1;
       nivelTreino = null;
       versaoTreino = -1;
+      versaoBoss = -1;
       catalogo = null;
+      fichas = null;
       acompanhamento=null;
       revisaoAcompanhamento=-1;
       salvandoAcompanhamento=false;
       controleAcompanhamento=null;
       ordenar.textContent=t('bestiarioMaisPerto');
       treino.reiniciar();
+      boss.reiniciar();
       for (const botao of abas.children) if (botao.dataset.enciclopediaAba === 'treinamento') botao.textContent = t('treinoAba');
       carregando = false;
       retratosVisiveis.disconnect();
@@ -337,13 +398,14 @@ export function instalarBestiario(obterSnapshot, api) {
       treino.focar(tecnica);
     },
     atualizar() {
-      if (!janela.open || (painelBestiario.hidden && painelTreino.hidden)) return;
+      if (!janela.open || (painelBestiario.hidden && painelBoss.hidden && painelTreino.hidden)) return;
       const snapshot = obterSnapshot();
       if (!snapshot?.self || snapshot.selfId !== personagem) { janela.close(); return; }
       const self = snapshot.self;
       receberAcompanhamento(snapshot.bestiarioAcompanhado,self.bestiarioRevisao);
       treino.zonaSegura(self.treinamentoZonaSegura);
-      if (self.bestiarioRevisao > revisao || self.treinamentoVersao > versaoTreino || self.treinamentoNivel !== nivelTreino) carregar();
+      if (self.bestiarioRevisao > revisao || self.treinamentoVersao > versaoTreino || self.treinamentoNivel !== nivelTreino ||
+          (!painelBoss.hidden && self.bosstiarioVersao > Math.max(versaoBoss,boss.versao()))) carregar();
     }
   };
 }
