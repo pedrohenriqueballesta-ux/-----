@@ -246,15 +246,17 @@ test('painel do treino atualiza saldo, prévia e disponibilidade após compra, r
   const [saldo, filtros, lista, rodape] = painel.filhos;
   const [porTecnica, porEfeito] = filtros.filhos.map(label => label.filhos[0]);
   const reset = rodape.filhos[0];
-  const primeiraMelhoria = () => lista.filhos[0].filhos[1].filhos[1];
+  const grupo = titulo => lista.filhos.find(g => g.filhos[0]?.texto === titulo);
+  const primeiraMelhoria = () => grupo('Habilidades comuns').filhos[1].filhos[1];
   const botao = () => primeiraMelhoria().filhos[1];
   const bonus = () => primeiraMelhoria().filhos[0].filhos[0].texto;
   treino.focar('skill:basic');
   treino.aplicar(estadoTreinamento(p));
-  assert.equal(lista.filhos[0].filhos[0].texto, 'Habilidades comuns');
-  const ataqueBasico = lista.filhos[0].filhos.find(cartao => cartao.filhos[0]?.filhos[1] === 'Ataque básico');
+  assert.equal(lista.filhos[0].filhos[0].texto, 'Atributos do personagem');
+  assert.ok(grupo('Habilidades comuns'));
+  const ataqueBasico = grupo('Habilidades comuns').filhos.find(cartao => cartao.filhos[0]?.filhos[1] === 'Ataque básico');
   assert.ok(ataqueBasico?.focado && ataqueBasico.rolou);
-  const kame = lista.filhos[1].filhos.find(cartao => cartao.filhos[0]?.filhos[1] === 'Kamehameha');
+  const kame = grupo('Habilidades da vocação').filhos.find(cartao => cartao.filhos[0]?.filhos[1] === 'Kamehameha');
   assert.match(kame.filhos[1].texto, /nível 80/);
   assert.equal(kame.filhos[2].filhos[1].disabled, true);
   assert.equal(kame.filhos[2].filhos[0].filhos[0].texto, 'Dano: +0% → +2%');
@@ -298,7 +300,7 @@ test('painel do treino atualiza saldo, prévia e disponibilidade após compra, r
   assert.equal(bonus(), 'Cura: +0% → +2%');
   assert.match(saldo.textContent, /1 disponíveis/);
   await botao().onclick();
-  const resetTecnica = lista.filhos[0].filhos[1].filhos.at(-1).filhos[0];
+  const resetTecnica = grupo('Habilidades comuns').filhos[1].filhos.at(-1).filhos[0];
   globalThis.window = { confirm: mensagem => /Cura de Vida.*recuperar 1 ponto/.test(mensagem) };
   try {
     await resetTecnica.onclick();

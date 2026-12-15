@@ -2,6 +2,7 @@ import { bonusXpPremium, pocaoXpEmUso, XP_VIP_PERCENTUAL } from './bonus-premium
 import { multiplicadorDaForma, nomeDaForma } from '../tecnicas/formas.mjs';
 import {bonusDoExtensor,statsFor,fatorArma,xpForLevel} from '../nucleo/characters.mjs';
 import {taxasRegeneracao} from './regeneracao.mjs';
+import {bonusAtributosTreino} from '../tecnicas/treinamento-config.mjs';
 import {ITENS_NEGOCIAVEIS} from './itens-negociaveis.mjs';
 import {CONFIG} from '../nucleo/config.mjs';
 import {bonusDaily} from './daily-reward.mjs';
@@ -47,7 +48,14 @@ export function perfilPersonagem(p,tempo=0,agora=Date.now()){
  if (extensor) efeitos.push('Extensor equipado: +' + extensor + '% na capacidade de peso.');
  const capacidadeRetida = p.bonusPremium?.capacidadeRetida || 0;
  if (capacidadeRetida) efeitos.push('Limite de peso retido: ' + numeroBonus.format(capacidadeRetida) + ' kg. Diminui conforme você libera peso.');
- const bonusDefesa = p.stats.defense - base.defense, bonusAtaque = p.stats.attack - base.attack;
+ // A defesa treinada fica fora da linha de equipamentos: comparamos com a defesa da vocação já treinada.
+ const treinada = statsFor(p.level, p.vocacao, null, 0, p.treinamento);
+ const bonusDefesa = p.stats.defense - treinada.defense, bonusAtaque = p.stats.attack - base.attack;
+ const treino = bonusAtributosTreino(p.treinamento), pct = v => numeroBonus.format(v * 100) + '%';
+ const ganhosTreino = [treino.vida && '+' + pct(treino.vida) + ' vida máxima', treino.kiMaximo && '+' + pct(treino.kiMaximo) + ' Ki máximo',
+   treino.defesa && '+' + pct(treino.defesa) + ' defesa', treino.capacidade && '+' + pct(treino.capacidade) + ' capacidade',
+   treino.velocidade && '+' + numeroBonus.format(treino.velocidade) + ' velocidade a pé'].filter(Boolean);
+ if (ganhosTreino.length) efeitos.push('Treinamento: ' + ganhosTreino.join(' · ') + '.');
  const ganhos = [bonusAtaque > 0 && '+' + numeroBonus.format(bonusAtaque) + ' ataque',
    bonusDefesa > 0 && '+' + numeroBonus.format(bonusDefesa) + ' defesa'].filter(Boolean);
  if (ganhos.length) efeitos.push('Equipamentos: ' + ganhos.join(' · ') + '.');

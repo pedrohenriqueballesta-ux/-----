@@ -1440,7 +1440,7 @@ export class Game {
       if (nivel < p.level) {
         aviso += ' Nível ' + p.level + ' → ' + nivel + '.';
         p.level = nivel;
-        p.stats = statsFor(nivel, p.vocacao, p.equipamentos);
+        p.stats = statsFor(nivel, p.vocacao, p.equipamentos, 0, p.treinamento);
         atualizarCapacidade(p);
         p.ki = Math.min(p.ki, p.stats.ki);
       }
@@ -1464,7 +1464,7 @@ export class Game {
     p.xp += xp;
     const nivelAnterior=p.level;
     while (p.level < CONFIG.progression.nivelMaximo && p.xp >= xpForLevel(p.level)) {
-      p.xp -= xpForLevel(p.level); p.level++; const old = p.stats; p.stats = statsFor(p.level, p.vocacao, p.equipamentos);
+      p.xp -= xpForLevel(p.level); p.level++; const old = p.stats; p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
       atualizarCapacidade(p);
       if(p.level===CONFIG.skills.superKamehameha || (p.vocacao==='piccolo' && p.level===LIGHT_GRENADE.nivel)) atualizarBarraPadrao(p);
       p.hp = Math.min(p.stats.hp, p.hp + p.stats.hp - old.hp); p.ki = Math.min(p.stats.ki, p.ki + p.stats.ki - old.ki);

@@ -1129,3 +1129,33 @@ Decisão do Pedro. O chefe de task (sagas) não muda. Código em `public/shared/
 - Modo de teste (`chefeJa` / `DBI_CHEFE_JA`): hora de caça de 10 s e o sorteio sempre dá um chefe.
 - `TEMPO_CHEFE_RARO` / `renasceEm` não valem mais para os chefes das hunts (ficam para chefe raro fora de hunt).
 - Testes: `tests/sorteio-chefes.test.mjs`.
+
+## Treino de atributos na aba Treinamento — 15/12/2026
+
+Pedido de 15/12/2026, com os valores aprovados no mesmo pedido. Os **números são PROVISÓRIOS** de equilíbrio (ainda não
+medidos em caça). Mesmos pontos do Bestiário, custo (1 ponto por rank) e limite (5) das melhorias de técnicas.
+
+| Atributo | Por rank | 5/5 | Aplica sobre |
+|---|---|---|---|
+| Vida máxima | +2% | +10% | vida da vocação (arredondada) |
+| Ki máximo | +2% | +10% | Ki da vocação (arredondado) |
+| Defesa | +2% | +10% | defesa da vocação; a dos equipamentos soma depois, sem bônus |
+| Capacidade de carga | +2% | +10% | soma ao % do extensor (extensor 20% + treino 10% = +30%), não multiplica |
+| Velocidade a pé | +5 | +25 unidades | só a pé; Nimbus 440, Nimbus VIP 550 e God Mode seguem fixos |
+
+- Valores: `TREINAMENTO.atributos` em `public/shared/tecnicas/treinamento-config.mjs`; `bonusAtributosTreino(treino)`.
+- Cálculo: `statsFor(level, vocacao, equipamentos, bonusCapacidade, treinamento)` sempre recalcula do zero (nunca soma
+  sobre `p.stats`), então não acumula. Todo recálculo do personagem passa `p.treinamento`: criação/restauração, subir
+  de nível, morte com perda de nível, equipamento (`atualizarAtributosEquipamento`), capacidade (`atualizarCapacidade`
+  e extensor), God Mode. `statsFor` sem treino (Poder de Combate público, previews) não muda.
+- Save: ranks em `treinamento.ranks` com chave `atributo:<id>` (`vida`, `kiMaximo`, `defesa`, `capacidade`,
+  `velocidade`); `restaurarTreinamento` descarta rank fora de 1–5 e id desconhecido. Saves antigos: rank 0, atributos
+  iguais.
+- Servidor: `alterarTreinamento` aceita `tecnica:'atributos'` em `comprar` e `resetarTecnica` (este e o reset geral só
+  na zona segura, como nas técnicas) e chama `recalcularAtributos(p)` depois de qualquer mudança. Comprar não cura
+  (vida/Ki atuais ficam; decidido no pedido); redistribuir limita ao novo máximo. Devolver ranks de capacidade com a
+  mochila acima do novo limite retém o limite atual, como ao tirar o extensor.
+- HUD: grupo "Atributos do personagem" no topo da aba, com bônus atual → próximo, efeito por rank, total em 5/5, custo
+  e o valor real calculado pelo servidor; filtro "Atributos do personagem" no Tipo de melhoria. Perfil: linha
+  "Treinamento: …" e a linha "Equipamentos" continua só com a defesa dos itens.
+- Testes: `tests/treinamento-atributos.test.mjs`.
