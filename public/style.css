@@ -273,7 +273,7 @@ button{cursor:pointer}
 .mochila-grade .slot-vazio:hover{border-color:#3a4a66;box-shadow:none}
 .mochila-grade .slot-oculto{border-color:#223049;background:rgba(5,10,28,.25);opacity:.45;cursor:default}
 .mochila-grade .slot-oculto:hover{border-color:#223049;box-shadow:none}
-.mochila-grade .slot-destino{border-color:var(--ouro);box-shadow:0 0 calc(8 * var(--um)) #ff9d2a99;background:rgba(40,64,120,.6)}
+.mochila .mochila-grade .slot-destino{border-color:var(--ouro);box-shadow:0 0 calc(8 * var(--um)) #ff9d2a99;background:rgba(40,64,120,.6)}
 /* Menu de botão direito num item (Dividir/Excluir). */
 /* Aba Autoloot do Hunt Analyzer (painel do Auto Hunt usa px; --um é 1px aqui). */
 .hunt-analyzer .mochila-autoloot{--um:1px}
@@ -403,7 +403,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .mapa-nota { font-size: 12px; color: #9fb4d0; margin: 8px 0 0; }
 
 /* Detalhes ficam acima da HUD móvel e nunca capturam o mouse ou bloqueiam o jogo. */
-.detalhes-habilidade{position:fixed;z-index:10000;pointer-events:none;width:280px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;box-sizing:border-box;padding:13px 15px;border:1px solid #d5a43b;border-radius:10px;background:linear-gradient(145deg,rgba(20,39,68,.98),rgba(7,16,33,.98));box-shadow:0 6px 22px #0009;color:#f3f6ff;font:13px/1.45 system-ui,sans-serif;text-align:left}
+.detalhes-habilidade{--fundo-detalhes:linear-gradient(145deg,rgba(20,39,68,.98),rgba(7,16,33,.98));position:fixed;z-index:10000;pointer-events:none;width:280px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;box-sizing:border-box;padding:13px 15px;border:1px solid #d5a43b;border-radius:10px;background:var(--fundo-detalhes);box-shadow:0 6px 22px #0009;color:#f3f6ff;font:13px/1.45 system-ui,sans-serif;text-align:left}
 .detalhes-habilidade[hidden]{display:none}
 .detalhes-habilidade>strong{display:block;color:#ffd36b;font-size:16px;margin-bottom:9px}
 .detalhes-habilidade dl{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:0}
@@ -737,7 +737,6 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .mochila .slot.cooling em{z-index:3}
 
 .mochila .slot-equip[data-equip-item]:not([data-equip-item=""]) img { opacity:1; }
-.mochila .slot-equip[data-equip-item]:not([data-equip-item=""]) { border-color:var(--ouro); }
 .mochila .slot[draggable="true"] { cursor:grab; }
 .mochila .slot-equip.slot-destino { border-color:var(--ouro);box-shadow:0 0 calc(8 * var(--um)) #ff9d2a99; }
 
@@ -750,8 +749,21 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 [data-raridade-item="raro"] { --raridade-item:#80bfff; }
 [data-raridade-item="epico"] { --raridade-item:#cf9cff; }
 [data-raridade-item="lendario"] { --raridade-item:#ffd66b; }
+[data-raridade-item="store"] { --raridade-item:#ff676e; }
+[data-raridade-item] {
+  --degrade-raridade:linear-gradient(to top,
+    color-mix(in srgb, var(--raridade-item) var(--raridade-base, 55%), transparent),
+    color-mix(in srgb, var(--raridade-item) var(--raridade-meio, 20%), transparent) 48%,
+    transparent 94%);
+}
 .nome-item[data-raridade-item], .detalhes-habilidade[data-raridade-item] > strong { color:var(--raridade-item); }
-.detalhes-habilidade[data-raridade-item] { border-color:var(--raridade-item); }
+.detalhes-habilidade[data-raridade-item] {
+  --raridade-base:24%;
+  --raridade-meio:8%;
+  border-color:#52718f;
+  background-image:var(--degrade-raridade, none),var(--fundo-detalhes);
+  background-clip:padding-box;
+}
 
 .venda-acoes-npc{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0 12px}
 .venda-selecao{width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:0;overflow:auto;border:2px solid var(--ouro);border-radius:14px;background:#0d1c2f;color:var(--texto)}
@@ -806,6 +818,12 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .catalogo-item-resumo{color:#b7c6d9;margin:8px 0;font-size:12px}
 .enciclopedia-grade-itens{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));align-content:start;gap:8px;min-height:0;overflow:auto;padding:2px}
 .enciclopedia-item{display:grid;grid-template-columns:44px minmax(0,1fr);gap:3px 8px;align-items:center;padding:8px;border:1px solid #344c67;border-radius:8px;background:#09192bbd}
+.enciclopedia-item[data-raridade-item] {
+  --raridade-base:42%;
+  --raridade-meio:15%;
+  background-image:var(--degrade-raridade, none);
+  background-clip:padding-box;
+}
 .enciclopedia-item :is(img,canvas){width:40px;height:40px;object-fit:contain;grid-row:1/3}
 .enciclopedia-item small{color:#a9c0d7}
 .catalogo-item-vazio{grid-column:1/-1;margin:10px 0;color:#b7c6d9}
@@ -832,10 +850,9 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .perfil-recurso .perfil-atributos:empty { display: none; }
 .perfil-efeitos { display: grid; gap: 7px; margin: 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.45; }
 
-[data-raridade-item="store"] { --raridade-item: #ff676e; }
 .mochila .slot[data-raridade-item]:not(.slot-destino) {
-  border-color: var(--raridade-item);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--raridade-item) 48%, transparent);
+  background-image:var(--degrade-raridade, none);
+  background-clip:padding-box;
 }
 .mochila .slot[data-raridade-item="store"] { overflow: hidden; }
 .mochila .slot[data-raridade-item="store"] > :is(img,canvas) {

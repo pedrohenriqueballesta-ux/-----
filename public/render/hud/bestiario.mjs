@@ -1,6 +1,6 @@
 import { instalarCatalogoItens } from './catalogo-itens-hud.mjs';
 import { COLECIONAVEIS } from '../../shared/sistemas/premium-config.mjs';
-import { marcarItemInspecionavel, nomeComRaridade } from './hud-elementos.mjs';
+import { aplicarRaridadeItem, marcarItemInspecionavel, nomeComRaridade } from './hud-elementos.mjs';
 import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
 import { tradutor } from '../../client/i18n.mjs';
 import { instalarTreinamento } from './treinamento-hud.mjs';
@@ -132,6 +132,7 @@ export function instalarBestiario(obterSnapshot, api) {
   ];
   const mostrarItens=instalarCatalogoItens({ grade, itens, criarCard(item) {
     const cartao=marcarItemInspecionavel(criar('article',null,'enciclopedia-item'),item.id);
+    aplicarRaridadeItem(cartao,item.id);
     cartao.dataset.enciclopediaItem=item.id;
     const img=criar('img');img.src=item.icone;img.alt='';img.loading='lazy';img.dataset.ancoraInspecao='';
     const nome=nomeComRaridade(criar('strong',item.nome),item.id);
