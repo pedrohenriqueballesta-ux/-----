@@ -6,6 +6,7 @@ import { SOCA_E_ATIRA } from '../nucleo/game.mjs';
 import { NOVOS_ITENS, dropsEspecificos } from './catalogo-itens.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from './recompensas-mobs.mjs';
 import { CHEFES_TASK } from './chefes-task.mjs';
+import { chefeDoCatalogo } from './bosstiario.mjs';
 import { marcosDaEspecie, progressoPorEspecie } from '../tecnicas/treinamento.mjs';
 
 // Usa as espécies cadastradas no mundo, inclusive os chefes que ainda não nasceram.
@@ -23,7 +24,7 @@ export function criarBestiario(inimigos) {
     const chefeDeTask = CHEFES_TASK.some(c => c.type === m.type && c.area === m.area) || ['taoCyborg', 'c17Infernal'].includes(m.type);
     const categoria = chefeDeTask ? 'Chefe de task' : raro ? 'Chefe raro' : TIPOS_CHEFE.has(m.type) ? 'Subchefe' : 'Comum';
     const ataques = m.type === 'neva' ? 'Magia da mão de curto alcance e rajada de Ki TARGET' : m.type === 'freezaBoss' ? 'Death Beam; Supernova na forma de nave' : m.type === 'oozaruDourado' ? 'Pancada em área e bola de energia negra' : m.type === 'subboss' ? 'Golpe em área' : SOCA_E_ATIRA.has(m.type) || m.type === 'veterano' ? 'Corpo a corpo e projéteis de Ki TARGET' : 'Corpo a corpo';
-    return { id:chaveBestiario(m), abatesParaDrops:metaDrops(m), tipo:m.type, nome:atributos.name, area:m.area, local:z.name,
+    return { id:chaveBestiario(m), chefe:chefeDoCatalogo(m), abatesParaDrops:metaDrops(m), tipo:m.type, nome:atributos.name, area:m.area, local:z.name,
       planeta:z.planet, nomePlaneta:PLANETS[z.planet].name, nivel:atributos.level, recomendado:[...z.nivel], categoria, raro,
       hp:atributos.hp, ataque:atributos.attack, defesa:atributos.defesa, xp:atributos.xp, velocidade:atributos.speed,
       agressivo:atributos.agressivo, aggro:atributos.aggro, perseguicao:atributos.perseguicao, ataques,
@@ -39,14 +40,17 @@ export function criarBestiario(inimigos) {
   }).sort((a,b) => a.recomendado[0]-b.recomendado[0] || Number(a.raro)-Number(b.raro) || a.nome.localeCompare(b.nome,'pt-BR'));
 }
 
+export function fichaBestiario(ficha, abates, progresso) {
+  const { id, tipo, nome, local, planeta, nomePlaneta, recomendado, abatesParaDrops, drops, ...atributos } = ficha;
+  const resumo = { id, tipo, nome, local, planeta, nomePlaneta, recomendado, abatesParaDrops, abates, progresso };
+  if (!abates) return resumo;
+  return { ...resumo, ...atributos, ...(abates >= abatesParaDrops ? { drops } : {}) };
+}
+
 export function bestiarioDoPersonagem(catalogo, p, especies = progressoPorEspecie(p.bestiarioAbates)) {
   return catalogo.map(ficha => {
-    const { id, tipo, nome, local, planeta, nomePlaneta, recomendado, abatesParaDrops, drops, ...atributos } = ficha;
-    const abates = Math.max(p.bestiarioAbates[id] ?? 0, abatesDeChefeUnico(p, id));
-    const progresso = marcosDaEspecie(Math.max(abates, especies.get(tipo) ?? 0));
-    const resumo = { id, tipo, nome, local, planeta, nomePlaneta, recomendado, abatesParaDrops, abates, progresso };
-    if (!abates) return resumo;
-    return { ...resumo, ...atributos, ...(abates >= abatesParaDrops ? { drops } : {}) };
+    const abates = Math.max(p.bestiarioAbates[ficha.id] ?? 0, abatesDeChefeUnico(p, ficha.id));
+    return fichaBestiario(ficha, abates, marcosDaEspecie(Math.max(abates, especies.get(ficha.tipo) ?? 0)));
   });
 }
 

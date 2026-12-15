@@ -1,6 +1,7 @@
 import { areaPorId, naZonaSegura } from '../nucleo/config.mjs';
 import { nivelDaTecnica, tecnicasDoPerfil } from './barra-tecnicas.mjs';
 import { GRANADAS_PICCOLO } from './granadas-piccolo.mjs';
+import { TIPOS_CHEFE } from '../sistemas/recompensas-mobs.mjs';
 import { TREINAMENTO, UNIDADE_ATRIBUTO, chaveAtributo } from './treinamento-config.mjs';
 import { bonusDoExtensor, recalcularAtributos, reterCapacidadeDoExtensor, statsFor } from '../nucleo/characters.mjs';
 
@@ -61,10 +62,15 @@ export function marcosDaEspecie(abates) {
   }
   return { abates, pontos, proximo: null, recompensa: 0 };
 }
+export function restaurarCreditoTreinoChefes(valor, abates) {
+  if (Number.isSafeInteger(valor) && valor >= 0) return valor;
+  return [...progressoPorEspecie(abates)].reduce((total, [tipo, qtd]) =>
+    total + (TIPOS_CHEFE.has(tipo) ? marcosDaEspecie(qtd).pontos : 0), 0);
+}
 
 function saldo(p, especies) {
-  let ganhos = 0;
-  for (const abates of especies.values()) ganhos += marcosDaEspecie(abates).pontos;
+  let ganhos = p.creditoTreinoChefes ?? 0;
+  for (const [tipo, abates] of especies) if (!TIPOS_CHEFE.has(tipo)) ganhos += marcosDaEspecie(abates).pontos;
   const investidos = Object.values(p.treinamento.ranks).reduce((total, rank) => total + rank * TREINAMENTO.custo, 0);
   return { ganhos, investidos, disponiveis: Math.max(0, ganhos - investidos) };
 }

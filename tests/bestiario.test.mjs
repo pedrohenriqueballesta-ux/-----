@@ -97,8 +97,9 @@ test('API oculta atributos e chances até os abates exigidos e separa personagen
       const resposta = await fetch(base + '/api/bestiario', { headers: headers(token) });
       assert.equal(resposta.status, 200);
       assert.equal(resposta.headers.get('cache-control'), 'no-store');
-      const { inimigos, revisao } = await resposta.json();
-      assert.equal(inimigos.length, catalogo.length);
+      const { inimigos, chefes, revisao } = await resposta.json();
+      assert.deepEqual(inimigos.map(m => m.id), catalogo.filter(m => !m.chefe).map(m => m.id));
+      assert.deepEqual(chefes.map(m => m.id), catalogo.filter(m => m.chefe).map(m => m.id));
       for (const m of inimigos) {
         assert.ok(!('x' in m) && !('y' in m) && !('inventory' in m));
       }

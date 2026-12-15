@@ -115,6 +115,22 @@ export class Eventos {
     }
   }
   exportar() { return this.estado; }
+  vitoriasBosstiario() {
+    const vitorias = new Map();
+    for (const o of Object.values(this.estado.ocorrencias)) {
+      const definicao = this.registro.get(o.definicao);
+      const especie = definicao?.especieColecaoWorldBoss;
+      if (!especie || o.teste || o.resultado !== 'COMPLETED' || o.estado !== 'CLOSED') continue;
+      for (const p of rankingDe(o)) {
+        if (p.pontos < definicao.contribuicaoMinima) continue;
+        const porEspecie = vitorias.get(p.personagem) ?? {};
+        const id = 'world-boss:' + especie;
+        porEspecie[id] = (porEspecie[id] ?? 0) + 1;
+        vitorias.set(p.personagem, porEspecie);
+      }
+    }
+    return vitorias;
+  }
   gravar() {
     this.persistir();
     this.sujo = false;

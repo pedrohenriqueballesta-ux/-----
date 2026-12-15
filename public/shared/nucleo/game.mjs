@@ -6,6 +6,7 @@ import { registrarAbateBestiario } from '../sistemas/progresso-bestiario.mjs';
 import { aceitarTask, chefesTaskPendentes, objetivoTaskCumprido, registrarAbateTask, registrarChefeDaTask } from '../sistemas/tasks-hunt.mjs';
 import {registrarAtividadePasse} from '../sistemas/battle-pass.mjs';
 import {bonusDaily,resumoDaily} from '../sistemas/daily-reward.mjs';
+import {bonusBoss, lootElegivelBoss, spawnElegivelBoss} from '../sistemas/bosstiario.mjs';
 import { CONSUMIVEIS_LOOT, RECUPERACAO_POCAO } from '../tecnicas/consumiveis-loot.mjs';
 import {consumivelValido,acaoConsumivel,escolherComidaAutomatica} from '../tecnicas/consumiveis-hotkeys.mjs';
 import {registrar as analisar, resumo as resumoHunt, novaSessao, registrarEncontro} from '../sistemas/hunt-analyzer.mjs';
@@ -244,7 +245,8 @@ export class Game {
       const livres = candidatos.filter(t => !r.vivos[t]);
       if (!livres.length) continue;   // chefes daqui já vivos: o sorteio espera outra hunt
       r.pendentes--;
-      const tipo = sortearChefe(livres, this.random, { garantido: this.chefeJa });
+      const bonusRelativo = spawnElegivelBoss(caca, this.chefeJa) ? bonusBoss(p, 'spawn') : 0;
+      const tipo = sortearChefe(livres, this.random, { garantido: this.chefeJa, bonusRelativo });
       if (!tipo) continue;
       const inst = this.garantirInstancia(p, p.area);
       const m = [...inst.mobs].map(id => this.mobs.get(id)).find(m => m?.type === tipo);
@@ -1403,11 +1405,11 @@ export class Game {
           if (avisoFloresta) this.notify(attacker, avisoFloresta);
           registrarChefeDaTask(attacker, target);
           const perdidos = [];
-          const fatorLoot=1+bonus.loot/100;
+          const fatorLoot=(1+bonus.loot/100)*(1+(lootElegivelBoss(target)?bonusBoss(attacker,'drop'):0));
           if (this.random() < Math.min(1,attacker.stats.lootChance * fracaoCristalAzul(target.type)*fatorLoot)) {
             this.entregarDrop(attacker, 'cristal-azul', target.x, target.y, perdidos);
           }
-          if (this.random() < RECOMPENSAS_MOBS.chanceSemente15*fatorLoot) {
+          if (this.random() < Math.min(1,RECOMPENSAS_MOBS.chanceSemente15*fatorLoot)) {
             this.entregarDrop(attacker, 'seed15', target.x + 12, target.y, perdidos);
           }
           let posicaoDrop = 0;
@@ -1439,7 +1441,7 @@ export class Game {
     p.penalidadeMorte = null;
     let aviso = 'Derrotado.';
     if (!p.godmode) {
-      const { nivel, xp, perda } = progressoAposMorte(p.level, p.xp);
+      const { nivel, xp, perda } = progressoAposMorte(p.level, p.xp, bonusBoss(p,'protecao'));
       p.xp = xp;
       if (perda > 0) p.penalidadeMorte = { xp: perda, nivelAnterior: p.level };
       if (perda > 0) aviso += ' Perdeu ' + perda.toLocaleString('pt-BR') + ' XP.';
@@ -1461,7 +1463,8 @@ export class Game {
       return;
     }
     const agora=this.agora(), daily=deAbate?bonusDaily(p,agora):null;
-    const bonus = comBonus ? bonusXpPremium(p, agora)+(daily?daily.xp+daily.xpTemporario:0) : 0;
+    const bonus = comBonus ? bonusXpPremium(p, agora)+(daily?daily.xp+daily.xpTemporario:0)
+      +(deAbate ? Math.round(100*bonusBoss(p,'xp')) : 0) : 0;
     // Acumula os centésimos para que abates que rendem pouco XP respeitem o percentual.
     const centesimos = amount * bonus + p.bonusPremium.restoXp;
     const xp = amount + Math.floor(centesimos / 100);
@@ -2852,7 +2855,7 @@ export class Game {
         genkiRemaining: Math.max(0, self.genkiReady - this.time), transformRemaining: self.forma === 'gogeta' ? Math.max(0, self.formaAte - this.time) : 0,
         ryukenRemaining: Math.max(0, (self.ryukenReady || 0) - this.time),
         novidades: self.novidades.map(n => ({...n})), mercado:{...this.mercado.resumo(self),saldoPremium,pertoDoMercador:Boolean(mercadorPerto(self)),entregasPremium:{...self.entregasPremium},extensores:{...self.bonusPremium.extensores}},
-        bestiarioRevisao: self.bestiarioRevisao,
+        bestiarioRevisao: self.bestiarioRevisao, bosstiarioVersao:self.bosstiario.versao,
         treinamentoVersao: self.treinamento.versao, treinamentoNivel: self.levelReal ?? self.level,
         treinamentoZonaSegura: podeRedistribuir(self),
         treinamento: { ranks: { ...self.treinamento.ranks } },
