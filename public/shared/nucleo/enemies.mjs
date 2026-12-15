@@ -118,9 +118,9 @@ const ATRIBUTOS = {
     espinossauro: { level:7, hp: 150, attack: 16, xp: 35, defesa: 4, speed: 112, corpo: 16, name: 'Espinossauro' },
     // Yamcha e Puar (Pedro, 25/11/2026): Punho do Lobo de perto e rajada de ki de longe; PROVISÓRIO, entre o Espinossauro e o T-Rex.
     yamcha: { level:9, hp: 185, attack: 18, xp: 44, defesa: 5, speed: 118, name: 'Yamcha' },
-    // Chefe de task (pedido de 15/12/2026): ~5× o HP e 5× o ataque do Tiranossauro (no Vale, ataque efetivo = 35% do
-    // valor daqui: 100 → 35); PROVISÓRIO.
-    yamchaBoss: { level:10, hp: 1080, attack: 100, xp: 160, defesa: 6, speed: 118, name: 'Yamcha' },
+    // Chefe de task (pedido de 15/12/2026): 15× o HP e 15× o ataque do Tiranossauro. No Vale o valor efetivo é 70% do
+    // HP e 35% do ataque daqui: 3022 → 2115 de HP e 300 → 105 de ataque; PROVISÓRIO.
+    yamchaBoss: { level:10, hp: 3022, attack: 300, xp: 160, defesa: 6, speed: 118, name: 'Yamcha' },
     tiranossauro: { level:10, hp: 202, attack: 19, xp: 48, defesa: 5, speed: 115, corpo: 20, name: 'Tiranossauro' }
   },
   // Saga do Cell (Pedro, 25/11/2026): o Deserto das Mesas é a hunt do Cell (Cell Jr., Cell Imperfeito e o C20 como chefe
