@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createGameServer} from '../server.mjs';
 import {criarSessaoTeste,reentrarSessaoTeste,postTeste} from './auth-helper.mjs';
-import {registrarMissao} from '../public/shared/sistemas/missoes.mjs';
+import {registrarAtividadePasse} from '../public/shared/sistemas/battle-pass.mjs';
 const get=(base,token)=>fetch(base+'/api/premium',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json());
 test('API premium exige autenticação, isola contas, é idempotente e persiste conta/passe após reiniciar',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'dbi-premium-'));let app;
@@ -18,7 +18,7 @@ test('API premium exige autenticação, isola contas, é idempotente e persiste 
   assert.equal((await postTeste(base,'premium',{operacao:'confirmarCompra',cotacao:q.dados.cotacao.id},b.token)).dados.ok,false);
   const respostas=await Promise.all([1,2].map(()=>postTeste(base,'premium',{operacao:'confirmarCompra',cotacao:q.dados.cotacao.id,saldo:99999999,preco:0},a.token)));
   assert.ok(respostas.every(r=>r.dados.ok));assert.equal((await get(base,a.token)).saldo,500);assert.equal((await get(base,b.token)).saldo,0);
-  const p=[...app.game.players.values()].find(p=>p.id===a.playerId);const agora=Date.parse('2026-11-08T12:00:00Z');app.economiaPremium.agora=()=>agora;registrarMissao(p,'kills',1000,agora);
+  const p=[...app.game.players.values()].find(p=>p.id===a.playerId);const agora=Date.parse('2026-11-08T12:00:00Z');app.economiaPremium.agora=()=>agora;registrarAtividadePasse(p,'kills',1000,agora);
   assert.equal((await postTeste(base,'premium',{operacao:'resgatarMissao',id:'dia-caca'},a.token)).dados.ok,true);
   const passe=await postTeste(base,'premium',{operacao:'prepararCompra',produto:'passe-s1'},a.token);assert.equal(passe.dados.ok,true);
   assert.equal((await postTeste(base,'premium',{operacao:'confirmarCompra',cotacao:passe.dados.cotacao.id},a.token)).dados.ok,true);

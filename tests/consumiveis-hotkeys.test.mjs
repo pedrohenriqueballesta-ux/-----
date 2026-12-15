@@ -130,7 +130,7 @@ test('Poção de Energia pelo atalho recupera só HP e compartilha a recarga da 
   p.hp = 10; p.ki = 20;
   assert.ok(g.action(p.id,{type:'atribuirConsumivelHotkey',slot:8,item:'pocao-energia'}).ok);
   assert.ok(g.action(p.id,{type:'usarConsumivelHotkey',slot:8}).ok);
-  assert.equal(p.hp, 10 + p.stats.hp * .15);
+  assert.equal(p.hp, 110);
   assert.equal(p.ki, 20);
   assert.equal(p.inventory['pocao-energia'], 1);
   assert.equal(g.action(p.id,{type:'potion'}).ok, false);

@@ -5,6 +5,7 @@ import { PEGADAS } from '../mundo/pegadas-casas.mjs';
 import { DECORACAO_NAMEK } from '../mundo/decoracao-namek.mjs';
 import { OBJETOS_DECORACAO } from '../mundo/decoracao-objetos.mjs';
 import { CURA } from '../tecnicas/cura.mjs';
+import { PRECOS_POCOES } from '../tecnicas/consumiveis-loot.mjs';
 import { TAMANHO_TERRA, PRACA_TERRA, MERCADORES_TERRA } from '../mundo/terra.mjs';
 
 // Modo de teste GOD MODE (nível máximo + HP/Ki infinitos). DESLIGADO por padrão.
@@ -56,7 +57,7 @@ export const CONFIG = Object.freeze({
   chegadaSegura: 3,
   seedPotencies: [15, 30, 50, 100],
   itemWeights: { ...Object.fromEntries(Object.values({ ...NOVOS_ITENS, ...ITENS_PREMIUM }).map(item => [item.id, item.peso])), food: 0.35, ki: 0.2, seed15: 0.08, seed30: 0.08, seed50: 0.08, seed100: 0.08 },
-  prices: { food: 12, ki: 18, 'pocao-energia': 50, seed15: 90, seed30: 210, seed50: 480, seed100: 1400 },
+  prices: { food: 12, ...PRECOS_POCOES, seed15: 90, seed30: 210, seed50: 480, seed100: 1400 },
   // VALOR PROVISÓRIO: manutenção comum a todas as formas (Pedro, 09/11/2026).
   transformacao: Object.freeze({ drenoKi: 3.5, limiteAutomatico: 0.5, gogetaDuracao: 3600 }),
   skillCosts: { ki: 7, kame: 25, galick: 25, bigBangAttack: 120, finalFlash: 180, kaioken: 0, barrier: 30, transform: 0, genki: 60 },

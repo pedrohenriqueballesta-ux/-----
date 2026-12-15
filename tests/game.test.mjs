@@ -491,24 +491,34 @@ test('hunt difícil tem Porunga (de perto, voando) no lugar do Saibaman de elite
   assert.equal(mob.telegraph?.kind, 'area', 'Porunga ataca de perto');
 });
 
-test('chefe por tempo: sai no sorteio da hora de caça, no círculo do planalto, e só volta em outro sorteio', async () => {
+test('Porunga BOSS aparece no círculo do Planalto ao cumprir a task e só pode ser vencido uma vez', async () => {
   const { CIRCULO_DO_CHEFE } = await import('../public/shared/nucleo/enemies.mjs');
-  // Sorteio por hora de caça (Pedro, 10/12/2026): o Porunga BOSS é Comum (15%).
-  let sorte = 0.5;
-  const game = new Game({ now: 1000, random: () => sorte }), p = naArea(game, game.addPlayer('a'), 'dificil'); p.connected = true;
-  const chefe = [...game.mobs.values()].find(m => m.type === 'boss' && m.instancia === p.id);
-  assert.equal(chefe.hp, 0, 'não está no mapa quando a cópia abre'); assert.equal(chefe.deadUntil, Infinity, 'não renasce sozinho');
-  p.ultimoAbate = game.time; p.relogioCaca.segundos = 3600 - 0.01; sorte = 0.1; game.tick(0.05);
-  assert.equal(chefe.hp, chefe.maxHp, 'apareceu no sorteio');
-  assert.ok(Math.hypot(chefe.x - CIRCULO_DO_CHEFE.x, chefe.y - CIRCULO_DO_CHEFE.y) <= CIRCULO_DO_CHEFE.r + 1, 'dentro do círculo');
-  assert.ok(game.events.some(e => e.type === 'message' && e.playerId === p.id && /apareceu/.test(e.text)), 'avisou o jogador');
-  game.hit(p, chefe, 1e9);
-  assert.equal(chefe.deadUntil, Infinity, 'morto, só volta em outro sorteio'); assert.equal(p.relogioCaca.vivos.boss, undefined);
+  const game = new Game({ now: 1000, random: () => .5 });
+  const p = naArea(game, game.addPlayer('a', 'Goku', {level:230}), 'dificil');
+  p.connected = true;
+  const pessoal = () => [...game.mobs.values()].find(m => m.type === 'boss' && m.dono === p.id);
+  const sincronizar = () => { game.proximaSincroniaSaga = 0; game.sincronizarChefesPessoais(); };
+  p.relogioCaca.pendentes = 1;
+  game.sorteioDeChefes(0);
+  sincronizar();
+  assert.equal(pessoal(), undefined);
+  assert.equal(p.relogioCaca.pendentes, 1);
+  p.missoes.tasksAtivas['task-dificil'] = 2000;
+  sincronizar();
+  const chefe = pessoal();
+  assert.ok(chefe?.hp > 0);
+  assert.ok(Math.hypot(chefe.x - CIRCULO_DO_CHEFE.x, chefe.y - CIRCULO_DO_CHEFE.y) <= CIRCULO_DO_CHEFE.r + 1);
+  p.x = chefe.x; p.y = chefe.y;
+  assert.ok(game.hit(p, chefe, 1e9));
+  sincronizar();
+  assert.equal(pessoal(), undefined);
+  const salvo = game.addPlayer('salvo','Goku',game.exportPlayer(p));
+  assert.ok(salvo.missoes.chefesTaskVencidos.includes('boss'));
 });
 
 test('modo de teste do chefe: a hora de caça vira 10 s e o sorteio sempre dá chefe (o jogo normal não muda)', () => {
-  const game = new Game({ now: 1000, random: () => 0.5, chefeJa: true }), p = naArea(game, game.addPlayer('a'), 'dificil'); p.connected = true;
-  const chefe = [...game.mobs.values()].find(m => m.type === 'boss' && m.instancia === p.id);
+  const game = new Game({ now: 1000, random: () => 0.5, chefeJa: true }), p = naArea(game, game.addPlayer('a'), 'terra-descampado'); p.connected = true;
+  const chefe = [...game.mobs.values()].find(m => m.type === 'maquinaPilaf' && m.instancia === p.id);
   p.ultimoAbate = game.time; for (let i = 0; i < 205; i++) game.tick(0.05);
   assert.equal(chefe.hp, chefe.maxHp);
   game.hit(null, chefe, 1e9); assert.equal(chefe.hp, 0);

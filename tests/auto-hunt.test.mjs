@@ -104,7 +104,7 @@ test('poção usa o limite personalizado, estoque e recarga existente, sem dupli
   p.ki -= 1; const ki = p.ki;
   g.updatePlayer(p, 0);
   assert.equal(p.inventory.ki, itens - 1);
-  assert.equal(p.ki, Math.min(p.stats.ki, ki + p.stats.ki * .45));
+  assert.equal(p.ki, Math.min(p.stats.ki, ki + 50));
   assert.equal(p.kiReady, g.time + CONFIG.kiCooldown);
   p.ki = 0; g.updatePlayer(p, 0); assert.equal(p.inventory.ki, itens - 1);
   g.time = p.kiReady; g.updatePlayer(p, 0); assert.equal(p.inventory.ki, itens - 2);
@@ -128,7 +128,7 @@ test('Poção de Energia respeita o limite e usa a mesma recarga que a Poção d
   p.autoKi = true;
   g.updatePlayer(p, 0);
   assert.equal(p.inventory['pocao-energia'], 0);
-  assert.equal(p.hp, hp + p.stats.hp * .15);
+  assert.equal(p.hp, Math.min(p.stats.hp,hp + 100));
   assert.equal(p.ki, ki);
   assert.equal(p.inventory.ki, estoqueKi);
   g.updatePlayer(p, 0);

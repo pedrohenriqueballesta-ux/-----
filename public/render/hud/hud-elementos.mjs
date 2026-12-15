@@ -28,6 +28,8 @@ export function recompensa(r = {}) {
   const partes = [
     ...(r.zeni ? [el('span', numero(r.zeni) + ' Z')] : []),
     ...(r.xp ? [el('span', numero(r.xp) + ' XP')] : []),
+    ...(r.niveisXp ? [el('span', r.niveisXp === 1 ? 'XP de 1 nível' : 'XP de meio nível')] : []),
+    ...(r.chefe ? [el('span', 'Desbloqueia ' + r.chefe)] : []),
     ...(r.moedas ? [el('span', numero(r.moedas) + ' moedas premium')] : []),
     ...Object.entries(r.itens ?? {}).map(([id, qtd]) => marcarItemInspecionavel(
       nomeComRaridade(el('span', numero(qtd) + ' × ' + (ITENS_NEGOCIAVEIS[id]?.nome ?? id), 'recompensa-item'), id), id)),

@@ -9,10 +9,10 @@ import {createGameServer} from '../server.mjs';
 function cena(){const g=new Game({populate:false}),p=g.addPlayer('p');Object.assign(p,MERCHANT);return{g,p};}
 
 test('compra quantidade inteira em lote com custo/peso corretos e mantém compra antiga de uma unidade',()=>{
- const {g,p}=cena(),antes={zeni:p.zeni,food:p.inventory.food,peso:bagWeight(p.inventory)};
+ const {g,p}=cena();p.zeni=1000;const antes={zeni:p.zeni,food:p.inventory.food,peso:bagWeight(p.inventory)};
  assert.deepEqual(g.action(p.id,{type:'buy',item:'food',quantidade:5}),{ok:true,item:'food',quantidade:5,total:60});
  assert.equal(p.inventory.food,antes.food+5);assert.equal(p.zeni,antes.zeni-60);assert.ok(Math.abs(bagWeight(p.inventory)-antes.peso-1.75)<1e-9);
- assert.ok(g.action(p.id,{type:'buy',item:'ki'}).ok);assert.equal(p.zeni,antes.zeni-60-18);
+ assert.ok(g.action(p.id,{type:'buy',item:'ki'}).ok);assert.equal(p.zeni,antes.zeni-60-250);
 });
 
 test('quantidades inválidas e itens desconhecidos não alteram dinheiro nem estoque',()=>{
@@ -41,7 +41,7 @@ test('respeita proximidade do mercador e limite de estoque que pode ser salvo',(
 });
 
 test('máximo de seleção acompanha saldo, peso e estoque, sem confiar em preço enviado pelo cliente',()=>{
- const {g,p}=cena();assert.equal(limiteCompra(p,'food'),16);assert.equal(limiteCompra(p,'ki'),11);
+ const {g,p}=cena();assert.equal(limiteCompra(p,'food'),16);assert.equal(limiteCompra(p,'ki'),0);
  p.zeni=1000000;p.stats.capacity=bagWeight(p.inventory)+.7;assert.equal(limiteCompra(p,'food'),2);
  p.stats.capacity=1000000;p.inventory.food=99998;assert.equal(limiteCompra(p,'food'),1);
  assert.equal(limiteCompra(p,'constructor'),0);assert.equal(limiteCompra(null,'food'),0);
@@ -60,22 +60,22 @@ test('pedidos concorrentes não gastam saldo inexistente nem entregam lote parci
 });
 
 test('compra conjunta soma itens diferentes, ignora zeros e desconta apenas uma vez',()=>{
- const {g,p}=cena(),antes=structuredClone([p.zeni,p.inventory]);
+ const {g,p}=cena();p.zeni=1000;const antes=structuredClone([p.zeni,p.inventory]);
  const r=g.action(p.id,{type:'buyAll',itens:{food:2,ki:3,seed15:0}});
- assert.ok(r.ok);assert.equal(r.total,78);assert.equal(r.quantidade,5);
- assert.equal(p.zeni,antes[0]-78);assert.equal(p.inventory.food,antes[1].food+2);assert.equal(p.inventory.ki,antes[1].ki+3);assert.equal(p.inventory.seed15,antes[1].seed15);
+ assert.ok(r.ok);assert.equal(r.total,774);assert.equal(r.quantidade,5);
+ assert.equal(p.zeni,antes[0]-774);assert.equal(p.inventory.food,antes[1].food+2);assert.equal(p.inventory.ki,antes[1].ki+3);assert.equal(p.inventory.seed15,antes[1].seed15);
 });
 test('NPC vende Poção de Energia junto com Poção de Ki e cobra o preço configurado', () => {
  const {g,p}=cena();
- const saldo=p.zeni, estoqueKi=p.inventory.ki;
+ p.zeni=2000;const saldo=p.zeni, estoqueKi=p.inventory.ki;
  const resultado=g.action(p.id,{type:'buyAll',itens:{ki:1,'pocao-energia':2}});
  assert.equal(resultado.ok,true);
- assert.equal(resultado.total,118);
- assert.equal(p.zeni,saldo-118);
+ assert.equal(resultado.total,850);
+ assert.equal(p.zeni,saldo-850);
  assert.equal(p.inventory.ki,estoqueKi+1);
  assert.equal(p.inventory['pocao-energia'],2);
  assert.ok(g.action(p.id,{type:'buy',item:'pocao-energia'}).ok);
- assert.equal(p.zeni,saldo-168);
+ assert.equal(p.zeni,saldo-1150);
  assert.equal(p.inventory['pocao-energia'],3);
 });
 
@@ -96,6 +96,6 @@ test('carrinho vazio ou adulterado não altera o inventário',()=>{
  }
 });
 test('compra conjunta permite limites exatos de saldo e peso',()=>{
- const {g,p}=cena();p.zeni=30;p.stats.capacity=bagWeight(p.inventory)+.55;
+ const {g,p}=cena();p.zeni=262;p.stats.capacity=bagWeight(p.inventory)+.55;
  assert.ok(g.action(p.id,{type:'buyAll',itens:{food:1,ki:1}}).ok);assert.equal(p.zeni,0);
 });

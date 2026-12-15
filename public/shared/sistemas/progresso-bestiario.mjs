@@ -1,11 +1,13 @@
 import { TIPOS_CHEFE } from '../nucleo/enemies.mjs';
 import { CHEFES_DA_SAGA } from './saga-cell.mjs';
-import { CHEFE_INFERNAL, SUPER_C17 } from './saga-androides.mjs';
+import { CHEFE_INFERNAL } from './saga-androides.mjs';
+import { CHEFES_TASK } from './chefes-task.mjs';
+import { CHEFE_CYBORG, CHEFE_TSURU } from './chefes-floresta.mjs';
 
 export const chaveBestiario = mob => mob.area + ':' + mob.type;
 
 const chefesUnicos = [...Object.values(CHEFES_DA_SAGA), CHEFE_INFERNAL];
-export const CHEFES_PESSOAIS_BESTIARIO = [...chefesUnicos, SUPER_C17];
+export const CHEFES_PESSOAIS_BESTIARIO = [...chefesUnicos, ...CHEFES_TASK, CHEFE_CYBORG, CHEFE_TSURU, { type:'superC17', area:'terra-neve', raro:true }];
 
 export function metaDrops(mob) {
   return mob.raro || TIPOS_CHEFE.has(mob.type) ? 1 : 50;

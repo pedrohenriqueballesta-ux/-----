@@ -32,7 +32,7 @@ export const LUTADORES = { nail: { altura:ALTURA_NAMEK_NORTE, passo: 148 }, picc
   estegossauro: { altura: 84 }, triceratops: { altura: 86 }, espinossauro: { altura: 110 }, tiranossauro: { altura: 125 },
   roboMai: { altura: 82 }, roboShu: { altura: 82 }, roboPilaf: { altura: 86 }, maquinaPilaf: { altura: 150 },
   // Yamcha com o Puar ao lado (Vale da Cachoeira, Pedro 25/11/2026); a altura é a do Yamcha.
-  yamcha: { altura: 74 },
+  yamcha: { altura: 74 }, yamchaBoss: { altura: 84 },
   // Tao Pai Pai na Floresta do Sudeste (Pedro, 03/12/2026), no lugar do Dodoria; altura PROVISÓRIA, a de um adulto como o Yamcha.
   taoPaiPai: { altura: 76 },
   // Resto da Floresta do Sudeste (04/12/2026), alturas PROVISÓRIAS: Chaos pequeno, Tenshinhan alto; chefes um pouco maiores.
@@ -48,8 +48,9 @@ export const LUTADORES = { nail: { altura:ALTURA_NAMEK_NORTE, passo: 148 }, picc
    // Pedro, 06/11: Rei +20%, Broly +35%
 export function drawLutador(ctx, tipo, x, y, moving, facing, phase, attackProgress = null, travelled = 0, tiro = false, tempo = 0) {
   const pos = { x, y, travelled }, altura = LUTADORES[tipo].altura;
+  const arte = tipo === 'yamchaBoss' ? 'yamcha' : tipo;
   // `tiro`: true = ataque de longe (folha Ki); texto = golpe especial com folha própria (ex.: 'Absorcao' do C20).
-  const [sheet, key] = GOLPE[tipo + (tiro === true ? 'Ki' : tiro || '')] || GOLPE[tipo];
+  const [sheet, key] = GOLPE[arte + (tiro === true ? 'Ki' : tiro || '')] || GOLPE[arte];
   // Oozaru Dourado: a folha do ataque de longe foi feita para um raio; com a bola (Pedro, 06/11) o quadro do disparo
   // (que tem um pedaço de raio na boca) é trocado pelo da boca aberta com a energia.
   let coluna = attackProgress !== null ? strikeColumn(attackProgress) : 0;
@@ -58,5 +59,5 @@ export function drawLutador(ctx, tipo, x, y, moving, facing, phase, attackProgre
   if (attackProgress !== null && drawSheet(ctx, sheet, art[key], pos, alturaAtaque, facing, coluna)) return true;
   // Passo proporcional ao tamanho: o gigante anda mais por ciclo, senão os pés "patinam" (Goku: 70 de altura, 96 por ciclo).
   // Parado: folha PARADO (parado.mjs) pelo drawWalk, quando o mob tiver uma.
-  return drawWalk(ctx, tipo, pos, altura, facing, moving, LUTADORES[tipo].passo ?? 96 * Math.max(1, altura / 70), phase, tempo);
+  return drawWalk(ctx, arte, pos, altura, facing, moving, LUTADORES[tipo].passo ?? 96 * Math.max(1, altura / 70), phase, tempo);
 }

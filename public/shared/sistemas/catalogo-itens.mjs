@@ -1,5 +1,5 @@
 import { TIPOS_CHEFE } from './recompensas-mobs.mjs';
-import { CONSUMIVEIS_LOOT } from '../tecnicas/consumiveis-loot.mjs';
+import { CONSUMIVEIS_LOOT, PRECOS_POCOES } from '../tecnicas/consumiveis-loot.mjs';
 
 // Chances-base independentes por abate. O catálogo aplica os multiplicadores globais antes de expor as chances ao jogo.
 const recursos = [
@@ -25,7 +25,7 @@ const recursos = [
   ["carne-porunga","Carne de Porunga",0.24,19,"raro",{"porunga":0.34,"boss":0.9}],
   ["garra-porunga","Garra de Porunga",0.12,102,"incomum",{"porunga":0.24,"boss":1}],
   // Yamcha (Vale da Cachoeira, 25/11/2026): drop PROVISÓRIO.
-  ["pocao-energia","Poção de Energia",0.10,25,"incomum",{"yamcha":0.2,"veterano":0.11,"tsufuruGeneral":0.16,"subboss":0.24,"dodoria":0.12,"taoPaiPai":0.12,"chaos":0.12,"zarbon":0.19,"tenshinhan":0.19}],
+  ["pocao-energia","Poção de Energia",0.10,PRECOS_POCOES['pocao-energia']/2,"incomum",{"yamcha":0.2,"veterano":0.11,"tsufuruGeneral":0.16,"subboss":0.24,"dodoria":0.12,"taoPaiPai":0.12,"chaos":0.12,"zarbon":0.19,"tenshinhan":0.19}],
   ["presa-oozaru","Presa de Oozaru",0.2,255,"raro",{"oozaru":0.085,"oozaruGuerreiro":0.15,"oozaruDourado":1}],
   ["scouter-danificado","Scouter Saiyajin Danificado",0.08,96,"incomum",{"raditz":0.21,"bardock":0.25,"reiVegeta":0.3,"dodoria":0.13,"taoPaiPai":0.13,"chaos":0.13,"zarbon":0.18,"tenshinhan":0.18,"freezaBoss":0.48,"oozaruGuerreiro":0.13,"oozaruDourado":0.44}],
 ];
@@ -48,7 +48,7 @@ const equipamentos = [
   ["botas-brancas","Botas Brancas de Treino",1.03,72,"comum","botas",12,2,0.27,0,{"veterano":0.017,"subboss":0.045}],
   ["botas-faixas-azuis","Botas de Faixas Azuis",1.34,210,"incomum","botas",34,5,0.58,0,{"nail":0.018,"piccoloDaimaoh":0.0135,"neva":0.075}],
   ["botas-vegeta","Botas de Vegeta",2.36,2200,"epico","botas",120,17,2.15,0,{"reiVegeta":0.0062,"oozaruDourado":0.31}],
-  ["botas-treino","Botas de Prática",0.88,45,"comum","botas",7,1,0.22,0,{"guerreiro":0.018,"veterano":0.024}],
+  ["botas-treino","Botas de Prática",0.88,45,"comum","botas",7,1,0.22,0,{"guerreiro":0.018,"veterano":0.024,"yamchaBoss":0.4}],
   ["brincos-potara","Brincos Potara",0.12,20000,"lendario","colar",240,5,5.7,0,"@Shin e fusões"],
   ["armadura-c17","Armadura do Androide 17",4.15,2600,"epico","peito",155,19,3.2,0,{"androide17":0.009,"androide17Pos":0.004,"c17Infernal":0.06,"superC17":0.12}],
   ["armadura-cell","Armadura de Cell",6.85,7500,"lendario","peito",210,29,3.9,0,{"cellPerfeito":0.29}],
@@ -128,7 +128,7 @@ const equipamentos = [
 
 // Chefes preservam a vantagem como fonte de equipamento. As vitórias pessoais da saga
 // são únicas por personagem e mantêm suas recompensas originais.
-const chefesUnicos = new Set(['cellSemiperfeito', 'cellPerfeito', 'c17Infernal']);
+const chefesUnicos = new Set(['cellSemiperfeito', 'cellPerfeito', 'c17Infernal', 'yamchaBoss']);
 const escalaDropEquipamento = { comum: .35, incomum: .22, raro: .10, epico: .08, lendario: .06 };
 const escalaVendaMaterial = { comum: .68, incomum: .56, raro: .50 };
 

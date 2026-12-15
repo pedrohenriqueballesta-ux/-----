@@ -10,6 +10,7 @@ import { fatorArma } from '../../shared/nucleo/characters.mjs';
 import { recargaConsumivel } from './recargas-hud.mjs';
 import { CONSUMIVEIS_LOOT } from '../../shared/tecnicas/consumiveis-loot.mjs';
 import { aplicarRaridadeItem } from './hud-elementos.mjs';
+import { RECUPERACAO_POCAO } from '../../shared/tecnicas/consumiveis-loot.mjs';
 import { COLECIONAVEIS } from '../../shared/sistemas/premium-config.mjs';
 import { RARIDADES_ITENS } from '../../shared/sistemas/catalogo-itens.mjs';
 import { ITENS_PREMIUM } from '../../shared/sistemas/itens-premium.mjs';
@@ -205,7 +206,7 @@ export function detalhesHabilidade(chave, estado) {
   return { nome, linhas: [
     ['Desbloqueia', 'Nível 1'], ['Custo', '1 unidade · 0 Ki'],
     ['Cooldown', semente ? segundos(CONFIG.seedCooldown) + ' · compartilhado entre sementes' : chave === 'ki' ? segundos(CONFIG.kiCooldown) : 'Renovação ao fim do efeito'],
-    ['Efeito', semente ? 'Recupera ' + semente[1] + '% do HP máximo' : chave === 'ki' ? 'Recupera 45% do Ki máximo' : 'Regenera HP durante ' + CONFIG.foodDuration / 60 + ' minutos'],
+    ['Efeito', semente ? 'Recupera ' + semente[1] + '% do HP máximo' : chave === 'ki' ? 'Recupera ' + RECUPERACAO_POCAO.ki + ' Ki' : 'Regenera HP durante ' + CONFIG.foodDuration / 60 + ' minutos'],
     ['Estoque', quantidade + (quantidade === 1 ? ' unidade' : ' unidades')],
     ['Estado', comidaAtiva ? 'Efeito ativo · ' + segundos(estado.foodRemaining) : quantidade === 0 ? 'Sem estoque' : restante > 0 ? 'Em recarga · ' + segundos(restante) : 'Disponível']
   ] };
@@ -235,7 +236,7 @@ export function detalhesItem(id, estado, local = 'mochila') {
     const c = item.consumo, comida = c.tipo === 'comida';
     const ganhos = comida
       ? [c.hpPorSegundo && numeroItem(c.hpPorSegundo) + ' HP/s', c.kiPorSegundo && numeroItem(c.kiPorSegundo) + ' Ki/s']
-      : [numeroItem(c.fracaoHp * 100) + '% do HP máximo'];
+      : [numeroItem(c.hp) + ' HP'];
     linhas.push(['Efeito', ganhos.filter(Boolean).join(' e ')],
       comida ? ['Duração', segundos(c.duracao)] : ['Recarga', segundos(CONFIG.kiCooldown) + ' · compartilhada com Poção de Ki']);
     if (comida) linhas.push(['Recarga', 'Compartilhada entre comidas']);

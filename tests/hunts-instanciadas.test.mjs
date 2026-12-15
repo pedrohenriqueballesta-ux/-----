@@ -80,17 +80,17 @@ test('desconectar também guarda a cópia por 5 min', () => {
 
 test('o chefe por tempo sorteado continua vivo quando a cópia é desfeita e aberta de novo', () => {
   const { g, p } = cena();
-  g.levar(p, lugar('dificil'));
-  const chefe = daCopia(g, p.id, 'dificil').find(m => m.type === 'boss');
+  g.levar(p, lugar('terra-descampado'));
+  const chefe = daCopia(g, p.id, 'terra-descampado').find(m => m.type === 'maquinaPilaf');
   assert.equal(chefe.hp, 0); assert.equal(chefe.deadUntil, Infinity, 'só aparece no sorteio');
   g.levar(p, lugar('vila')); g.proximaRevisaoInstancias = 0; g.tick(.05); g.time += INSTANCIA_HUNT.guarda + 1; g.proximaRevisaoInstancias = 0; g.tick(.05);
-  g.levar(p, lugar('dificil'));
-  assert.equal(daCopia(g, p.id, 'dificil').find(m => m.type === 'boss').hp, 0, 'cópia nova, chefe continua fora');
+  g.levar(p, lugar('terra-descampado'));
+  assert.equal(daCopia(g, p.id, 'terra-descampado').find(m => m.type === 'maquinaPilaf').hp, 0, 'cópia nova, chefe continua fora');
   // Sorteado e vivo quando a cópia some: volta vivo.
-  p.relogioCaca.vivos.boss = { area: 'dificil', ate: g.time + 3600 };
+  p.relogioCaca.vivos.maquinaPilaf = { area: 'terra-descampado', ate: g.time + 3600 };
   g.levar(p, lugar('vila')); g.proximaRevisaoInstancias = 0; g.tick(.05); g.time += INSTANCIA_HUNT.guarda + 1; g.proximaRevisaoInstancias = 0; g.tick(.05);
-  g.levar(p, lugar('dificil'));
-  const vivo = daCopia(g, p.id, 'dificil').find(m => m.type === 'boss');
+  g.levar(p, lugar('terra-descampado'));
+  const vivo = daCopia(g, p.id, 'terra-descampado').find(m => m.type === 'maquinaPilaf');
   assert.equal(vivo.hp, vivo.maxHp, 'o chefe vivo esperou por ele');
 });
 

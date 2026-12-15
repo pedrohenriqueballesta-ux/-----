@@ -5,6 +5,7 @@ import { chaveBestiario, metaDrops, abatesDeChefeUnico } from './progresso-besti
 import { SOCA_E_ATIRA } from '../nucleo/game.mjs';
 import { NOVOS_ITENS, dropsEspecificos } from './catalogo-itens.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from './recompensas-mobs.mjs';
+import { CHEFES_TASK } from './chefes-task.mjs';
 import { marcosDaEspecie, progressoPorEspecie } from '../tecnicas/treinamento.mjs';
 
 // Usa as espécies cadastradas no mundo, inclusive os chefes que ainda não nasceram.
@@ -19,7 +20,8 @@ export function criarBestiario(inimigos) {
     const z = areaPorId(m.area), atributos = mobStats(m.type, m.area), raro = Boolean(m.raro);
     const fracaoCristal = fracaoCristalAzul(m.type);
     const respawn = janelaRenascimento(m.type, m.area);
-    const categoria = raro ? 'Chefe raro' : TIPOS_CHEFE.has(m.type) ? 'Subchefe' : 'Comum';
+    const chefeDeTask = CHEFES_TASK.some(c => c.type === m.type && c.area === m.area) || ['taoCyborg', 'c17Infernal'].includes(m.type);
+    const categoria = chefeDeTask ? 'Chefe de task' : raro ? 'Chefe raro' : TIPOS_CHEFE.has(m.type) ? 'Subchefe' : 'Comum';
     const ataques = m.type === 'neva' ? 'Magia da mão de curto alcance e rajada de Ki TARGET' : m.type === 'freezaBoss' ? 'Death Beam; Supernova na forma de nave' : m.type === 'oozaruDourado' ? 'Pancada em área e bola de energia negra' : m.type === 'subboss' ? 'Golpe em área' : SOCA_E_ATIRA.has(m.type) || m.type === 'veterano' ? 'Corpo a corpo e projéteis de Ki TARGET' : 'Corpo a corpo';
     return { id:chaveBestiario(m), abatesParaDrops:metaDrops(m), tipo:m.type, nome:atributos.name, area:m.area, local:z.name,
       planeta:z.planet, nomePlaneta:PLANETS[z.planet].name, nivel:atributos.level, recomendado:[...z.nivel], categoria, raro,
@@ -27,7 +29,7 @@ export function criarBestiario(inimigos) {
       agressivo:atributos.agressivo, aggro:atributos.aggro, perseguicao:atributos.perseguicao, ataques,
       // Chefe por tempo: não renasce sozinho, sai no sorteio da hora de caça (Pedro, 10/12/2026).
       ...(CATEGORIA_DO_CHEFE[m.type] ? { renascimento:null, aparecimento:{ categoria:CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[m.type]].nome, chance:CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[m.type]].chance } }
-        : { renascimento:[respawn.minimo, respawn.maximo] }),
+        : chefeDeTask ? { renascimento:null, chefeDeTask } : { renascimento:[respawn.minimo, respawn.maximo] }),
       zeni:faixaZeniMob(atributos.level, raro),
       drops:[{item:'cristal-azul',nome:NOVOS_ITENS['cristal-azul'].nome,fracaoLoot:fracaoCristal},
         {item:'seed15',nome:'Semente dos Deuses 15%',chance:RECOMPENSAS_MOBS.chanceSemente15}, ...dropsEspecificos(m.type)],

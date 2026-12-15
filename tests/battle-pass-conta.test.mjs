@@ -1,10 +1,10 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Game} from '../public/shared/nucleo/game.mjs';
 import {createPlayer} from '../public/shared/nucleo/characters.mjs';
 import {vincularPasseConta,passeDoPersonagem,registrarAtividadePasse,resumoBattlePass,resgatarMissaoPasse} from '../public/shared/sistemas/battle-pass.mjs';
 import {TEMPORADA,TEMPORADAS,recompensaPasse} from '../public/shared/sistemas/premium-config.mjs';
-import {resgatarMissao,registrarMissao} from '../public/shared/sistemas/missoes.mjs';
+import {resgatarMissao} from '../public/shared/sistemas/missoes.mjs';
 import {EconomiaPremium} from '../server/premium.mjs';
 const now=Date.parse('2026-11-08T12:00:00Z');
 test('migração une direitos e resgates antigos sem somar XP duplicado, e não reimporta saves antigos',()=>{
@@ -17,7 +17,7 @@ test('migração une direitos e resgates antigos sem somar XP duplicado, e não 
 });
 test('missões do jogo contam só após resgate válido, sem contar missões do próprio passe',()=>{
  const g=new Game({populate:false,now:now/1000}),p=g.addPlayer('p','QA');g.agora=()=>now;
- registrarMissao(p,'skills',20,now);assert.equal(resgatarMissao(g,p,'tecnicas-diarias').ok,true);assert.equal(resgatarMissao(g,p,'tecnicas-diarias').ok,false);
+ p.missoes.tasksAtivas['task-inicial']=1000;assert.equal(resgatarMissao(g,p,'task-inicial').ok,true);assert.equal(resgatarMissao(g,p,'task-inicial').ok,false);
  assert.equal(resumoBattlePass(p,now).missoes.find(m=>m.id==='semana-missoes').progresso,1);
  resgatarMissaoPasse(p,'dia-treino',now);assert.equal(resumoBattlePass(p,now).missoes.find(m=>m.id==='semana-missoes').progresso,1);
 });

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { PORTAIS, lugar } from '../public/shared/nucleo/config.mjs';
 import { tasksHunt } from '../public/shared/sistemas/tasks-hunt.mjs';
+import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
+import { xpForLevel } from '../public/shared/sistemas/progressao.mjs';
 import { caminhoPorTerra, pesLivres } from '../public/shared/mundo/passagem.mjs';
 
 test('portais da Clareira ficam em círculo, separados e acessíveis a partir da chegada', () => {
@@ -39,11 +41,11 @@ test('task conta espécie e área no servidor, persiste e resgata apenas uma vez
  const voltou=g.addPlayer('q','Teste',g.exportPlayer(p));
  assert.equal(voltou.missoes.tasksAtivas[task.id],task.meta);
  assert.equal(g.action(voltou.id,{type:'acompanharMissao',id:task.id}).ok,true);
- const zeni=voltou.zeni, [item]=Object.keys(task.recompensa.itens);
- const estoque=voltou.inventory[item]||0;
+ const zeni=voltou.zeni;
+
  assert.equal(g.action(voltou.id,{type:'resgatarMissao',id:task.id}).ok,true);
  assert.equal(voltou.zeni-zeni,task.recompensa.zeni);
- assert.equal(voltou.inventory[item],estoque+1);
+
  assert.equal(voltou.missoes.acompanhada,null);
  assert.equal(g.action(voltou.id,{type:'resgatarMissao',id:task.id}).ok,false);
  const novamente=g.addPlayer('r','Teste',g.exportPlayer(voltou));
@@ -60,4 +62,41 @@ test('grito aparece só com técnica aceita e preferências persistem', () => {
  assert.deepEqual(g.events.filter(e=>e.type==='skillShout').map(e=>e.text),['Cura de Vida!']);
  assert.equal(g.action(p.id,{type:'preferencias',valor:{gritosTecnicas:false}}).ok,true);
  assert.equal(g.addPlayer('volta','Teste',g.exportPlayer(p)).preferencias.gritosTecnicas,false);
+});
+
+test('recompensa proporcional ao nível usa a curva do personagem no momento do resgate', () => {
+ const g=new Game({populate:false});
+ for(const [area,nivel,fracao] of [['media',80,.5],['terra-ilha',200,1],['dificil',250,1]]) {
+  const task=tasksHunt().find(t=>t.area===area);
+  const p=g.addPlayer(area,'Teste',{level:nivel,xp:0,missoes:{tasksAtivas:{[task.id]:task.meta}}});
+  const zeni=p.zeni;
+  assert.ok(g.action(p.id,{type:'resgatarMissao',id:task.id}).ok);
+  assert.equal(p.zeni-zeni,task.recompensa.zeni);
+  assert.equal(p.level,nivel+Math.floor(fracao));
+  assert.equal(p.xp,fracao===1 ? 0 : Math.round(xpForLevel(nivel)*fracao));
+ }
+});
+
+test('Yamcha BOSS exige a meta, fica disponível para o dono e tem 40% de Botas de Prática', () => {
+ const g=new Game({populate:false}), p=g.addPlayer('vale','Teste',{level:8}), q=g.addPlayer('outro','Outro',{level:8});
+ for(const jogador of [p,q]){jogador.connected=true;g.levar(jogador,lugar('terra-montanhas'));}
+ const task=tasksHunt().find(t=>t.area==='terra-montanhas');
+ const sincronizar=()=>{g.proximaSincroniaSaga=0;g.sincronizarChefesPessoais();};
+ const chefe=()=>[...g.mobs.values()].find(m=>m.type==='yamchaBoss');
+ p.missoes.tasksAtivas[task.id]=task.meta-1;sincronizar();assert.equal(chefe(),undefined);
+ p.missoes.tasksAtivas[task.id]++;sincronizar();
+ assert.equal(chefe().dono,p.id);
+ assert.equal(g.hit(q,chefe(),1e9),false);
+ assert.equal(dropsEspecificos('yamchaBoss').find(d=>d.item==='botas-treino').chance,.4);
+ p.x=chefe().x;p.y=chefe().y;p.seguroAte=0;
+ assert.ok(g.hit(p,chefe(),1e9));sincronizar();assert.equal(chefe(),undefined);
+});
+
+test('abates antigos de Tsufurujin não contam como Hatchiyack e progresso novo sobrevive ao save', () => {
+ const g=new Game({populate:false}), id='task-vegeta-planicies';
+ const p=g.addPlayer('p','Teste',{level:50,missoes:{tasksAtivas:{[id]:220}}});
+ assert.equal(p.missoes.tasksAtivas[id],0);
+ p.missoes.tasksAtivas[id]=120;
+ const salvo=g.addPlayer('salvo','Teste',g.exportPlayer(p));
+ assert.equal(salvo.missoes.tasksAtivas[id],120);
 });

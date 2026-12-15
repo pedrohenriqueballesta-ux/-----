@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { lugar } from '../public/shared/nucleo/config.mjs';
 import { createPlayer, exportPlayer } from '../public/shared/nucleo/characters.mjs';
-import { METAS_ANDROIDES, ID_TASK_ANDROIDES, SUPER_C17 } from '../public/shared/sistemas/saga-androides.mjs';
+import { META_ANDROIDES, ID_TASK_ANDROIDES } from '../public/shared/sistemas/saga-androides.mjs';
 import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
-import { CHEFE_RARO } from '../public/shared/nucleo/enemies.mjs';
+import { SORTEIO_CHEFES, chanceDoChefe } from '../public/shared/sistemas/sorteio-chefes.mjs';
 
 // Saga dos Androides (Pedro, 26/11/2026): aceitar → C16, C17 e C18 → C17 Infernal pessoal → Super C17 raro pessoal.
 const missao = (g, p) => g.snapshot(p.id).self.missoes.find(m => m.id === ID_TASK_ANDROIDES);
@@ -36,9 +36,11 @@ test('Saga dos Androides: metas cumpridas chamam o C17 Infernal pessoal; vencê-
   const g = new Game({ now: 1000 }), p = g.addPlayer('p', 'Goku', { level: 700 }), q = g.addPlayer('q', 'Outro', { level: 700 });
   p.connected = q.connected = true; g.levar(p, lugar('terra-neve')); g.levar(q, lugar('terra-neve'));
   g.action(p.id, { type: 'aceitarMissao', id: ID_TASK_ANDROIDES });
-  for (const [tipo, n] of Object.entries(METAS_ANDROIDES)) abater(g, p, tipo, n - 1);
-  sincronizar(g); assert.equal(pessoal(g, p, 'c17Infernal'), undefined, 'antes das três metas não aparece');
-  for (const tipo of Object.keys(METAS_ANDROIDES)) abater(g, p, tipo, 1);
+  p.sagaAndroides.contagens.androide16 = META_ANDROIDES - 3;
+  abater(g, p, 'androide18', 1);
+  abater(g, p, 'androide17', 1);
+  sincronizar(g); assert.equal(pessoal(g, p, 'c17Infernal'), undefined);
+  abater(g, p, 'androide17', 1);
   sincronizar(g); const inf = pessoal(g, p, 'c17Infernal');
   assert.ok(inf, 'o C17 Infernal apareceu'); assert.match(inf.name, /BOSS/);
   assert.ok(!g.snapshot(q.id).mobs.some(m => m.id === inf.id), 'o outro jogador não vê');
@@ -55,58 +57,50 @@ test('Saga dos Androides: metas cumpridas chamam o C17 Infernal pessoal; vencê-
   assert.ok(dropsEspecificos('c17Infernal').length && dropsEspecificos('superC17').length, 'os dois chefes têm drop');
 });
 
-test('Super C17: raro pessoal, só para quem venceu o C17 Infernal, em ponto sorteado; o relógio recomeça ao vencê-lo', () => {
-  const g = new Game({ now: 1000 }), p = g.addPlayer('p', 'Goku', { level: 700 }), q = g.addPlayer('q', 'Outro', { level: 700 });
-  p.connected = q.connected = true; g.levar(p, lugar('terra-neve')); g.levar(q, lugar('terra-neve'));
-  p.sagaAndroides.aceita = true; p.sagaAndroides.venceuInfernal = true;
-  sincronizar(g); assert.equal(pessoal(g, p, 'superC17'), undefined, 'espera o tempo de raro');
-  assert.ok(p.proximoSuperC17 - g.time >= SUPER_C17.tempo.minimo - 1 && p.proximoSuperC17 - g.time <= SUPER_C17.tempo.maximo);
-  g.time = p.proximoSuperC17 + 1; sincronizar(g);
-  const s = pessoal(g, p, 'superC17'); assert.ok(s, 'o Super C17 apareceu');
-  assert.equal(pessoal(g, q, 'superC17'), undefined, 'quem não venceu o Infernal não tem Super C17');
-  assert.ok(!g.snapshot(q.id).mobs.some(m => m.id === s.id), 'nem vê o dos outros');
-  // Saiu da hunt e voltou: ele continua esperando (não nasce outro).
-  g.levar(p, lugar('terra-hub')); sincronizar(g); g.levar(p, lugar('terra-neve')); sincronizar(g);
-  const s2 = pessoal(g, p, 'superC17'); assert.equal(s2.id, s.id, 'o mesmo Super C17 continua lá');
-  assert.equal([...g.mobs.values()].filter(m => m.dono === p.id && m.type === 'superC17').length, 1);
-  p.x = s2.x; p.y = s2.y; assert.equal(g.hit(p, s2, 1e9), true);
-  assert.ok(p.proximoSuperC17 > g.time + SUPER_C17.tempo.minimo - 1, 'o relógio recomeçou');
-  sincronizar(g); assert.equal(pessoal(g, p, 'superC17'), undefined, 'não volta na hora');
+test('Super C17 é lendário, só participa do sorteio após o Infernal e espera na instância', () => {
+  let sorte = .99;
+  const g = new Game({ now: 1000, random: () => sorte });
+  const p = g.addPlayer('p', 'Goku', { level: 700 }), q = g.addPlayer('q', 'Outro', { level: 700 });
+  p.connected = q.connected = true;
+  g.levar(p, lugar('terra-neve')); g.levar(q, lugar('terra-neve'));
+  const chefe = jogador => [...g.mobs.values()].find(m => m.instancia === jogador.id && m.type === 'superC17');
+  const fecharHora = jogador => {
+    jogador.relogioCaca.segundos = SORTEIO_CHEFES.hora - .01;
+    jogador.ultimoAbate = g.time;
+    g.sorteioDeChefes(.05);
+  };
+  sorte = .001; fecharHora(p);
+  assert.equal(chefe(p).hp, 0);
+  p.sagaAndroides.venceuInfernal = true;
+  sorte = .004; fecharHora(p);
+  assert.equal(chefe(p).hp, 0);
+  assert.equal(chanceDoChefe('superC17'), .003);
+  sorte = .001; fecharHora(p);
+  const s = chefe(p);
+  assert.ok(s.hp > 0);
+  assert.equal(chefe(q).hp, 0);
+  assert.ok(!g.snapshot(q.id).mobs.some(m => m.id === s.id));
+  g.levar(p, lugar('terra-hub')); g.levar(p, lugar('terra-neve'));
+  assert.equal(chefe(p).id, s.id);
+  p.x = s.x; p.y = s.y; p.seguroAte = 0;
+  assert.equal(g.hit(p, s, 1e9), true);
+  assert.equal(s.hp, 0);
+  assert.equal(p.relogioCaca.vivos.superC17, undefined);
   assert.equal(p.sagaAndroides.superVencidos, 1);
 });
 
-test('A task de hunt das Montanhas Nevadas e a Saga dos Androides têm aceite e progresso independentes', () => {
-  const g = new Game({ now: 1000 }), p = g.addPlayer('p', 'Goku', { level: 700 });
-  g.levar(p, lugar('terra-neve'));
-  const taskId = 'task-terra-neve';
-  const hunt = jogador => g.snapshot(jogador.id).self.missoes.find(m => m.id === taskId);
-
-  assert.equal(g.action(p.id, { type: 'aceitarTask', id: ID_TASK_ANDROIDES }).ok, false);
-  assert.equal(g.action(p.id, { type: 'aceitarMissao', id: taskId }).ok, false);
-  assert.equal(g.action(p.id, { type: 'aceitarTask', id: taskId }).ok, true);
-  abater(g, p, 'androide17', 1);
-  assert.equal(hunt(p).progresso, 1);
-  assert.equal(missao(g, p).progresso, 0);
-
-  assert.equal(g.action(p.id, { type: 'aceitarMissao', id: ID_TASK_ANDROIDES }).ok, true);
-  abater(g, p, 'androide18', 1);
-  abater(g, p, 'androide17', 1);
-  assert.equal(hunt(p).progresso, 2);
-  assert.equal(missao(g, p).progresso, 2);
-  assert.equal(g.action(p.id, { type: 'acompanharMissao', id: ID_TASK_ANDROIDES }).ok, true);
-
+test('a task antiga da Neve dá lugar à saga e transfere os abates de C17 sem duplicá-los', () => {
+  const g = new Game({ populate:false });
+  const p = g.addPlayer('p', 'Goku', { level:700,
+    missoes:{ tasksAtivas:{ 'task-terra-neve':40 }, acompanhada:'task-terra-neve' },
+    sagaAndroides:{ aceita:true, contagens:{ androide17:10, androide18:3 } }
+  });
+  assert.ok(!g.snapshot(p.id).self.missoes.some(m => m.id === 'task-terra-neve'));
+  assert.equal(g.action(p.id, { type:'aceitarTask', id:'task-terra-neve' }).ok, false);
+  assert.equal(missao(g,p).progresso, 43);
+  assert.equal(p.missoes.acompanhada, null);
   const volta = g.addPlayer('volta', 'Goku', exportPlayer(p));
-  assert.equal(hunt(volta).progresso, 2);
-  assert.equal(missao(g, volta).progresso, 2);
-  assert.equal(missao(g, volta).acompanhada, true);
-});
-
-test('Super C17: o tempo é o mesmo do chefe raro', () => assert.deepEqual({ ...SUPER_C17.tempo }, CHEFE_RARO));
-
-test('Super C17: com o modo de teste (DBI_CHEFE_JA) aparece em 10 s', () => {
-  const g = new Game({ now: 1000, chefeJa: true }), p = g.addPlayer('p', 'Goku', { level: 700 }); p.connected = true;
-  g.levar(p, lugar('terra-neve')); p.sagaAndroides.venceuInfernal = true;
-  sincronizar(g); g.time += 11; sincronizar(g); assert.ok(pessoal(g, p, 'superC17'));
+  assert.equal(missao(g,volta).progresso, 43);
 });
 
 test('C17 Infernal e Super C17: golpe especial TARGET (rajadas brancas e Shocking Death Ball) persegue o alvo e acerta', () => {
