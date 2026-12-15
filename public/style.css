@@ -925,7 +925,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 }
 .atividade-abas {
   flex:0 0 auto; min-width:0; display:grid; gap:8px;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-columns:repeat(5,minmax(0,1fr));
   padding:14px 24px 12px; border-bottom:1px solid #25567c;
 }
 .hud-funcional .atividade-abas button {
@@ -1005,3 +1005,35 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 @media(max-width:350px) {
   .perfil-publico-grade { grid-template-columns:1fr; }
 }
+.daily-painel { container-type:inline-size; max-inline-size:100%; }
+.daily-resumo,.daily-grade { display:grid;gap:8px;min-inline-size:0; }
+.daily-resumo { grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));font-size:13px;color:#e9f1ff; }
+.daily-resumo > * { padding:8px;border:1px solid #42617f;border-radius:6px;background:#142d47; }
+.daily-bonus { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.daily-ciclo { grid-template-columns:repeat(7,minmax(0,1fr)); }
+.daily-cartao { display:grid;grid-template: auto 40px 1fr auto / minmax(0,1fr);align-items:center;justify-items:center;
+  gap:5px;text-align:center;padding:8px 6px;min-inline-size:0;line-height:1.25;
+  border:1px solid #436481;border-radius:8px;background:#122b46;color:#cbd9e8;font-size:11px;overflow-wrap:anywhere; }
+.daily-cartao strong { display:block;font-size:12px;max-inline-size:100%; }
+.daily-arte { display:grid;place-items:center;inline-size:40px;block-size:40px;max-inline-size:100%;overflow:hidden; }
+.daily-arte > img {
+  display:block;inline-size:36px;block-size:36px;max-inline-size:100%;max-block-size:100%;
+  object-fit:contain;image-rendering:pixelated;
+}
+.hud-funcional .daily-resgatar { justify-self:center;min-inline-size:min(100%,210px);margin:2px 0 0; }
+.daily-painel > [role="status"] { text-align:center; }
+.daily-painel > [role="status"]:empty { display:none; }
+.daily-cartao[data-estado="bloqueado"] { background:#102236; }
+.daily-cartao[data-estado="bloqueado"] small:last-child::before {
+  content:'';display:inline-block;width:8px;height:6px;margin-right:4px;
+  border-radius:1px;background:currentColor;vertical-align:1px;box-shadow:0 -3px 0 -1px currentColor;
+}
+.daily-cartao[data-estado="resgatada"] { color:#adc2d2; }
+.daily-cartao[data-estado="disponivel"] { border-color:#ffd474;background:#263952;color:#fff2c9; }
+.daily-cartao[data-estado="ativo"] { border-color:#73bd98;color:#c6f4d7; }
+.daily-aviso { position:fixed;z-index:95;right:18px;bottom:84px;border:1px solid #e4b548;padding:10px 14px;
+  background:#152e49;color:#ffe0a0;border-radius:8px;cursor:pointer; }
+.daily-aviso[hidden] { display:none; }
+@container (max-width:650px) { .daily-grade { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@container (max-width:470px) { .daily-grade { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container (max-width:300px) { .daily-grade { grid-template-columns:repeat(2,minmax(0,1fr)); } }

@@ -4,13 +4,14 @@ import {bonusDoExtensor,statsFor,fatorArma,xpForLevel} from '../nucleo/character
 import {taxasRegeneracao} from './regeneracao.mjs';
 import {ITENS_NEGOCIAVEIS} from './itens-negociaveis.mjs';
 import {CONFIG} from '../nucleo/config.mjs';
+import {bonusDaily} from './daily-reward.mjs';
 const dataVip = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const numeroBonus = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
 export function poderCombate(s){return Math.round(s.hp/10+s.ki/10+s.attack*5+s.defense*3);}
 export function perfilPersonagem(p,tempo=0,agora=Date.now()){
  const base=statsFor(p.level,p.vocacao),kaioken=p.forma==='kaioken',multiplicador=multiplicadorDaForma(p.forma,'soco'),fatorDaArma=fatorArma(p.stats.atkArma);
- const taxas = taxasRegeneracao(p, tempo);
+ const taxas = taxasRegeneracao(p, tempo, agora);
  const nomeComida = ITENS_NEGOCIAVEIS[p.foodId]?.nome ?? 'Presunto';
  const regeneracao = {
    hp: {
@@ -30,6 +31,10 @@ export function perfilPersonagem(p,tempo=0,agora=Date.now()){
    }
  };
  const efeitos = [];
+ const daily=bonusDaily(p,agora);
+ for(const [tipo,rotulo] of [['ki','recuperação natural de Ki'],['xp','XP de combate'],['zeni','Zeni de combate'],['loot','chance relativa de loot'],['xpTemporario','XP temporário de combate']]){
+  if(daily[tipo])efeitos.push('Recompensa diária · '+rotulo+' +'+daily[tipo]+'%.');
+ }
  if (p.vipAte > agora) efeitos.push('VIP: +' + XP_VIP_PERCENTUAL + '% de XP até ' + dataVip.format(p.vipAte) + '.');
  const pocao = p.bonusPremium?.xp;
  if (pocao) {

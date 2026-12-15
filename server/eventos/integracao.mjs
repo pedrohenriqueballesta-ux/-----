@@ -16,7 +16,7 @@ export function pessoaDosEventos(conta,p,teste=false) {
   return {
     conta:conta.id, personagem:p.personagemId, name:p.name, nivel:p.levelReal??p.level, planet:p.planet,
     area:p.area, x:p.x, y:p.y, vivo:p.hp>0, connected:p.connected, godmode:p.godmode, teste, contaDeTeste:conta.usuario==='dev',
-    criadoEm:criacaoConfiavel(conta,personagem,Date.now()), estatisticas:{nivel:p.levelReal??p.level,abatesCacador:p.abatesCacador,abatesChefesRarosHunt:p.abatesChefesRarosHunt,bestiario:{...p.bestiarioAbates}},
+    criadoEm:criacaoConfiavel(conta,personagem,Date.now()), estatisticas:{nivel:p.levelReal??p.level,abatesCacador:p.abatesCacador,abatesChefesRarosHunt:p.abatesChefesRarosHunt,bestiario:{...p.bestiarioAbates},frequenciaDiaria:conta.dailyReward?.recorde??0},
   };
 }
 

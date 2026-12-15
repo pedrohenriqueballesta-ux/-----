@@ -6,6 +6,7 @@ import { EVENTO_TESTE, pessoaDosEventos, processarEventos } from './server/event
 import { mensagemEvento } from './public/render/hud/textos-atividades.mjs';
 import {NovidadesMain} from './server/novidades-main.mjs';
 import {vincularPasseConta} from './public/shared/sistemas/battle-pass.mjs';
+import {previaDaily,resgatarDaily,vincularDailyReward} from './public/shared/sistemas/daily-reward.mjs';
 import {EconomiaPremium} from './server/premium.mjs';
 import {Autenticacao,FalhaAuth,AUTH_CONFIG,digest} from './server/auth.mjs';
 import {conteudoEntrada} from './server/entrada-conteudo.mjs';
@@ -250,7 +251,7 @@ export async function createGameServer({
         if(rota==='entrar'){
           const c=autenticacao.dono(a.conta,a.registro.selecionado);congelarConta(a.conta.id);a.registro.selecionado=c.id;a.registro.ativo=c.id;
           const salvo=ferramentasDev(a.conta.id)?c.save:{...c.save,godmode:false};
-          const p=game.addPlayer('p'+c.id,c.save.name,salvo);p.contaId=a.conta.id;p.personagemId=c.id;vincularPasseConta(a.conta,p);economiaPremium.vincularVip(a.conta,p);if(a.conta.audio)p.preferencias=preferenciasValidas({...p.preferencias,...a.conta.audio});sessions.set(a.id,p);p.sessaoInicio=Date.now();eventos.sincronizarCondecoracoes(pessoaDosEventos(a.conta,p));await save();telemetria.registrar('sessao_inicio',{conta:a.conta.id,personagem:c.id,nivel:p.level});return json(res,200,{ok:true,playerId:p.id,conta:autenticacao.publico(a.conta)});
+          const p=game.addPlayer('p'+c.id,c.save.name,salvo);p.contaId=a.conta.id;p.personagemId=c.id;vincularPasseConta(a.conta,p);vincularDailyReward(a.conta,p);economiaPremium.vincularVip(a.conta,p);if(a.conta.audio)p.preferencias=preferenciasValidas({...p.preferencias,...a.conta.audio});sessions.set(a.id,p);p.sessaoInicio=Date.now();eventos.sincronizarCondecoracoes(pessoaDosEventos(a.conta,p));await save();telemetria.registrar('sessao_inicio',{conta:a.conta.id,personagem:c.id,nivel:p.level});return json(res,200,{ok:true,playerId:p.id,conta:autenticacao.publico(a.conta)});
         }
         if(rota==='preferencias'){
           if(d.idioma!==undefined){if(!['pt-BR','en','es'].includes(d.idioma))throw new FalhaAuth('idiomaInvalido');a.conta.idioma=d.idioma;}
@@ -363,6 +364,11 @@ export async function createGameServer({
         if (acaoDev && !ferramentasDev(acesso.conta.id)) throw new FalhaAuth('permissaoNegada', 403);
         if (data.type === 'chat' && chatSilenciado.has(acesso.conta.id))
           return json(res, 200, {ok:false, reason:'O chat está silenciado para esta conta.'});
+        if(data.type==='dailyRewardDiagnostico'){
+          if(!devLocal||!ferramentasDev(acesso.conta.id))throw new FalhaAuth('permissaoNegada',403);
+          return json(res,200,{ok:true,atual:snapshotJogador(p,acesso.conta).self.recompensaDiaria,
+            previa:previaDaily(p,game.agora(),data)});
+        }
         if (data.type === 'godmodeLimparEfeitos') {
           const resultado = economiaPremium.limparEfeitos(acesso.conta, p);
           if (resultado.ok) {
@@ -370,6 +376,15 @@ export async function createGameServer({
             registrarAcaoDev(acesso.conta, p, data);
           }
           return json(res, 200, resultado);
+        }
+        if(data.type==='resgatarRecompensaDiaria'){
+          const resultado=resgatarDaily(p,game.agora(),gravarAgora);
+          if(resultado.ok){
+            game.notify(p,'Recompensa diária recebida.');
+            try { eventos.sincronizarCondecoracoes(pessoaDosEventos(acesso.conta,p)); }
+            catch (e) { telemetria.erro('condecoracoes-daily',e); }
+          }
+          return json(res,200,resultado);
         }
         const resultado=game.action(p.id,data,data.type?.startsWith?.('mercado') ? economiaPremium.carteira(acesso.conta) : undefined);
         if(resultado.ok && p.godmode && ['godmode','godmodeConfig'].includes(data.type)) eventos.invalidarParticipacao(p.personagemId);

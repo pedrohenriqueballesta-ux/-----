@@ -5,6 +5,7 @@ import { registrarAbateCacador } from '../sistemas/progresso-cacador.mjs';
 import { registrarAbateBestiario } from '../sistemas/progresso-bestiario.mjs';
 import { aceitarTask, chefesTaskPendentes, objetivoTaskCumprido, registrarAbateTask, registrarChefeDaTask } from '../sistemas/tasks-hunt.mjs';
 import {registrarAtividadePasse} from '../sistemas/battle-pass.mjs';
+import {bonusDaily,resumoDaily} from '../sistemas/daily-reward.mjs';
 import { CONSUMIVEIS_LOOT, RECUPERACAO_POCAO } from '../tecnicas/consumiveis-loot.mjs';
 import {consumivelValido,acaoConsumivel,escolherComidaAutomatica} from '../tecnicas/consumiveis-hotkeys.mjs';
 import {registrar as analisar, resumo as resumoHunt, novaSessao, registrarEncontro} from '../sistemas/hunt-analyzer.mjs';
@@ -1382,7 +1383,10 @@ export class Game {
           registrarAbateBestiario(attacker, target);
           const zeniAntes = attacker.zeni;
           const [zeniMin, zeniMax] = faixaZeniMob(target.level, target.raro);
-          attacker.zeni += target.raro ? zeniMin : zeniMin + Math.floor(this.random() * (zeniMax - zeniMin + 1));
+          const bonus=bonusDaily(attacker,this.agora());
+          const zeniBase=target.raro ? zeniMin : zeniMin + Math.floor(this.random() * (zeniMax - zeniMin + 1));
+          const extra=zeniBase*bonus.zeni/100;
+          attacker.zeni += zeniBase + Math.floor(extra) + Number(extra%1>0&&this.random()<extra%1);
           analisar(attacker,'zeni',attacker.zeni-zeniAntes);
           if(!target.raro&&CHEFES.has(target.type))registrarAtividadePasse(attacker,'bosses',1,this.agora());
           if (target.raro) { attacker.bossKills++;registrarAtividadePasse(attacker,'bosses',1,this.agora()); this.notify(attacker, target.name + ' derrotado! +' + (attacker.zeni - zeniAntes).toLocaleString('pt-BR') + ' Zeni e experiência.'); }
@@ -1394,15 +1398,16 @@ export class Game {
           if (avisoFloresta) this.notify(attacker, avisoFloresta);
           registrarChefeDaTask(attacker, target);
           const perdidos = [];
-          if (this.random() < attacker.stats.lootChance * fracaoCristalAzul(target.type)) {
+          const fatorLoot=1+bonus.loot/100;
+          if (this.random() < Math.min(1,attacker.stats.lootChance * fracaoCristalAzul(target.type)*fatorLoot)) {
             this.entregarDrop(attacker, 'cristal-azul', target.x, target.y, perdidos);
           }
-          if (this.random() < RECOMPENSAS_MOBS.chanceSemente15) {
+          if (this.random() < RECOMPENSAS_MOBS.chanceSemente15*fatorLoot) {
             this.entregarDrop(attacker, 'seed15', target.x + 12, target.y, perdidos);
           }
           let posicaoDrop = 0;
           for (const { item, chance } of dropsEspecificos(target.type)) {
-            if (this.random() >= chance) continue;
+            if (this.random() >= Math.min(1,chance*fatorLoot)) continue;
             this.entregarDrop(attacker, item, target.x - 14 - posicaoDrop++ * 9, target.y, perdidos);
           }
           this.avisarLootPerdido(attacker, perdidos);
@@ -1449,7 +1454,8 @@ export class Game {
       if (deAbate) analisar(p, 'xp', amount);
       return;
     }
-    const bonus = comBonus ? bonusXpPremium(p, this.agora()) : 0;
+    const agora=this.agora(), daily=deAbate?bonusDaily(p,agora):null;
+    const bonus = comBonus ? bonusXpPremium(p, agora)+(daily?daily.xp+daily.xpTemporario:0) : 0;
     // Acumula os centésimos para que abates que rendem pouco XP respeitem o percentual.
     const centesimos = amount * bonus + p.bonusPremium.restoXp;
     const xp = amount + Math.floor(centesimos / 100);
@@ -1625,7 +1631,7 @@ export class Game {
     }
     // O botão principal pausa toda a automação, sem apagar as preferências.
     if (!p.autoHunt && p.charge?.automated && !p.charge.liberada) p.charge = null;
-    const taxas = taxasRegeneracao(p, this.time);
+    const taxas = taxasRegeneracao(p, this.time, this.agora());
     if (taxas.hpComida) {
       const antes = p.hp;
       p.hp = Math.min(p.stats.hp, p.hp + taxas.hpComida * dt);
@@ -2812,7 +2818,7 @@ export class Game {
         booLancado: p.hp > 0 && p.booLancado && this.time - p.booLancado.started < .32 ? p.booLancado : null,
         granadaPiccoloLancada: p.hp>0 && this.time-(p.granadaPiccoloLancada?.liberadaEm ?? -Infinity)<.16 ? p.granadaPiccoloLancada : null,
         charge: p.charge, dashing: this.time < p.dashUntil, dead: p.hp <= 0 })),
-      self: self ? { name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
+      self: self ? { name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self),recompensaDiaria:resumoDaily(self,this.agora()),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
