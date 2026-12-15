@@ -3,16 +3,16 @@ import { podeRedistribuir } from '../tecnicas/treinamento.mjs';
 import { registrarAbateChefeRaro } from '../sistemas/progresso-chefes-raros.mjs';
 import { registrarAbateCacador } from '../sistemas/progresso-cacador.mjs';
 import { registrarAbateBestiario } from '../sistemas/progresso-bestiario.mjs';
-import { aceitarTask, registrarAbateTask } from '../sistemas/tasks-hunt.mjs';
+import { aceitarTask, chefesTaskPendentes, objetivoTaskCumprido, registrarAbateTask, registrarChefeDaTask } from '../sistemas/tasks-hunt.mjs';
 import {registrarAtividadePasse} from '../sistemas/battle-pass.mjs';
-import { CONSUMIVEIS_LOOT } from '../tecnicas/consumiveis-loot.mjs';
+import { CONSUMIVEIS_LOOT, RECUPERACAO_POCAO } from '../tecnicas/consumiveis-loot.mjs';
 import {consumivelValido,acaoConsumivel,escolherComidaAutomatica} from '../tecnicas/consumiveis-hotkeys.mjs';
 import {registrar as analisar, resumo as resumoHunt, novaSessao, registrarEncontro} from '../sistemas/hunt-analyzer.mjs';
 import {preferenciasValidas} from '../sistemas/preferencias.mjs';
 import {perfilPersonagem} from '../sistemas/perfil.mjs';
-import {registrarMissao,listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
-import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,tempoAteSuperC17,SUPER_C17,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
-import {registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
+import {listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
+import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
+import {AREA_FLORESTA,registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
 import { INSTANCIA_HUNT, huntInstanciada, chaveInstancia } from '../mundo/instancias.mjs';
 import { SORTEIO_CHEFES, sortearChefe, ehLendario, CATEGORIAS_CHEFE, CATEGORIA_DO_CHEFE, novoRelogioCaca } from '../sistemas/sorteio-chefes.mjs';
 import {FREEZA_TERCEIRA,CHUVA_RAIOS_MORTE,duracaoChuva,SUPERNOVA_TERCEIRA} from '../sistemas/freeza-terceira.mjs';
@@ -146,7 +146,7 @@ export class Game {
       // Hunt instanciada: os mobs nascem na cópia de cada jogador quando ele entra (garantirInstancia).
       if (huntInstanciada(s.area)) {
         if (!this.moldesHunt.has(s.area)) this.moldesHunt.set(s.area, []); this.moldesHunt.get(s.area).push(s);
-        if (s.raro) { if (!this.chefesPorArea.has(s.area)) this.chefesPorArea.set(s.area, []); this.chefesPorArea.get(s.area).push(s.type); }
+        if (s.raro && CATEGORIA_DO_CHEFE[s.type]) { if (!this.chefesPorArea.has(s.area)) this.chefesPorArea.set(s.area, []); this.chefesPorArea.get(s.area).push(s.type); }
         continue;
       }
       const m = this.addMob(s.type, s.x, s.y, s.area);
@@ -198,7 +198,8 @@ export class Game {
       // Chefe por tempo: só aparece quando o sorteio da hora de caça dá ele (sorteioDeChefes). Se já foi sorteado e
       // ainda espera o jogador (até 24 h), volta vivo no ponto dele, sem novo aviso.
       m.raro = true; m.chefeRaroDeHunt = true; m.hp = 0; m.deadUntil = Infinity;
-      if (vivos[s.type]?.area === area && vivos[s.type].ate > this.time) this.nascerChefeSorteado(m, false);
+      if (CATEGORIA_DO_CHEFE[s.type] && (s.type !== 'superC17' || superC17Liberado(p)) &&
+          vivos[s.type]?.area === area && vivos[s.type].ate > this.time) this.nascerChefeSorteado(m, false);
     }
     this.instanciasHunt.set(chave, inst);
     return inst;
@@ -231,14 +232,15 @@ export class Game {
         for (const id of inst?.mobs ?? []) { const m = this.mobs.get(id); if (m?.type === tipo && m.hp > 0) { m.hp = 0; m.deadUntil = Infinity; m.telegraph = null; m.ameaca = null; } }
       }
       if (!p.connected || p.observacaoCriador) continue;
-      const temChefe = this.chefesPorArea.has(p.area), caca = huntInstanciada(p.area);
+      const candidatos = (this.chefesPorArea.get(p.area) ?? []).filter(t => t !== 'superC17' || superC17Liberado(p));
+      const temChefe = candidatos.length > 0, caca = huntInstanciada(p.area);
       // O relógio anda na hunt com chefe por tempo, ou na cidade, até 10 min depois do último mob morto.
       if ((temChefe || !caca) && this.time - (p.ultimoAbate ?? -Infinity) <= SORTEIO_CHEFES.janela) {
         r.segundos += dt;
         while (r.segundos >= hora) { r.segundos -= hora; r.pendentes = Math.min(r.pendentes + 1, SORTEIO_CHEFES.maxPendentes); }
       }
       if (!r.pendentes || !temChefe || !caca) continue;
-      const livres = this.chefesPorArea.get(p.area).filter(t => !r.vivos[t]);
+      const livres = candidatos.filter(t => !r.vivos[t]);
       if (!livres.length) continue;   // chefes daqui já vivos: o sorteio espera outra hunt
       r.pendentes--;
       const tipo = sortearChefe(livres, this.random, { garantido: this.chefeJa });
@@ -547,7 +549,7 @@ export class Game {
     if(kind==='aceitarTask')return aceitarTask(p,data.id);
     if(kind==='aceitarMissao')return aceitarMissao(this,p,data.id);
     if(kind==='acompanharMissao'){
-      const m=data.id===null?null:listarMissoes(p,this.agora()).find(m=>m.id===data.id);
+      const m=data.id===null?null:listarMissoes(p).find(m=>m.id===data.id);
       if(data.id!==null&&(!m||m.categoria==='task'&&!['andamento','concluida'].includes(m.estado)))return{ok:false};
       p.missoes.acompanhada=data.id;return{ok:true};
     }
@@ -689,7 +691,7 @@ export class Game {
     // Item que o jogador marcou para não recolher (Autoloot): some sem aviso e não conta no Loot Tracker.
     if (p.lootIgnorado?.includes(item)) return false;
     if (!this.addItem(p, item)) { perdidos.push(ITENS_NEGOCIAVEIS[item]?.nome ?? item); return false; }
-    analisar(p, 'drops', 1, item); analisar(p, 'loot', 1, item); registrarMissao(p, 'coleta', 1, this.agora());
+    analisar(p, 'drops', 1, item); analisar(p, 'loot', 1, item); registrarAtividadePasse(p, 'coleta', 1, this.agora());
     this.emit('pickup', { x, y, playerId: p.id, item });
     return true;
   }
@@ -784,14 +786,14 @@ export class Game {
   usePotion(p, id = 'ki') {
     const recuperaKi = id === 'ki';
     const recurso = recuperaKi ? 'ki' : 'hp';
-    const fracao = recuperaKi ? .45 : CONSUMIVEIS_LOOT[id].fracaoHp;
+    const recuperacao = RECUPERACAO_POCAO[id];
     if (this.time < p.kiReady) return this.reject(p, 'Poções em recarga.');
     if (!p.inventory[id]) return this.reject(p, 'Sem ' + ITENS_NEGOCIAVEIS[id].nome + ' na mochila.');
     if (p[recurso] >= p.stats[recurso]) return this.reject(p, recuperaKi ? 'Seu Ki já está cheio.' : 'Sua vida já está cheia.');
     analisar(p, 'supplies', 1, id);
     p.inventory[id]--;
     const antes = p[recurso];
-    p[recurso] = Math.min(p.stats[recurso], antes + p.stats[recurso] * fracao);
+    p[recurso] = Math.min(p.stats[recurso], antes + recuperacao);
     p.kiReady = this.time + CONFIG.kiCooldown;
     if (recuperaKi) this.emit('ki', { x: p.x, y: p.y, playerId: p.id });
     else {
@@ -853,7 +855,7 @@ export class Game {
       const tecnica = tecnicaPorId(id);
       if (p.salaTreino && !Object.hasOwn(TECNICAS_BOO,skill)) registrarTecnicaDaSala(p,skill,tecnica?.nome ?? 'Transformação',Math.max(0,kiAntes-p.ki));
       if (skill !== 'basic' && skill !== 'ki') {
-        if (skill !== 'heal' && !p.salaTreino) registrarMissao(p,'skills',1,this.agora());
+        if (skill !== 'heal' && !p.salaTreino) registrarAtividadePasse(p,'skills',1,this.agora());
         if (tecnica) this.emit('skillShout', { playerId:p.id, planet:p.planet, area:p.area, x:p.x, y:p.y, text:tecnica.nome + '!' });
       }
     }
@@ -1290,7 +1292,7 @@ export class Game {
     if (p.ki < custoTreinado(p, 'heal', cura.custo)) return falha('Ki insuficiente para curar vida.');
     // Um único caminho para tecla, botão e automação: reserva a recarga antes de curar.
     p.healReady = this.time + this.recarga(p, CURA.cooldown, 'heal'); p.ki -= custoTreinado(p, 'heal', cura.custo);
-    if (!p.salaTreino) registrarMissao(p,'skills',1,this.agora());
+    if (!p.salaTreino) registrarAtividadePasse(p,'skills',1,this.agora());
     return this.aplicarCura(p,p.stats.hp*cura.percentual*fatorTreinamento(p,'heal','cura')*fatorCombateAleatorio(this.randomCombat));
   }
   regenerarNamekuseijin(p, automated) {
@@ -1375,7 +1377,7 @@ export class Game {
           }
           const xpBase=variarExperiencia(target.xp,this.randomCombat),nivelMob=Number.isInteger(target.level)?target.level:attacker.level;
           const experiencia=attacker.level>=CONFIG.progression.nivelMaximo?0:xpAjustadoPorNivel(xpBase,attacker.level,nivelMob);
-          this.awardXp(attacker, experiencia, true); attacker.kills++; registrarMissao(attacker,'kills',1,this.agora());
+          this.awardXp(attacker, experiencia, true); attacker.kills++; registrarAtividadePasse(attacker,'kills',1,this.agora());
           registrarAbateTask(attacker,target);
           registrarAbateBestiario(attacker, target);
           const zeniAntes = attacker.zeni;
@@ -1383,12 +1385,14 @@ export class Game {
           attacker.zeni += target.raro ? zeniMin : zeniMin + Math.floor(this.random() * (zeniMax - zeniMin + 1));
           analisar(attacker,'zeni',attacker.zeni-zeniAntes);
           if(!target.raro&&CHEFES.has(target.type))registrarAtividadePasse(attacker,'bosses',1,this.agora());
-          if (target.raro) { attacker.bossKills++;registrarMissao(attacker,'bosses',1,this.agora()); this.notify(attacker, target.name + ' derrotado! +' + (attacker.zeni - zeniAntes).toLocaleString('pt-BR') + ' Zeni e experiência.'); }
+          if (target.raro) { attacker.bossKills++;registrarAtividadePasse(attacker,'bosses',1,this.agora()); this.notify(attacker, target.name + ' derrotado! +' + (attacker.zeni - zeniAntes).toLocaleString('pt-BR') + ' Zeni e experiência.'); }
           // Chefe invocado pelo God Mode (teste) não conta para as sagas.
           const avisoSaga = !target.teste && registrarAbateSaga(attacker, target); if (avisoSaga) this.notify(attacker, avisoSaga);
           const avisoAndroides = !target.teste && registrarAbateAndroides(attacker, target); if (avisoAndroides) this.notify(attacker, avisoAndroides);
-          const avisoFloresta = !target.teste && registrarAbateFloresta(attacker, target); if (avisoFloresta) this.notify(attacker, avisoFloresta);
-          if (!target.teste && target.type === SUPER_C17.type && target.dono === attacker.id) attacker.proximoSuperC17 = this.time + tempoAteSuperC17(this.random, this.chefeJa);
+          const avisoFloresta = !target.teste && target.area === AREA_FLORESTA &&
+            registrarAbateFloresta(attacker, target, objetivoTaskCumprido(attacker, AREA_FLORESTA));
+          if (avisoFloresta) this.notify(attacker, avisoFloresta);
+          registrarChefeDaTask(attacker, target);
           const perdidos = [];
           if (this.random() < attacker.stats.lootChance * fracaoCristalAzul(target.type)) {
             this.entregarDrop(attacker, 'cristal-azul', target.x, target.y, perdidos);
@@ -1439,13 +1443,13 @@ export class Game {
     atualizarBarraPadrao(p);
     this.notify(p, aviso + ' Volta ao começo da área em ' + CONFIG.respawnDelay + ' segundos.');
   }
-  awardXp(p, amount, deAbate = false) {
+  awardXp(p, amount, deAbate = false, comBonus = true) {
     // No God Mode, o Analyzer continua registrando XP de combate sem alterar o progresso real.
     if (p.godmode || p.level >= CONFIG.progression.nivelMaximo) {
       if (deAbate) analisar(p, 'xp', amount);
       return;
     }
-    const bonus = bonusXpPremium(p, this.agora());
+    const bonus = comBonus ? bonusXpPremium(p, this.agora()) : 0;
     // Acumula os centésimos para que abates que rendem pouco XP respeitem o percentual.
     const centesimos = amount * bonus + p.bonusPremium.restoXp;
     const xp = amount + Math.floor(centesimos / 100);
@@ -2529,33 +2533,18 @@ export class Game {
       if (!p.connected || p.hp <= 0 || p.observacaoCriador) continue;
       for (const c of this.chefesPendentes(p)) {
         if (p.area !== c.area || pessoais.some(m => m.dono === p.id && m.type === c.type && this.mobs.has(m.id))) continue;
-        const pt = c.ponto || this.pontoDoChefeDaSaga(c);
+        const pt = c.raro ? pontoDeSpawnForaDaSafeZone(c.area, pontoNoCirculo(this.random, c.area, c.type)) : this.pontoDoChefeDaSaga(c);
         const m = this.addMob(c.type, pt.x, pt.y, c.area); m.dono = p.id; m.homeX = m.x; m.homeY = m.y;
+        if (c.raro) m.raro = true;
         const lado = Math.abs(m.x - p.x) > Math.abs(m.y - p.y) ? (m.x > p.x ? 'à direita' : 'à esquerda') : (m.y > p.y ? 'abaixo' : 'acima');
-        this.notify(p, m.name + (c.type === 'cellPerfeito' ? ' espera por você na arena do laboratório, ' : c.raro ? ' apareceu nas Montanhas Nevadas, ' : ' apareceu, ') + lado + ' de você! Só você pode enfrentá-lo.');
+        this.notify(p, m.name + (c.type === 'cellPerfeito' ? ' espera por você na arena do laboratório, ' : ' apareceu, ') + lado + ' de você! Só você pode enfrentá-lo.');
       }
     }
   }
-  // Chefes pessoais que o personagem deve encontrar agora: os da Saga do Cell e os da Saga dos Androides.
-  // Super C17 (raro pessoal): só para quem venceu o C17 Infernal; o relógio começa ao entrar no jogo e recomeça a
-  // cada vitória; quando vence, ele espera num ponto sorteado da hunt até ser derrotado.
+  // Chefes pessoais disponíveis pelos objetivos do personagem.
   chefesPendentes(p) {
-    const lista = [chefePendente(p), chefeInfernalPendente(p), ...chefesFlorestaPendentes(p)].filter(Boolean);
-    if (superC17Liberado(p)) {
-      p.proximoSuperC17 ??= this.time + tempoAteSuperC17(this.random, this.chefeJa);
-      if (this.time >= p.proximoSuperC17) {
-        if (!p.pontoSuperC17 || p.pontoSuperC17.ate !== p.proximoSuperC17) {
-          const z = areaPorId(SUPER_C17.area); let pt = null;
-          for (let i = 0; i < 80 && !pt; i++) {
-            const c = { x: z.x + 80 + this.random() * (z.w - 160), y: z.y + 80 + this.random() * (z.h - 160) };
-            if (pesLivres(z.planet, c.x, c.y, 40, SUPER_C17.area) && !naZonaSegura({ planet: z.planet, area: SUPER_C17.area, ...c }) && caminhoPorTerra(z.planet, z.chegada, c, SUPER_C17.area)) pt = c;
-          }
-          p.pontoSuperC17 = { ...(pt || pontoDeSpawnForaDaSafeZone(SUPER_C17.area, z.chegada)), ate: p.proximoSuperC17 };
-        }
-        lista.push({ ...SUPER_C17, raro: true, ponto: p.pontoSuperC17 });
-      }
-    }
-    return lista;
+    const floresta = chefesFlorestaPendentes(p, objetivoTaskCumprido(p, AREA_FLORESTA));
+    return [chefePendente(p), chefeInfernalPendente(p), ...chefesTaskPendentes(p), ...floresta].filter(Boolean);
   }
   // Ponto do chefe pessoal: chão livre e alcançável a `distancia` da chegada (o primeiro achado numa volta em espiral).
   pontoDoChefeDaSaga(c) {
@@ -2823,7 +2812,7 @@ export class Game {
         booLancado: p.hp > 0 && p.booLancado && this.time - p.booLancado.started < .32 ? p.booLancado : null,
         granadaPiccoloLancada: p.hp>0 && this.time-(p.granadaPiccoloLancada?.liberadaEm ?? -Infinity)<.16 ? p.granadaPiccoloLancada : null,
         charge: p.charge, dashing: this.time < p.dashUntil, dead: p.hp <= 0 })),
-      self: self ? { name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self,this.agora()),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
+      self: self ? { name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,

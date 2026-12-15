@@ -137,7 +137,7 @@ export function instalarTutorial({ entrada, liberarTeclas }) {
       (etapa===5&&s.events.some(e=>e.type==='damage'&&e.autorId===s.selfId&&e.at>tempoEtapa))||(etapa===7&&s.self.autoHunt)||
       (etapa===8&&Object.keys(s.self.inventory).some(id=>s.self.inventory[id]>0&&itemElegivelVendaNpc(id)))||
       (etapa===9&&s.planet==='terra')||
-      (etapa===11&&document.querySelector('#hudFuncionalDialog[open][data-hud-view="missoes"] .missoes-abas button:nth-child(2)[aria-pressed="true"]'))) avancar();
+      (etapa===11&&document.querySelector('#hudFuncionalDialog[open][data-hud-view="missoes"] [data-atividade="missoes"][aria-pressed="true"]'))) avancar();
   },
   alvoMapa() {
    if(painel.hidden||!snapshot)return null;

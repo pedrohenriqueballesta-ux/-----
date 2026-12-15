@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../public/shared/nucleo/config.mjs';
 import { CURA } from '../public/shared/tecnicas/cura.mjs';
@@ -66,7 +66,7 @@ test('balão dos itens usa os atributos do catálogo e mantém os efeitos dos co
   assert.equal(campos(detalhesItem('seed30', estado)).Efeito, 'Recupera 30% do HP máximo');
   assert.equal(campos(detalhesItem('fruta-namek', estado)).Peso, '0,08 kg');
   const energia = campos(detalhesItem('pocao-energia', estado));
-  assert.equal(energia.Efeito, '15% do HP máximo');
+  assert.equal(energia.Efeito, '100 HP');
   assert.match(energia.Recarga, /compartilhada com Poção de Ki/);
 });
 

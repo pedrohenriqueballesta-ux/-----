@@ -1,6 +1,7 @@
 import { aplicarRaridadeItem } from '../render/hud/hud-elementos.mjs';
 import { desenharMapaTerra } from '../render/hud/mapa-terra.mjs';
 import { acaoConsumivel } from '../shared/tecnicas/consumiveis-hotkeys.mjs';
+import { RECUPERACAO_POCAO } from '../shared/tecnicas/consumiveis-loot.mjs';
 import { NOVOS_ITENS } from '../shared/sistemas/catalogo-itens.mjs';
 import { ITENS_PREMIUM } from '../shared/sistemas/itens-premium.mjs';
 import { ITENS_NEGOCIAVEIS } from '../shared/sistemas/itens-negociaveis.mjs';
@@ -205,7 +206,7 @@ export function atualizarHud(snapshot, playerId) {
   atualizarBarraTecnicas(s);
   $('seedStatus').textContent = s.seedRemaining > 0 ? 'Todas as sementes em recarga · ' + Math.ceil(s.seedRemaining) + 's' : 'Cura instantânea · recarga compartilhada de 20s';
   $('seedStatus').classList.toggle('waiting', s.seedRemaining > 0);
-  $('kiPotionText').textContent = s.kiRemaining > 0 ? 'Recarga: ' + Math.ceil(s.kiRemaining) + 's' : 'Recupera 45% · Q';
+  $('kiPotionText').textContent = s.kiRemaining > 0 ? 'Recarga: ' + Math.ceil(s.kiRemaining) + 's' : 'Recupera ' + RECUPERACAO_POCAO.ki + ' Ki · Q';
   // Buff da comida acima da barra de skills: aparece ao comer e conta o tempo restante.
   const comidaAtiva = s.foodRemaining > 0;
   $('buffComida').classList.toggle('hidden', !comidaAtiva);

@@ -4,7 +4,7 @@
 //   ele tenha matado um mob nos últimos 10 min. Numa hunt sem chefe por tempo, não anda.
 // - Cada hora fechada vira um sorteio. Fechou dentro de uma hunt com chefe livre: sorteia ali na hora. Fechou na
 //   cidade, ou numa hunt cujos chefes já estão vivos: fica pendente e sorteia na próxima hunt com chefe livre.
-// - Um sorteio por hora, no máximo um chefe (a Cratera de Nail tem a Neva e o Freeza 3ª Forma).
+// - Um sorteio por hora, no máximo um chefe.
 // - Chefe sorteado fica vivo esperando o jogador (na cópia da hunt dele) por até 24 h; enquanto vivo, não é sorteado
 //   de novo.
 // - Aviso só para o jogador; o Lendário também no chat Global. Hora sem chefe não avisa nada; o tempo que falta não
@@ -28,9 +28,9 @@ export const CATEGORIAS_CHEFE = Object.freeze({
 
 // Categoria de cada chefe por tempo (Pedro, 10/12/2026).
 export const CATEGORIA_DO_CHEFE = Object.freeze({
-  neva: 'comum', boss: 'comum', maquinaPilaf: 'comum',
+  maquinaPilaf: 'comum',
   c20: 'raro', tenshinhanBoss: 'raro', oozaruDourado: 'raro',
-  freezaTerceira: 'lendario', freezaBoss: 'lendario'
+  freezaTerceira: 'lendario', freezaBoss: 'lendario', superC17: 'lendario'
 });
 
 export const chanceDoChefe = tipo => CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[tipo]]?.chance ?? 0;

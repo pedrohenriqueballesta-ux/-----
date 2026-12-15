@@ -48,7 +48,7 @@ export function retrato(tipo) {
     const [{GOLPE},{PARADO},{PASSARO_VOO},{INSETO_VOO},{PORUNGA_VOO},{PORUNGA_BOSS_VOO},{SENTINELA_PASSO}]=await Promise.all([
       import('../../art/atlas.mjs'),import('../../art/parado.mjs'),import('../../art/fauna/passaro-voo.mjs'),import('../../art/fauna/inseto-voo.mjs'),
       import('../../art/personagens/porunga/porunga-voo.mjs'),import('../../art/personagens/porunga/porunga-boss-voo.mjs'),import('../../art/personagens/sentinela/sentinela-passo.mjs')]);
-    const arte = tipo === 'freezaBoss' ? 'freezaPe' : tipo;
+    const arte = tipo === 'freezaBoss' ? 'freezaPe' : tipo === 'yamchaBoss' ? 'yamcha' : tipo;
     const folha=({passaro:PASSARO_VOO,inseto:INSETO_VOO,porunga:PORUNGA_VOO,boss:PORUNGA_BOSS_VOO})[tipo] ||
       PARADO[arte]?.[0] || (tipo === 'subboss' ? SENTINELA_PASSO : null) || GOLPE[arte]?.[0];
     if(!folha)return;
@@ -93,7 +93,7 @@ export function instalarBestiario(obterSnapshot, api) {
   const busca=criar('input');busca.type='search';busca.placeholder='Buscar inimigo ou hunt';busca.setAttribute('aria-label','Buscar inimigo ou hunt');
   const planeta=criar('select');planeta.setAttribute('aria-label','Filtrar por planeta');
   const categoria=criar('select');categoria.setAttribute('aria-label','Filtrar por categoria');
-  for(const [valor,nome] of [['','Todas as categorias'],['Comum','Comuns'],['Subchefe','Subchefes'],['Chefe raro','Chefes raros']]){const o=criar('option',nome);o.value=valor;categoria.append(o);}
+  for(const [valor,nome] of [['','Todas as categorias'],['Comum','Comuns'],['Subchefe','Subchefes'],['Chefe raro','Chefes raros'],['Chefe de task','Chefes de task']]){const o=criar('option',nome);o.value=valor;categoria.append(o);}
   filtros.append(busca,planeta,categoria);
   const ordenar=criar('button',t('bestiarioMaisPerto'),'bestiario-ordenar');
   ordenar.type='button';ordenar.setAttribute('aria-pressed','false');
@@ -210,7 +210,7 @@ export function instalarBestiario(obterSnapshot, api) {
       detalhe.append(criar('p','Derrote esta criatura nesta hunt para revelar a ficha.','bestiario-desbloqueio'));
       return;
     }
-    const atributos=tabela([['Nível da criatura',numero(m.nivel)],['HP máximo',numero(m.hp)],['Ataque',numero(m.ataque)],['Defesa',numero(m.defesa)],['XP base por abate',numero(m.xp)+' XP'],['Zeni por abate',intervalo(m.zeni)+' Z'],(m.aparecimento?['Aparece','Sorteio por hora de caça · '+m.aparecimento.categoria+' ('+numero(m.aparecimento.chance*100)+'%)']:['Renascimento',intervalo(m.renascimento,tempo)]),['Velocidade',numero(m.velocidade)],['Comportamento',m.agressivo?'Agressivo':'Reage ao ser atacado'],['Ataques',m.ataques],['Raio de percepção',numero(m.aggro)+' unidades'],['Limite de perseguição',numero(m.perseguicao)+' unidades']]);
+    const atributos=tabela([['Nível da criatura',numero(m.nivel)],['HP máximo',numero(m.hp)],['Ataque',numero(m.ataque)],['Defesa',numero(m.defesa)],['XP base por abate',numero(m.xp)+' XP'],['Zeni por abate',intervalo(m.zeni)+' Z'],(m.aparecimento?['Aparece','Sorteio por hora de caça · '+m.aparecimento.categoria+' ('+numero(m.aparecimento.chance*100)+'%)']:m.chefeDeTask?['Aparece','Ao cumprir a task da hunt']:['Renascimento',intervalo(m.renascimento,tempo)]),['Velocidade',numero(m.velocidade)],['Comportamento',m.agressivo?'Agressivo':'Reage ao ser atacado'],['Ataques',m.ataques],['Raio de percepção',numero(m.aggro)+' unidades'],['Limite de perseguição',numero(m.perseguicao)+' unidades']]);
     detalhe.append(atributos, criar('h4','Drops possíveis'));
     if (!m.drops) {
       const progresso = numero(m.abates)+' / '+numero(m.abatesParaDrops);

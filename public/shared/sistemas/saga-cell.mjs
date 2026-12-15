@@ -48,7 +48,7 @@ const ETAPAS = [
   { id: 'saga-cell-5', area: AREA_DESERTO, nome: 'Saga do Cell · O Cell Perfeito',
     descricao: 'Volte ao Deserto das Mesas: o Cell Perfeito espera na arena do laboratório.', recompensa: { zeni: 2000, xp: 2000, itens: { seed30: 1 } } }
 ];
-export const MISSOES_SAGA_CELL = Object.freeze(ETAPAS.map((e, i) => Object.freeze({ ...e, etapa: i, categoria: 'saga', aba: 'tasks' })));
+export const MISSOES_SAGA_CELL = Object.freeze(ETAPAS.map((e, i) => Object.freeze({ ...e, etapa: i, categoria: 'saga', aba: 'tasks', saga: 'Saga do Cell' })));
 
 const inteiro = n => Number.isSafeInteger(n) && n >= 0 ? Math.min(n, 1e6) : 0;
 export function restaurarSagaCell(v) {

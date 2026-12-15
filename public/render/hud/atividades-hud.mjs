@@ -30,6 +30,7 @@ export function montarAtividades(container,opcoes) {
   container.append(nav,conteudo);
   for (const nome of abas) {
     const b=botao(t(nome),()=>abrir(nome)), painel=el('section',null,'atividade-painel');
+    b.dataset.atividade=nome;
     painel.hidden=true;
     nav.append(b);
     conteudo.append(painel);

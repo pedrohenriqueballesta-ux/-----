@@ -18,7 +18,7 @@ test('catálogo cobre todas as espécies/locais do mundo, inclusive chefes ainda
   const g=abrirHunts(new Game()),catalogo=criarBestiario(g.mobs.values());
   const especies=new Set([...g.mobs.values()].map(m=>m.area+':'+m.type));
   assert.deepEqual(new Set(catalogo.map(m=>m.id)),especies);
-  assert.equal(catalogo.length,47); // Freeza 3ª Forma na Cratera de Nail (09/12/2026). Floresta do Sudeste (04/12/2026): Zarbon sai; Chaos, Tenshinhan e Tenshinhan BOSS entram. Três fichas novas da Cratera de Nail (Pedro, 09/11); Pássaro e Inseto provisórios no Descampado da Terra (22/11).
+  assert.equal(catalogo.length,48);
   assert.ok(!catalogo.some(m=>m.tipo==='oozaruSuper'),'espécie reservada não aparece como encontrada no mundo');
   for(const m of catalogo){
     const stats=mobStats(m.tipo,m.area);assert.equal(m.hp,stats.hp);assert.equal(m.ataque,stats.attack);assert.equal(m.defesa,stats.defesa);assert.equal(m.xp,stats.xp);
@@ -27,6 +27,7 @@ test('catálogo cobre todas as espécies/locais do mundo, inclusive chefes ainda
     const respawn = janelaRenascimento(m.tipo, m.area);
     // Chefe por tempo: aparece por sorteio da hora de caça, sem tempo de renascimento.
     if (CATEGORIA_DO_CHEFE[m.tipo]) { assert.equal(m.renascimento,null); assert.equal(m.aparecimento.chance,CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[m.tipo]].chance); }
+    else if (m.chefeDeTask) assert.equal(m.renascimento,null);
     else assert.deepEqual(m.renascimento,[respawn.minimo,respawn.maximo]);
   }
   const freeza=catalogo.find(m=>m.tipo==='freezaBoss');assert.ok(freeza.raro);assert.match(freeza.observacoes.join(' '),/40%/);

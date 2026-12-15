@@ -209,16 +209,13 @@ test('drop é sorteado no abate e chances por espécie coincidem com o Bestiári
   assert.notEqual(chance('raditz'), chance('bardock'));
 });
 
-test('missão Primeira patrulha concede as duas peças juntas e uma vez', () => {
+test('as peças de Patrulha continuam no catálogo após a retirada da missão', () => {
   const game = new Game({ populate: false });
   const p = game.addPlayer('a', 'Goku', { level: 5 });
   const resgatar = () => game.action(p.id, { type: 'resgatarMissao', id: 'patrulha-inicial' });
-  p.kills = 11;
-  assert.equal(resgatar().ok, false);
   p.kills = 12;
-  assert.ok(resgatar().ok);
   assert.equal(resgatar().ok, false);
-  for (const [id, quantidade] of Object.entries(RECOMPENSA_PATRULHA)) assert.equal(p.inventory[id], quantidade);
+  for (const id of Object.keys(RECOMPENSA_PATRULHA)) { assert.ok(NOVOS_ITENS[id]); assert.equal(p.inventory[id] ?? 0, 0); }
 });
 
 test('materiais sustentam o loot das espécies ativas e as peças fortes de Freeza são exclusivas dos chefes Freeza', () => {

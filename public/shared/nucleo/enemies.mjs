@@ -118,6 +118,7 @@ const ATRIBUTOS = {
     espinossauro: { level:7, hp: 150, attack: 16, xp: 35, defesa: 4, speed: 112, corpo: 16, name: 'Espinossauro' },
     // Yamcha e Puar (Pedro, 25/11/2026): Punho do Lobo de perto e rajada de ki de longe; PROVISÓRIO, entre o Espinossauro e o T-Rex.
     yamcha: { level:9, hp: 185, attack: 18, xp: 44, defesa: 5, speed: 118, name: 'Yamcha' },
+    yamchaBoss: { level:10, hp: 720, attack: 23, xp: 160, defesa: 6, speed: 118, name: 'Yamcha' },
     tiranossauro: { level:10, hp: 202, attack: 19, xp: 48, defesa: 5, speed: 115, corpo: 20, name: 'Tiranossauro' }
   },
   // Saga do Cell (Pedro, 25/11/2026): o Deserto das Mesas é a hunt do Cell (Cell Jr., Cell Imperfeito e o C20 como chefe
@@ -167,6 +168,7 @@ export const AGGRO_PADRAO = { agressivo: true, aggro: 380, perseguicao: 650 };
 // certa); no teste nasce só para quem invocou, no ponto de sempre (`distancia` da chegada), sem mexer no progresso da
 // saga. `id` distingue o mesmo chefe em duas hunts (Cell Semiperfeito no Deserto e na Ilha).
 export const CHEFES_TESTE = Object.freeze([
+  { type:'yamchaBoss', area:'terra-montanhas', pessoal:true, distancia:240 },
   { type:'maquinaPilaf', area:'terra-descampado' },
   { type:'subboss', area:'media' },
   { type:'c20', area:'terra-deserto' },
@@ -273,7 +275,8 @@ export const CHEFES_RAROS = {
   // C20: num ponto sorteado do Deserto das Mesas (Saga do Cell, 25/11/2026).
   'terra-deserto': { todaHunt: true, aviso: 'apareceu no Deserto das Mesas! Ele guarda o Bilhete de Ouro do Dr. Gero.' },
   // Tenshinhan BOSS: num ponto sorteado da Floresta do Sudeste (Pedro, 04/12/2026); tempo provisório (o de chefe raro).
-  'terra-floresta': { todaHunt: true, aviso: 'apareceu na Floresta do Sudeste!' }
+  'terra-floresta': { todaHunt: true, aviso: 'apareceu na Floresta do Sudeste!' },
+  'terra-neve': { todaHunt: true, aviso: 'apareceu nas Montanhas Nevadas!' }
 };
 // Chefe raro com lugar próprio, quando divide a hunt com outro (vale antes do da área).
 // Freeza 3ª Forma: num ponto sorteado da Cratera de Nail, longe do círculo da Neva (Pedro, 09/12/2026).
@@ -371,6 +374,7 @@ export function spawnPoints(random) {
     { type: 'c20', ...pontoNoCirculo(random, 'terra-deserto'), area: 'terra-deserto', raro: true },
     // Montanhas Nevadas: os Androides (Pedro, 25/11/2026), mais 18 e 17 que 16.
     ...espalhar(random, 'terra-neve', 16, i => ['androide18', 'androide17', 'androide18', 'androide17', 'androide16'][i % 5]),
+    { type: 'superC17', ...pontoNoCirculo(random, 'terra-neve'), area: 'terra-neve', raro: true },
     // Vale da Cachoeira: os dinossauros, primeira hunt do jogo (Pedro, 25/11/2026); mais dos fracos que dos fortes.
     ...espalhar(random, 'terra-montanhas', 10, i => ['estegossauro', 'triceratops', 'estegossauro', 'espinossauro', 'triceratops', 'yamcha', 'tiranossauro'][i % 7], { passo: 110 }),
     // Ilha da Arena: mobs da Grande Cratera PROVISÓRIOS (Pedro, 25/11/2026).
