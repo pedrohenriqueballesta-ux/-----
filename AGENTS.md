@@ -4,6 +4,7 @@
 
 - Todo mob e personagem que anda tem folha PARADO (respiração em loop, pés parados), registrada em `public/art/parado.mjs`; parado, o `drawWalk` usa essa folha em vez de um quadro da caminhada (Pedro, 10/11/2026). Voadores pairam e o Freeza na nave flutua: não precisam.
 - Todo chefe (subchefe e chefes raros, lista `TIPOS_CHEFE` em `shared/enemies.mjs`) leva "BOSS" no nome — placa, alvo, Bestiário e avisos — para se diferenciar dos mobs comuns; chefe novo só precisa entrar na lista (Pedro, 10/11/2026).
+- Treino de atributos (pedido de 15/12/2026; números PROVISÓRIOS): na aba Treinamento, com os mesmos pontos do Bestiário (1 ponto/rank, 0–5), Vida máxima, Ki máximo, Defesa e Capacidade +2%/rank (+10% em 5/5) e Velocidade a pé +5/rank (+25). Montarias e God Mode mantêm velocidade fixa; comprar não cura. Sempre recalcular atributos por `statsFor(..., p.treinamento)`; detalhes em `docs/processo/PASSAGEM_CLAUDE.md`.
 
 - Goku Super Saiyajin usa as seis folhas novas feitas sobre as da base (mesmas poses, cabelo SSJ, quimono inteiro); detalhes em `docs/arte/GOKU_NOVO.md` (Pedro, 11/11/2026).
 - Escada implementada (Pedro, 13/11/2026): a transformação automática fica no quinto dos oito slots da barra padrão; a tecla T também ativa a forma mais forte liberada — Kaioken 50, SSJ1 100, SSJ2 200, SSJ3 300, SSJ4 500, Gogeta 700 e Vegetto 900. Uma forma por vez; todas drenam 3,5 Ki/s. Gogeta dura 3.600 s.
