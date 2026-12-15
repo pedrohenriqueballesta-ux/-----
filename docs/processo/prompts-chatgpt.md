@@ -731,3 +731,33 @@ Regras:
 - Traço limpo, ícones nítidos, mesma paleta da imagem 1 (azul-marinho, dourado, laranja, branco).
 - Formato retrato 1024×1536, PNG, em alta qualidade.
 ```
+
+## Ícones do Treino de atributos — 5 ícones num chat só (15/12/2026) — anexar `public/assets/skills/cura/icone.png` e `public/assets/skills/final-flash/icone.png`
+
+Mesmo padrão dos ícones de técnica (ilustração pintada 1254×1254, moldura dourada, magenta só nos cantos). Sem rosto:
+os atributos valem para todas as vocações.
+
+```
+Use as duas imagens anexas como referência EXATA de estilo: são ícones de técnica do nosso jogo de Dragon Ball.
+Vou precisar de 5 ÍCONES NOVOS nesse mesmo estilo, para os atributos que o personagem treina. Gere UM ícone por vez, nesta ordem, e depois de cada um espere eu escrever "próxima". Os 5 seguem EXATAMENTE as mesmas regras abaixo; só muda o conteúdo. A partir do segundo, use o primeiro que você gerou como referência de moldura, tamanho, traço e acabamento, para os 5 parecerem da mesma coleção.
+
+Estilo (igual às referências): ilustração pintada no estilo do anime Dragon Ball Z, cores vivas e brilhantes, contorno escuro, quadrado com cantos arredondados e a mesma moldura dourada grossa e brilhante, fundo pintado dentro da moldura. NÃO é pixel art.
+
+Regras para os 5: NÃO mostrar rosto nem personagem reconhecível (os atributos valem para Goku, Vegeta, Majin Boo e Piccolo); no máximo mãos, braços ou silhueta sem rosto. Sem texto, letras ou números. Um símbolo central grande e legível mesmo em tamanho pequeno (o ícone aparece com 34 px no jogo).
+
+ÍCONE 1 — Vida máxima: um coração vermelho brilhante e robusto, envolto por uma aura de energia verde-clara pulsante, com pequenas faíscas. Fundo dentro da moldura em vermelho-escuro com raios de luz.
+
+ÍCONE 2 — Ki máximo: uma esfera grande de ki azul-clara e branca, muito luminosa, com uma aura em chamas de energia azul subindo em volta. Fundo dentro da moldura em azul-escuro com raios de energia azul.
+
+ÍCONE 3 — Defesa: um escudo de energia hexagonal translúcido, azul-ciano e dourado, à frente de dois antebraços cruzados em guarda (com munhequeiras azuis), absorvendo um impacto com estilhaços de luz. Fundo dentro da moldura em azul-acinzentado escuro.
+
+ÍCONE 4 — Capacidade de carga: uma mochila de viagem marrom estufada e bem amarrada, com uma Cápsula da Corporação Cápsula branca e um pequeno brilho dourado de força em volta das alças. Fundo dentro da moldura em verde-escuro com raios suaves.
+
+ÍCONE 5 — Velocidade a pé: uma bota de luta azul e vermelha em pleno passo, com linhas de velocidade brancas e uma trilha de vento e poeira atrás, inclinada para o canto superior direito. Fundo dentro da moldura em laranja-escuro com linhas de movimento.
+
+Formato de cada um: imagem quadrada 1254x1254, o ícone ocupando a imagem inteira como nas referências. Do lado de fora da moldura, nos 4 cantos arredondados, fundo magenta puro (#FF00FF) liso, para recortar.
+```
+
+Integração: recortar o magenta dos cantos (transparente) e salvar em `public/assets/treino/atributos/`
+(`vida.png`, `ki.png`, `defesa.png`, `carga.png`, `velocidade.png`); na aba Treinamento, cada linha de atributo mostra o
+seu ícone (hoje o cartão "Treino de atributos" não tem ícone).

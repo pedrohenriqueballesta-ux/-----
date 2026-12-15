@@ -118,7 +118,9 @@ const ATRIBUTOS = {
     espinossauro: { level:7, hp: 150, attack: 16, xp: 35, defesa: 4, speed: 112, corpo: 16, name: 'Espinossauro' },
     // Yamcha e Puar (Pedro, 25/11/2026): Punho do Lobo de perto e rajada de ki de longe; PROVISÓRIO, entre o Espinossauro e o T-Rex.
     yamcha: { level:9, hp: 185, attack: 18, xp: 44, defesa: 5, speed: 118, name: 'Yamcha' },
-    yamchaBoss: { level:10, hp: 720, attack: 23, xp: 160, defesa: 6, speed: 118, name: 'Yamcha' },
+    // Chefe de task (pedido de 15/12/2026): 15× o HP e 15× o ataque do Tiranossauro. No Vale o valor efetivo é 70% do
+    // HP e 35% do ataque daqui: 3022 → 2115 de HP e 300 → 105 de ataque; PROVISÓRIO.
+    yamchaBoss: { level:10, hp: 3022, attack: 300, xp: 160, defesa: 6, speed: 118, name: 'Yamcha' },
     tiranossauro: { level:10, hp: 202, attack: 19, xp: 48, defesa: 5, speed: 115, corpo: 20, name: 'Tiranossauro' }
   },
   // Saga do Cell (Pedro, 25/11/2026): o Deserto das Mesas é a hunt do Cell (Cell Jr., Cell Imperfeito e o C20 como chefe
@@ -376,7 +378,8 @@ export function spawnPoints(random) {
     ...espalhar(random, 'terra-neve', 16, i => ['androide18', 'androide17', 'androide18', 'androide17', 'androide16'][i % 5]),
     { type: 'superC17', ...pontoNoCirculo(random, 'terra-neve'), area: 'terra-neve', raro: true },
     // Vale da Cachoeira: os dinossauros, primeira hunt do jogo (Pedro, 25/11/2026); mais dos fracos que dos fortes.
-    ...espalhar(random, 'terra-montanhas', 10, i => ['estegossauro', 'triceratops', 'estegossauro', 'espinossauro', 'triceratops', 'yamcha', 'tiranossauro'][i % 7], { passo: 110 }),
+    // O Yamcha não é mob comum da hunt: só aparece como chefe de task (yamchaBoss), depois da task do Estegossauro.
+    ...espalhar(random, 'terra-montanhas', 10, i => ['estegossauro', 'triceratops', 'estegossauro', 'espinossauro', 'triceratops', 'tiranossauro'][i % 6], { passo: 110 }),
     // Ilha da Arena: mobs da Grande Cratera PROVISÓRIOS (Pedro, 25/11/2026).
     // Ilha da Arena: última task da Saga do Cell — só C17, C18 (pós-batalha) e Cell Imperfeito (Pedro, 25/11/2026).
     ...espalhar(random, 'terra-ilha', 12, i => ['androide18Pos', 'androide17Pos', 'cellImperfeito'][i % 3]),

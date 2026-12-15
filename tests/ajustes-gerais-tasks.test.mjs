@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { PORTAIS, lugar } from '../public/shared/nucleo/config.mjs';
 import { tasksHunt } from '../public/shared/sistemas/tasks-hunt.mjs';
+import { spawnPoints, mobStats } from '../public/shared/nucleo/enemies.mjs';
+import { bagWeight } from '../public/shared/nucleo/characters.mjs';
 import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
 import { xpForLevel } from '../public/shared/sistemas/progressao.mjs';
 import { caminhoPorTerra, pesLivres } from '../public/shared/mundo/passagem.mjs';
@@ -90,6 +92,36 @@ test('Yamcha BOSS exige a meta, fica disponível para o dono e tem 40% de Botas 
  assert.equal(dropsEspecificos('yamchaBoss').find(d=>d.item==='botas-treino').chance,.4);
  p.x=chefe().x;p.y=chefe().y;p.seguroAte=0;
  assert.ok(g.hit(p,chefe(),1e9));sincronizar();assert.equal(chefe(),undefined);
+});
+
+test('Yamcha BOSS solta Poção de Energia e Poção de Ki em quantidade de 2 a 10 (20% cada)', () => {
+ const drops=dropsEspecificos('yamchaBoss');
+ for(const item of ['pocao-energia','ki'])assert.deepEqual(drops.find(d=>d.item===item),{item,nome:item==='ki'?'Poção de Ki':'Poção de Energia',chance:.2,quantidade:[2,10]});
+ assert.ok(!dropsEspecificos('yamcha').some(d=>d.item==='pocao-energia'));
+ const s=mobStats('yamchaBoss','terra-montanhas'),rex=mobStats('tiranossauro','terra-montanhas');
+ assert.equal(s.hp,rex.hp*15,'15× o HP do T-Rex');assert.equal(s.attack,rex.attack*15,'15× o ataque do T-Rex');
+ const matar=(sorteio,capacidade)=>{
+  const g=new Game({populate:false,random:()=>sorteio}),p=g.addPlayer('y','Teste',{level:10});p.connected=true;
+  g.levar(p,lugar('terra-montanhas'));p.missoes.tasksAtivas[tasksHunt().find(t=>t.area==='terra-montanhas').id]=1e6;
+  g.proximaSincroniaSaga=0;g.sincronizarChefesPessoais();
+  const m=[...g.mobs.values()].find(m=>m.type==='yamchaBoss');p.x=m.x;p.y=m.y;p.seguroAte=0;
+  if(capacidade!=null)p.stats.capacity=capacidade(p);
+  const antes={...p.inventory};assert.ok(g.hit(p,m,1e9));
+  return {p,g,ganho:item=>(p.inventory[item]||0)-(antes[item]||0)};
+ };
+ // Sorteio fixo .19: as duas poções saem (.19 < 20%) com 2 + ⌊.19×9⌋ = 3 unidades cada.
+ let r=matar(.19);assert.equal(r.ganho('pocao-energia'),3);assert.equal(r.ganho('ki'),3);
+ r=matar(.25);assert.equal(r.ganho('pocao-energia'),0);assert.equal(r.ganho('ki'),0);
+ // Mochila quase cheia: entram as unidades que cabem e o restante é avisado como perdido.
+ r=matar(.19,p=>bagWeight(p.inventory)+0.2*2+0.05);
+ assert.ok(r.ganho('pocao-energia')+r.ganho('ki')<6);
+ assert.match(r.g.events.filter(e=>e.type==='message').map(e=>e.text).join(' '),/Mochila cheia: .*×\d/);
+});
+
+test('Vale da Cachoeira não tem Yamcha comum: ele só nasce como chefe de task', () => {
+ const vale=spawnPoints(Math.random).filter(m=>m.area==='terra-montanhas');
+ assert.equal(vale.length,10);
+ assert.ok(vale.every(m=>!m.type.startsWith('yamcha')));
 });
 
 test('abates antigos de Tsufurujin não contam como Hatchiyack e progresso novo sobrevive ao save', () => {

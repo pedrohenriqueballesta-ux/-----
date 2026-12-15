@@ -280,7 +280,7 @@ export function instalarBestiario(obterSnapshot, api) {
     } else {
       const drops=criar('ul',null,'bestiario-drops');
       const sorte=obterSnapshot()?.self?.stats?.lootChance;
-      for(const drop of m.drops){const chance=drop.chance ?? (sorte!=null?drop.fracaoLoot*sorte:null);const texto=chance!=null?porcentagem(chance)+' por abate':porcentagem(drop.fracaoLoot)+' da chance de loot do personagem';const li=marcarItemInspecionavel(criar('li'),drop.item);const img=criar('img');img.dataset.ancoraInspecao='';img.src=ITENS_NEGOCIAVEIS[drop.item].icone;img.alt='';li.append(img,nomeComRaridade(criar('span',drop.nome),drop.item),criar('b',texto));drops.append(li);}
+      for(const drop of m.drops){const chance=drop.chance ?? (sorte!=null?drop.fracaoLoot*sorte:null);const texto=(chance!=null?porcentagem(chance)+' por abate':porcentagem(drop.fracaoLoot)+' da chance de loot do personagem')+(drop.quantidade?' · '+drop.quantidade[0]+' a '+drop.quantidade[1]+' un.':'');const li=marcarItemInspecionavel(criar('li'),drop.item);const img=criar('img');img.dataset.ancoraInspecao='';img.src=ITENS_NEGOCIAVEIS[drop.item].icone;img.alt='';li.append(img,nomeComRaridade(criar('span',drop.nome),drop.item),criar('b',texto));drops.append(li);}
       detalhe.append(drops,criar('p','O XP base é reduzido gradualmente quando a criatura está abaixo do seu nível. O Cristal Azul depende da chance de loot do seu personagem. A semente e os drops da criatura têm sorteios independentes. O peso disponível limita a coleta.','bestiario-nota'));
     }
     for(const nota of m.observacoes)detalhe.append(criar('p',nota,'bestiario-aviso'));

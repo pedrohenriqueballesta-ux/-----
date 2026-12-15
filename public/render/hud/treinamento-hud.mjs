@@ -1,5 +1,9 @@
 import { TREINAMENTO } from '../../shared/tecnicas/treinamento-config.mjs';
 
+// Cartão dos atributos do personagem: usa o mesmo id que o servidor aceita em compra e redistribuição.
+const ATRIBUTOS = 'atributos';
+const CASAS_ATRIBUTO = { defesa: 100, capacidade: 10 };
+
 export function instalarTreinamento({ criar, painel, t, numero, comprar, atualizarSaldo }) {
   const saldo = criar('p', '', 'treinamento-saldo');
   const tela = criar('div', null, 'treinamento-lista');
@@ -25,7 +29,7 @@ export function instalarTreinamento({ criar, painel, t, numero, comprar, atualiz
     ['', 'treinoTodasTecnicas'], ['liberada', 'treinoSoLiberadas'], ['investida', 'treinoSoInvestidas'],
   ]);
   const porEfeito = criarFiltro('treinoFiltroEfeitos', [
-    ['', 'treinoTodosEfeitos'], ...Object.keys(TREINAMENTO.porRank).map(id => [id, 'treino_' + id]),
+    ['', 'treinoTodosEfeitos'], [ATRIBUTOS, 'treinoAtributos'], ...Object.keys(TREINAMENTO.porRank).map(id => [id, 'treino_' + id]),
   ]);
   const reset = criar('button');
   reset.type = 'button';
@@ -52,13 +56,16 @@ export function instalarTreinamento({ criar, painel, t, numero, comprar, atualiz
     reset.disabled = pendente || !dados || Boolean(bloqueioReset);
     motivoReset.textContent = bloqueioReset ? t(bloqueioReset) : '';
     if (!dados) return;
-    const visiveis = dados.tecnicas.filter(tecnica => {
+    const atributos = dados.atributos?.length ? [{ id: ATRIBUTOS, nome: t('treinoAtributosCartao'), liberada: true,
+      comum: null, nivelMinimo: 0, melhorias: dados.atributos }] : [];
+    const visiveis = [...atributos, ...dados.tecnicas].filter(tecnica => {
       if (porTecnica.value === 'liberada' && !tecnica.liberada) return false;
       if (porTecnica.value === 'investida' && !pontosDaTecnica(tecnica)) return false;
+      if (porEfeito.value === ATRIBUTOS) return tecnica.id === ATRIBUTOS;
       return !porEfeito.value || tecnica.melhorias.some(m => m.id === porEfeito.value);
     });
     if (!visiveis.length) tela.append(criar('p', t(dados.tecnicas.length ? 'treinoFiltroVazio' : 'treinoSemTecnicas')));
-    for (const [comum, rotulo] of [[true, 'treinoComuns'], [false, 'treinoVocacao']]) {
+    for (const [comum, rotulo] of [[null, 'treinoAtributos'], [true, 'treinoComuns'], [false, 'treinoVocacao']]) {
       const tecnicas = visiveis.filter(tecnica => tecnica.comum === comum)
         .sort((a,b) => Number(b.liberada) - Number(a.liberada) || a.nivelMinimo - b.nivelMinimo);
       if (!tecnicas.length) continue;
@@ -83,22 +90,36 @@ export function instalarTreinamento({ criar, painel, t, numero, comprar, atualiz
     artigo.tabIndex = -1;
     cartoes.set(tecnica.id, artigo);
     const cabecalho = criar('h4');
-    const icone = tecnica.imagem ? criar('img') : criar('span', null, 'tecnica-icone ' + tecnica.icone);
-    if (tecnica.imagem) { icone.src = tecnica.imagem; icone.alt = ''; icone.loading = 'lazy'; }
-    else icone.setAttribute('aria-hidden', 'true');
-    cabecalho.append(icone, tecnica.nome);
+    const atributo = tecnica.id === ATRIBUTOS;
+    if (!atributo) {
+      const icone = tecnica.imagem ? criar('img') : criar('span', null, 'tecnica-icone ' + tecnica.icone);
+      if (tecnica.imagem) { icone.src = tecnica.imagem; icone.alt = ''; icone.loading = 'lazy'; }
+      else icone.setAttribute('aria-hidden', 'true');
+      cabecalho.append(icone);
+    }
+    cabecalho.append(tecnica.nome);
     artigo.append(cabecalho);
     if (!tecnica.liberada) artigo.append(criar('p', t('treinoNivelMinimo', { nivel: tecnica.nivelMinimo }), 'treinamento-requisito'));
-    const melhoriasVisiveis = tecnica.melhorias.filter(m => !porEfeito.value || m.id === porEfeito.value);
+    const melhoriasVisiveis = tecnica.melhorias.filter(m => !porEfeito.value || atributo || m.id === porEfeito.value);
     for (const melhoria of melhoriasVisiveis) {
       const { id, rank, porRank } = melhoria;
       const linha = criar('div', null, 'treinamento-melhoria');
       const descricao = criar('div');
-      const rotulo = t('treino_' + id);
-      const bonus = n => (n && porRank < 0 ? '−' : '+') + numero(Math.abs(n * porRank * 100)) + '%';
-      const atual = bonus(rank), proximo = rank < dados.limite ? ' → ' + bonus(rank + 1) : '';
+      const rotulo = t((atributo ? 'treinoAtributo_' : 'treino_') + id);
+      const bonus = melhoria.unidade === 'un' ? n => t('treinoUnidades', { valor: numero(n * porRank) })
+        : n => (n && porRank < 0 ? '−' : '+') + numero(Math.abs(n * porRank * 100)) + '%';
+      const atual = bonus(rank), proximo = rank < dados.limite ? ' → ' + bonus(rank + 1) : atributo ? ' ' + t('treinoMaximo') : '';
       descricao.append(criar('strong', rotulo + ': ' + atual + proximo),
         criar('small', t('treinoRank', { rank, limite: dados.limite, custo: dados.custo })));
+      if (atributo) {
+        // Efeito por rank, total em 5/5 e o valor real calculado pelo servidor (atual → próximo rank).
+        const casas = CASAS_ATRIBUTO[id] ?? 1;
+        const valor = v => numero(Math.round(v * casas) / casas) + (id === 'capacidade' ? ' kg' : '');
+        descricao.append(criar('small', t('treinoPorRank', { bonus: bonus(1), limite: dados.limite, total: bonus(dados.limite) })),
+          criar('small', t('treinoValorAtual', { valor: valor(melhoria.valor) }) +
+            (melhoria.proximo == null ? '' : ' → ' + valor(melhoria.proximo) + ' · ' +
+              t('treinoValorMaximo', { limite: dados.limite, valor: valor(melhoria.maximo) }))));
+      }
       const bloqueio = !tecnica.liberada ? 'treinoBloqueado' : rank >= dados.limite ? 'treinoRankMaximo' : dados.disponiveis < dados.custo ? 'treinoSemSaldo' : '';
       const botao = criar('button', t('treinoInvestir'));
       botao.type = 'button';
