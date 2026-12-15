@@ -1,4 +1,5 @@
 import { SALA_DO_TEMPO_ID, ondasConcluidas } from './sala-do-tempo.mjs';
+import { DAILY_REWARD } from '../../public/shared/sistemas/daily-reward-config.mjs';
 import { idValido, inteiro } from './registro.mjs';
 import manifestoServico from '../../public/assets/condecoracoes/01-tempo-de-servico/manifesto.json' with { type:'json' };
 
@@ -215,10 +216,10 @@ const grausServico=manifestoServico.medalhas.filter(d=>d.requisito.tipo==='idade
 
 export const CATEGORIAS_CONDECORACOES = Object.freeze([
   'servico','fundacao','nivel','mobs','chefes','world-boss','eventos-coletivos',SALA_DO_TEMPO_ID,'invasoes-planetarias','esferas-do-dragao','fendas-dimensionais',
-  'eventos-individuais','exploracao','bestiario','transformacoes','missoes','colecionaveis','pvp','guildas','sazonais',
+  'eventos-individuais','exploracao','bestiario','transformacoes','missoes','colecionaveis','pvp','guildas','sazonais','frequencia-diaria',
 ]);
 export const RARIDADES_CONDECORACOES = Object.freeze(['comum','incomum','rara','epica','lendaria']);
-export const ASSETS_CONDECORACOES = Object.freeze({ servico:null, fundador:pastaServico+fundadorServico.arquivo, evento:null,
+export const ASSETS_CONDECORACOES = Object.freeze({ servico:null, fundador:pastaServico+fundadorServico.arquivo, evento:null, daily:null,
   ...Object.fromEntries(manifestoNivel.medalhas.map(d=>[d.id,pastaNivel+d.arquivo])),
   ...Object.fromEntries(manifestoCacador.medalhas.map(d=>[d.id,pastaCacador+d.arquivo])),
   ...Object.fromEntries(manifestoChefesRaros.medalhas.map(d=>[d.id,pastaChefesRaros+d.arquivo])),
@@ -244,6 +245,10 @@ export function registrarCondecoracoes(adicionais=[], assets={}, especiesWorldBo
       nome:{'pt-BR':'Fundador',en:'Founder',es:'Fundador'},
       descricao:{'pt-BR':'Criou o personagem durante a janela de fundação.',en:'Created the character during the founding period.',es:'Creó el personaje durante el período de fundación.'},
       disponibilidade:'limitada', habilitada:false, niveis:[{meta:1}] },
+    { id:'frequencia-diaria',categoria:'frequencia-diaria',raridade:'comum',sprite:'daily',fonte:'estatistica',
+      nome:{'pt-BR':'Frequência Diária',en:'Daily Streak',es:'Racha diaria'},
+      descricao:{'pt-BR':'Maior sequência de resgates diários da conta.',en:'Longest daily claim streak on the account.',es:'Mayor racha de recompensas diarias de la cuenta.'},
+      medir:pessoa=>pessoa.estatisticas?.frequenciaDiaria??0,niveis:DAILY_REWARD.condecoracoes.map(meta=>({meta})) },
   ];
   for (const dados of [...base,...definicoesNivel,...definicoesCacador,...definicoesChefesRaros,...definicoesWorldBoss(especiesWorldBoss),...definicoesSalaDoTempo(salaDoTempoHabilitada),...definicoesInvasoes,...definicoesEsferas,...definicoesFendas,...adicionais]) {
     const d={disponibilidade:'permanente',habilitada:true,requisitos:[],...dados};

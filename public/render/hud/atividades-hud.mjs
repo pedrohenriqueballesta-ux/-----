@@ -1,5 +1,6 @@
 import { el, botao } from './hud-elementos.mjs';
 import { montarMissoes } from './missoes-hud.mjs';
+import { montarDaily, tDaily } from './daily-reward-hud.mjs';
 import { idiomaAtividades, tAtividade as t, textoEvento } from './textos-atividades.mjs';
 import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
 
@@ -10,26 +11,26 @@ export function instalarIndicadorAtividades() {
   selo.hidden=true;
   icone.append(selo);
   let anterior='';
-  return ({estado,pendentes=0}={})=>{
-    const lang=idiomaAtividades(), atual=[estado,pendentes,lang].join('|');
+  return ({estado,pendentes=0}={},daily=false)=>{
+    const lang=idiomaAtividades(), atual=[estado,pendentes,lang,daily].join('|');
     if (anterior===atual) return;
     anterior=atual;
-    selo.hidden=!estado&&!pendentes;
-    selo.dataset.estado=pendentes?'pendente':estado??'';
+    selo.hidden=!estado&&!pendentes&&!daily;
+    selo.dataset.estado=pendentes||daily?'pendente':estado??'';
     selo.textContent=pendentes?(pendentes>99?'99+':String(pendentes)):'';
     const descricao=pendentes?t('pendentes')+' · '+pendentes:estado?t(estado==='ativo'?'avisoACTIVE':'avisoANNOUNCED'):'';
-    botao.setAttribute('aria-label',t('central')+(descricao?' · '+descricao:''));
+    botao.setAttribute('aria-label',[t('central'),descricao,daily?tDaily('aviso'):''].filter(Boolean).join(' · '));
   };
 }
 
 export function montarAtividades(container,opcoes) {
-  const abas=['missoes','eventos','desafios','historico'];
+  const abas=['missoes','daily','eventos','desafios','historico'];
   const nav=el('nav',null,'atividade-abas'), conteudo=el('div',null,'atividade-conteudo');
   const paineis=new Map(), botoes=new Map();
   nav.setAttribute('aria-label',t('central'));
   container.append(nav,conteudo);
   for (const nome of abas) {
-    const b=botao(t(nome),()=>abrir(nome)), painel=el('section',null,'atividade-painel');
+    const b=botao(nome==='daily'?tDaily('titulo'):t(nome),()=>abrir(nome)), painel=el('section',null,'atividade-painel');
     b.dataset.atividade=nome;
     painel.hidden=true;
     nav.append(b);
@@ -38,6 +39,7 @@ export function montarAtividades(container,opcoes) {
     botoes.set(nome,b);
   }
   const mostrarMissoes=montarMissoes(paineis.get('missoes'),opcoes);
+  const daily=montarDaily(paineis.get('daily'),opcoes.acao);
   const desafios=paineis.get('desafios');
   desafios.append(el('p',t('preparando'),'hud-nota'),...['sala','gravidade','cacadas'].map(id=>el('p',t(id),'hud-card')));
   let aba='missoes', dados, revisao=-1, carregando=false, fechado=false, base=0, timer, falha='', operando=false, erroDeRede=false;
@@ -174,13 +176,15 @@ export function montarAtividades(container,opcoes) {
   }
   abrir('missoes');
   return {
+    abrirDaily(){abrir('daily');},
     atualizar(s) {
       mostrarMissoes(s);
+      daily.atualizar(s.self.recompensaDiaria);
       const atual=s.eventos?.revisao??0;
       if (atual===revisao) return;
       revisao=atual;
       if (['eventos','historico'].includes(aba)) carregar();
     },
-    fechar() { fechado=true; clearInterval(timer); },
+    fechar() { fechado=true; clearInterval(timer); daily.fechar(); },
   };
 }
