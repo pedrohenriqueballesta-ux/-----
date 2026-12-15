@@ -99,7 +99,7 @@ test('Yamcha BOSS solta Poção de Energia e Poção de Ki em quantidade de 2 a 
  for(const item of ['pocao-energia','ki'])assert.deepEqual(drops.find(d=>d.item===item),{item,nome:item==='ki'?'Poção de Ki':'Poção de Energia',chance:.2,quantidade:[2,10]});
  assert.ok(!dropsEspecificos('yamcha').some(d=>d.item==='pocao-energia'));
  const s=mobStats('yamchaBoss','terra-montanhas'),rex=mobStats('tiranossauro','terra-montanhas');
- assert.ok(s.hp>=rex.hp*5&&s.attack>=rex.attack*5,'chefe ~5× o T-Rex em HP e ataque');
+ assert.equal(s.hp,rex.hp*15,'15× o HP do T-Rex');assert.equal(s.attack,rex.attack*15,'15× o ataque do T-Rex');
  const matar=(sorteio,capacidade)=>{
   const g=new Game({populate:false,random:()=>sorteio}),p=g.addPlayer('y','Teste',{level:10});p.connected=true;
   g.levar(p,lugar('terra-montanhas'));p.missoes.tasksAtivas[tasksHunt().find(t=>t.area==='terra-montanhas').id]=1e6;
