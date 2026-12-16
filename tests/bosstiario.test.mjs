@@ -13,7 +13,7 @@ import { criarSessaoTeste, postTeste, reentrarSessaoTeste } from './auth-helper.
 test('abates creditados liberam cada marco uma vez e preservam o Treinamento antigo', () => {
   const game = new Game({ populate:false });
   const p = game.addPlayer('p', 'Teste', {
-    bestiarioAbates:{ 'media:subboss':4999, 'inicial:inseto':1000 },
+    bestiarioAbates:{ 'terra-descampado:maquinaPilaf':4999, 'inicial:inseto':1000 },
     treinamento:{ ranks:{ 'ataqueBasico:dano':1 } },
     sagaAndroides:{ venceuInfernal:true },
   });
@@ -22,21 +22,21 @@ test('abates creditados liberam cada marco uma vez e preservam o Treinamento ant
   assert.equal(estadoTreinamento(p).ganhos, 2);
   const pontosAntigos = estadoBosstiario(p).ganhos;
   const ranks = { ...p.treinamento.ranks };
-  game.levar(p, lugar('media'));
+  game.levar(p, lugar('terra-descampado'));
   p.x += 180;
-  const boss = game.addMob('subboss', p.x + 50, p.y, p.area);
+  const boss = game.addMob('maquinaPilaf', p.x + 50, p.y, p.area);
   for (let i = 0; i < 3; i++) {
     boss.hp = boss.maxHp;
     assert.ok(game.hit({ ...p, id:'clone' }, boss, 1e7, { credito:p }));
   }
-  assert.equal(abatesBoss(p, 'media:subboss'), 5002);
+  assert.equal(abatesBoss(p, 'terra-descampado:maquinaPilaf'), 5002);
   assert.equal(estadoBosstiario(p).ganhos, pontosAntigos);
   assert.equal(estadoTreinamento(p).ganhos, 2);
   assert.deepEqual(p.treinamento.ranks, ranks);
-  assert.equal(progressoBoss('media:subboss', 4).pontos, 2);
-  assert.equal(progressoBoss('media:subboss', 5).pontos, 4);
-  assert.equal(progressoBoss('media:subboss', 15).proximo, 30);
-  assert.equal(progressoBoss('media:subboss', 30).proximo, null);
+  assert.equal(progressoBoss('terra-descampado:maquinaPilaf', 4).pontos, 2);
+  assert.equal(progressoBoss('terra-descampado:maquinaPilaf', 5).pontos, 4);
+  assert.equal(progressoBoss('terra-descampado:maquinaPilaf', 15).proximo, 30);
+  assert.equal(progressoBoss('terra-descampado:maquinaPilaf', 30).proximo, null);
   const salvo = JSON.parse(JSON.stringify(game.exportPlayer(p)));
   const restaurado = game.addPlayer('restaurado', 'Teste', salvo);
   assert.equal(abatesBoss(restaurado, 'terra-neve:c17Infernal'), 1);
@@ -53,20 +53,20 @@ test('compra de Boss é exclusiva por versão e resiste a relogar', async () => 
     const ficha = async () => {
       const resposta = await fetch(base + '/api/bestiario', { headers:{ Authorization:'Bearer ' + token } });
       const { chefes } = await resposta.json();
-      return chefes.find(m => m.id === 'media:subboss');
+      return chefes.find(m => m.id === 'terra-descampado:maquinaPilaf');
     };
     const bloqueada = await ficha();
     assert.equal(bloqueada.abates, 0);
     assert.ok(!('hp' in bloqueada) && !('drops' in bloqueada));
-    app.game.levar(p, lugar('media'));
+    app.game.levar(p, lugar('terra-descampado'));
     p.x += 180;
-    const boss = app.game.addMob('subboss', p.x + 50, p.y, p.area);
+    const boss = app.game.addMob('maquinaPilaf', p.x + 50, p.y, p.area);
     assert.ok(app.game.hit(p, boss, 1e7));
     const revelada = await ficha();
     assert.equal(revelada.abates, 1);
     assert.equal(revelada.hp, boss.maxHp);
     assert.ok(revelada.drops.length > 0);
-    p.bestiarioAbates['media:subboss'] = 5;
+    p.bestiarioAbates['terra-descampado:maquinaPilaf'] = 5;
     const comprar = (melhoria, versao) =>
       postTeste(base, 'hud', { aba:'bosstiario', operacao:'comprar', melhoria, versao }, token);
     const duas = await Promise.all([comprar('xp', 0), comprar('drop', 0)]);
