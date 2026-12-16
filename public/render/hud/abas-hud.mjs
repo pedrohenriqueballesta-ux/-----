@@ -9,13 +9,16 @@ import {montarCorreio} from './correio-hud.mjs';
 import {instalarPerfilPublico} from './perfil-publico-hud.mjs';
 import {montarRanking} from './ranking-hud.mjs';
 import {montarGuildas} from './guildas-hud.mjs';
-import {textoAcompanhamentoBestiario} from './bestiario.mjs';
+import {textoAcompanhamentoBestiario,retrato} from './bestiario.mjs';
+import {instalarAcompanhamentoPrey} from './prey-hud.mjs';
 const nomes={personagem:'Personagem',ajustes:'Configurações',missoes:'Missões',correio:'Mensagens e novidades',ranking:'Ranking',guilda:'Guildas'};
 export function instalarAbasHud(ctx,{autoHunt,avisar,abrirTreinamento}){
  const janela=el('dialog',null,'hud-funcional'),cabecalho=el('header'),titulo=el('h2'),fechar=el('button','×'),status=el('p','','hud-status'),corpo=el('div',null,'hud-funcional-corpo'),rastreio=el('aside',null,'hud-missao');
  const missaoAcompanhada=el('span',null,'hud-missao-texto'), especieAcompanhada=el('span',null,'hud-missao-especie');
  rastreio.hidden=true;
- rastreio.append(missaoAcompanhada,especieAcompanhada);
+ const preyAcompanhada=instalarAcompanhamentoPrey({criar:el,retrato,fechar:()=>ctx.api('hud',{aba:'prey',operacao:'acompanhar',ligado:false})});
+ // Prey sempre embaixo da task e do Bestiário: tudo no mesmo painel, sem sobrepor.
+ rastreio.append(missaoAcompanhada,especieAcompanhada,preyAcompanhada.elemento);
  janela.id='hudFuncionalDialog';janela.setAttribute('aria-labelledby','hudFuncionalTitulo');titulo.id='hudFuncionalTitulo';fechar.type='button';fechar.setAttribute('aria-label','Fechar janela');cabecalho.append(titulo,fechar);janela.append(cabecalho,status,corpo);document.body.append(janela,rastreio);
  const atualizarIndicador=instalarIndicadorAtividades();
  const avisoDaily=el('button',null,'daily-aviso');
@@ -55,7 +58,8 @@ export function instalarAbasHud(ctx,{autoHunt,avisar,abrirTreinamento}){
   if(!s?.self){rastreio.hidden=true;avisoDaily.hidden=true;ultimoAviso='';return;}const p=s.self.preferencias,sig=JSON.stringify(p);
   if(sig!==ultimaPreferencia){ultimaPreferencia=sig;const root=document.documentElement;root.style.setProperty('--hud-escala',p.escalaHud);root.style.setProperty('--hud-opacidade',p.opacidade);root.classList.toggle('hud-reduzir-animacoes',p.reduzirAnimacoes);root.classList.toggle('hud-sem-extras',!p.informacoesExtras);root.dataset.avisos=String(p.notificacoes);dispatchEvent(new Event('resize'));}
   const m=s.self.missoes.find(m=>m.acompanhada), especie=s.bestiarioAcompanhado;
-  rastreio.hidden=!m&&!especie;
+  const comPrey=preyAcompanhada.atualizar(s.self.prey);
+  rastreio.hidden=!m&&!especie&&!comPrey;
   missaoAcompanhada.hidden=!m;
   especieAcompanhada.hidden=!especie;
   if(m) missaoAcompanhada.textContent='◎ '+m.nome+' · '+m.progresso+' / '+m.meta;

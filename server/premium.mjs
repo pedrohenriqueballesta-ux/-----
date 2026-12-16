@@ -7,6 +7,7 @@ import {LIMITE_ESTOQUE_LOJA} from '../public/shared/sistemas/loja.mjs';
 import {bagWeight,encerrarExtensor,mochilaComporta,reconciliarSlots} from '../public/shared/nucleo/characters.mjs';
 import {creditarZeni,saldoReal,MAX_ZENI_NORMAL} from '../public/shared/sistemas/itens-negociaveis.mjs';
 import {PagamentoSimulado} from './pagamentos.mjs';
+import {liberarSegundoSlotPrey} from '../public/shared/sistemas/prey.mjs';
 const falha=reason=>({ok:false,reason});
 export class EconomiaPremium{
  constructor({ambiente='production',agora=()=>Date.now()}={}){this.agora=agora;this.ambiente=ambiente;this.pagamentos=new PagamentoSimulado(ambiente);this.cotacoes=new Map();this.inicializadas=new WeakSet();}
@@ -31,6 +32,9 @@ export class EconomiaPremium{
   if(produto.moedas&&!this.pagamentos.habilitado)return 'Recargas simuladas disponíveis somente em desenvolvimento.';
   if(produto.requerVip&&w.vipAte<=this.agora())return 'Este item é exclusivo para contas com VIP ativo.';
   if(produto.colecao&&w.colecao.includes(produto.colecao))return 'A conta já possui este colecionável.';
+  if(produto.preySlot&&p.prey?.segundoSlot)return 'Este personagem já liberou o 2º slot de Prey.';
+  // Pacote vai inteiro para a mochila: sem espaço ou peso, não vende (não fica entrega pendente).
+  if(produto.pacote&&!mochilaComporta(p,{[produto.pacote.item]:produto.pacote.quantidade*quantidade}))return 'Libere peso ou espaço na mochila para receber os itens.';
   if(produto.temporada&&(!temporadaAtiva(this.agora())||produto.temporada!==TEMPORADA.id))return 'O passe não está disponível nesta temporada.';
   if(produto.temporada&&passeDoPersonagem(p,this.agora()).premium)return 'Esta conta já possui o passe premium.';
   if(produto.item && (p.entregasPremium[produto.item] ?? 0) + quantidade - this.quantidadeNaMochila(p,produto.item,quantidade) > LIMITE_ESTOQUE_LOJA)
@@ -42,12 +46,12 @@ export class EconomiaPremium{
  estado(a,p){
   vincularPasseConta(a,p,this.agora());this.vincularVip(a,p);const w=this.carteira(a);return {ok:true,simulacao:this.pagamentos.habilitado,saldo:w.saldo,vipAte:w.vipAte,vipAtivo:w.vipAte>this.agora(),
    entregasPremium:{...p.entregasPremium},colecao:w.colecao.map(id=>({id,...COLECIONAVEIS[id]})),historico:w.transacoes.slice(-100).reverse(),totalTransacoes:w.transacoes.length,
-   produtos:this.catalogo().map(produto=>({...produto,maxQuantidade:produto.item?Math.min(99,Math.floor(w.saldo/produto.preco)):1,impedimento:this.impedimento(a,p,produto)})),battlePass:resumoBattlePass(p,this.agora())};
+   produtos:this.catalogo().map(produto=>({...produto,maxQuantidade:produto.item||produto.pacote?Math.min(99,Math.floor(w.saldo/produto.preco)):1,impedimento:this.impedimento(a,p,produto)})),battlePass:resumoBattlePass(p,this.agora())};
  }
  preparar(a,p,id,quantidade=1){
   const produto=this.catalogo().find(x=>x.id===id);
   if(!produto)return falha('Produto inválido.');
-  if(!Number.isSafeInteger(quantidade)||quantidade<1||quantidade>(produto.item?99:1))return falha('Quantidade inválida para esta oferta.');
+  if(!Number.isSafeInteger(quantidade)||quantidade<1||quantidade>(produto.item||produto.pacote?99:1))return falha('Quantidade inválida para esta oferta.');
   const motivo=this.impedimento(a,p,produto,quantidade);if(motivo)return falha(motivo);
   const agora=this.agora();for(const [id,c]of this.cotacoes)if(c.expira<=agora)this.cotacoes.delete(id);
   if([...this.cotacoes.values()].filter(c=>c.conta===a.id).length>=8)return falha('Confirme ou aguarde expirar as compras pendentes.');
@@ -78,7 +82,13 @@ export class EconomiaPremium{
    if (pendentes) p.entregasPremium[item] = (p.entregasPremium[item] ?? 0) + pendentes;
    entrega = { entrega: pendentes ? (mochila ? 'parcial' : 'pendente') : 'mochila', mochila, pendentes };
   }
+  if(produto.pacote){
+   const {item,quantidade}=produto.pacote,total=quantidade*c.quantidade;
+   p.inventory[item]=(p.inventory[item]??0)+total;reconciliarSlots(p);
+   entrega={entrega:'mochila',mochila:total,pendentes:0};
+  }
   if(produto.colecao)w.colecao.push(produto.colecao);
+  if(produto.preySlot)liberarSegundoSlotPrey(p,Math.random);
   if(produto.temporada)passeDoPersonagem(p,this.agora()).premium=true;
   const t={id:c.id,produto:produto.id,nome:produto.nome,quando:this.agora(),personagem:p.name,personagemId:p.personagemId||p.id,quantidade:c.quantidade,moedasDelta:(produto.moedas||0)-c.preco,simulada:Boolean(produto.moedas),precoCentavos:produto.precoCentavos||0,referencia,...entrega};
   w.transacoes.push(t);this.cotacoes.delete(id);return {ok:true,transacao:t};

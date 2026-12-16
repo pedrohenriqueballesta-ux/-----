@@ -25,7 +25,7 @@ export function instalarStore(ctx){
   }
   for(const p of s.produtos.filter(p=>p.categoria===categoria)){
    const card=el('article',null,'premium-card'),img=el('img');img.src=p.imagem;img.alt='';img.loading='lazy';
-   const quantidade = p.item ? el('input') : null;
+   const quantidade = p.item || p.pacote ? el('input') : null;
    const max = Math.max(1, p.maxQuantidade ?? 1);
    const preco = el('strong');
    const comprar=botao(p.moedas?'Simular recarga':'Comprar',()=>ui.comprar(p.id, quantidade ? Number(quantidade.value) : 1));
@@ -48,6 +48,7 @@ export function instalarStore(ctx){
    }
    card.append(preco,comprar);
    atualizarPreco();
+   if (p.pacote) marcarItemInspecionavel(card, p.pacote.item);
    if (p.item) {
     marcarItemInspecionavel(card, p.item);
     const pendentes = s.entregasPremium?.[p.item] || 0;
@@ -61,5 +62,10 @@ export function instalarStore(ctx){
    if(p.impedimento)card.append(el('small',p.impedimento));grade.append(card);
   }
  }
- ui.setRender(desenhar);return ui.abrir;
+ ui.setRender(desenhar);
+ // Abrir numa categoria (ex.: a aba Prey abre em Itens especiais para o 2º slot). Sem categoria, alterna a janela.
+ return categoriaInicial=>{
+  if(typeof categoriaInicial==='string'){categoria=categoriaInicial;if(ui.janela.open){if(ui.estado)desenhar(ui.estado);return;}}
+  ui.abrir();
+ };
 }

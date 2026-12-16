@@ -433,6 +433,23 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .hud-missao{display:grid;gap:4px}
 .em-login .hud-missao{display:none}
 .hud-missao-especie{color:#bae8ff;overflow-wrap:anywhere}
+/* Prey no painel de acompanhamento: retrato, nome com bônus e barra do tempo (16/12/2026). */
+.hud-prey{position:relative;display:grid;gap:6px;padding-right:20px}
+/* Sem isto o display:grid acima vence o [hidden] e a Prey não sai do painel quando há task acompanhada. */
+.hud-missao .hud-prey[hidden]{display:none}
+/* O painel ignora o mouse (pointer-events:none); o × é a exceção. */
+.hud-missao .hud-prey-fechar{position:absolute;top:-2px;right:-4px;width:20px;height:20px;padding:0;display:grid;place-items:center;border:1px solid #8d7136;border-radius:4px;background:#0b1730;color:#ffd36a;font:700 14px/1 system-ui;cursor:pointer;pointer-events:auto}
+.hud-missao .hud-prey-fechar:hover,.hud-missao .hud-prey-fechar:focus-visible{border-color:#ffd36a;background:#7a1f1a;color:#fff}
+.hud-missao>span:not([hidden])~.hud-prey:not([hidden]){border-top:1px solid #8d713666;padding-top:6px}
+.hud-prey-linha{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center}
+/* Mais específico que .bestiario-retrato (120 px), que vem depois no arquivo. */
+.hud-prey .hud-prey-retrato{width:34px;height:34px;flex-shrink:0;image-rendering:pixelated;border:1px solid #436481;border-radius:4px;background:#0c1d30}
+.hud-prey-info{display:grid;gap:3px;min-width:0}
+.hud-prey-nome{color:#f9d477;overflow-wrap:anywhere}
+.hud-prey-tempo{position:relative;display:grid}
+.hud-prey-tempo progress{width:100%;height:14px;accent-color:#e0952f;margin:0}
+.hud-prey-relogio{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}
+.hud-prey-linha[data-cacando="false"] progress{filter:saturate(.35)}
 .bestiario input,.bestiario select{min-width:0;width:100%;padding:8px;border:1px solid #466486;border-radius:7px;background:#10243c}
 .bestiario-resumo{color:#b7c6d9;margin:10px 0;font-size:12px}
 .bestiario-corpo{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;flex:1;min-height:0}
@@ -1072,3 +1089,65 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 @container (max-width:650px) { .daily-grade { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @container (max-width:470px) { .daily-grade { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @container (max-width:300px) { .daily-grade { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/* Aba Prey da Enciclopédia: janela vertical no formato da do Tibia (pedido do Pedro, 16/12/2026). */
+.prey-painel { display:grid;gap:8px;justify-items:start;align-content:start; }
+.prey-janela { display:grid;gap:8px;inline-size:min(100%,360px);padding:10px;border:1px solid #c99a3b;border-radius:8px;
+  background:linear-gradient(#17304d,#0f2238);color:#dce8f5;box-shadow:inset 0 0 0 1px #0a1626; }
+.prey-titulo { margin:0;padding:4px 0 6px;text-align:center;font-size:16px;color:#fff2c9;border-bottom:1px solid #2e4c6c; }
+.prey-moldura { display:grid;place-items:center;border:1px solid #436481;border-radius:6px;background:#0c1d30; }
+.prey-topo { display:grid;grid-template-columns:110px 1fr;gap:8px; }
+.prey-topo > .prey-moldura:first-child { block-size:110px; }
+.prey-retrato { inline-size:96px;block-size:96px; }
+.prey-bonus-caixa { grid-template-columns:34px 1fr;gap:8px;padding:6px 8px;justify-items:stretch; }
+.prey-flamula { display:grid;place-items:center;inline-size:34px;block-size:78px;font-weight:700;font-size:15px;color:#fff;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);border-top:3px solid #ffd474; }
+.prey-flamula-dano { background:linear-gradient(#b8392f,#7a1f1a); }
+.prey-flamula-reducao { background:linear-gradient(#2f6fb8,#1a3f7a); }
+.prey-flamula-xp { background:linear-gradient(#7d3fb8,#4b1f7a); }
+.prey-flamula-loot { background:linear-gradient(#2f9b5a,#1a6138); }
+.prey-bonus-textos { display:grid;gap:4px;justify-items:center;text-align:center; }
+.prey-bonus-textos b { font-size:13px;color:#e9f1ff; }
+.prey-bonus-textos strong { font-size:20px;color:#ffd474; }
+.prey-estrelas { color:#ffc83a;font-size:12px;letter-spacing:0; }
+.prey-tempo { position:relative;display:grid; }
+.prey-tempo progress { inline-size:100%;block-size:20px;accent-color:#e0952f; }
+.prey-tempo-texto { position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#fff;text-shadow:0 1px 2px #000; }
+.prey-situacao { text-align:center;color:#a9bfd4; }
+.prey-situacao[data-cacando="true"] { color:#9be3b8; }
+.prey-opcoes { display:grid;gap:2px;padding:6px;border:1px solid #2e4c6c;border-radius:6px;background:#0c1d30; }
+.prey-opcao { display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:4px;font-size:13px;cursor:pointer; }
+.prey-opcao + .prey-opcao { border-top:1px solid #1d3550; }
+.prey-custo { display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border:1px solid #2e4c6c;border-radius:4px;background:#07111d;font-weight:700;color:#fff2c9; }
+.prey-custo img { inline-size:16px;block-size:16px; }
+.prey-botoes { display:grid;grid-template-columns:repeat(3,1fr);gap:6px; }
+.prey-botao { display:grid;gap:4px;justify-items:center;padding:6px 4px;min-block-size:92px;align-content:space-between; }
+.prey-botao-icone { font-size:26px;line-height:1.1;color:#ffd474; }
+.prey-gratis { inline-size:100%;block-size:6px;accent-color:#e0952f; }
+.prey-preco { font-size:11px;font-weight:700;color:#fff2c9;text-align:center; }
+.prey-escolha { display:flex;gap:6px; }
+.prey-escolha select { flex:1;min-inline-size:0; }
+.prey-lista { display:grid;gap:6px; }
+.prey-dica { margin:0;color:#ffd474;font-size:13px; }
+.prey-linha { display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px;border:1px solid #436481;border-radius:6px;background:#0c1d30; }
+.prey-linha.prey-chefe { border-color:#c99a3b; }
+.prey-retrato-mini { inline-size:52px;block-size:52px; }
+.prey-info { display:grid;gap:2px;min-inline-size:0; }
+.prey-info strong { color:#fff2c9; }
+.prey-info small { color:#a9bfd4;font-size:11px; }
+.prey-status:empty { display:none; }
+/* Dois slots lado a lado (o 2º trancado até a compra na Store); em tela estreita, um embaixo do outro. */
+.prey-slots { display:flex;flex-wrap:wrap;gap:12px;align-items:start;justify-self:stretch; }
+.prey-janela-trancada { opacity:.92; }
+.prey-trancado { display:grid;gap:10px;justify-items:center;text-align:center;padding:24px 8px; }
+.prey-cadeado { font-size:56px;line-height:1;filter:drop-shadow(0 2px 3px #000); }
+.prey-trancado strong { color:#ffd474;font-size:15px; }
+.prey-trancado p { margin:0;color:#a9bfd4;font-size:13px; }
+.prey-rodape { display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;inline-size:min(100%,732px); }
+.prey-rodape .prey-opcao { padding:0; }
+.prey-saldos { display:flex;gap:8px; }
+.prey-rodape { align-items:start; }
+.prey-rodape-direita { display:grid;gap:6px;justify-items:end; }
+.prey-saldo { display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;min-inline-size:110px;padding:3px 8px;
+  border:1px solid #2e4c6c;border-radius:4px;background:#07111d;font-variant-numeric:tabular-nums; }
+.prey-saldo b { color:#fff2c9;font-size:13px; }
+.prey-saldo img { inline-size:18px;block-size:18px;object-fit:contain; }

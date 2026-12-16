@@ -6,6 +6,8 @@ import { registrarAbateBestiario } from '../sistemas/progresso-bestiario.mjs';
 import { aceitarTask, chefesTaskPendentes, objetivoTaskCumprido, registrarAbateTask, registrarChefeDaTask } from '../sistemas/tasks-hunt.mjs';
 import {registrarAtividadePasse} from '../sistemas/battle-pass.mjs';
 import {bonusDaily,resumoDaily} from '../sistemas/daily-reward.mjs';
+import { acaoPrey, bonusPrey, estadoPrey, garantirPrey, passarTempoPrey } from '../sistemas/prey.mjs';
+import { PREY } from '../sistemas/prey-config.mjs';
 import {bonusBoss, lootElegivelBoss, spawnElegivelBoss} from '../sistemas/bosstiario.mjs';
 import { CONSUMIVEIS_LOOT, RECUPERACAO_POCAO } from '../tecnicas/consumiveis-loot.mjs';
 import {consumivelValido,acaoConsumivel,escolherComidaAutomatica} from '../tecnicas/consumiveis-hotkeys.mjs';
@@ -120,6 +122,7 @@ export class Game {
   }
   addPlayer(id, name = 'Guerreiro', saved = null) {
     const p = createPlayer(id, name, saved, this.time);
+    garantirPrey(p, this.random);
     this.players.set(id, p); return p;
   }
   exportPlayer(p) {
@@ -1338,6 +1341,10 @@ export class Game {
       if ((!ignorarEsquiva && this.time < target.dashUntil) || this.protegido(target)) return false;
     }
     const defense = playerTarget ? target.stats.defense : target.defesa ?? 1;
+    // Prey: mais dano causado na espécie da prey; menos dano recebido dela.
+    const fatorPrey = playerTarget ? (attacker && this.mobs.has(attacker.id) ? 1 - bonusPrey(target, attacker.type, 'reducao') / 100 : 1)
+      : !cloneTarget && credito && this.players.has(credito.id) ? 1 + bonusPrey(credito, target.type, 'dano') / 100 : 1;
+    raw *= fatorPrey;
     const guardedRaw = playerTarget && this.time < target.barrierUntil ? raw * Math.max(0, 0.28 - 0.72 * (fatorTreinamento(target, 'barrier', 'absorcao') - 1)) : raw;
     const nivelDefensor = playerTarget ? target.level : cloneTarget ? this.players.get(target.ownerId).level : null;
     const riscoHunt = nivelDefensor != null && attacker && this.mobs.has(attacker.id)
@@ -1385,7 +1392,7 @@ export class Game {
           }
           const xpBase=variarExperiencia(target.xp,this.randomCombat),nivelMob=Number.isInteger(target.level)?target.level:attacker.level;
           const experiencia=attacker.level>=CONFIG.progression.nivelMaximo?0:xpAjustadoPorNivel(xpBase,attacker.level,nivelMob);
-          this.awardXp(attacker, experiencia, true); attacker.kills++; registrarAtividadePasse(attacker,'kills',1,this.agora());
+          this.awardXp(attacker, experiencia, true, true, target.type); attacker.kills++; registrarAtividadePasse(attacker,'kills',1,this.agora());
           registrarAbateTask(attacker,target);
           registrarAbateBestiario(attacker, target);
           const zeniAntes = attacker.zeni;
@@ -1405,7 +1412,7 @@ export class Game {
           if (avisoFloresta) this.notify(attacker, avisoFloresta);
           registrarChefeDaTask(attacker, target);
           const perdidos = [];
-          const fatorLoot=(1+bonus.loot/100)*(1+(lootElegivelBoss(target)?bonusBoss(attacker,'drop'):0));
+          const fatorLoot=(1+bonus.loot/100)*(1+(lootElegivelBoss(target)?bonusBoss(attacker,'drop'):0))*(1+bonusPrey(attacker,target.type,'loot')/100);
           if (this.random() < Math.min(1,attacker.stats.lootChance * fracaoCristalAzul(target.type)*fatorLoot)) {
             this.entregarDrop(attacker, 'cristal-azul', target.x, target.y, perdidos);
           }
@@ -1456,7 +1463,7 @@ export class Game {
     atualizarBarraPadrao(p);
     this.notify(p, aviso + ' Volta ao começo da área em ' + CONFIG.respawnDelay + ' segundos.');
   }
-  awardXp(p, amount, deAbate = false, comBonus = true) {
+  awardXp(p, amount, deAbate = false, comBonus = true, tipoAbatido = null) {
     // No God Mode, o Analyzer continua registrando XP de combate sem alterar o progresso real.
     if (p.godmode || p.level >= CONFIG.progression.nivelMaximo) {
       if (deAbate) analisar(p, 'xp', amount);
@@ -1464,7 +1471,7 @@ export class Game {
     }
     const agora=this.agora(), daily=deAbate?bonusDaily(p,agora):null;
     const bonus = comBonus ? bonusXpPremium(p, agora)+(daily?daily.xp+daily.xpTemporario:0)
-      +(deAbate ? Math.round(100*bonusBoss(p,'xp')) : 0) : 0;
+      +(deAbate ? Math.round(100*bonusBoss(p,'xp')) + bonusPrey(p,tipoAbatido,'xp') : 0) : 0;
     // Acumula os centésimos para que abates que rendem pouco XP respeitem o percentual.
     const centesimos = amount * bonus + p.bonusPremium.restoXp;
     const xp = amount + Math.floor(centesimos / 100);
@@ -1640,6 +1647,12 @@ export class Game {
     }
     // O botão principal pausa toda a automação, sem apagar as preferências.
     if (!p.autoHunt && p.charge?.automated && !p.charge.liberada) p.charge = null;
+    for (const prey of passarTempoPrey(p, dt, this.random, this.time)) {
+      const nome = p.prey.segundoSlot ? 'Prey ' + (prey.slot + 1) : 'Prey';
+      if (prey.renovou) this.notify(p, prey.bonusNovo ? nome + ' renovada com bônus novo: ' + PREY.cards.autoBonus + ' Prey Card usado.'
+        : nome + ' renovada com o mesmo bônus: ' + PREY.cards.lock + ' Prey Cards usados.');
+      else if (prey.acabou) this.notify(p, prey.semCards ? nome + ' terminou: faltaram Prey Cards para renovar. Uma lista nova está na Enciclopédia.' : nome + ' terminou. Uma lista nova está na Enciclopédia.');
+    }
     const taxas = taxasRegeneracao(p, this.time, this.agora());
     if (taxas.hpComida || taxas.hpEquipamento) {
       const antes = p.hp;
@@ -2827,7 +2840,7 @@ export class Game {
         booLancado: p.hp > 0 && p.booLancado && this.time - p.booLancado.started < .32 ? p.booLancado : null,
         granadaPiccoloLancada: p.hp>0 && this.time-(p.granadaPiccoloLancada?.liberadaEm ?? -Infinity)<.16 ? p.granadaPiccoloLancada : null,
         charge: p.charge, dashing: this.time < p.dashUntil, dead: p.hp <= 0 })),
-      self: self ? { name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self),recompensaDiaria:resumoDaily(self,this.agora()),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
+      self: self ? { name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self),recompensaDiaria:resumoDaily(self,this.agora()),prey:estadoPrey(self,this.agora(),this.time),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
