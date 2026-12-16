@@ -229,6 +229,7 @@ export function detalhesItem(id, estado, local = 'mochila') {
     if (item.ataque) linhas.push(item.slot === 'arma' ? ['Ataque da arma', 'Atk ' + item.ataque + ' · ataque físico ×' + numeroItem(fatorArma(item.ataque))] : ['Ataque', '+' + item.ataque]);
     if (item.hpPorSegundo) linhas.push(['Regeneração de vida', '+' + numeroItem(item.hpPorSegundo) + ' HP/s']);
     if (item.reducaoRecarga) linhas.push(['Recarga das técnicas', '−' + numeroItem(item.reducaoRecarga * 100) + '% em todas as técnicas']);
+    if (item.velocidade) linhas.push(['Velocidade de movimento', '+' + numeroItem(item.velocidade) + ' a pé']);
     if (local === 'equipado' && estado?.level < item.nivel) linhas.push(['Estado', 'Bônus inativos no nível atual']);
   }
   linhas.push(['Peso', numeroItem(item.peso) + ' kg']);

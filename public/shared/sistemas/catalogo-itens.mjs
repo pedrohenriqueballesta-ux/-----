@@ -129,6 +129,10 @@ const equipamentos = [
   // (sem o ajuste de chefe, ver DROPS_SEM_AJUSTE). Lendárias: não vendem ao NPC. Vida/s e recarga em EXTRAS_EQUIPAMENTO.
   // Preço base igual ao da Lâmina da Grande Cratera (referência do Market). Valores PROVISÓRIOS.
   ["luvas-super-c17","Luvas do Super C17",1.5,26000,"lendario","arma",690,20,7,80,{"superC17":0.05}],
+  // Armadura do C17 Infernal (pedido de 15/12/2026): 5% exatos no C17 Infernal, chefe de task de luta ÚNICA por
+  // personagem; ou seja, ~1 em cada 20 personagens a ganha, os outros só pelo Market. Lendária (sem venda ao NPC).
+  // Vida/s +4 e velocidade a pé +30 em EXTRAS_EQUIPAMENTO. Preço base da Lâmina da Grande Cratera. PROVISÓRIO.
+  ["armadura-c17-infernal","Armadura do C17 Infernal",5,26000,"lendario","peito",690,50,7,0,{"c17Infernal":0.05}],
   ["botas-missao","Botas de Patrulha",0.85,38,"comum","botas",5,1,0.24,0,"#patrulha-inicial"],
   ["armadura-missao","Armadura de Patrulha Saiyajin",2.4,85,"incomum","peito",5,4,0.32,0,"#patrulha-inicial"],
 ];
@@ -140,10 +144,14 @@ const escalaDropEquipamento = { comum: .35, incomum: .22, raro: .10, epico: .08,
 const escalaVendaMaterial = { comum: .68, incomum: .56, raro: .50 };
 
 // Itens cuja chance de drop já é a final (não passa pela escala de chefe/raridade).
-const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17']);
+const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal']);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
-const EXTRAS_EQUIPAMENTO = { 'luvas-super-c17': { hpPorSegundo: 5, reducaoRecarga: .01 } };
+// `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
+const EXTRAS_EQUIPAMENTO = {
+  'luvas-super-c17': { hpPorSegundo: 5, reducaoRecarga: .01 },
+  'armadura-c17-infernal': { hpPorSegundo: 4, velocidade: 30 }   // pedido de 15/12/2026, PROVISÓRIO
+};
 
 function calibrarDrops(id, tipo, raridade, fonte) {
   return Object.fromEntries(Object.entries(fonte).map(([mob, chance]) => {
@@ -175,6 +183,7 @@ function registrar([id, nome, peso, precoBase, raridade, ...resto], tipo) {
     precoReferencia: precoBase * (slot ? 3 : 2),
     raridade, tipo: consumo ? 'consumivel' : tipo, consumo, slot, nivel, defesa, kiPorSegundo, ataque,
     hpPorSegundo: EXTRAS_EQUIPAMENTO[id]?.hpPorSegundo ?? 0, reducaoRecarga: EXTRAS_EQUIPAMENTO[id]?.reducaoRecarga ?? 0,
+    velocidade: EXTRAS_EQUIPAMENTO[id]?.velocidade ?? 0,
     origem: Object.freeze(origem),
     icone: '/assets/inventario/novos/' + arte + '.png', negociavel: true
   });
@@ -220,6 +229,7 @@ export function descricaoItem(item) {
     if (item.ataque) dados.push(item.slot === 'arma' ? 'Atk ' + item.ataque + ' (ataque físico ×' + numero(1 + item.ataque / 50) + ')' : 'Ataque +' + item.ataque);
     if (item.hpPorSegundo) dados.push('Vida/s +' + numero(item.hpPorSegundo));
     if (item.reducaoRecarga) dados.push('Recarga das técnicas −' + numero(item.reducaoRecarga * 100) + '%');
+    if (item.velocidade) dados.push('Velocidade a pé +' + numero(item.velocidade));
   }
   if (Number.isFinite(item.precoNpc)) dados.push('Venda ao NPC ' + numero(item.precoNpc) + ' Z');
   return dados.join(' · ');
