@@ -829,6 +829,13 @@ function drawMiniSelf(x, y, facing, personagem) {
   mctx.fillStyle = '#fff'; mctx.fill(); mctx.strokeStyle = '#000'; mctx.lineWidth = 1.5; mctx.stroke();
   if (!desenharCabecaMinimapa(mctx, personagem, x, y, 16, true)) miniMarker(x, y, 4, '#ff2bd6');
 }
+// Chefe: halo dourado pulsando, para achar de longe, e a bolinha dourada com o mesmo contorno dos outros marcadores.
+function drawMiniChefe(x, y) {
+  const pulse = (performance.now() / 1300) % 1;
+  mctx.beginPath(); mctx.arc(x, y, 7 + pulse * 9, 0, Math.PI * 2);
+  mctx.strokeStyle = `rgba(255, 205, 60, ${0.85 * (1 - pulse)})`; mctx.lineWidth = 2; mctx.stroke();
+  miniMarker(x, y, 6, '#ffc83a');
+}
 function drawMiniPortal(x, y) {
   const image = art.nuvemTeleport;
   if (!image?.complete || !image.naturalWidth) { miniMarker(x, y, 3, '#62c7ff'); return; }
@@ -869,9 +876,16 @@ function drawMinimap(world = PLANETS.namek, area = null) {
   const hoveraveis = [];
   for (const o of portaisAqui()) { const x = X(o.x), y = Y(o.y); drawMiniPortal(x, y); hoveraveis.push({ x, y, raio: 9, texto: destinosDoPortal(o) }); }
   for (const mob of snapshot.mobs) {
+    if (mob.chefe) continue;   // chefes vêm depois, por cima, em dourado
     const x = X(mob.x), y = Y(mob.y);
     if (!desenharCabecaMinimapa(mctx, mob, x, y, grande(mob) ? 15 : 13)) miniMarker(x, y, grande(mob) ? 4 : 3, grande(mob) ? '#ff9369' : '#d96049');
     hoveraveis.push({ x, y, raio: 7, texto: mob.name || 'Criatura' });
+  }
+  // Chefe vivo vira bolinha dourada por cima dos mobs (pedido do Pedro, 16/12/2026): nas hunts grandes ele se
+  // perdia entre as cabecinhas. Só chefe vivo vem no snapshot, então morto ou ainda não sorteado não aparece.
+  for (const mob of snapshot.mobs) if (mob.chefe) {
+    const x = X(mob.x), y = Y(mob.y); drawMiniChefe(x, y);
+    hoveraveis.push({ x, y, raio: 9, texto: mob.name || 'Chefe' });
   }
   for (const p of snapshot.players) if (p.id !== playerId) {
     const x = X(p.x), y = Y(p.y);
