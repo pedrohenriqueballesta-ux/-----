@@ -40,7 +40,9 @@ const equipamentos = [
   // Também 22% na Máquina do Pilaf (16/12/2026, chance final: DROPS_SEM_AJUSTE). PROVISÓRIO.
   ["faixa-treino","Faixa de Treino",0.18,35,"comum","cinto",8,3,0.2,0,{"guerreiro":0.015,"veterano":0.021,"maquinaPilaf":0.22}],
   ["armadura-bardock","Armadura de Bardock",6.2,1000,"raro","peito",96,20,1.4,0,{"bardock":0.0085,"reiVegeta":0.0014}],
-  ["bandana-bardock","Bandana de Bardock",0.22,480,"raro","cabeca",86,4,1.1,0,{"bardock":0.0135,"raditz":0.003}],
+  // Era "Bandana de Bardock" (nível 86, defesa 4). Pedido do Pedro, 16/12/2026: nome, nível 70, defesa 7 e 10% exatos
+  // no Comandante Sentinela BOSS (chance final em DROPS_SEM_AJUSTE). O id fica, para não perder as já obtidas. PROVISÓRIO.
+  ["bandana-bardock","Bandana de Guerreiro",0.22,480,"raro","cabeca",70,7,1.1,0,{"bardock":0.0135,"raditz":0.003,"subboss":0.1}],
   ["botas-bardock","Botas de Bardock",2.02,690,"raro","botas",90,8,0.75,0,{"bardock":0.0105,"raditz":0.0026,"nappa":0.0014}],
   ["calca-bardock","Calça de Bardock",1.9,560,"raro","calca",90,9,1.25,0,{"bardock":0.012,"raditz":0.0032}],
   ["botas-broly","Botas de Broly",2.35,1550,"epico","botas",135,15,1.6,0,{"broly":0.0065}],
@@ -103,7 +105,8 @@ const equipamentos = [
   ["capacete-hatchiyack","Capacete de Hatchiyack",1.49,395,"raro","cabeca",51,7,0.65,0,{"hatchiyack":0.012,"tsufuruGeneral":0.0032}],
   // Era item futuro (sem fonte); virou drop exclusivo da Máquina do Pilaf, 25% (16/12/2026). PROVISÓRIO.
   ["gi-goku-crianca","Gi de Goku Criança",1.56,164,"incomum","peito",20,4,0.58,0,{"maquinaPilaf":0.25}],
-  ["calca-goku-crianca","Calça de Goku Criança",0.73,110,"incomum","calca",16,3,0.4,0,"@Goku Criança"],
+  // Dropa do Yamcha BOSS com 15% (pedido do Pedro, 16/12/2026; chefe único, sem ajuste de raridade). PROVISÓRIO.
+  ["calca-goku-crianca","Calça de Goku Criança",0.73,110,"incomum","calca",16,3,0.4,0,{"yamchaBoss":0.15}],
   ["kimono-piccolo","Kimono de Piccolo",2.32,460,"raro","peito",38,7,1.1,0,{"nail":0.0045,"piccoloDaimaoh":0.0083,"neva":0.05}],
   ["botas-buu","Botas de Majin Buu",1.92,5700,"epico","botas",208,12,3.25,0,"@Majin Buu"],
   ["capacete-buu","Capuz de Majin Buu",0.85,5150,"epico","cabeca",205,9,3.1,0,"@Majin Buu"],
@@ -113,7 +116,8 @@ const equipamentos = [
   ["capa-piccolo","Manto de Piccolo",2.95,700,"raro","peito",40,9,1.3,0,{"nail":0.0033,"piccoloDaimaoh":0.0058,"neva":0.04,"boss":0.14}],
   ["capa-daimaoh","Manto de Piccolo Daimaoh",3.35,960,"raro","peito",45,12,1.12,0,{"piccoloDaimaoh":0.0057,"neva":0.022}],
   ["turbante-piccolo","Turbante de Piccolo",0.54,290,"incomum","cabeca",32,3,0.8,0,{"nail":0.0135,"piccoloDaimaoh":0.021,"neva":0.06,"boss":0.27}],
-  ["calca-piccolo","Calça de Piccolo",1.31,350,"raro","calca",36,5,0.91,0,{"nail":0.011,"piccoloDaimaoh":0.0165,"neva":0.055}],
+  // Também no Comandante Sentinela BOSS, 6% exatos (pedido do Pedro, 16/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
+  ["calca-piccolo","Calça de Piccolo",1.31,350,"raro","calca",36,5,0.91,0,{"nail":0.011,"piccoloDaimaoh":0.0165,"neva":0.055,"subboss":0.06}],
   ["armadura-raditz","Armadura de Raditz",6.4,820,"raro","peito",84,17,1.03,0,{"raditz":0.0125,"nappa":0.0024,"bardock":0.0045}],
   ["botas-saiyajin","Botas Saiyajins",1.83,320,"incomum","botas",60,7,0.58,0,{"nappa":0.0265,"raditz":0.0315,"bardock":0.031,"reiVegeta":0.046}],
   ["scouter-bardock","Scouter Azul de Bardock",0.38,720,"raro","cabeca",102,7,1.53,0,{"bardock":0.007,"reiVegeta":0.0026}],
@@ -157,7 +161,7 @@ const escalaVendaMaterial = { comum: .68, incomum: .56, raro: .50 };
 
 // Itens cuja chance de drop já é a final (não passa pela escala de chefe/raridade). "item:mob" vale só para aquele mob
 // (a Faixa de Treino segue escalada nos Namekianos e tem 22% exatos na Máquina do Pilaf).
-const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'gi-goku-crianca', 'faixa-treino:maquinaPilaf']);
+const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'gi-goku-crianca', 'faixa-treino:maquinaPilaf', 'calca-piccolo:subboss', 'bandana-bardock:subboss']);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).

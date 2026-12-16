@@ -3,7 +3,10 @@ import { TIPOS_CHEFE } from './recompensas-mobs.mjs';
 import { CHEFES_PESSOAIS_BESTIARIO, abatesDeChefeUnico, chaveBestiario } from './progresso-bestiario.mjs';
 
 export const idBossColetivo = especie => 'world-boss:' + especie;
-export const chefeDoCatalogo = mob => TIPOS_CHEFE.has(mob.type);
+// Subchefe conta só para o Bestiário, não para o Bosstiário (pedido do Pedro, 16/12/2026).
+export const SO_BESTIARIO = new Set(['subboss']);
+const chefeDoBosstiario = tipo => TIPOS_CHEFE.has(tipo) && !SO_BESTIARIO.has(tipo);
+export const chefeDoCatalogo = mob => chefeDoBosstiario(mob.type);
 const tipoDaFicha = id => id.slice(id.indexOf(':') + 1);
 const inteiro = valor => Number.isSafeInteger(valor) && valor >= 0 ? valor : 0;
 const melhorias = Object.entries(BOSSTIARIO.melhorias);
@@ -44,7 +47,7 @@ export function abatesBoss(p, id) {
 }
 
 export function estadoBosstiario(p) {
-  const ids = [...Object.keys(p.bestiarioAbates).filter(id => TIPOS_CHEFE.has(tipoDaFicha(id))),
+  const ids = [...Object.keys(p.bestiarioAbates).filter(id => chefeDoBosstiario(tipoDaFicha(id))),
     ...Object.keys(p.bosstiario.coletivos)];
   const ganhos = [...ids].reduce((soma, id) => soma + progressoBoss(id, abatesBoss(p, id)).pontos, 0);
   const { gastos } = p.bosstiario;

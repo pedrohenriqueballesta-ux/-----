@@ -258,7 +258,8 @@ export const TEMPO_CHEFE_RARO = { tenshinhanBoss: CHEFE_RARO, neva: CHEFE_RARO, 
   freezaTerceira: { minimo: 3 * 3600, maximo: 6 * 3600 } };
 export function janelaRenascimento(tipo, area) {
   if (TEMPO_CHEFE_RARO[tipo]) return TEMPO_CHEFE_RARO[tipo];
-  if (tipo === 'subboss') return { minimo: 60, maximo: 60 };
+  // Comandante Sentinela BOSS: volta a cada 30 min (pedido do Pedro, 16/12/2026; era 1 min).
+  if (tipo === 'subboss') return { minimo: 30 * 60, maximo: 30 * 60 };
   const nivel = areaPorId(area)?.nivel?.[0];
   if (nivel == null) return { minimo: 12, maximo: 12 };
   if (nivel < 100) return { minimo: 40, maximo: 55 };
