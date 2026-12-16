@@ -26,8 +26,9 @@ test('Armadura do C17 Infernal: lendária, peito, 5% exatos no C17 Infernal e se
   assert.equal(dropsEspecificos('c17Infernal').find(d => d.item === ID).chance, .05);
   assert.equal(itemElegivelVendaNpc(ID), false);
   assert.equal(descricaoItem(item), 'Lendário · Peso 5 kg · Nível 690 · Defesa +50 · Ki/s +7 · Vida/s +4 · Velocidade a pé +30');
-  // A armadura mais forte que dá para obter.
-  const peitos = Object.values(NOVOS_ITENS).filter(i => i.slot === 'peito' && i.origem.drops && i.id !== ID);
+  // Mais forte que qualquer peito obtível, exceto a Armadura da Força Freeza (52): de propósito, o Freeza é o peito
+  // "casca grossa" e a do C17 Infernal é utilidade (velocidade), decisão de 15/12/2026.
+  const peitos = Object.values(NOVOS_ITENS).filter(i => i.slot === 'peito' && i.origem.drops && i.id !== ID && i.id !== 'armadura-freeza');
   assert.ok(peitos.every(i => i.defesa < item.defesa));
 });
 

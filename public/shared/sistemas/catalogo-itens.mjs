@@ -68,11 +68,17 @@ const equipamentos = [
   ["espada-janemba","Espada de Janemba",5.7,29000,"lendario","arma",265,5,4.5,49,"@Janemba"],
   // Set da Força Freeza (Pedro, 10/12/2026): a chance da peça acompanha a força da forma. O Freeza 3ª Forma, mais forte,
   // fica como estava; o Freeza BOSS, mais fraco, derruba 10% menos (×0,9).
-  ["armadura-freeza","Armadura da Força Freeza",6.71,4600,"epico","peito",140,26,2.55,0,{"freezaBoss":0.18,"freezaTerceira":0.2}],
-  ["botas-freeza","Botas da Força Freeza",2.31,2250,"epico","botas",122,14,1.8,0,{"freezaBoss":0.216,"freezaTerceira":0.24}],
-  ["capacete-freeza","Capacete da Força Freeza",1.78,2150,"epico","cabeca",121,13,1.72,0,{"freezaBoss":0.225,"freezaTerceira":0.25}],
+  // Rebalanceamento (pedido de 15/12/2026): cada peça custa ~3.000–3.700 h de caça (chefes Lendários do sorteio), então
+  // os atributos seguem a dificuldade de obter, não o nível (o nível de uso será ajustado depois), com atributos extras
+  // em EXTRAS_EQUIPAMENTO. Identidade (decisão de 15/12/2026): o set Freeza é o "casca grossa" (mais
+  // defesa, de propósito acima da Armadura do C17 Infernal); a do C17 é utilidade (velocidade para PvP futuro e para
+  // chegar antes nos mobs, o que sobe o XP/h). Antes: armadura 26 / 2,55 · botas 14 / 1,8 · capacete 13 / 1,72 · cintura 10 / 1,32. PROVISÓRIO.
+  ["armadura-freeza","Armadura da Força Freeza",6.71,4600,"epico","peito",140,52,7.5,0,{"freezaBoss":0.18,"freezaTerceira":0.2}],
+  ["botas-freeza","Botas da Força Freeza",2.31,2250,"epico","botas",122,41,7.2,0,{"freezaBoss":0.216,"freezaTerceira":0.24}],
+  ["capacete-freeza","Capacete da Força Freeza",1.78,2150,"epico","cabeca",121,24,6,0,{"freezaBoss":0.225,"freezaTerceira":0.25}],
   // Peça da Força Freeza: só do Freeza BOSS (Pedro, 01/12/2026: saiu de Dodoria e Zarbon).
-  ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"raro","calca",116,10,1.32,0,{"freezaBoss":0.198,"freezaTerceira":0.22}],
+  // Rebalanceada com o set (15/12/2026): defesa 10 → 36, Ki/s 1,32 → 6,6, mais velocidade a pé e recarga. PROVISÓRIO.
+  ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"raro","calca",116,36,6.6,0,{"freezaBoss":0.198,"freezaTerceira":0.22}],
   ["colete-fusao","Colete Metamoru",2.85,14000,"epico","peito",220,21,5.4,0,"@Gogeta ou Gotenks"],
   ["calca-fusao","Calça Metamoru",1.48,14500,"epico","calca",222,19,4.8,0,"@Gogeta ou Gotenks"],
   ["botas-futuro","Botas do Futuro",1.76,1750,"raro","botas",123,11,2.05,0,"@Trunks do Futuro"],
@@ -148,9 +154,16 @@ const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal']);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
+// `defesaPercentual` (fração: .02 = 2%) multiplica só a defesa do personagem (a da vocação), como um rank de Defesa do
+// treino (ponto de bestiário); NÃO vale sobre a defesa das peças, que é somada depois.
 const EXTRAS_EQUIPAMENTO = {
   'luvas-super-c17': { hpPorSegundo: 5, reducaoRecarga: .01 },
-  'armadura-c17-infernal': { hpPorSegundo: 4, velocidade: 30 }   // pedido de 15/12/2026, PROVISÓRIO
+  'armadura-c17-infernal': { hpPorSegundo: 4, velocidade: 30 },   // pedido de 15/12/2026, PROVISÓRIO
+  // Set da Força Freeza (rebalanceamento de 15/12/2026), PROVISÓRIO.
+  'armadura-freeza': { hpPorSegundo: 5, defesaPercentual: .02 },
+  'saia-freeza': { velocidade: 10, reducaoRecarga: .005 },
+  'botas-freeza': { velocidade: 15, hpPorSegundo: 3 },
+  'capacete-freeza': { reducaoRecarga: .005, defesaPercentual: .02 }
 };
 
 function calibrarDrops(id, tipo, raridade, fonte) {
@@ -183,7 +196,7 @@ function registrar([id, nome, peso, precoBase, raridade, ...resto], tipo) {
     precoReferencia: precoBase * (slot ? 3 : 2),
     raridade, tipo: consumo ? 'consumivel' : tipo, consumo, slot, nivel, defesa, kiPorSegundo, ataque,
     hpPorSegundo: EXTRAS_EQUIPAMENTO[id]?.hpPorSegundo ?? 0, reducaoRecarga: EXTRAS_EQUIPAMENTO[id]?.reducaoRecarga ?? 0,
-    velocidade: EXTRAS_EQUIPAMENTO[id]?.velocidade ?? 0,
+    velocidade: EXTRAS_EQUIPAMENTO[id]?.velocidade ?? 0, defesaPercentual: EXTRAS_EQUIPAMENTO[id]?.defesaPercentual ?? 0,
     origem: Object.freeze(origem),
     icone: '/assets/inventario/novos/' + arte + '.png', negociavel: true
   });
@@ -230,6 +243,7 @@ export function descricaoItem(item) {
     if (item.hpPorSegundo) dados.push('Vida/s +' + numero(item.hpPorSegundo));
     if (item.reducaoRecarga) dados.push('Recarga das técnicas −' + numero(item.reducaoRecarga * 100) + '%');
     if (item.velocidade) dados.push('Velocidade a pé +' + numero(item.velocidade));
+    if (item.defesaPercentual) dados.push('Defesa do personagem +' + numero(item.defesaPercentual * 100) + '%');
   }
   if (Number.isFinite(item.precoNpc)) dados.push('Venda ao NPC ' + numero(item.precoNpc) + ' Z');
   return dados.join(' · ');

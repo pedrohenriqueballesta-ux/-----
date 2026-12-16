@@ -43,13 +43,16 @@ export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade 
   const treino = bonusAtributosTreino(treinamento);
   if (treino.vida) stats.hp = Math.round(stats.hp * (1 + treino.vida));
   if (treino.kiMaximo) stats.ki = Math.round(stats.ki * (1 + treino.kiMaximo));
-  if (treino.defesa) stats.defense *= 1 + treino.defesa;   // Só a defesa da vocação; equipamentos somam depois.
+  // Peças válidas (nível atingido). A "% de defesa" das peças (Força Freeza) soma com o treino de Defesa e, como ele,
+  // multiplica só a defesa da vocação; a defesa fixa das peças soma depois.
+  const itens = Object.values(equipamentos ?? {}).map(id => NOVOS_ITENS[id]).filter(item => item && item.nivel <= level);
+  const defesaPercentual = itens.reduce((total, item) => total + (item.defesaPercentual || 0), 0);
+  if (treino.defesa || defesaPercentual) stats.defense *= 1 + treino.defesa + defesaPercentual;
+  if (defesaPercentual) stats.defesaPercentual = defesaPercentual;
   if (treino.velocidade) stats.mobility += treino.velocidade;
   if (bonusCapacidade || treino.capacidade) stats.capacity *= 1 + bonusCapacidade / 100 + treino.capacidade;
   stats.atkArma = 0;
-  for (const id of Object.values(equipamentos ?? {})) {
-    const item = NOVOS_ITENS[id];
-    if (!item || item.nivel > level) continue;
+  for (const item of itens) {
     stats.defense += item.defesa;
     // Arma: Atk multiplicador do ataque físico. Luvas e manoplas (braço) continuam somando ataque fixo.
     if (item.slot === 'arma') stats.atkArma += item.ataque;
@@ -64,11 +67,11 @@ export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade 
 }
 
 export function atualizarAtributosEquipamento(p) {
-  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, mobility } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
+  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, defesaPercentual, mobility } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
   // mobility já vem com o treino e com a velocidade dos equipamentos, calculada do zero (não acumula).
   Object.assign(p.stats, { attack, defense, kiEquipamento, atkArma, mobility });
   // Atributos raros: presentes só com a peça equipada; ao tirar, saem de stats (nada fica acumulado).
-  for (const [chave, valor] of [['hpEquipamento', hpEquipamento], ['reducaoRecarga', reducaoRecarga]])
+  for (const [chave, valor] of [['hpEquipamento', hpEquipamento], ['reducaoRecarga', reducaoRecarga], ['defesaPercentual', defesaPercentual]])
     if (valor) p.stats[chave] = valor; else delete p.stats[chave];
 }
 

@@ -230,6 +230,8 @@ export function detalhesItem(id, estado, local = 'mochila') {
     if (item.hpPorSegundo) linhas.push(['Regeneração de vida', '+' + numeroItem(item.hpPorSegundo) + ' HP/s']);
     if (item.reducaoRecarga) linhas.push(['Recarga das técnicas', '−' + numeroItem(item.reducaoRecarga * 100) + '% em todas as técnicas']);
     if (item.velocidade) linhas.push(['Velocidade de movimento', '+' + numeroItem(item.velocidade) + ' a pé']);
+    // Diferente da Defesa da peça (valor fixo): multiplica a defesa do personagem, como um rank de Defesa do treino.
+    if (item.defesaPercentual) linhas.push(['Defesa do personagem', '+' + numeroItem(item.defesaPercentual * 100) + '% (como o treino de Defesa)']);
     if (local === 'equipado' && estado?.level < item.nivel) linhas.push(['Estado', 'Bônus inativos no nível atual']);
   }
   linhas.push(['Peso', numeroItem(item.peso) + ' kg']);
