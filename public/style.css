@@ -1045,7 +1045,8 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
   border:1px solid #436481;border-radius:8px;background:#122b46;color:#cbd9e8;font-size:11px;overflow-wrap:anywhere; }
 .daily-cartao strong { display:block;font-size:12px;max-inline-size:100%; }
 .daily-arte { display:grid;place-items:center;inline-size:40px;block-size:40px;max-inline-size:100%;overflow:hidden; }
-.daily-arte > img {
+/* O ícone da Poção de XP (catálogo premium) vira canvas em icones-animados.mjs: mesmo tamanho do img. */
+.daily-arte > img, .daily-arte > canvas {
   display:block;inline-size:36px;block-size:36px;max-inline-size:100%;max-block-size:100%;
   object-fit:contain;image-rendering:pixelated;
 }
@@ -1063,6 +1064,11 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .daily-aviso { position:fixed;z-index:95;right:18px;bottom:84px;border:1px solid #e4b548;padding:10px 14px;
   background:#152e49;color:#ffe0a0;border-radius:8px;cursor:pointer; }
 .daily-aviso[hidden] { display:none; }
+/* Dia de escolha da recompensa diária: divide as poções entre energia e Ki (16/12/2026). */
+.daily-escolha { display:grid;gap:6px;justify-items:center;padding:8px 10px;border:1px solid #ffd474;border-radius:6px;background:#1a3150;color:#fff2c9; }
+.daily-escolha[hidden] { display:none; }
+.daily-escolha input[type="range"] { inline-size:min(100%,320px);accent-color:#ffc83a; }
+.daily-escolha-rotulos { display:flex;gap:18px;font-size:13px; }
 @container (max-width:650px) { .daily-grade { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @container (max-width:470px) { .daily-grade { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @container (max-width:300px) { .daily-grade { grid-template-columns:repeat(2,minmax(0,1fr)); } }

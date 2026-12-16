@@ -69,7 +69,7 @@ export function restaurarCreditoTreinoChefes(valor, abates) {
 }
 
 function saldo(p, especies) {
-  let ganhos = p.creditoTreinoChefes ?? 0;
+  let ganhos = (p.creditoTreinoChefes ?? 0) + (p.creditoTreinoDaily ?? 0);
   for (const [tipo, abates] of especies) if (!TIPOS_CHEFE.has(tipo)) ganhos += marcosDaEspecie(abates).pontos;
   const investidos = Object.values(p.treinamento.ranks).reduce((total, rank) => total + rank * TREINAMENTO.custo, 0);
   return { ganhos, investidos, disponiveis: Math.max(0, ganhos - investidos) };

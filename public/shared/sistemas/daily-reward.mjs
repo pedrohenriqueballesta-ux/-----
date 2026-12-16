@@ -35,8 +35,11 @@ function progresso(dados,agora){
  const diaUltimo=ultimo?diaLocal(ultimo):null;
  const resgatada=(diaUltimo!==null&&diaUltimo>=j.dia)||dados?.legado===Math.floor(agora/DIA);
  const sequencia=diaUltimo!==null&&j.dia-diaUltimo<=1+config.toleranciaDias?inteiro(dados.sequencia):0;
- const diaCiclo=sequencia?((sequencia-1)%config.ciclo.length)+1:0;
- return {...j,resgatada,sequencia,diaCiclo,proximo:sequencia%config.ciclo.length+1};
+ // Trilha separada da sequência, como no Tibia (decisão do Pedro, 16/12/2026): o dia do ciclo vem do total de
+ // resgates da conta, que só anda resgatando e nunca zera. Faltar um dia zera a sequência (e os bônus de frequência),
+ // mas o jogador continua a trilha de onde parou. Pular etapa continua impossível.
+ const total=inteiro(dados?.total),diaCiclo=total?((total-1)%config.ciclo.length)+1:0;
+ return {...j,resgatada,sequencia,diaCiclo,proximo:total%config.ciclo.length+1};
 }
 export function bonusDaily(p,agora=Date.now(),estado){
  const dados=p.dailyReward;
@@ -75,25 +78,39 @@ export function previaDaily(p,agora,{sequencia=0,dias=0}={}){
  const dailyReward={sequencia:n,recorde:n,total:n,ciclos:Math.floor(n/7),primeiro:n?agora-(n-1)*DIA:null,ultimo:n?agora:null};
  return resumoDaily({...p,godmode:false,salaTreino:null,dailyReward},atual);
 }
-export function resgatarDaily(p,agora,gravar){
+// Recompensa de escolha (dia 1): o jogador divide o total entre os itens permitidos; a soma tem de fechar o total.
+// Devolve só as quantidades positivas, ou null quando a divisão enviada não vale.
+export function itensDaEscolha(regra,escolha){
+ if(!escolha||typeof escolha!=='object'||Array.isArray(escolha))return null;
+ const itens={};let soma=0;
+ for(const [id,q] of Object.entries(escolha)){
+  if(!regra.itens.includes(id)||!Number.isSafeInteger(q)||q<0)return null;
+  soma+=q;if(q)itens[id]=q;
+ }
+ return soma===regra.total?itens:null;
+}
+export function resgatarDaily(p,agora,gravar,escolha){
  if(!p.dailyReward||p.godmode||p.salaTreino)return {ok:false,codigo:'indisponivel'};
  const dados=p.dailyReward,estado=progresso(dados,agora);
  if(estado.resgatada)return {ok:false,codigo:'resgatada'};
- const r=recompensaDoNivel(config.ciclo[estado.proximo-1],p.level),itens=r.itens??{};
+ const r=recompensaDoNivel(config.ciclo[estado.proximo-1],p.level);
+ const itens=r.escolha?itensDaEscolha(r.escolha,escolha):r.itens??{};
+ if(!itens)return {ok:false,codigo:'escolha'};
  if((r.requisitoNivel??1)>p.level)return {ok:false,codigo:'nivel'};
  if(saldoReal(p)+(r.zeni??0)>MAX_ZENI_NORMAL||!mochilaComporta(p,itens))return {ok:false,codigo:'espaco'};
- const inventario={...p.inventory},slots=p.slots,zeni=p.zeni,anterior={...dados};
+ const inventario={...p.inventory},slots=p.slots,zeni=p.zeni,anterior={...dados},creditoTreino=p.creditoTreinoDaily;
  try{
   for(const [id,q] of Object.entries(itens))p.inventory[id]=(p.inventory[id]??0)+q;
   p.slots=reconciliarSlots(p);
   if(r.zeni)creditarZeni(p,r.zeni);
+  if(r.pontoTreino)p.creditoTreinoDaily=inteiro(p.creditoTreinoDaily)+r.pontoTreino;
   const sequencia=estado.sequencia+1;
   Object.assign(dados,{sequencia,recorde:Math.max(inteiro(dados.recorde),sequencia),total:inteiro(dados.total)+1,
    ciclos:inteiro(dados.ciclos)+Number(estado.proximo===config.ciclo.length),primeiro:dados.primeiro??agora,ultimo:agora});
   if(r.xp){dados.xpAte=agora+r.xp.duracaoMs;dados.xpPercentual=r.xp.percentual;}
   gravar();
  }catch(e){
-  p.inventory=inventario;p.slots=slots;p.zeni=zeni;Object.assign(dados,anterior);
+  p.inventory=inventario;p.slots=slots;p.zeni=zeni;p.creditoTreinoDaily=creditoTreino;Object.assign(dados,anterior);
   return {ok:false,codigo:'persistencia'};
  }
  return {ok:true};

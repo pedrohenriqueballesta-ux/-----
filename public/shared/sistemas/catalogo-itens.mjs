@@ -7,6 +7,9 @@ const recursos = [
   ["minerio","Aglomerado de Minério",0.22,27,"comum",{"guerreiro":0.22,"veterano":0.26,"ranged":0.22,"subboss":0.4,"broly":0.35,"tsufuruGuerreiro":0.27,"tsufuruGeneral":0.32,"roboMai":0.3,"roboShu":0.34,"roboPilaf":0.42,"maquinaPilaf":1,"androide18":0.43,"androide17":0.5,"androide16":0.6,"cellJr":0.3,"cellImperfeito":0.38,"taoCyborg":1,"tenshinhanBoss":1,"mestreTsuru":1,"c20":1,"cellSemiperfeito":0.6,"cellPerfeito":0.8,"androide17Pos":0.38,"androide18Pos":0.32}],
   // Saga do Cell (25/11/2026): o C20 derruba o Bilhete de Ouro do Dr. Gero (50%), que libera a primeira task. Leve e sem valor de venda alto.
   ["bilhete-laboratorio","Bilhete de Ouro do Dr. Gero",0.01,5,"raro",{"c20":0.5}],
+  // Prey Card (16/12/2026): vem da recompensa diária e fica guardado até o sistema de prey existir. Ícone provisório.
+  // Épico para não ter venda ao NPC nem cair no Vender Tudo.
+  ["prey-card","Prey Card",0.01,5,"epico","!recompensa-diaria"],
   ["antenas-namek","Antenas Namekuseijins",0.05,13,"comum",{"guerreiro":0.33,"veterano":0.34,"nail":0.42,"piccoloDaimaoh":0.38}],
   ["asas-namek","Asas de Inseto de Namek",0.03,6,"comum",{"inseto":0.36}],
   ["carne-oozaru","Carne de Oozaru",0.44,30,"epico",{"oozaru":0.48,"oozaruGuerreiro":0.6,"oozaruDourado":0.9}],

@@ -22,12 +22,18 @@ const textos={
  loot:['Chance relativa de loot','Relative loot chance','Probabilidad relativa de botín'],
  semHp:['Ainda não há recuperação natural de vida.','Natural health recovery is unavailable.','La recuperación natural de vida no está disponible.'],
  suprimentos:['Baú de suprimentos','Supply chest','Cofre de suministros'],
- itens:['itens','items','artículos']
+ itens:['itens','items','artículos'],
+ pocoes:['Poções','Potions','Pociones'],
+ pontoTreino:['+1 ponto de treino','+1 training point','+1 punto de entrenamiento'],
+ dividir:['Divida as poções','Split the potions','Reparte las pociones'],
+ escolha:['Divida as poções antes de resgatar.','Split the potions before claiming.','Reparte las pociones antes de reclamar.']
 };
 const nomesItens={
  'pocao-energia':['Energy Potion','Poción de energía'],ki:['Ki Potion','Poción de Ki'],
  seed30:['Senzu Bean 30%','Semilla del ermitaño 30%'],minerio:['Ore Cluster','Aglomerado de mineral'],
- 'cristal-vermelho':['Red Crystal','Cristal rojo'],food:['Ham','Jamón']
+ 'cristal-vermelho':['Red Crystal','Cristal rojo'],food:['Ham','Jamón'],
+ seed15:['Senzu Bean 15%','Semilla del ermitaño 15%'],'prey-card':['Prey Card','Prey Card'],
+ 'pocao-xp-10':['XP Potion · +10%','Poción de EXP · +10%'],'pocao-xp-15':['XP Potion · +15%','Poción de EXP · +15%']
 };
 const nomeItem=id=>nomesItens[id]?.[{en:0,es:1}[idiomaAtividades()]]??ITENS_NEGOCIAVEIS[id].nome;
 export const tDaily=id=>textos[id]?.[{'pt-BR':0,en:1,es:2}[idiomaAtividades()]??0]??id;
@@ -42,13 +48,26 @@ export function montarDaily(container,acao){
  resgatar.onclick=async()=>{
   if(resgatar.disabled)return;
   resgatar.disabled=true;
-  const r=await acao({type:'resgatarRecompensaDiaria'});
+  const divisao=escolhaAtual();
+  const r=await acao({type:'resgatarRecompensaDiaria',...(divisao?{escolha:divisao}:{})});
   status.textContent=tDaily(r?.ok?'confirmacao':r?.codigo??'indisponivel');
   if(!r?.ok)resgatar.disabled=!estado?.disponivel;
  };
  status.setAttribute('role','status');
+ // Dia de escolha (dia 1): um controle deslizante divide o total entre os dois itens; a soma sempre fecha o total.
+ const escolha=el('div',null,'daily-escolha'),deslizante=el('input'),rotulos=el('div',null,'daily-escolha-rotulos');
+ deslizante.type='range';deslizante.min='0';deslizante.step='1';deslizante.setAttribute('aria-label',tDaily('dividir'));
+ escolha.hidden=true;escolha.append(el('strong',tDaily('dividir')),deslizante,rotulos);
+ let regraEscolha=null;
+ const escolhaAtual=()=>{
+  if(!regraEscolha)return null;
+  const [a,b]=regraEscolha.itens,qa=Number(deslizante.value);
+  return {[a]:qa,[b]:regraEscolha.total-qa};
+ };
+ const mostrarEscolha=()=>{const e=escolhaAtual();if(e)rotulos.replaceChildren(...Object.entries(e).map(([id,q])=>el('span',q+' × '+nomeItem(id))));};
+ deslizante.oninput=mostrarEscolha;
  resumo.append(relogio);
- container.append(resumo,el('h3',tDaily('frequencia')),frequencia,el('h3',tDaily('ciclo')),ciclo,resgatar,status);
+ container.append(resumo,el('h3',tDaily('frequencia')),frequencia,el('h3',tDaily('ciclo')),ciclo,resgatar,status,escolha);
  let estado,base=0,assinatura='';
  function atualizarRelogio(){
   if(!estado)return;
@@ -83,10 +102,19 @@ export function montarDaily(container,acao){
   ciclo.replaceChildren(...premio.ciclo.map((r,i)=>{
    const n=i+1,e=n===dia?(premio.resgatada?'resgatada':'disponivel'):n<dia?'resgatada':'bloqueado';
    const itens=Object.entries(r.itens??{}).map(([id,q])=>q+' × '+nomeItem(id));
-   const valor=r.zeni?r.zeni+' Z':r.xp?'+'+r.xp.percentual+'% XP · '+r.xp.duracaoMs/60000+' min':itens.length>1
+   const valor=r.escolha?r.escolha.total+' × '+tDaily('pocoes'):r.pontoTreino?tDaily('pontoTreino'):r.zeni?r.zeni+' Z':r.xp?'+'+r.xp.percentual+'% XP · '+r.xp.duracaoMs/60000+' min':itens.length>1
     ?tDaily('suprimentos')+' · '+Object.values(r.itens).reduce((a,b)=>a+b,0)+' '+tDaily('itens'):itens[0];
-   return cartao(tDaily('dia')+' '+n,r.icone,valor,e,(itens.join(' · ')||valor)+' · '+tDaily(e));
+   const descricao=r.escolha?valor+' ('+r.escolha.itens.map(nomeItem).join(' / ')+')':itens.join(' · ')||valor;
+   return cartao(tDaily('dia')+' '+n,r.icone,valor,e,descricao+' · '+tDaily(e));
   }));
   resgatar.disabled=!premio.disponivel;
+  const regra=premio.disponivel?premio.ciclo[premio.proximo-1]?.escolha:null;
+  if(regra&&(!regraEscolha||regraEscolha.total!==regra.total)){
+   deslizante.max=String(regra.total);deslizante.value=String(Math.floor(regra.total/2));
+  }
+  regraEscolha=regra??null;escolha.hidden=!regra;
+  // O controle fica logo acima do botão, só no dia de escolha.
+  if(regra&&escolha.nextSibling!==resgatar&&container.insertBefore)container.insertBefore(escolha,resgatar);
+  mostrarEscolha();
  }};
 }

@@ -19,25 +19,29 @@ A branch local `feature/daily-reward-system` parte do commit `8455a15` e inclui 
 
 ## Ciclo e persistência
 
-`conta.dailyReward` contém a versão do formato, último resgate legado, sequência, recorde, total, ciclos, primeiro e último resgate em milissegundos UTC e prazo/percentual do XP temporário. A posição do ciclo é derivada de forma independente da sequência. Um resgate no Dia 7 fecha um ciclo, e o resgate seguinte entrega o Dia 1 enquanto preserva a sequência.
+`conta.dailyReward` contém a versão do formato, último resgate legado, sequência, recorde, total, ciclos, primeiro e último resgate em milissegundos UTC e prazo/percentual do XP temporário. A posição no ciclo (a trilha) vem do **total** de resgates da conta, não da sequência, como a Reward Lane do Tibia (decisão do Pedro, 16/12/2026): só anda resgatando e nunca zera, então o Dia 7 continua exigindo os seis anteriores, mas não em dias seguidos. Um resgate no Dia 7 fecha um ciclo, e o resgate seguinte entrega o Dia 1.
 
-Cada janela começa às 00h de Brasília no fuso IANA `America/Sao_Paulo`. A sequência continua até o jogador perder uma janela inteira. O próximo resgate começa no Dia 1 após uma interrupção. Recorde, ciclos e condecorações persistem. O XP temporário já entregue possui o próprio prazo. Saves legados não ganham sequência retroativa e um resgate legado no dia UTC corrente bloqueia um novo resgate durante esse dia UTC.
+Cada janela começa às 00h de Brasília no fuso IANA `America/Sao_Paulo`. A sequência continua até o jogador perder uma janela inteira. Depois de uma falta, a sequência recomeça (e com ela os bônus de frequência), mas o próximo resgate entrega o dia seguinte da trilha: resgatou o Dia 1 na quarta, faltou na quinta, pega o Dia 2 na sexta. Os Reward Jokers do Tibia (proteger a sequência) ficaram para depois. Recorde, ciclos e condecorações persistem. O XP temporário já entregue possui o próprio prazo. Saves legados não ganham sequência retroativa e um resgate legado no dia UTC corrente bloqueia um novo resgate durante esse dia UTC.
 
 A interface mostra a estimativa do tempo restante a partir da hora fornecida pelo servidor. O servidor calcula a janela, a recompensa, a elegibilidade e o destinatário. A ação de resgate ignora datas, recompensas e identificadores de personagem enviados no corpo do pedido. Inventário cheio impede a entrega sem consumir o direito diário. A primeira tentativa bem-sucedida marca a conta antes que outra solicitação possa resgatar a mesma janela. O diagnóstico local `dailyRewardDiagnostico` aceita uma sequência e um deslocamento em dias para devolver uma prévia isolada. Falhas persistentes podem ser simuladas pelo teste com gravador injetado.
 
-## Proposta de economia
+## Ciclo de recompensas (decisão do Pedro, 16/12/2026)
 
-| Dia | Entrega inicial | Referência |
+O ciclo antigo (poções avulsas, 500 Z, materiais, pacote e +5% XP por 60 min) foi trocado. Os **bônus de frequência não mudaram** e ficam para revisão futura.
+
+| Dia | Entrega | Observação |
 |---|---|---|
-| 1 | 2 Poções de Energia | 600 Z pelo preço de compra. Recuperação total de 200 HP em dois usos. |
-| 2 | 2 Poções de Ki | 500 Z pelo preço de compra. Recuperação total de 100 Ki em dois usos. |
-| 3 | 500 Z | Próximo dos 505 Z da primeira task de hunt. |
-| 4 | 2 Sementes 30% | 420 Z pelo preço de compra. |
-| 5 | 4 Aglomerados de Minério e 1 Cristal Vermelho | Materiais que já fazem parte do loot. |
-| 6 | 3 Presuntos, 2 Poções de Ki e 2 Poções de Energia | Pacote direto para a mochila, equivalente a 1.136 Z em compras; a mochila serve de ícone provisório. |
-| 7 | +5% XP de combate por 60 minutos corridos | Janela mais curta e percentual menor que os bônus das poções premium atuais. |
+| 1 | 50 poções, divididas pelo jogador entre Poção de Energia e Poção de Ki | Controle deslizante no painel; o servidor só aceita inteiros não negativos que somem 50 (`escolha` na ação `resgatarRecompensaDiaria`). Divisão inválida devolve `escolha` e não consome o dia. |
+| 2 | 1 Prey Card | Item novo `prey-card` na mochila, guardado para o sistema de prey que ainda virá. Épico para não ter venda ao NPC nem cair no Vender Tudo. **Ícone provisório** (carta roxa com mira, gerada por código). |
+| 3 | 1 Poção de XP · +10% | Item já existente (`pocao-xp-10`), entra na mochila. |
+| 4 | 100 Sementes dos Deuses 15% | `seed15`. |
+| 5 | 1 Prey Card | Igual ao Dia 2. |
+| 6 | 1 ponto de treino | Vai para o personagem que resgata (`creditoTreinoDaily`, salvo no personagem) e soma ao saldo do Treinamento, gasto onde o jogador quiser. |
+| 7 | 1 Poção de XP · +15% | Item já existente (`pocao-xp-15`), entra na mochila. |
 
-Os percentuais de frequência são acumulados por estágio. O Ki multiplica apenas a recuperação natural em repouso. A chance de loot multiplica relativamente cada rolagem elegível por 1,05, com teto de 100%. Zeni de abates usa arredondamento probabilístico para manter a média de +5% mesmo para ganhos pequenos. A frequência chega a +10% de XP de combate, ou +15% enquanto o prêmio temporário também está ativo. God Mode e Sala de Treino suspendem os efeitos Daily. O marco de +10% de HP permanece configurado e sem efeito até existir uma taxa natural de HP aprovada.
+O código do XP temporário (`xpAte`/`xpPercentual`) continua para não cortar bônus já entregues pelo ciclo antigo, mas nenhum dia novo o usa.
+
+Os percentuais de frequência são acumulados por estágio. O Ki multiplica apenas a recuperação natural em repouso. A chance de loot multiplica relativamente cada rolagem elegível por 1,05, com teto de 100%. Zeni de abates usa arredondamento probabilístico para manter a média de +5% mesmo para ganhos pequenos. A frequência chega a +10% de XP de combate. God Mode e Sala de Treino suspendem os efeitos Daily. O marco de +10% de HP permanece configurado e sem efeito até existir uma taxa natural de HP aprovada.
 
 ## Arquivos da entrega
 
