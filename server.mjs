@@ -7,6 +7,7 @@ import { mensagemEvento } from './public/render/hud/textos-atividades.mjs';
 import {NovidadesMain} from './server/novidades-main.mjs';
 import {vincularPasseConta} from './public/shared/sistemas/battle-pass.mjs';
 import {previaDaily,resgatarDaily,vincularDailyReward} from './public/shared/sistemas/daily-reward.mjs';
+import { acaoPrey, catalogoPrey } from './public/shared/sistemas/prey.mjs';
 import {EconomiaPremium} from './server/premium.mjs';
 import {Autenticacao,FalhaAuth,AUTH_CONFIG,digest} from './server/auth.mjs';
 import {conteudoEntrada} from './server/entrada-conteudo.mjs';
@@ -300,7 +301,7 @@ export async function createGameServer({
         const inimigos = bestiarioDoPersonagem(fichasComuns, p, especies);
         return json(res, 200, { revisao:p.bestiarioRevisao, inimigos, treinamento:estadoTreinamento(p, especies),
           chefes:catalogoBosstiario(p), bosstiario:estadoBosstiario(p),
-          acompanhado:fichaAcompanhada(p, especies) });
+          acompanhado:fichaAcompanhada(p, especies), prey:catalogoPrey() });
       }
       if (req.method === 'GET' && url.pathname === '/api/mercado') {mundo(req);return json(res,200,game.mercado.publico());}
       if(url.pathname==='/api/join')return json(res,401,{error:'autenticacaoObrigatoria'});
@@ -350,6 +351,12 @@ export async function createGameServer({
               try { gravarAgora(); }
               catch { p.bosstiario=antes; guardar(p); return json(res,503,{ok:false,reason:'Falha ao salvar a melhoria.'}); }
             }
+            return json(res, 200, resultado);
+          }
+          // Prey (16/12/2026): o servidor valida e sorteia; cards e Zeni saem da mochila e do saldo deste personagem.
+          if (data.aba === 'prey') {
+            const resultado = acaoPrey(p, data, { random: game.random, agora: game.agora() });
+            if (resultado.ok) await save();
             return json(res, 200, resultado);
           }
           if (data.aba === 'treinamento') {

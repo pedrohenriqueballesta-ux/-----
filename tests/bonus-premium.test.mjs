@@ -171,7 +171,8 @@ test('benefícios têm ícones próprios e a primeira recompensa do passe aponta
   const [id] = recompensaPasse(1, 'gratis').colecao;
   assert.equal(id, 'goku-natalino');
   assert.match(COLECIONAVEIS[id].imagem, /goku-natalino-icone\.png$/);
-  assert.equal(new Set(iconFiles).size, 5);
+  // 3 poções de XP, 2 extensores e o pacote de 10 Prey Cards (16/12/2026).
+  assert.equal(new Set(iconFiles).size, 6);
   for (const imagem of [...iconFiles, COLECIONAVEIS[id].imagem]) {
     assert.ok(existsSync(new URL('../public' + imagem, import.meta.url)), imagem);
   }

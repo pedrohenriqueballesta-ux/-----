@@ -11,6 +11,40 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
+## Prey — ícones de alvo (escolher criatura) e dados (trocar bônus) (16/12/2026) — pasta `~/Desktop/Prey - alvo e dados - pedir ao GPT/`
+
+Anexar `ANEXAR 1 - referencia do alvo.jpg`, `ANEXAR 2 - referencia dos dados.jpg` e `ANEXAR 3` (cópia de
+`public/assets/hud/bestiario.png`, referência de estilo: pixel art da HUD). Fundo magenta para recortar.
+
+```
+Vou precisar de 2 ÍCONES para os botões de uma janela do meu jogo de Dragon Ball. Gere UM ícone por vez e, depois do primeiro, espere eu escrever "próxima".
+
+Imagens anexas:
+- ANEXAR 1 (alvo de dardos): referência do OBJETO do ícone 1.
+- ANEXAR 2 (dois dados): referência do OBJETO do ícone 2.
+- ANEXAR 3 (livro do Bestiário): referência EXATA do ESTILO. É um ícone que já está no jogo. Os dois ícones novos precisam parecer da mesma coleção dele.
+
+Estilo (igual à ANEXAR 3): pixel art de jogo retrô, pixels grandes e bem definidos, contorno preto grosso em volta de todo o objeto, cores vivas e saturadas, sombreamento simples em 2 ou 3 tons e um brilho claro no alto. NÃO é ilustração pintada nem foto realista: use as ANEXAR 1 e 2 só para saber como é o objeto, e desenhe tudo no estilo da ANEXAR 3.
+
+ÍCONE 1 — Alvo com dardos (botão "escolher a criatura"):
+um alvo de dardos redondo visto de frente, como na ANEXAR 1: anel externo preto, gomos alternando preto e branco-creme, anéis finos alternando vermelho e verde, e o centro (mosca) vermelho com borda verde. Dois dardos cravados bem na mosca, vindo do canto superior direito, inclinados, com as penas (aletas) em vermelho e amarelo-dourado. SEM os números em volta do alvo e sem nenhum texto. Simplifique: no máximo 10 gomos e os anéis grossos o bastante para continuar legíveis pequenos.
+
+ÍCONE 2 — Dois dados (botão "trocar o bônus"):
+dois dados brancos de cantos arredondados, como na ANEXAR 2, um um pouco atrás e acima do outro, inclinados como se tivessem acabado de rolar. Pontos pretos bem marcados: o da frente mostrando 5 na face de cima, o de trás mostrando 6 na face da frente. Sombra cinza-azulada nas faces laterais para dar volume e um brilho branco no alto. Duas ou três pequenas linhas de movimento atrás deles, mostrando que estão rolando. Sem texto.
+
+Regras para os dois:
+- Imagem quadrada 1024x1024.
+- Fundo inteiro em magenta puro (#FF00FF), liso, sem degradê, sem textura, sem sombra no chão: eu recorto esse fundo para virar transparente. Não use magenta, rosa ou roxo no objeto.
+- O objeto centralizado, ocupando cerca de 80% da imagem, com uma margem de magenta em volta, sem encostar nas bordas.
+- Sem moldura, sem quadrado ou círculo de fundo atrás do objeto: só o objeto sobre o magenta.
+- Legível em tamanho bem pequeno: o ícone aparece com cerca de 32 px no jogo. Formas grandes e simples, poucos detalhes finos.
+- Sem texto, letras, números ou marca d'água.
+- Os dois com o mesmo tamanho de pixel, a mesma grossura de contorno e a mesma iluminação (luz vindo de cima à esquerda). A partir do segundo, use o primeiro que você gerou como referência de traço e acabamento.
+```
+
+Integração: recortar o magenta, reduzir para 128×128 e salvar em `public/assets/prey/alvo.png` e `dados.png`; trocar o
+🎯 e o ✦ dos botões da aba Prey (`public/render/hud/prey-hud.mjs`).
+
 ## Freeza 3ª Forma — explosão da Supernova (09/12/2026), FEITA (veio 1024×1024 certinho) — pasta `~/Desktop/Freeza 3a Forma - Supernova - pedir ao GPT/`
 
 A 6ª folha (pose) já chegou e está no jogo; a bola reaproveita `freeza-supernova-bola.webp` do Freeza BOSS. Falta só a

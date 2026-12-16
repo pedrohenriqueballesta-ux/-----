@@ -5,6 +5,7 @@ import { aplicarRaridadeItem, marcarItemInspecionavel, nomeComRaridade } from '.
 import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
 import { tradutor } from '../../client/i18n.mjs';
 import { instalarTreinamento } from './treinamento-hud.mjs';
+import { instalarPrey } from './prey-hud.mjs';
 import { TREINAMENTO } from '../../shared/tecnicas/treinamento-config.mjs';
 import { fecharOutrasJanelas } from './janelas-hud.mjs';
 
@@ -62,7 +63,7 @@ export function retrato(tipo) {
   return canvas;
 }
 
-export function instalarBestiario(obterSnapshot, api) {
+export function instalarBestiario(obterSnapshot, api, abrirStore) {
   let catalogo=null,selecionado=null,carregando=false;
   let fichas=null, modoBoss=false;
   const preferenciasFicha = new Map();
@@ -129,6 +130,9 @@ export function instalarBestiario(obterSnapshot, api) {
   const treino=instalarTreinamento({ criar, painel:painelTreino, t, numero:numeroLocal,
     comprar: dados => api({ aba:'treinamento', ...dados }), atualizarSaldo: texto => { pontos.textContent=texto; } });
   const painelItens=criar('section',null,'enciclopedia-painel');painelItens.id='enciclopediaItens';painelItens.hidden=true;
+  // Prey (16/12/2026): aba depois de Itens, no lugar marcado pelo Pedro.
+  const painelPrey=criar('section',null,'enciclopedia-painel prey-painel');painelPrey.id='enciclopediaPrey';painelPrey.hidden=true;
+  const prey=instalarPrey({ criar, painel:painelPrey, acao:api, retrato, numero:numeroLocal, abrirStore });
   const grade=criar('div',null,'enciclopedia-grade-itens');painelItens.append(grade);
   const itens = [
     ...Object.values(ITENS_NEGOCIAVEIS),
@@ -182,16 +186,17 @@ export function instalarBestiario(obterSnapshot, api) {
     }
   }
   function selecionarAba(nome) {
-    painelBestiario.hidden=nome!=='bestiario';painelBoss.hidden=nome!=='bosstiario';painelItens.hidden=nome!=='itens';painelTreino.hidden=nome!=='treinamento';
+    painelBestiario.hidden=nome!=='bestiario';painelBoss.hidden=nome!=='bosstiario';painelItens.hidden=nome!=='itens';painelTreino.hidden=nome!=='treinamento';painelPrey.hidden=nome!=='prey';
     for (const botao of abas.children) botao.setAttribute('aria-pressed',String(botao.dataset.enciclopediaAba===nome));
     if (nome==='bestiario' || nome==='bosstiario') selecionarCatalogo(nome==='bosstiario');
     if (nome==='itens' && !itensMontados) { mostrarItens();itensMontados=true; }
+    if (nome==='prey') prey.atualizar(obterSnapshot()?.self?.prey);
   }
-  for (const [nome,rotulo,id] of [['bestiario','Bestiário',painelBestiario.id],['bosstiario','Bosstiário',painelBoss.id],['treinamento',t('treinoAba'),painelTreino.id],['itens','Itens',painelItens.id]]) {
+  for (const [nome,rotulo,id] of [['bestiario','Bestiário',painelBestiario.id],['bosstiario','Bosstiário',painelBoss.id],['treinamento',t('treinoAba'),painelTreino.id],['itens','Itens',painelItens.id],['prey','Prey',painelPrey.id]]) {
     const botao=criar('button',rotulo);botao.type='button';botao.dataset.enciclopediaAba=nome;
     botao.setAttribute('aria-controls',id);botao.onclick=()=>selecionarAba(nome);abas.append(botao);
   }
-  janela.append(header,abas,painelBestiario,painelBoss,painelTreino,painelItens);document.body.append(janela);
+  janela.append(header,abas,painelBestiario,painelBoss,painelTreino,painelItens,painelPrey);document.body.append(janela);
   const tabela = pares => {const dl=criar('dl');for(const [k,v]of pares)dl.append(criar('dt',k),criar('dd',v));return dl;};
   function atualizarControleAcompanhamento() {
     if (!controleAcompanhamento) return;
@@ -340,6 +345,7 @@ export function instalarBestiario(obterSnapshot, api) {
       versaoTreino = dados.treinamento.versao;
       treino.aplicar(dados.treinamento);
       boss.aplicar(dados.bosstiario);
+      prey.aplicarCatalogo(dados.prey);
       versaoBoss = boss.versao();
       treino.zonaSegura(obterSnapshot()?.self?.treinamentoZonaSegura ?? dados.treinamento.podeRedistribuir);
       const rolagem = detalhe.scrollTop;
@@ -398,10 +404,11 @@ export function instalarBestiario(obterSnapshot, api) {
       treino.focar(tecnica);
     },
     atualizar() {
-      if (!janela.open || (painelBestiario.hidden && painelBoss.hidden && painelTreino.hidden)) return;
+      if (!janela.open || (painelBestiario.hidden && painelBoss.hidden && painelTreino.hidden && painelPrey.hidden)) return;
       const snapshot = obterSnapshot();
       if (!snapshot?.self || snapshot.selfId !== personagem) { janela.close(); return; }
       const self = snapshot.self;
+      if (!painelPrey.hidden) prey.atualizar(self.prey);
       receberAcompanhamento(snapshot.bestiarioAcompanhado,self.bestiarioRevisao);
       treino.zonaSegura(self.treinamentoZonaSegura);
       if (self.bestiarioRevisao > revisao || self.treinamentoVersao > versaoTreino || self.treinamentoNivel !== nivelTreino ||

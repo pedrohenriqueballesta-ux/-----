@@ -648,7 +648,7 @@ export function ligarHud(contexto) {
   novidadesHud = instalarNovidadesHud(action);
   lojaHud = instalarLoja({janela:document.getElementById('shopDialog'),obterEstado:()=>ctx?.snapshot()?.self,comprar:dados=>ctx.api('action',dados),avisar:notify,tele:tipo=>ctx?.tele?.(tipo)});
   // Menus do topo: Loja, Mapa e Mochila abrem janelas; os outros ainda não têm tela.
-  bestiarioHud = instalarBestiario(() => ctx?.snapshot(), dados => ctx.api('hud', dados));
+  bestiarioHud = instalarBestiario(() => ctx?.snapshot(), dados => ctx.api('hud', dados), categoria => telas.store(categoria));
   const telas = {store:instalarStore(ctx),battlepass:instalarBattlePass(ctx), bestiario:bestiarioHud.alternar, loja: () => lojaHud.abrir(), mapa: abrirMapa, mochila: alternarMochila };
   montarMochila();
   const mochila=$('mochilaDialog'),minimizar=$('mochilaMinimizar');

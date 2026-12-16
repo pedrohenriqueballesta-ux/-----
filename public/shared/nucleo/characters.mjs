@@ -29,6 +29,7 @@ import { restaurarNovidades } from '../sistemas/novidades.mjs';
 import { REGENERACAO_NAMEKUSEIJIN } from '../tecnicas/regeneracao-namekuseijin.mjs';
 import { CURA } from '../tecnicas/cura.mjs';
 import { xpForLevel } from '../sistemas/progressao.mjs';
+import { restaurarPrey } from '../sistemas/prey-estado.mjs';
 export { xpForLevel } from '../sistemas/progressao.mjs';
 
 // Arma estilo Tibia (Pedro, 02/12/2026): o Atk da arma MULTIPLICA o ataque físico, em vez de somar. Como ainda não
@@ -444,6 +445,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     creditoTreinoChefes: restaurarCreditoTreinoChefes(saved?.creditoTreinoChefes, bestiarioAbates),
     // Pontos de treino da recompensa diária (dia 6), deste personagem.
     creditoTreinoDaily: Number.isSafeInteger(saved?.creditoTreinoDaily) && saved.creditoTreinoDaily > 0 ? saved.creditoTreinoDaily : 0,
+    prey: restaurarPrey(saved?.prey),
     bosstiario: restaurarBosstiario(saved?.bosstiario),
     bestiarioAcompanhado: idDeFichaBestiarioValido(saved?.bestiarioAcompanhado) ? saved.bestiarioAcompanhado : null,
     treinamento,
@@ -494,7 +496,7 @@ export function exportPlayer(p) {
     zeni: p.godmode && p.zeniReal != null ? p.zeniReal : p.zeni, godmode: p.godmode, godmodeOptions:opcoesGodmodeValidas(p.godmodeOptions),
     abatesCacador: p.abatesCacador, abatesChefesRarosHunt:p.abatesChefesRarosHunt,
     relogioCaca: structuredClone(p.relogioCaca),
-    bestiarioAbates: { ...p.bestiarioAbates }, creditoTreinoChefes:p.creditoTreinoChefes, creditoTreinoDaily:p.creditoTreinoDaily,
+    bestiarioAbates: { ...p.bestiarioAbates }, creditoTreinoChefes:p.creditoTreinoChefes, creditoTreinoDaily:p.creditoTreinoDaily, prey:structuredClone(p.prey),
     bosstiario:restaurarBosstiario(p.bosstiario),
     bestiarioAcompanhado: p.bestiarioAcompanhado,
     treinamento: restaurarTreinamento(p.treinamento),
