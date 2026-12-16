@@ -421,7 +421,7 @@ export async function createGameServer({
           return json(res, 200, resultado);
         }
         if(data.type==='resgatarRecompensaDiaria'){
-          const resultado=resgatarDaily(p,game.agora(),gravarAgora);
+          const resultado=resgatarDaily(p,game.agora(),gravarAgora,data.escolha);
           if(resultado.ok){
             game.notify(p,'Recompensa diária recebida.');
             try { eventos.sincronizarCondecoracoes(pessoaDosEventos(acesso.conta,p)); }

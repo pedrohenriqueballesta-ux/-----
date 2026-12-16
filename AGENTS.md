@@ -28,6 +28,7 @@
 - Auto Hunt reúne a automação em painel expansível não modal. Cura, poção de Ki e semente usam limites configuráveis (padrões 70% HP, 25% Ki e 30% HP) validados no servidor; preferências persistem sem reativar a caça ao reconectar (pedido de 07/11/2026).
 - Minimapa: clique envia destino à navegação do servidor; HUD ajustável de 1× a 2×, cresce só para baixo/esquerda; scroll sobre o minimapa altera seu zoom independentemente da câmera (pedido de 07/11/2026).
 - Minimapa: chefe vivo (sorteado ou de task) aparece como bolinha dourada pulsando, por cima dos mobs; morto não aparece (pedido de 16/12/2026).
+- Recompensa diária, ciclo de 7 dias: 50 poções divididas entre energia e Ki, Prey Card, Poção de XP 10%, 100 Sementes 15%, Prey Card, 1 ponto de treino do personagem, Poção de XP 15%. Bônus de frequência sem mudança, para revisar depois. Ícone do Prey Card provisório. Trilha como no Tibia: o dia do ciclo vem do total de resgates; faltar um dia zera só a sequência e os bônus, não a trilha. Jokers ficam para depois (pedido de 16/12/2026).
 - Genki-Dama usa canalização, voo em loop até impacto sem limite por tiles e explosão única, com efeitos independentes do personagem. Preservar custo, cooldown e dano existentes (pedido de 07/11/2026).
 
 Este é um protótipo local de RPG idle de Dragon Ball em 2D visto de cima.
