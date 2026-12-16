@@ -1392,7 +1392,9 @@ export class Game {
           }
           const xpBase=variarExperiencia(target.xp,this.randomCombat),nivelMob=Number.isInteger(target.level)?target.level:attacker.level;
           const experiencia=attacker.level>=CONFIG.progression.nivelMaximo?0:xpAjustadoPorNivel(xpBase,attacker.level,nivelMob);
-          this.awardXp(attacker, experiencia, true, true, target.type); attacker.kills++; registrarAtividadePasse(attacker,'kills',1,this.agora());
+          const xpGanho = this.awardXp(attacker, experiencia, true, true, target.type); attacker.kills++;
+          // XP do abate na tela, sobre o monstro, e na aba Sistema do chat: só para quem matou (pedido do Pedro, 16/12/2026).
+          if (xpGanho > 0) this.emit('xp', { playerId: attacker.id, x: target.x, y: target.y - 20, amount: xpGanho, nome: target.name }); registrarAtividadePasse(attacker,'kills',1,this.agora());
           registrarAbateTask(attacker,target);
           registrarAbateBestiario(attacker, target);
           const zeniAntes = attacker.zeni;
@@ -1463,15 +1465,18 @@ export class Game {
     atualizarBarraPadrao(p);
     this.notify(p, aviso + ' Volta ao começo da área em ' + CONFIG.respawnDelay + ' segundos.');
   }
+  // Devolve o XP ganho já com todos os bônus (VIP, poção, recompensa diária, Bosstiário e Prey), para o abate
+  // mostrar na tela e no chat.
   awardXp(p, amount, deAbate = false, comBonus = true, tipoAbatido = null) {
-    // No God Mode, o Analyzer continua registrando XP de combate sem alterar o progresso real.
-    if (p.godmode || p.level >= CONFIG.progression.nivelMaximo) {
-      if (deAbate) analisar(p, 'xp', amount);
-      return;
-    }
     const agora=this.agora(), daily=deAbate?bonusDaily(p,agora):null;
     const bonus = comBonus ? bonusXpPremium(p, agora)+(daily?daily.xp+daily.xpTemporario:0)
       +(deAbate ? Math.round(100*bonusBoss(p,'xp')) + bonusPrey(p,tipoAbatido,'xp') : 0) : 0;
+    // No God Mode, o Analyzer continua registrando XP de combate sem alterar o progresso real. O valor com bônus volta
+    // só para aparecer na tela (para testar os bônus); no nível máximo não há XP a ganhar.
+    if (p.godmode || p.level >= CONFIG.progression.nivelMaximo) {
+      if (deAbate) analisar(p, 'xp', amount);
+      return p.godmode && p.level < CONFIG.progression.nivelMaximo ? amount + Math.floor(amount * bonus / 100) : 0;
+    }
     // Acumula os centésimos para que abates que rendem pouco XP respeitem o percentual.
     const centesimos = amount * bonus + p.bonusPremium.restoXp;
     const xp = amount + Math.floor(centesimos / 100);
@@ -1498,6 +1503,7 @@ export class Game {
       this.notify(p, 'Nível ' + p.level + '! Todos os atributos aumentaram.' + unlock);
     }
     if(p.level>nivelAnterior)this.nivelConfirmado?.(p,nivelAnterior);
+    return xp;
   }
   move(entity, dx, dy, dt, speed, radius = 15) {
     // Só mobs bloqueiam outros mobs. Jogadores atravessam seus corpos para sair de cercos.
@@ -2883,7 +2889,7 @@ export class Game {
       genkiExplosions: this.genkiExplosions.filter(aqui),
       ryukenExplosoes: this.ryukenExplosoes.filter(aqui),
       projectiles: this.projectiles.filter(aqui), loot: this.loot.filter(aqui), events: this.events.filter(e => {
-        if (e.type === 'message' && e.playerId && e.playerId !== id) return false;
+        if ((e.type === 'message' || e.type === 'xp') && e.playerId && e.playerId !== id) return false;
         if (e.instancia && e.instancia !== this.instanciaDe(here)) return false;
         if (e.planet) return aqui(e);
         return here.planet !== SALA_TREINO.planet || e.playerId === id || e.type === 'chat';

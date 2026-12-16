@@ -131,6 +131,9 @@ export function notify(text) {
   pushChat({ canal: 'sistema', texto: text }); // avisos vão para o canal Sistema (e continuam como toast)
 }
 
+// Linha só na aba Sistema do chat, sem o aviso flutuante (ex.: XP de cada abate, que seria um aviso por monstro).
+export function mensagemSistema(texto) { pushChat({ canal: 'sistema', texto }); }
+
 // Mensagem de um jogador num canal do chat. Mostra "Nome: texto" com destaque no nome.
 export function mensagemChat(nome, texto, canal = 'local') {
   pushChat({ canal: CANAIS[canal] ? canal : 'local', nome, texto });
