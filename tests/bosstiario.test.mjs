@@ -110,10 +110,11 @@ test('proteção de XP altera a perda real e spawn altera apenas a rolagem', () 
   assert.equal(p.penalidadeMorte.xp, base.perda - Math.floor(base.perda * .15));
   assert.equal(p.level, esperado.nivel);
   assert.equal(p.xp, esperado.xp);
-  assert.equal(sortearChefe(['maquinaPilaf'], () => .158), null);
-  assert.equal(sortearChefe(['maquinaPilaf'], () => .158, { bonusRelativo:.1 }), 'maquinaPilaf');
+  // Máquina do Pilaf é Frequente (30%) desde 16/12/2026: .31 fica fora dos 30% e dentro dos 33% com o bônus.
+  assert.equal(sortearChefe(['maquinaPilaf'], () => .31), null);
+  assert.equal(sortearChefe(['maquinaPilaf'], () => .31, { bonusRelativo:.1 }), 'maquinaPilaf');
   assert.equal(sortearChefe(['maquinaPilaf'], () => .999, { garantido:true, bonusRelativo:0 }), 'maquinaPilaf');
-  const caça = new Game({ random:() => .158, now:1000 });
+  const caça = new Game({ random:() => .31, now:1000 });
   const caçador = caça.addPlayer('caçador', 'Teste', { level:100 });
   caça.levar(caçador, lugar('terra-descampado'));
   const relógio = caça.relogioCaca(caçador);
