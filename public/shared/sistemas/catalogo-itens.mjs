@@ -33,7 +33,9 @@ const recursos = [
 // ID, nome, kg, preço base, raridade, slot, nível, defesa, Ki/s, ataque, fonte.
 const equipamentos = [
   ["armadura-saiyajin","Armadura Saiyajin",5.8,430,"raro","peito",65,12,0.7,0,{"nappa":0.0135,"raditz":0.011,"bardock":0.0085,"reiVegeta":0.021}],
-  ["faixa-treino","Faixa de Treino",0.18,35,"comum","cinto",8,1,0.2,0,{"guerreiro":0.015,"veterano":0.021}],
+  // Defesa 1 → 3 (pedido de 16/12/2026, PROVISÓRIO).
+  // Também 22% na Máquina do Pilaf (16/12/2026, chance final: DROPS_SEM_AJUSTE). PROVISÓRIO.
+  ["faixa-treino","Faixa de Treino",0.18,35,"comum","cinto",8,3,0.2,0,{"guerreiro":0.015,"veterano":0.021,"maquinaPilaf":0.22}],
   ["armadura-bardock","Armadura de Bardock",6.2,1000,"raro","peito",96,20,1.4,0,{"bardock":0.0085,"reiVegeta":0.0014}],
   ["bandana-bardock","Bandana de Bardock",0.22,480,"raro","cabeca",86,4,1.1,0,{"bardock":0.0135,"raditz":0.003}],
   ["botas-bardock","Botas de Bardock",2.02,690,"raro","botas",90,8,0.75,0,{"bardock":0.0105,"raditz":0.0026,"nappa":0.0014}],
@@ -96,7 +98,8 @@ const equipamentos = [
   ["armadura-hatchiyack","Armadura de Hatchiyack",6.82,460,"raro","peito",52,14,0.72,0,{"hatchiyack":0.0095}],
   ["luvas-hatchiyack","Luvas de Hatchiyack",0.89,445,"raro","braco",52,3,0.83,4,{"hatchiyack":0.0135,"tsufuruGeneral":0.0027}],
   ["capacete-hatchiyack","Capacete de Hatchiyack",1.49,395,"raro","cabeca",51,7,0.65,0,{"hatchiyack":0.012,"tsufuruGeneral":0.0032}],
-  ["gi-goku-crianca","Gi de Goku Criança",1.56,164,"incomum","peito",20,4,0.58,0,"@Goku Criança"],
+  // Era item futuro (sem fonte); virou drop exclusivo da Máquina do Pilaf, 25% (16/12/2026). PROVISÓRIO.
+  ["gi-goku-crianca","Gi de Goku Criança",1.56,164,"incomum","peito",20,4,0.58,0,{"maquinaPilaf":0.25}],
   ["calca-goku-crianca","Calça de Goku Criança",0.73,110,"incomum","calca",16,3,0.4,0,"@Goku Criança"],
   ["kimono-piccolo","Kimono de Piccolo",2.32,460,"raro","peito",38,7,1.1,0,{"nail":0.0045,"piccoloDaimaoh":0.0083,"neva":0.05}],
   ["botas-buu","Botas de Majin Buu",1.92,5700,"epico","botas",208,12,3.25,0,"@Majin Buu"],
@@ -149,8 +152,9 @@ const chefesUnicos = new Set(['cellSemiperfeito', 'cellPerfeito', 'c17Infernal',
 const escalaDropEquipamento = { comum: .35, incomum: .22, raro: .10, epico: .08, lendario: .06 };
 const escalaVendaMaterial = { comum: .68, incomum: .56, raro: .50 };
 
-// Itens cuja chance de drop já é a final (não passa pela escala de chefe/raridade).
-const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal']);
+// Itens cuja chance de drop já é a final (não passa pela escala de chefe/raridade). "item:mob" vale só para aquele mob
+// (a Faixa de Treino segue escalada nos Namekianos e tem 22% exatos na Máquina do Pilaf).
+const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'gi-goku-crianca', 'faixa-treino:maquinaPilaf']);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
@@ -169,7 +173,7 @@ const EXTRAS_EQUIPAMENTO = {
 function calibrarDrops(id, tipo, raridade, fonte) {
   return Object.fromEntries(Object.entries(fonte).map(([mob, chance]) => {
     let multiplicador = 1;
-    if (DROPS_SEM_AJUSTE.has(id)) multiplicador = 1;
+    if (DROPS_SEM_AJUSTE.has(id) || DROPS_SEM_AJUSTE.has(id + ':' + mob)) multiplicador = 1;
     else if (tipo === 'equipamento') {
       multiplicador = chefesUnicos.has(mob) ? 1 : TIPOS_CHEFE.has(mob) ? .45 : escalaDropEquipamento[raridade];
     } else if (chance < 1 && id !== 'bilhete-laboratorio' && !CONSUMIVEIS_LOOT[id] && !TIPOS_CHEFE.has(mob)) {
@@ -221,7 +225,11 @@ for (const item of Object.values(NOVOS_ITENS)) {
 }
 // Drops que caem em quantidade: cada linha é um sorteio independente e, se sair, entrega de min a max unidades.
 // Chefe Yamcha (pedido de 15/12/2026): 20% para cada poção, de 2 a 10 de cada uma (PROVISÓRIO).
-const DROPS_EM_QUANTIDADE = { yamchaBoss: [['pocao-energia', .2, 2, 10], ['ki', .2, 2, 10]] };
+// Máquina do Pilaf (16/12/2026): um pouco mais generosa, porque a luta gasta poções: 25%, de 3 a 12 (PROVISÓRIO).
+const DROPS_EM_QUANTIDADE = {
+  yamchaBoss: [['pocao-energia', .2, 2, 10], ['ki', .2, 2, 10]],
+  maquinaPilaf: [['pocao-energia', .25, 3, 12], ['ki', .25, 3, 12]]
+};
 const NOMES_FORA_DO_CATALOGO = { ki: 'Poção de Ki' };
 for (const [mob, linhas] of Object.entries(DROPS_EM_QUANTIDADE)) {
   if (!porMob.has(mob)) porMob.set(mob, []);

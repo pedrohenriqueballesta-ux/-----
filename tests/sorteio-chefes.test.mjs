@@ -18,8 +18,8 @@ const chefeDa = (g, p, tipo) => [...g.mobs.values()].find(m => m.instancia === p
 const fecharHora = (g, p) => { p.ultimoAbate = g.time; p.relogioCaca.segundos = SORTEIO_CHEFES.hora - 0.01; g.tick(0.05); };
 
 test('categorias e chances decididas pelo Pedro', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(CATEGORIAS_CHEFE).map(([k, v]) => [k, v.chance])), { comum: 0.15, incomum: 0.05, raro: 0.015, lendario: 0.003 });
-  assert.deepEqual(CATEGORIA_DO_CHEFE, { maquinaPilaf: 'comum', c20: 'raro', tenshinhanBoss: 'raro',
+  assert.deepEqual(Object.fromEntries(Object.entries(CATEGORIAS_CHEFE).map(([k, v]) => [k, v.chance])), { frequente: 0.30, comum: 0.15, incomum: 0.05, raro: 0.015, lendario: 0.003 });
+  assert.deepEqual(CATEGORIA_DO_CHEFE, { maquinaPilaf: 'frequente', c20: 'raro', tenshinhanBoss: 'raro',
     oozaruDourado: 'raro', freezaTerceira: 'lendario', freezaBoss: 'lendario', superC17: 'lendario' });
   const g = new Game({ now: 1000 });
   const porTempo = [...g.chefesPorArea.values()].flat().sort();
@@ -31,9 +31,10 @@ test('um sorteio dá no máximo um chefe; as faixas de raridade não se sobrepõ
   const livres = ['maquinaPilaf', 'freezaTerceira'];
   assert.equal(sortearChefe(livres, () => 0.001), 'freezaTerceira');
   assert.equal(sortearChefe(livres, () => 0.0031), 'maquinaPilaf');
-  assert.equal(sortearChefe(livres, () => 0.152), 'maquinaPilaf');
-  assert.equal(sortearChefe(livres, () => 0.154), null);
-  assert.equal(sortearChefe(['maquinaPilaf'], () => 0.15), null);
+  // Máquina do Pilaf é Frequente (30%) desde 16/12/2026: faixa de 0,3% a 30,3% depois do Freeza 3ª.
+  assert.equal(sortearChefe(livres, () => 0.302), 'maquinaPilaf');
+  assert.equal(sortearChefe(livres, () => 0.304), null);
+  assert.equal(sortearChefe(['maquinaPilaf'], () => 0.30), null);
   assert.equal(sortearChefe([], () => 0), null);
   let s = 1; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, n = 200000, conta = {};
   for (let i = 0; i < n; i++) { const t = sortearChefe(['c20'], r); if (t) conta[t] = (conta[t] || 0) + 1; }

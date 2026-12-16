@@ -19,7 +19,9 @@ export const SORTEIO_CHEFES = Object.freeze({
 });
 
 // Chance de cada categoria por sorteio.
+// Frequente (pedido de 16/12/2026, PROVISÓRIO): para chefe de hunt baixa não demorar ~6,7 h para aparecer.
 export const CATEGORIAS_CHEFE = Object.freeze({
+  frequente: { nome: 'Frequente', chance: 0.30 },
   comum: { nome: 'Comum', chance: 0.15 },
   incomum: { nome: 'Incomum', chance: 0.05 },
   raro: { nome: 'Raro', chance: 0.015 },
@@ -28,7 +30,7 @@ export const CATEGORIAS_CHEFE = Object.freeze({
 
 // Categoria de cada chefe por tempo (Pedro, 10/12/2026).
 export const CATEGORIA_DO_CHEFE = Object.freeze({
-  maquinaPilaf: 'comum',
+  maquinaPilaf: 'frequente',   // era Comum (15%); passou a Frequente em 16/12/2026
   c20: 'raro', tenshinhanBoss: 'raro', oozaruDourado: 'raro',
   freezaTerceira: 'lendario', freezaBoss: 'lendario', superC17: 'lendario'
 });
