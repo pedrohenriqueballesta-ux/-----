@@ -1641,9 +1641,9 @@ export class Game {
     // O botão principal pausa toda a automação, sem apagar as preferências.
     if (!p.autoHunt && p.charge?.automated && !p.charge.liberada) p.charge = null;
     const taxas = taxasRegeneracao(p, this.time, this.agora());
-    if (taxas.hpComida) {
+    if (taxas.hpComida || taxas.hpEquipamento) {
       const antes = p.hp;
-      p.hp = Math.min(p.stats.hp, p.hp + taxas.hpComida * dt);
+      p.hp = Math.min(p.stats.hp, p.hp + (taxas.hpComida + taxas.hpEquipamento) * dt);
       analisar(p, 'cura', p.hp - antes);
     }
     if (p.autoHunt && !(p.charge?.regeneracaoNamekuseijin && !p.charge.liberada)) {

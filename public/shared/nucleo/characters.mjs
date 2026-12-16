@@ -55,13 +55,19 @@ export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade 
     if (item.slot === 'arma') stats.atkArma += item.ataque;
     else stats.attack += item.ataque;
     stats.kiEquipamento = (stats.kiEquipamento ?? 0) + item.kiPorSegundo;
+    // Atributos raros de equipamento: só entram em stats quando alguma peça equipada os tem.
+    if (item.hpPorSegundo) stats.hpEquipamento = (stats.hpEquipamento ?? 0) + item.hpPorSegundo;
+    if (item.reducaoRecarga) stats.reducaoRecarga = (stats.reducaoRecarga ?? 0) + item.reducaoRecarga;
   }
   return stats;
 }
 
 export function atualizarAtributosEquipamento(p) {
-  const { attack, defense, kiEquipamento = 0, atkArma } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
+  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
   Object.assign(p.stats, { attack, defense, kiEquipamento, atkArma });
+  // Atributos raros: presentes só com a peça equipada; ao tirar, saem de stats (nada fica acumulado).
+  for (const [chave, valor] of [['hpEquipamento', hpEquipamento], ['reducaoRecarga', reducaoRecarga]])
+    if (valor) p.stats[chave] = valor; else delete p.stats[chave];
 }
 
 

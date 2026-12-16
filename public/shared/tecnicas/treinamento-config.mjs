@@ -25,7 +25,9 @@ export function bonusAtributosTreino(treinamento) {
 
 export function fatorTreinamento(p, tecnica, melhoria) {
   const rank = p.treinamento?.ranks['skill:' + tecnica + ':' + melhoria] ?? 0;
-  return 1 + rank * (TREINAMENTO.porRank[melhoria] ?? 0);
+  const fator = 1 + rank * (TREINAMENTO.porRank[melhoria] ?? 0);
+  // Equipamento que reduz a recarga (Luvas do Super C17, 1%): vale para todas as técnicas, menos o golpe básico.
+  return melhoria === 'recarga' && tecnica !== 'basic' ? fator * (1 - (p.stats?.reducaoRecarga ?? 0)) : fator;
 }
 
 export function custoTreinado(p, tecnica, custo) {

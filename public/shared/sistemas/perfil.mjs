@@ -16,9 +16,9 @@ export function perfilPersonagem(p,tempo=0,agora=Date.now()){
  const nomeComida = ITENS_NEGOCIAVEIS[p.foodId]?.nome ?? 'Presunto';
  const regeneracao = {
    hp: {
-     total: taxas.hpComida,
+     total: taxas.hpComida + taxas.hpEquipamento,
      ilimitada: p.hp > 0 && p.godmode && p.godmodeOptions?.hpInfinite !== false,
-     fontes: taxas.hpComida ? [[nomeComida, taxas.hpComida]] : []
+     fontes: [['Equipamentos', taxas.hpEquipamento], [nomeComida, taxas.hpComida]].filter(([, taxa]) => taxa !== 0)
    },
    ki: {
      total: taxas.kiNatural + taxas.kiEquipamento + taxas.kiComida - taxas.drenoForma,

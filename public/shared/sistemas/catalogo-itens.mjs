@@ -125,6 +125,10 @@ const equipamentos = [
   ["calca-guardiao-cratera","Calça do Guardião da Cratera",1.94,13000,"epico","calca",570,32,5.9,0,"#task-norte","calca-shin-elite"],
   ["botas-montanhista","Botas do Montanhista",2.6,16500,"lendario","botas",690,37,6.6,0,"#task-terra-neve","botas-brancas"],
   ["lamina-grande-cratera","Lâmina da Grande Cratera",7.8,26000,"lendario","arma",830,24,6.4,80,"#task-vegeta-cratera","espada-z"],
+  // Luvas do Super C17 (pedido de 15/12/2026): luvas que ocupam o encaixe da ARMA. 5% exatos no Super C17 BOSS
+  // (sem o ajuste de chefe, ver DROPS_SEM_AJUSTE). Lendárias: não vendem ao NPC. Vida/s e recarga em EXTRAS_EQUIPAMENTO.
+  // Preço base igual ao da Lâmina da Grande Cratera (referência do Market). Valores PROVISÓRIOS.
+  ["luvas-super-c17","Luvas do Super C17",1.5,26000,"lendario","arma",690,20,7,80,{"superC17":0.05}],
   ["botas-missao","Botas de Patrulha",0.85,38,"comum","botas",5,1,0.24,0,"#patrulha-inicial"],
   ["armadura-missao","Armadura de Patrulha Saiyajin",2.4,85,"incomum","peito",5,4,0.32,0,"#patrulha-inicial"],
 ];
@@ -135,10 +139,17 @@ const chefesUnicos = new Set(['cellSemiperfeito', 'cellPerfeito', 'c17Infernal',
 const escalaDropEquipamento = { comum: .35, incomum: .22, raro: .10, epico: .08, lendario: .06 };
 const escalaVendaMaterial = { comum: .68, incomum: .56, raro: .50 };
 
+// Itens cuja chance de drop já é a final (não passa pela escala de chefe/raridade).
+const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17']);
+// Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
+// (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
+const EXTRAS_EQUIPAMENTO = { 'luvas-super-c17': { hpPorSegundo: 5, reducaoRecarga: .01 } };
+
 function calibrarDrops(id, tipo, raridade, fonte) {
   return Object.fromEntries(Object.entries(fonte).map(([mob, chance]) => {
     let multiplicador = 1;
-    if (tipo === 'equipamento') {
+    if (DROPS_SEM_AJUSTE.has(id)) multiplicador = 1;
+    else if (tipo === 'equipamento') {
       multiplicador = chefesUnicos.has(mob) ? 1 : TIPOS_CHEFE.has(mob) ? .45 : escalaDropEquipamento[raridade];
     } else if (chance < 1 && id !== 'bilhete-laboratorio' && !CONSUMIVEIS_LOOT[id] && !TIPOS_CHEFE.has(mob)) {
       multiplicador = .8;
@@ -162,7 +173,9 @@ function registrar([id, nome, peso, precoBase, raridade, ...resto], tipo) {
     id, nome, peso,
     precoNpc: !consumo && ['epico', 'lendario'].includes(raridade) ? null : Math.max(1, Math.round(valorLiquidacao)),
     precoReferencia: precoBase * (slot ? 3 : 2),
-    raridade, tipo: consumo ? 'consumivel' : tipo, consumo, slot, nivel, defesa, kiPorSegundo, ataque, origem: Object.freeze(origem),
+    raridade, tipo: consumo ? 'consumivel' : tipo, consumo, slot, nivel, defesa, kiPorSegundo, ataque,
+    hpPorSegundo: EXTRAS_EQUIPAMENTO[id]?.hpPorSegundo ?? 0, reducaoRecarga: EXTRAS_EQUIPAMENTO[id]?.reducaoRecarga ?? 0,
+    origem: Object.freeze(origem),
     icone: '/assets/inventario/novos/' + arte + '.png', negociavel: true
   });
 }
@@ -205,6 +218,8 @@ export function descricaoItem(item) {
     dados.push('Nível ' + item.nivel, 'Defesa +' + item.defesa, 'Ki/s +' + numero(item.kiPorSegundo));
     // Arma: Atk estilo Tibia, multiplica o ataque físico (1 + Atk ÷ 50; ver fatorArma em characters.mjs).
     if (item.ataque) dados.push(item.slot === 'arma' ? 'Atk ' + item.ataque + ' (ataque físico ×' + numero(1 + item.ataque / 50) + ')' : 'Ataque +' + item.ataque);
+    if (item.hpPorSegundo) dados.push('Vida/s +' + numero(item.hpPorSegundo));
+    if (item.reducaoRecarga) dados.push('Recarga das técnicas −' + numero(item.reducaoRecarga * 100) + '%');
   }
   if (Number.isFinite(item.precoNpc)) dados.push('Venda ao NPC ' + numero(item.precoNpc) + ' Z');
   return dados.join(' · ');
