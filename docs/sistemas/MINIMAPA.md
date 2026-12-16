@@ -49,3 +49,11 @@ parada estável e novo clique/controle por teclado após corrigir o destino.
 Conferência visual no navegador pendente: host de acesso ao navegador indisponível.
 Servidor reiniciado para teste do usuário. Commit autorizado em 07/11/2026.
 Push e merge aguardam autorização.
+
+## Chefe vivo em dourado (16/12/2026)
+
+Pedido do Pedro: nas hunts grandes o chefe sorteado se perdia entre as cabecinhas dos mobs. O snapshot marca
+`chefe` em todo mob raro ou de tipo de chefe (`CHEFES`), e o minimapa desenha esses por cima dos mobs comuns como
+bolinha dourada (raio 6, contorno preto/branco) com halo pulsando; o nome aparece ao passar o mouse. Só mob vivo
+entra no snapshot, então chefe morto ou ainda não sorteado não aparece. Conferido no navegador com a Máquina Pilaf
+invocada no Descampado do Oeste. Chefe fora do recorte do minimapa não ganha seta na borda.
