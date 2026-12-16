@@ -60,7 +60,7 @@ import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
 import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
 import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
 import { art, soloDe, objetoVegeta, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
-import { $, notify, mensagemChat, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, COR_DESTINO, encaixarAutoHunt } from './hud.mjs';
+import { $, notify, mensagemChat, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, COR_DESTINO, encaixarAutoHunt } from './hud.mjs';
 import { instalarStatusPopout } from './stats-popout.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
@@ -304,7 +304,10 @@ function aplicarSnapshot(texto){
       seenEvents.add(effect.id);
       if (effect.type === 'message') notify(effect.text);
       else if (effect.type === 'chat') mensagemChat(effect.nome, effect.texto, effect.canal);
-      else floating.push(effect);
+      else {
+        floating.push(effect);
+        if (effect.type === 'xp') mensagemSistema('Você ganhou ' + effect.amount.toLocaleString('pt-BR') + ' de experiência' + (effect.nome ? ' ao derrotar ' + effect.nome : '') + '.');
+      }
     }
     if (seenEvents.size > 2000) { const items = [...seenEvents]; items.slice(0, 1000).forEach(id => seenEvents.delete(id)); }
     if(primeiroResolve){const r=primeiroResolve;primeiroResolve=null;primeiroReject=null;clearTimeout(prazoConexao);r();}
@@ -781,7 +784,7 @@ function effects(time) {
       continue;
     }
     if(e.type==='damage'&&!pref.numerosDano)continue;
-    if(!['damage','heal','level'].includes(e.type)&&(!pref.particulas||pref.reduzirAnimacoes))continue;
+    if(!['damage','heal','level','xp'].includes(e.type)&&(!pref.particulas||pref.reduzirAnimacoes))continue;
     if (e.type === 'freezaNave' && age < 1.4) {   // clarão roxo e onda de energia pelo chão
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - age / 1.4);
       ctx.strokeStyle = '#d78bff'; ctx.lineWidth = 10 * (1 - age / 1.4) + 2; ctx.beginPath(); ctx.ellipse(e.x, e.y, 40 + age * 380, (40 + age * 380) * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
@@ -803,6 +806,11 @@ function effects(time) {
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y - 20, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     } else if (e.type === 'punch' && age < 0.18) {
       ctx.strokeStyle = '#ffe4a7'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(e.x + e.dx * 30, e.y - 10 + e.dy * 30, 17, -1.1, 1.1); ctx.stroke();
+    } else if (e.type === 'xp') {   // XP do abate (16/12/2026): azul-bebê, mesmo tamanho do dano, acima dele
+      ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#9fd8ff'; ctx.strokeStyle = '#102236'; ctx.lineWidth = 3;
+      const text = '+' + e.amount.toLocaleString('pt-BR') + ' XP', y = e.y - 58 - age * 25;
+      ctx.strokeText(text, e.x, y); ctx.fillText(text, e.x, y); ctx.globalAlpha = 1;
     } else if (['damage', 'heal', 'level'].includes(e.type)) {
       ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = e.type === 'level' ? 'bold 18px monospace' : 'bold 14px monospace'; ctx.textAlign = 'center';
       ctx.fillStyle = e.type === 'damage' ? '#ffe2b0' : e.type === 'level' ? '#f3d76d' : '#b7ec9d'; ctx.strokeStyle = '#182522'; ctx.lineWidth = 3;
