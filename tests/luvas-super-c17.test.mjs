@@ -27,8 +27,8 @@ test('Luvas do Super C17: lendárias, encaixe da arma, 5% exatos no Super C17 e 
   assert.equal(dropsEspecificos('superC17').find(d => d.item === ID).chance, .05);
   assert.equal(itemElegivelVendaNpc(ID), false);
   assert.equal(descricaoItem(item), 'Lendário · Peso 1,5 kg · Nível 690 · Defesa +20 · Ki/s +7 · Atk 80 (ataque físico ×2,6) · Vida/s +5 · Recarga das técnicas −1%');
-  // A redução de recarga é exclusiva das luvas.
-  assert.ok(Object.values(NOVOS_ITENS).filter(i => i.id !== ID).every(i => !i.reducaoRecarga));
+  // As luvas têm a maior redução de recarga do jogo (o Capacete da Força Freeza tem metade).
+  assert.ok(Object.values(NOVOS_ITENS).filter(i => i.id !== ID).every(i => (i.reducaoRecarga ?? 0) < item.reducaoRecarga));
 });
 
 test('equipar as luvas exige nível 690 e aplica Atk, defesa, Ki/s, Vida/s e recarga sem acumular', () => {
