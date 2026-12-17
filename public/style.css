@@ -1181,4 +1181,18 @@ img.prey-botao-icone { inline-size:32px;block-size:32px; }
 .forja-aviso{margin:8px 0;color:#ff9b8a;font-size:13px}
 .forja-detalhe button.primary{width:100%;margin-top:8px}
 .forja-status{min-height:1.2em;margin:10px 0 0;font-weight:700}.forja-status.sucesso{color:#8be38f}.forja-status.falha{color:#ff9b8a}
+/* Restauração da Bulma (17/12/2026): mesma linguagem visual da Forja. */
+#restauracaoDialog{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:20px;border:1px solid var(--ouro);border-radius:14px;background:#0d1c2fee;color:var(--texto)}
+#restauracaoDialog::backdrop{background:#000a}
+#restauracaoDialog h2{color:#ffda80;padding-right:26px;margin:0}
+.restauracao-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.restauracao-receita{display:grid;gap:10px;align-content:start;padding:12px;border:1px solid #2c4a7a;border-radius:10px;background:#081429}
+.restauracao-topo{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}
+.restauracao-topo h3{margin:0 0 2px;color:#ffda80;font-size:16px}.restauracao-topo small{color:#9fb3d9;font-size:12px}
+.restauracao-materiais{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.restauracao-materiais li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:13px}
+.restauracao-materiais li strong{color:#8be38f}.restauracao-materiais li.falta strong{color:#ff9b8a}
+.restauracao-zeni{display:inline-grid;place-items:center;width:44px;height:44px;border:2px solid #2c4a7a;border-radius:8px;background:#06112a;color:#ffd45a;font-weight:800}
+.restauracao-receita button.primary{width:100%}
+.restauracao-receita button.primary:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
 @media(max-width:620px){.forja-corpo{grid-template-columns:1fr}}

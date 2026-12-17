@@ -61,7 +61,7 @@ import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
 import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
 import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
 import { art, soloDe, objetoVegeta, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
-import { $, notify, mensagemChat, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, COR_DESTINO, encaixarAutoHunt } from './hud.mjs';
+import { $, notify, mensagemChat, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, abrirRestauracao, COR_DESTINO, encaixarAutoHunt } from './hud.mjs';
 import { instalarStatusPopout } from './stats-popout.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
@@ -187,6 +187,7 @@ function interagirNpc() {
   if (primeiro.distancia > limite || (primeiro.distancia > 120 && olhando < 0.15)) return notify('Aproxime-se da frente do NPC para interagir.');
   if (['Mestre Karin', 'Chef Saikan'].includes(primeiro.npc.nome)) return abrirLojaNpc();
   if (primeiro.npc.nome === 'Dr. Brief') return abrirForja();
+  if (primeiro.npc.nome === 'Bulma') return abrirRestauracao();
   notify(`${primeiro.npc.nome}: serviços da Corporação Cápsula em breve.`);
 }
 const trilhaSonora=instalarTrilhaSonora({obterEstado:()=>snapshot});

@@ -20,6 +20,7 @@ import { FORMAS, formaDisponivel, formasDaVocacao, nomeDaForma, danoDaFormaPicco
 import { duracaoBarreira } from '../../shared/tecnicas/barreira-ki.mjs';
 import { EFEITOS_FORJA, tierMaximo } from '../../shared/sistemas/forja-config.mjs';
 import { amplificacao } from '../../shared/sistemas/forja-efeitos.mjs';
+import { restauracaoDoDanificado } from '../../shared/sistemas/restauracao.mjs';
 import { RYUKEN, danoRyuken, usaRyuken } from '../../shared/tecnicas/ryuken.mjs';
 import { KAME, SUPER_KAME } from '../../shared/tecnicas/kamehameha.mjs';
 import { ESTAGIOS_GALICK, estagioGalick } from '../../shared/tecnicas/galick-gun.mjs';
@@ -254,6 +255,11 @@ export function detalhesItem(id, estado, local = 'mochila') {
     linhas.push(...linhasForja(item, estado));
     if (local === 'equipado' && estado?.level < item.nivel) linhas.push(['Estado', 'Bônus inativos no nível atual']);
   }
+  // Restauração da Bulma (17/12/2026): a peça danificada avisa que pode ser restaurada e em quê.
+  const restauracao = restauracaoDoDanificado(id);
+  if (restauracao) linhas.push(['Pode ser restaurado', 'Na Bulma, em ' + ITENS_NEGOCIAVEIS[restauracao.resultado].nome],
+    ['Custo', Object.entries(restauracao.materiais).map(([m, q]) => q + ' × ' + (m === id ? 'esta peça' : ITENS_NEGOCIAVEIS[m].nome))
+      .concat(numeroItem(restauracao.zeni) + '\u00a0Z').join(' + ')]);
   linhas.push(['Peso', numeroItem(item.peso) + ' kg']);
   if (Number.isFinite(item.precoNpc)) linhas.push(['Venda ao NPC', numeroItem(item.precoNpc) + ' Z']);
   if (efeito) linhas.push(...(local === 'previa' ? efeito.linhas.filter(([rotulo]) => ['Efeito', 'Cooldown'].includes(rotulo)) : efeito.linhas));
