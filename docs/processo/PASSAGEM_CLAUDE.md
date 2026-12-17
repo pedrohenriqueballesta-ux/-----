@@ -1115,8 +1115,8 @@ sorteio por hora de caça; 3) cidades em instâncias de até 150 com aba de chat
 Decisão do Pedro. O chefe de task (sagas) não muda. Código em `public/shared/sistemas/sorteio-chefes.mjs` e
 `Game.sorteioDeChefes(dt)` (chamado no tick, depois de `sincronizarInstancias`).
 
-- Categorias e chances por sorteio: Comum 15% (Neva, Porunga BOSS, Máquina do Pilaf) · Incomum 5% (nenhum hoje) ·
-  Raro 1,5% (C20, Tenshinhan BOSS, Oozaru Dourado) · Lendário 0,3% (Freeza 3ª Forma, Freeza BOSS).
+- Categorias e chances por sorteio: Frequente 30% (Máquina do Pilaf) · Comum 15% (Tenshinhan BOSS, desde 17/12/2026; Neva e Porunga BOSS viraram chefes de task em 15/12/2026) ·
+  Incomum 5% (C20, desde 17/12/2026) · Raro 1,5% (Oozaru Dourado) · Lendário 0,3% (Freeza 3ª Forma, Freeza BOSS).
 - Relógio de caça (`p.relogioCaca`, salvo no personagem): total do jogador; anda em hunt com chefe por tempo ou na
   cidade, só até 10 min depois do último mob morto (`p.ultimoAbate`, não salvo). Em hunt sem chefe por tempo não anda.
 - Cada hora fechada vira um sorteio (`pendentes`). Ele é usado na hunt com chefe livre em que o jogador está; na

@@ -31,7 +31,9 @@ export const CATEGORIAS_CHEFE = Object.freeze({
 // Categoria de cada chefe por tempo (Pedro, 10/12/2026).
 export const CATEGORIA_DO_CHEFE = Object.freeze({
   maquinaPilaf: 'frequente',   // era Comum (15%); passou a Frequente em 16/12/2026
-  c20: 'raro', tenshinhanBoss: 'raro', oozaruDourado: 'raro',
+  c20: 'incomum',              // era Raro (1,5%); passou a Incomum em 17/12/2026 (PROVISÓRIO)
+  tenshinhanBoss: 'comum',     // era Raro (1,5%); passou a Comum em 17/12/2026 (PROVISÓRIO)
+  oozaruDourado: 'raro',
   freezaTerceira: 'lendario', freezaBoss: 'lendario', superC17: 'lendario'
 });
 
