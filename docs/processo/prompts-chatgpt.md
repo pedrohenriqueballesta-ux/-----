@@ -11,7 +11,7 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
-## Prey — ícones de alvo (escolher criatura) e dados (trocar bônus) (16/12/2026) — pasta `~/Desktop/Prey - alvo e dados - pedir ao GPT/`
+## Prey — ícones de alvo (escolher criatura) e dados (trocar bônus) (16/12/2026), FEITA em 17/12/2026 — pasta `~/Desktop/Prey - alvo e dados - pedir ao GPT/`
 
 Anexar `ANEXAR 1 - referencia do alvo.jpg`, `ANEXAR 2 - referencia dos dados.jpg` e `ANEXAR 3` (cópia de
 `public/assets/hud/bestiario.png`, referência de estilo: pixel art da HUD). Fundo magenta para recortar.
@@ -43,7 +43,7 @@ Regras para os dois:
 ```
 
 Integração: recortar o magenta, reduzir para 128×128 e salvar em `public/assets/prey/alvo.png` e `dados.png`; trocar o
-🎯 e o ✦ dos botões da aba Prey (`public/render/hud/prey-hud.mjs`).
+🎯 e o ✦ dos botões da aba Prey (`public/render/hud/prey-hud.mjs`). Feito em 17/12/2026: magenta recortado pela diferença entre R/B e G, 128×128 em `public/assets/prey/`; o botão mostra 32 px e fica cinza quando desabilitado.
 
 ## Freeza 3ª Forma — explosão da Supernova (09/12/2026), FEITA (veio 1024×1024 certinho) — pasta `~/Desktop/Freeza 3a Forma - Supernova - pedir ao GPT/`
 
@@ -766,7 +766,7 @@ Regras:
 - Formato retrato 1024×1536, PNG, em alta qualidade.
 ```
 
-## Ícones do Treino de atributos — 5 ícones num chat só (15/12/2026) — anexar `public/assets/skills/cura/icone.png` e `public/assets/skills/final-flash/icone.png`
+## Ícones do Treino de atributos — 5 ícones num chat só (15/12/2026), FEITA em 17/12/2026 — anexar `public/assets/skills/cura/icone.png` e `public/assets/skills/final-flash/icone.png`
 
 Mesmo padrão dos ícones de técnica (ilustração pintada 1254×1254, moldura dourada, magenta só nos cantos). Sem rosto:
 os atributos valem para todas as vocações.
@@ -795,3 +795,4 @@ Formato de cada um: imagem quadrada 1254x1254, o ícone ocupando a imagem inteir
 Integração: recortar o magenta dos cantos (transparente) e salvar em `public/assets/treino/atributos/`
 (`vida.png`, `ki.png`, `defesa.png`, `carga.png`, `velocidade.png`); na aba Treinamento, cada linha de atributo mostra o
 seu ícone (hoje o cartão "Treino de atributos" não tem ícone).
+Feito em 17/12/2026: o Pedro trouxe os 5 em pixel art sobre magenta (sem moldura, no estilo dos ícones da Prey), não no estilo pintado pedido acima. Recortados para 128×128 em `public/assets/treino/atributos/`; cada linha mostra o ícone com 34 px.

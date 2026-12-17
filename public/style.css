@@ -823,6 +823,8 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .bestiario-barra-abates{display:block;width:100%;height:8px;accent-color:var(--ouro)}
 .treinamento-melhoria,.treinamento-rodape{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0}
 .treinamento-melhoria{border-top:1px solid var(--borda-azul)}
+.treinamento-atributo-icone{inline-size:34px;block-size:34px;flex:none}
+.treinamento-melhoria>.treinamento-atributo-icone+div{flex:1}
 .treinamento-melhoria small{display:block;color:#b5c7da}
 .treinamento-painel button{padding:6px 12px;border:1px solid var(--borda-azul);border-radius:8px;background:#183858;color:var(--texto)}
 .treinamento-painel button:disabled{opacity:.65;cursor:default}
@@ -1124,6 +1126,8 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .prey-botoes { display:grid;grid-template-columns:repeat(3,1fr);gap:6px; }
 .prey-botao { display:grid;gap:4px;justify-items:center;padding:6px 4px;min-block-size:92px;align-content:space-between; }
 .prey-botao-icone { font-size:26px;line-height:1.1;color:#ffd474; }
+img.prey-botao-icone { inline-size:32px;block-size:32px; }
+.prey-botao:disabled img.prey-botao-icone { filter:grayscale(1);opacity:.55; }
 .prey-gratis { inline-size:100%;block-size:6px;accent-color:#e0952f; }
 .prey-preco { font-size:11px;font-weight:700;color:#fff2c9;text-align:center; }
 .prey-escolha { display:flex;gap:6px; }

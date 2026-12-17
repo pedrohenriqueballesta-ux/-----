@@ -36,7 +36,9 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
   function botaoAcao(titulo, icone, rodapeBotao, aoClicar, desabilitado) {
     const b = criar('button', null, 'prey-botao'); b.type = 'button'; b.title = titulo; b.setAttribute('aria-label', titulo);
     b.disabled = desabilitado; b.onclick = aoClicar;
-    b.append(criar('span', icone, 'prey-botao-icone'), ...rodapeBotao);
+    // Ícone em imagem (arte do Pedro, 17/12/2026) ou símbolo em texto.
+    const simbolo = icone.endsWith('.png') ? Object.assign(criar('img', null, 'prey-botao-icone'), { src: icone, alt: '' }) : criar('span', icone, 'prey-botao-icone');
+    b.append(simbolo, ...rodapeBotao);
     return b;
   }
 
@@ -115,9 +117,9 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
         if (avisos.length && !confirm('Nova lista? ' + avisos.join(' '))) return;
         fazer({ operacao: 'novaLista' });
       }, false);
-      const direto = botaoAcao('Escolher criatura direto', '🎯', [custoCards(custos.escolher)], () => { escolhaAberta = !escolhaAberta; render(estado.slots[indice]); },
+      const direto = botaoAcao('Escolher criatura direto', '/assets/prey/alvo.png', [custoCards(custos.escolher)], () => { escolhaAberta = !escolhaAberta; render(estado.slots[indice]); },
         cards < custos.escolher || !catalogo.length);
-      const trocar = botaoAcao('Trocar bônus (o tempo volta a 2 h)', '✦', [custoCards(custos.bonus)], () => {
+      const trocar = botaoAcao('Trocar bônus (o tempo volta a 2 h)', '/assets/prey/dados.png', [custoCards(custos.bonus)], () => {
         if (confirmar('Gastar ' + custos.bonus + ' Prey Card para trocar o bônus? As estrelas não diminuem e o tempo volta a 2 h.')) fazer({ operacao: 'trocarBonus' });
       }, !a || cards < custos.bonus);
       botoes.append(nova, direto, trocar);

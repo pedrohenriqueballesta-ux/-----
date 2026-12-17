@@ -85,6 +85,9 @@ export function instalarTreinamento({ criar, painel, t, numero, comprar, atualiz
     artigo.focus({ preventScroll:true });
   }
 
+  // Ícones das linhas do Treino de atributos (arte do Pedro, 17/12/2026).
+  const ICONE_ATRIBUTO = { vida:'vida', kiMaximo:'ki', defesa:'defesa', capacidade:'carga', velocidade:'velocidade' };
+
   function cartao(tecnica) {
     const artigo = criar('article', null, 'treinamento-tecnica');
     artigo.tabIndex = -1;
@@ -127,6 +130,11 @@ export function instalarTreinamento({ criar, painel, t, numero, comprar, atualiz
       botao.setAttribute('aria-label', t('treinoComprarNome', { melhoria: rotulo, tecnica: tecnica.nome }));
       botao.onclick = () => enviar({ operacao: 'comprar', tecnica: tecnica.id, melhoria: id, rank });
       if (bloqueio && tecnica.liberada) descricao.append(criar('small', t(bloqueio)));
+      if (atributo && ICONE_ATRIBUTO[id]) {
+        const img = criar('img', null, 'treinamento-atributo-icone');
+        img.src = '/assets/treino/atributos/' + ICONE_ATRIBUTO[id] + '.png'; img.alt = ''; img.loading = 'lazy';
+        linha.append(img);
+      }
       linha.append(descricao, botao);
       artigo.append(linha);
     }
