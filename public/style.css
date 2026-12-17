@@ -247,6 +247,8 @@ button{cursor:pointer}
 .mochila .slot{display:grid;place-items:center;padding:0;border:calc(1.5 * var(--um)) solid var(--borda-azul);border-radius:calc(7 * var(--um));background:rgba(5,10,28,.6);position:relative}
 .mochila .slot:hover{border-color:#6d93dd;box-shadow:0 0 calc(6 * var(--um)) #5fb6ff66}
 .mochila .slot-equip{position:absolute}
+/* Forja: selo dourado do tier da peça, na mochila e no equipamento. */
+.slot small.tier-selo{color:#ffd45a}
 .slot-equip img{width:86%;height:86%;object-fit:contain;opacity:.55;pointer-events:none}
 .mochila-info{display:flex;align-items:center;gap:calc(12 * var(--um));margin:calc(8 * var(--um)) calc(12 * var(--um)) 0;padding:calc(6 * var(--um)) calc(12 * var(--um));border:calc(1.5 * var(--um)) solid var(--ouro);border-radius:calc(10 * var(--um));background:rgba(5,10,28,.45)}
 .mochila-peso{flex:1;display:grid;gap:calc(5 * var(--um));padding-right:calc(12 * var(--um));border-right:calc(1 * var(--um)) solid #ffffff2a}
@@ -1151,3 +1153,28 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
   border:1px solid #2e4c6c;border-radius:4px;background:#07111d;font-variant-numeric:tabular-nums; }
 .prey-saldo b { color:#fff2c9;font-size:13px; }
 .prey-saldo img { inline-size:18px;block-size:18px;object-fit:contain; }
+
+/* Forja do Dr. Brief (16/12/2026): lista de peças à esquerda, fusão da peça escolhida à direita. */
+#forjaDialog{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:20px;border:1px solid var(--ouro);border-radius:14px;background:#0d1c2fee;color:var(--texto)}
+#forjaDialog::backdrop{background:#000a}
+#forjaDialog h2{color:#ffda80;padding-right:26px;margin:0}
+.forja-saldo{margin:10px 0 4px;font-weight:700;color:#ffe9a8}
+.forja-nota{margin:4px 0 10px;color:#b9c8e6;font-size:13px}
+.forja-corpo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px}
+.forja-lista{display:grid;align-content:start;gap:6px;max-height:420px;overflow:auto;padding-right:4px}
+.forja-peca{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;border:1px solid #2c4a7a;border-radius:9px;background:#0a1730;color:#fff;text-align:left;cursor:pointer}
+.forja-peca:hover,.forja-peca.ativa{border-color:var(--ouro);box-shadow:0 0 6px #f2c94c55}
+.forja-peca.sozinha{opacity:.6}.forja-peca em{color:#ffd45a;font-style:normal;font-weight:700}
+.forja-icone{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border:2px solid var(--raridade-item,#2c4a7a);border-radius:8px;background:#06112a}
+.forja-icone img{width:36px;height:36px;object-fit:contain}
+.forja-icone small.tier-selo{position:absolute;left:2px;top:1px;font:800 10px/1 system-ui;color:#ffd45a;text-shadow:0 0 3px #000}
+.forja-detalhe{padding:12px;border:1px solid #2c4a7a;border-radius:10px;background:#081429}
+.forja-detalhe h3{margin:0 0 8px;color:#ffda80;font-size:16px}
+.forja-seta{display:flex;align-items:center;gap:8px;margin-bottom:10px}.forja-mais{font-weight:800;color:#ffd45a}
+.forja-dados{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0 0 10px;font-size:13px}
+.forja-dados dt{color:#9fb3d9}.forja-dados dd{margin:0;color:#fff;font-weight:600}
+.forja-opcao{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px;cursor:pointer}
+.forja-aviso{margin:8px 0;color:#ff9b8a;font-size:13px}
+.forja-detalhe button.primary{width:100%;margin-top:8px}
+.forja-status{min-height:1.2em;margin:10px 0 0;font-weight:700}.forja-status.sucesso{color:#8be38f}.forja-status.falha{color:#ff9b8a}
+@media(max-width:620px){.forja-corpo{grid-template-columns:1fr}}

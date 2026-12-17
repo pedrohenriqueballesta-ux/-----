@@ -25,6 +25,7 @@ import {atualizarRetratoVocacao} from '../render/hud/vocacao-retrato.mjs';
 import { CONFIG, PLANETS, PORTAIS, SALA_TREINO, ZONES, zonasDe, areaPorId, lugar } from '../shared/index.mjs';
 import { instalarSalaTreinoHud } from '../render/hud/sala-treino-hud.mjs';
 import { instalarLoja } from '../render/hud/loja.mjs';
+import { instalarForja } from '../render/hud/forja-hud.mjs';
 import { instalarBestiario } from '../render/hud/bestiario.mjs';
 import { instalarNovidadesHud } from '../render/hud/novidades-hud.mjs';
 import { instalarDetalhesHabilidades } from '../render/hud/detalhes-habilidades.mjs';
@@ -38,7 +39,7 @@ let novidadesHud = null;
 let bestiarioHud = null;
 let atualizarSalaTreinoHud = null;
 let atualizarPainelCriadores;
-let lojaHud = null;let abasHud=null;let godmodeHud=null;
+let lojaHud = null;let forjaHud = null;let abasHud=null;let godmodeHud=null;
 const avisados = new Set();
 const VAZIO = new Proxy(function () {}, {
   get: (_, chave) => chave === Symbol.toPrimitive ? () => '' : chave === Symbol.iterator ? [][Symbol.iterator].bind([]) : ['options', 'children'].includes(chave) ? [] : VAZIO,
@@ -151,6 +152,7 @@ export function atualizarHud(snapshot, playerId) {
   const s = snapshot?.self, p = snapshot?.players.find(v => v.id === playerId); if (!s || !p) return;
   atualizarHuntAnalyzer(s.huntAnalyzer,playerId,s.lootIgnorado);
   bestiarioHud?.atualizar();
+  forjaHud?.atualizar(s);
   atualizarSalaTreinoHud?.(s.salaTreino);
   const retrato = document.getElementById('playerPortrait');
   if (retrato) atualizarRetratoVocacao(retrato, s.vocacao);
@@ -341,7 +343,8 @@ const ITENS_MOCHILA = [
     const key = 'seed' + n;
     return { ...ITENS_NEGOCIAVEIS[key], key, marca: n + '%', usar: acaoConsumivel(key) };
   }),
-  ...Object.values({ ...NOVOS_ITENS, ...ITENS_PREMIUM }).map(item => ({ ...item, key: item.id, usar: acaoConsumivel(item.id) }))
+  // Forja: a peça com tier mostra o selo "T2" no canto, como a % das sementes.
+  ...Object.values({ ...NOVOS_ITENS, ...ITENS_PREMIUM }).map(item => ({ ...item, key: item.id, ...(item.tier && { marca: 'T' + item.tier }), usar: acaoConsumivel(item.id) }))
 ];
 // Espaços de equipamento: caixa de cada um na imagem do modelo (px de 853×1280), dentro da área (x, y, l, a).
 const AREA_EQUIP = [180, 140, 493, 445], SILHUETA = [318, 225, 534, 582];
@@ -425,6 +428,8 @@ function atualizarMochila(s) {
     imagem.alt = '';
     imagem.draggable = false;
     slot.querySelector('img, canvas').replaceWith(imagem);
+    slot.querySelector('.tier-selo')?.remove();
+    if (item?.tier) { const selo = document.createElement('small'); selo.className = 'tier-selo'; selo.textContent = 'T' + item.tier; slot.append(selo); }
     slot.draggable = Boolean(item);
     if (item) slot.removeAttribute('title');
     else slot.title = slot.dataset.equipNome + ' (vazio)';
@@ -459,7 +464,7 @@ function atualizarMochila(s) {
       const imagem = document.createElement('img'); imagem.className = 'mochila-item-icone';
       imagem.src = item.icone; imagem.alt = ''; imagem.draggable = false; slot.append(imagem);
       slot.setAttribute('aria-label', item.nome + ' × ' + qtd + (item.slot ? ' · arraste para equipar' : ''));
-      if (item.marca) { const m = document.createElement('small'); m.textContent = item.marca; slot.append(m); }
+      if (item.marca) { const m = document.createElement('small'); m.textContent = item.marca; if (item.tier) m.className = 'tier-selo'; slot.append(m); }
       const q = document.createElement('em'); q.textContent = qtd; slot.append(q);
       if (Object.hasOwn(ITENS_PREMIUM, item.key)) {
         slot.onclick = e => {
@@ -630,6 +635,8 @@ export function alternarAutoHunt() {
 // Interação contextual acionada pela tecla E; a seleção de NPC é feita no cliente
 // e as compras continuam validadas pelo servidor ao confirmar cada item.
 export function abrirLojaNpc() { lojaHud?.abrir(); }
+// Forja (16/12/2026): o Dr. Brief abre a janela de fusão de peças.
+export function abrirForja() { forjaHud?.abrir(); }
 
 // Liga os botões e janelas da HUD ao jogo. Chamado uma vez por game.mjs.
 export function ligarHud(contexto) {
@@ -649,6 +656,7 @@ export function ligarHud(contexto) {
   abasHud=instalarAbasHud(ctx,{autoHunt:alternarAutoHunt,avisar:notify,abrirTreinamento:tecnica=>bestiarioHud.abrirTreinamento(tecnica)});
   atualizarDetalhes = instalarDetalhesHabilidades();
   novidadesHud = instalarNovidadesHud(action);
+  forjaHud = instalarForja({ janela: document.getElementById('forjaDialog'), obterEstado: () => ctx?.snapshot()?.self, acao: dados => ctx.api('hud', dados) });
   lojaHud = instalarLoja({janela:document.getElementById('shopDialog'),obterEstado:()=>ctx?.snapshot()?.self,comprar:dados=>ctx.api('action',dados),avisar:notify,tele:tipo=>ctx?.tele?.(tipo)});
   // Menus do topo: Loja, Mapa e Mochila abrem janelas; os outros ainda não têm tela.
   bestiarioHud = instalarBestiario(() => ctx?.snapshot(), dados => ctx.api('hud', dados), categoria => telas.store(categoria));

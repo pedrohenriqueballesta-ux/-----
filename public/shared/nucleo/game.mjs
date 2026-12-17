@@ -8,6 +8,7 @@ import {registrarAtividadePasse} from '../sistemas/battle-pass.mjs';
 import {bonusDaily,resumoDaily} from '../sistemas/daily-reward.mjs';
 import { acaoPrey, bonusPrey, estadoPrey, garantirPrey, passarTempoPrey } from '../sistemas/prey.mjs';
 import { PREY } from '../sistemas/prey-config.mjs';
+import { aplicarCabeca, chanceEfeito, EFEITOS_FORJA } from '../sistemas/forja-efeitos.mjs';
 import {bonusBoss, lootElegivelBoss, spawnElegivelBoss} from '../sistemas/bosstiario.mjs';
 import { CONSUMIVEIS_LOOT, RECUPERACAO_POCAO } from '../tecnicas/consumiveis-loot.mjs';
 import {consumivelValido,acaoConsumivel,escolherComidaAutomatica} from '../tecnicas/consumiveis-hotkeys.mjs';
@@ -1341,12 +1342,25 @@ export class Game {
     if (playerTarget) {
       if (attacker && this.players.has(attacker.id) && !this.canPvp(attacker, target)) return false;
       if ((!ignorarEsquiva && this.time < target.dashUntil) || this.protegido(target)) return false;
+      // Forja, peito com tier: chance de esquivar do golpe inteiro.
+      const esquiva = attacker ? chanceEfeito(target, 'peito') : 0;
+      if (esquiva > 0 && this.randomCombat() < esquiva) {
+        this.emit('forja', { playerId: target.id, x: target.x, y: target.y - 20, texto: 'Esquiva!', efeito: 'peito' });
+        return false;
+      }
     }
     const defense = playerTarget ? target.stats.defense : target.defesa ?? 1;
     // Prey: mais dano causado na espécie da prey; menos dano recebido dela.
     const fatorPrey = playerTarget ? (attacker && this.mobs.has(attacker.id) ? 1 - bonusPrey(target, attacker.type, 'reducao') / 100 : 1)
       : !cloneTarget && credito && this.players.has(credito.id) ? 1 + bonusPrey(credito, target.type, 'dano') / 100 : 1;
     raw *= fatorPrey;
+    // Forja, arma com tier: chance de o golpe causar +60% de dano.
+    const fatal = !playerTarget && !cloneTarget && credito && this.players.has(credito.id) ? chanceEfeito(credito, 'arma') : 0;
+    const golpeFatal = fatal > 0 && this.randomCombat() < fatal;
+    if (golpeFatal) {
+      raw *= 1 + EFEITOS_FORJA.danoExtra;
+      this.emit('forja', { playerId: credito.id, x: target.x, y: target.y - 20, texto: 'Golpe fatal!', efeito: 'arma' });
+    }
     const guardedRaw = playerTarget && this.time < target.barrierUntil ? raw * Math.max(0, 0.28 - 0.72 * (fatorTreinamento(target, 'barrier', 'absorcao') - 1)) : raw;
     const nivelDefensor = playerTarget ? target.level : cloneTarget ? this.players.get(target.ownerId).level : null;
     const riscoHunt = nivelDefensor != null && attacker && this.mobs.has(attacker.id)
@@ -1355,7 +1369,7 @@ export class Game {
     if (target.bonecoTreino) {
       registrarDanoDaSala(credito, damage);
       this.emit('damage', { planet:target.planet, area:target.area, x:target.x, y:target.y-20, amount:damage,
-        targetId:target.id, autorId:credito?.id });
+        targetId:target.id, autorId:credito?.id, ...(golpeFatal ? { fatal: true } : {}) });
       return true;
     }
     const hpAntes=target.hp;
@@ -1375,7 +1389,7 @@ export class Game {
     // Ameaça: quem bate num mob vira (ou reforça) o alvo dele, mesmo de longe e mesmo sendo mob neutro.
     if (!playerTarget && !cloneTarget && attacker && (this.players.has(attacker.id) || this.combateBoo.clones.has(attacker.id))) this.somarAmeaca(target, attacker, damage);
     this.emit('damage', { x: target.x, y: target.y - 20, amount: damage, targetId: target.id,
-      autorId: credito && this.players.has(credito.id) ? credito.id : undefined });
+      autorId: credito && this.players.has(credito.id) ? credito.id : undefined, ...(golpeFatal ? { fatal: true } : {}) });
     if (target.hp <= 0 && !cloneTarget) {
       if (playerTarget) this.derrotarJogador(target);
       else {
@@ -1649,6 +1663,9 @@ export class Game {
       if (this.time >= p.respawnAt) { this.levar(p, lugar(p.area || 'terra')); p.hp = p.stats.hp; p.ki = p.stats.ki; }
       return;
     }
+    // Forja, cabeça com tier: a cada 2 s, chance de tirar 2 s das recargas de técnicas em andamento.
+    // Fica antes das saídas de carga (Kamehameha, Genki etc.): na hunt o personagem passa quase o tempo todo carregando.
+    if (!naZonaSegura(p) && aplicarCabeca(p, this.time, this.randomCombat)) this.emit('forja', { playerId: p.id, x: p.x, y: p.y - 20, texto: 'Recarga −2 s', efeito: 'cabeca' });
     if (!p.salaTreino) avancarPocaoXp(p, dt);
     if (p.forma === 'gogeta' && p.formaAte > 0 && this.time >= p.formaAte) {
       p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); this.notify(p, 'A fusão de Gogeta terminou. Forma base.');
@@ -2891,7 +2908,7 @@ export class Game {
       genkiExplosions: this.genkiExplosions.filter(aqui),
       ryukenExplosoes: this.ryukenExplosoes.filter(aqui),
       projectiles: this.projectiles.filter(aqui), loot: this.loot.filter(aqui), events: this.events.filter(e => {
-        if ((e.type === 'message' || e.type === 'xp') && e.playerId && e.playerId !== id) return false;
+        if ((e.type === 'message' || e.type === 'xp' || e.type === 'forja') && e.playerId && e.playerId !== id) return false;
         if (e.instancia && e.instancia !== this.instanciaDe(here)) return false;
         if (e.planet) return aqui(e);
         return here.planet !== SALA_TREINO.planet || e.playerId === id || e.type === 'chat';

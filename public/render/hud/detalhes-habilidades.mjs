@@ -18,6 +18,8 @@ import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
 import { CURA, curaPorNivel } from '../../shared/tecnicas/cura.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, nomeDaForma, danoDaFormaPiccolo } from '../../shared/tecnicas/formas.mjs';
 import { duracaoBarreira } from '../../shared/tecnicas/barreira-ki.mjs';
+import { EFEITOS_FORJA, tierMaximo } from '../../shared/sistemas/forja-config.mjs';
+import { amplificacao } from '../../shared/sistemas/forja-efeitos.mjs';
 import { RYUKEN, danoRyuken, usaRyuken } from '../../shared/tecnicas/ryuken.mjs';
 import { KAME, SUPER_KAME } from '../../shared/tecnicas/kamehameha.mjs';
 import { ESTAGIOS_GALICK, estagioGalick } from '../../shared/tecnicas/galick-gun.mjs';
@@ -213,6 +215,23 @@ export function detalhesHabilidade(chave, estado) {
 }
 
 const numeroItem = valor => valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const pctForja = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
+// Forja (17/12/2026): o tooltip da peça mostra o tier, o efeito com a % e a chance já somada às botas equipadas.
+function linhasForja(item, estado) {
+  const maximo = tierMaximo(item);
+  if (!maximo) return [];
+  const tier = item.tier ?? 0;
+  if (!tier) return [['Forja', 'Pode chegar ao tier ' + maximo + ' com o Dr. Brief']];
+  const linhas = [['Tier', tier + ' de ' + maximo]];
+  const base = EFEITOS_FORJA[item.slot]?.[tier];
+  if (item.slot === 'arma') linhas.push(['Golpe fatal', pctForja(base) + ' de chance de +' + EFEITOS_FORJA.danoExtra * 100 + '% de dano (só contra monstros)']);
+  else if (item.slot === 'peito') linhas.push(['Esquiva', pctForja(base) + ' de chance de anular o golpe recebido']);
+  else if (item.slot === 'cabeca') linhas.push(['Recarga rápida', 'A cada ' + EFEITOS_FORJA.intervaloCabeca + ' s, ' + pctForja(base) + ' de chance de tirar ' + EFEITOS_FORJA.reducaoCabeca + ' s']);
+  else if (item.slot === 'botas') linhas.push(['Amplificação', '+' + pctForja(EFEITOS_FORJA.amplificacaoPorTier * tier) + ' na chance do golpe fatal, da esquiva e da recarga']);
+  const botas = estado ? amplificacao(estado) : 1;
+  if (item.slot !== 'botas' && botas > 1) linhas.push(['Com suas botas', pctForja(base * botas) + ' de chance']);
+  return linhas;
+}
 export function detalhesItem(id, estado, local = 'mochila') {
   if (!Object.hasOwn(ITENS_NEGOCIAVEIS, id)) return null;
   const item = ITENS_NEGOCIAVEIS[id];
@@ -232,6 +251,7 @@ export function detalhesItem(id, estado, local = 'mochila') {
     if (item.velocidade) linhas.push(['Velocidade de movimento', '+' + numeroItem(item.velocidade) + ' a pé']);
     // Diferente da Defesa da peça (valor fixo): multiplica a defesa do personagem, como um rank de Defesa do treino.
     if (item.defesaPercentual) linhas.push(['Defesa do personagem', '+' + numeroItem(item.defesaPercentual * 100) + '% (como o treino de Defesa)']);
+    linhas.push(...linhasForja(item, estado));
     if (local === 'equipado' && estado?.level < item.nivel) linhas.push(['Estado', 'Bônus inativos no nível atual']);
   }
   linhas.push(['Peso', numeroItem(item.peso) + ' kg']);
