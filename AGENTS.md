@@ -33,6 +33,7 @@
 - XP do abate na tela (pedido de 16/12/2026): ao matar um monstro, sobe "+N XP" em azul-bebê, no tamanho do dano, com o XP já com todos os bônus (VIP, poção, recompensa diária, Bosstiário, Prey); a mesma linha vai para a aba Sistema do chat, sem aviso flutuante. Só quem matou vê. No God Mode mostra o valor sem creditar.
 - Comandante Sentinela BOSS (pedido de 16/12/2026): volta a cada 30 minutos (era 1 min) e também dropa a Calça de Piccolo com 6% exatos, sem o ajuste de raridade; as outras fontes da calça não mudam. Valores provisórios. É subchefe: conta só para o Bestiário, não para o Bosstiário (não dá pontos de Boss).
 - Bandana de Bardock vira "Bandana de Guerreiro" (pedido de 16/12/2026): nível 70, defesa 7 e 10% exatos no Comandante Sentinela BOSS; Bardock e Raditz continuam dropando. Mantém o id bandana-bardock e o ícone. Valores provisórios.
+- Semente dos Deuses (pedido de 16/12/2026): cada potência recupera a mesma % de vida e de Ki (15%, 30%, 50% e 100%). Só é recusada com vida e Ki cheios. O uso automático continua disparando pela % de vida.
 - Calça de Goku Criança (pedido de 16/12/2026): deixa de ser item futuro e cai do Yamcha BOSS com 15%. Valor provisório.
 - Genki-Dama usa canalização, voo em loop até impacto sem limite por tiles e explosão única, com efeitos independentes do personagem. Preservar custo, cooldown e dano existentes (pedido de 07/11/2026).
 

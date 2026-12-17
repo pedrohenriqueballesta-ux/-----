@@ -206,7 +206,7 @@ export function detalhesHabilidade(chave, estado) {
   return { nome, linhas: [
     ['Desbloqueia', 'Nível 1'], ['Custo', '1 unidade · 0 Ki'],
     ['Cooldown', semente ? segundos(CONFIG.seedCooldown) + ' · compartilhado entre sementes' : chave === 'ki' ? segundos(CONFIG.kiCooldown) : 'Renovação ao fim do efeito'],
-    ['Efeito', semente ? 'Recupera ' + semente[1] + '% do HP máximo' : chave === 'ki' ? 'Recupera ' + RECUPERACAO_POCAO.ki + ' Ki' : 'Regenera HP durante ' + CONFIG.foodDuration / 60 + ' minutos'],
+    ['Efeito', semente ? 'Recupera ' + semente[1] + '% do HP e do Ki máximos' : chave === 'ki' ? 'Recupera ' + RECUPERACAO_POCAO.ki + ' Ki' : 'Regenera HP durante ' + CONFIG.foodDuration / 60 + ' minutos'],
     ['Estoque', quantidade + (quantidade === 1 ? ' unidade' : ' unidades')],
     ['Estado', comidaAtiva ? 'Efeito ativo · ' + segundos(estado.foodRemaining) : quantidade === 0 ? 'Sem estoque' : restante > 0 ? 'Em recarga · ' + segundos(restante) : 'Disponível']
   ] };

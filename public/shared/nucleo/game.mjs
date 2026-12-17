@@ -788,8 +788,10 @@ export class Game {
     if (this.time < p.seedReady) return this.reject(p, 'Sementes em recarga: ' + Math.ceil(p.seedReady - this.time) + 's.');
     const key = 'seed' + potency;
     if (!p.inventory[key]) return this.reject(p, 'Sem semente de ' + potency + '%.');
-    if (p.hp >= p.stats.hp) return this.reject(p, 'Sua vida já está cheia.');
+    // A semente recupera a mesma % de vida e de Ki (pedido do Pedro, 16/12/2026); só recusa com os dois cheios.
+    if (p.hp >= p.stats.hp && p.ki >= p.stats.ki) return this.reject(p, 'Sua vida e seu Ki já estão cheios.');
     analisar(p,'supplies',1,key); const hpAntes=p.hp; p.inventory[key]--; p.hp = Math.min(p.stats.hp, p.hp + p.stats.hp * potency / 100);
+    p.ki = Math.min(p.stats.ki, p.ki + p.stats.ki * potency / 100);
     analisar(p,'cura',p.hp-hpAntes); p.seedReady = this.time + CONFIG.seedCooldown;
     this.emit('heal', { x: p.x, y: p.y, text: '+' + potency + '%', playerId: p.id });
     this.notify(p, 'Semente usada. Todas as potências em recarga por ' + CONFIG.seedCooldown + 's.'); return { ok: true };
