@@ -19,7 +19,7 @@ const fecharHora = (g, p) => { p.ultimoAbate = g.time; p.relogioCaca.segundos = 
 
 test('categorias e chances decididas pelo Pedro', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(CATEGORIAS_CHEFE).map(([k, v]) => [k, v.chance])), { frequente: 0.30, comum: 0.15, incomum: 0.05, raro: 0.015, lendario: 0.003 });
-  assert.deepEqual(CATEGORIA_DO_CHEFE, { maquinaPilaf: 'frequente', c20: 'raro', tenshinhanBoss: 'raro',
+  assert.deepEqual(CATEGORIA_DO_CHEFE, { maquinaPilaf: 'frequente', c20: 'incomum', tenshinhanBoss: 'comum',
     oozaruDourado: 'raro', freezaTerceira: 'lendario', freezaBoss: 'lendario', superC17: 'lendario' });
   const g = new Game({ now: 1000 });
   const porTempo = [...g.chefesPorArea.values()].flat().sort();
@@ -38,7 +38,7 @@ test('um sorteio dá no máximo um chefe; as faixas de raridade não se sobrepõ
   assert.equal(sortearChefe([], () => 0), null);
   let s = 1; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, n = 200000, conta = {};
   for (let i = 0; i < n; i++) { const t = sortearChefe(['c20'], r); if (t) conta[t] = (conta[t] || 0) + 1; }
-  assert.ok(Math.abs(conta.c20 / n - chanceDoChefe('c20')) < 0.002, 'Raro sai em ~1,5% das horas');
+  assert.ok(Math.abs(conta.c20 / n - chanceDoChefe('c20')) < 0.002, 'C20 (Incomum desde 17/12/2026) sai em ~5% das horas');
 });
 
 test('o relógio anda só com mob morto nos últimos 10 min, em hunt com chefe por tempo ou na cidade', () => {
