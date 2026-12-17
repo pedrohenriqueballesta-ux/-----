@@ -5,7 +5,8 @@ import { CONSUMIVEIS_LOOT, PRECOS_POCOES } from '../tecnicas/consumiveis-loot.mj
 // Chances-base independentes por abate. O catálogo aplica os multiplicadores globais antes de expor as chances ao jogo.
 const recursos = [
   // Materiais temáticos e recompensas de chefes usam os itens e ícones do catálogo.
-  ["minerio","Aglomerado de Minério",0.22,27,"comum",{"guerreiro":0.22,"veterano":0.26,"ranged":0.22,"subboss":0.4,"broly":0.35,"tsufuruGuerreiro":0.27,"tsufuruGeneral":0.32,"roboMai":0.3,"roboShu":0.34,"roboPilaf":0.42,"maquinaPilaf":1,"androide18":0.43,"androide17":0.5,"androide16":0.6,"cellJr":0.3,"cellImperfeito":0.38,"taoCyborg":1,"tenshinhanBoss":1,"mestreTsuru":1,"c20":1,"cellSemiperfeito":0.6,"cellPerfeito":0.8,"androide17Pos":0.38,"androide18Pos":0.32}],
+  // Também no Zarbon (22%) e no Dodoria (25%), chances exatas (pedido do Pedro, 17/12/2026; DROPS_SEM_AJUSTE). PROVISÓRIO.
+  ["minerio","Aglomerado de Minério",0.22,27,"comum",{"zarbon":0.22,"dodoria":0.25,"guerreiro":0.22,"veterano":0.26,"ranged":0.22,"subboss":0.4,"broly":0.35,"tsufuruGuerreiro":0.27,"tsufuruGeneral":0.32,"roboMai":0.3,"roboShu":0.34,"roboPilaf":0.42,"maquinaPilaf":1,"androide18":0.43,"androide17":0.5,"androide16":0.6,"cellJr":0.3,"cellImperfeito":0.38,"taoCyborg":1,"tenshinhanBoss":1,"mestreTsuru":1,"c20":1,"cellSemiperfeito":0.6,"cellPerfeito":0.8,"androide17Pos":0.38,"androide18Pos":0.32}],
   // Saga do Cell (25/11/2026): o C20 derruba o Bilhete de Ouro do Dr. Gero (50%), que libera a primeira task. Leve e sem valor de venda alto.
   ["bilhete-laboratorio","Bilhete de Ouro do Dr. Gero",0.01,5,"raro",{"c20":0.5}],
   // Prey Card (16/12/2026): vem da recompensa diária e fica guardado até o sistema de prey existir. Ícone provisório.
@@ -26,7 +27,9 @@ const recursos = [
   ["cristal-esmeralda","Cristal Esmeralda",0.1,112,"incomum",{"piccoloDaimaoh":0.23,"neva":1,"boss":1,"porunga":0.16,"nail":0.16,"androide18":0.18,"androide17":0.24,"androide16":0.3,"cellImperfeito":0.13}],
   ["cristal-vermelho","Cristal Vermelho",0.13,210,"raro",{"hatchiyack":0.035,"oozaruDourado":1,"freezaBoss":1,"freezaTerceira":1,"oozaru":0.035,"oozaruGuerreiro":0.1,"boss":0.42,"neva":0.52,"maquinaPilaf":0.12,"taoCyborg":0.6,"tenshinhanBoss":0.6,"mestreTsuru":0.6,"c20":0.25,"androide16":0.12,"c17Infernal":0.6,"superC17":1,"reiVegeta":0.17,"broly":0.24,"cellPerfeito":1}],
   ["ferrao-namek","Ferrão de Inseto de Namek",0.07,9,"comum",{"inseto":0.24}],
-  ["fragmento-saiyajin","Fragmento de Armadura Saiyajin",0.23,72,"comum",{"nappa":0.32,"raditz":0.36,"bardock":0.42,"reiVegeta":0.62,"broly":0.57,"dodoria":0.24,"taoPaiPai":0.24,"chaos":0.24,"zarbon":0.3,"tenshinhan":0.3,"freezaBoss":0.74,"oozaru":0.2,"oozaruGuerreiro":0.34,"oozaruDourado":0.82}],
+  // Também no Cell Imperfeito, 11% exatos; Dodoria 15% e Zarbon 19% exatos (pedidos do Pedro, 17/12/2026; chance final
+  // em DROPS_SEM_AJUSTE). PROVISÓRIO.
+  ["fragmento-saiyajin","Fragmento de Armadura Saiyajin",0.23,72,"comum",{"cellImperfeito":0.11,"nappa":0.32,"raditz":0.36,"bardock":0.42,"reiVegeta":0.62,"broly":0.57,"dodoria":0.15,"taoPaiPai":0.24,"chaos":0.24,"zarbon":0.19,"tenshinhan":0.3,"freezaBoss":0.74,"oozaru":0.2,"oozaruGuerreiro":0.34,"oozaruDourado":0.82}],
   ["fruta-namek","Fruta de Namek",0.08,7,"comum",{"passaro":0.36,"inseto":0.15,"guerreiro":0.22}],
   ["manto-rasgado","Manto Branco Rasgado",0.18,144,"raro",{"piccoloDaimaoh":0.07,"nail":0.03,"neva":0.72}],
   ["pele-oozaru","Pele de Oozaru",0.31,118,"incomum",{"oozaru":0.31,"oozaruGuerreiro":0.46,"oozaruDourado":1}],
@@ -40,7 +43,9 @@ const recursos = [
 
 // ID, nome, kg, preço base, raridade, slot, nível, defesa, Ki/s, ataque, fonte.
 const equipamentos = [
-  ["armadura-saiyajin","Armadura Saiyajin",5.8,430,"raro","peito",65,12,0.7,0,{"nappa":0.0135,"raditz":0.011,"bardock":0.0085,"reiVegeta":0.021}],
+  // Restaurada na Bulma (pedido do Pedro, 17/12/2026): defesa 15, 1,5 Ki/s e 2 de vida/s (em EXTRAS_EQUIPAMENTO). PROVISÓRIO.
+  // Drop de sorte no Dodoria e no Zarbon, 0,02% exatos (~1 a cada 5.000 abates; restaurar leva ~800): PROVISÓRIO.
+  ["armadura-saiyajin","Armadura Saiyajin",5.8,430,"raro","peito",65,15,1.5,0,{"nappa":0.0135,"raditz":0.011,"bardock":0.0085,"reiVegeta":0.021,"dodoria":0.0002,"zarbon":0.0002}],
   // Defesa 1 → 3 (pedido de 16/12/2026, PROVISÓRIO).
   // Também 22% na Máquina do Pilaf (16/12/2026, chance final: DROPS_SEM_AJUSTE). PROVISÓRIO.
   ["faixa-treino","Faixa de Treino",0.18,35,"comum","cinto",8,3,0.2,0,{"guerreiro":0.015,"veterano":0.021,"maquinaPilaf":0.22}],
@@ -112,19 +117,23 @@ const equipamentos = [
   ["gi-goku-crianca","Gi de Goku Criança",1.56,164,"incomum","peito",20,4,0.58,0,{"maquinaPilaf":0.25}],
   // Dropa do Yamcha BOSS com 15% (pedido do Pedro, 16/12/2026; chefe único, sem ajuste de raridade). PROVISÓRIO.
   ["calca-goku-crianca","Calça de Goku Criança",0.73,110,"incomum","calca",16,3,0.4,0,{"yamchaBoss":0.15}],
-  ["kimono-piccolo","Kimono de Piccolo",2.32,460,"raro","peito",38,7,1.1,0,{"nail":0.0045,"piccoloDaimaoh":0.0083,"neva":0.05}],
+  // Também nos Guerreiros de Namek, 1% exato (pedido do Pedro, 17/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
+  ["kimono-piccolo","Kimono de Piccolo",2.32,460,"raro","peito",38,7,1.1,0,{"nail":0.0045,"piccoloDaimaoh":0.0083,"neva":0.05,"guerreiro":0.01}],
   ["botas-buu","Botas de Majin Buu",1.92,5700,"epico","botas",208,12,3.25,0,"@Majin Buu"],
   ["capacete-buu","Capuz de Majin Buu",0.85,5150,"epico","cabeca",205,9,3.1,0,"@Majin Buu"],
   ["jaqueta-buu","Jaqueta de Majin Buu",2.95,8200,"lendario","peito",219,23,4.6,0,"@Majin Buu"],
   ["calca-buu","Calça de Majin Buu",1.48,5950,"epico","calca",212,15,3.7,0,"@Majin Buu"],
   ["botas-piccolo","Botas de Piccolo",1.5,265,"incomum","botas",32,4,0.68,0,{"nail":0.016,"piccoloDaimaoh":0.022,"neva":0.07}],
-  ["capa-piccolo","Manto de Piccolo",2.95,700,"raro","peito",40,9,1.3,0,{"nail":0.0033,"piccoloDaimaoh":0.0058,"neva":0.04,"boss":0.14}],
+  // Também nos Veteranos de Namek, 0,5% exato (pedido do Pedro, 17/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
+  ["capa-piccolo","Manto de Piccolo",2.95,700,"raro","peito",40,9,1.3,0,{"nail":0.0033,"piccoloDaimaoh":0.0058,"neva":0.04,"boss":0.14,"veterano":0.005}],
   ["capa-daimaoh","Manto de Piccolo Daimaoh",3.35,960,"raro","peito",45,12,1.12,0,{"piccoloDaimaoh":0.0057,"neva":0.022}],
-  ["turbante-piccolo","Turbante de Piccolo",0.54,290,"incomum","cabeca",32,3,0.8,0,{"nail":0.0135,"piccoloDaimaoh":0.021,"neva":0.06,"boss":0.27}],
+  // Também nos Veteranos de Namek, 1% exato (pedido do Pedro, 17/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
+  ["turbante-piccolo","Turbante de Piccolo",0.54,290,"incomum","cabeca",32,3,0.8,0,{"nail":0.0135,"piccoloDaimaoh":0.021,"neva":0.06,"boss":0.27,"veterano":0.01}],
   // Também no Comandante Sentinela BOSS, 6% exatos (pedido do Pedro, 16/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
   ["calca-piccolo","Calça de Piccolo",1.31,350,"raro","calca",36,5,0.91,0,{"nail":0.011,"piccoloDaimaoh":0.0165,"neva":0.055,"subboss":0.06}],
   ["armadura-raditz","Armadura de Raditz",6.4,820,"raro","peito",84,17,1.03,0,{"raditz":0.0125,"nappa":0.0024,"bardock":0.0045}],
-  ["botas-saiyajin","Botas Saiyajins",1.83,320,"incomum","botas",60,7,0.58,0,{"nappa":0.0265,"raditz":0.0315,"bardock":0.031,"reiVegeta":0.046}],
+  // Também no Cell Imperfeito, 1% exato (pedido do Pedro, 17/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
+  ["botas-saiyajin","Botas Saiyajins",1.83,320,"incomum","botas",60,7,0.58,0,{"nappa":0.0265,"raditz":0.0315,"bardock":0.031,"reiVegeta":0.046,"cellImperfeito":0.01}],
   ["scouter-bardock","Scouter Azul de Bardock",0.38,720,"raro","cabeca",102,7,1.53,0,{"bardock":0.007,"reiVegeta":0.0026}],
   ["scouter-raditz","Scouter Verde de Raditz",0.24,610,"raro","cabeca",82,5,1.22,0,{"raditz":0.0125,"nappa":0.0035,"bardock":0.003}],
   ["armadura-shin","Armadura Celestial de Shin",3.3,12000,"epico","peito",210,20,5.15,0,"@Shin"],
@@ -166,7 +175,11 @@ const escalaVendaMaterial = { comum: .68, incomum: .56, raro: .50 };
 
 // Itens cuja chance de drop já é a final (não passa pela escala de chefe/raridade). "item:mob" vale só para aquele mob
 // (a Faixa de Treino segue escalada nos Namekianos e tem 22% exatos na Máquina do Pilaf).
-const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'gi-goku-crianca', 'faixa-treino:maquinaPilaf', 'calca-piccolo:subboss', 'bandana-bardock:subboss', FORJA.nucleo]);
+const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'gi-goku-crianca', 'faixa-treino:maquinaPilaf', 'calca-piccolo:subboss', 'bandana-bardock:subboss',
+  'capa-piccolo:veterano', 'kimono-piccolo:guerreiro', 'turbante-piccolo:veterano',
+  'botas-saiyajin:cellImperfeito', 'fragmento-saiyajin:cellImperfeito',
+  'fragmento-saiyajin:dodoria', 'fragmento-saiyajin:zarbon',
+  'minerio:zarbon', 'minerio:dodoria', 'armadura-saiyajin:dodoria', 'armadura-saiyajin:zarbon', FORJA.nucleo]);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
@@ -179,7 +192,10 @@ const EXTRAS_EQUIPAMENTO = {
   'armadura-freeza': { hpPorSegundo: 5, defesaPercentual: .02 },
   'saia-freeza': { velocidade: 10, reducaoRecarga: .005 },
   'botas-freeza': { velocidade: 15, hpPorSegundo: 3 },
-  'capacete-freeza': { reducaoRecarga: .005, defesaPercentual: .02 }
+  'capacete-freeza': { reducaoRecarga: .005, defesaPercentual: .02 },
+  // Peças da Restauração da Bulma (pedido de 17/12/2026), PROVISÓRIO.
+  'armadura-saiyajin': { hpPorSegundo: 2 },
+  'scouter-raditz': { hpPorSegundo: 2 }
 };
 
 function calibrarDrops(id, tipo, raridade, fonte) {

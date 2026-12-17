@@ -9,6 +9,7 @@ import {vincularPasseConta} from './public/shared/sistemas/battle-pass.mjs';
 import {previaDaily,resgatarDaily,vincularDailyReward} from './public/shared/sistemas/daily-reward.mjs';
 import { acaoPrey, catalogoPrey } from './public/shared/sistemas/prey.mjs';
 import { fundirItens } from './public/shared/sistemas/forja.mjs';
+import { restaurarItem } from './public/shared/sistemas/restauracao.mjs';
 import {EconomiaPremium} from './server/premium.mjs';
 import {Autenticacao,FalhaAuth,AUTH_CONFIG,digest} from './server/auth.mjs';
 import {conteudoEntrada} from './server/entrada-conteudo.mjs';
@@ -363,6 +364,12 @@ export async function createGameServer({
           // Forja (16/12/2026): fusão no Dr. Brief; o servidor confere peças, zeni e Núcleos e sorteia.
           if (data.aba === 'forja') {
             const resultado = fundirItens(p, data, game.random);
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
+          // Restauração (17/12/2026): na Bulma, materiais + Aglomerados de Minério + zeni viram a peça restaurada.
+          if (data.aba === 'restauracao') {
+            const resultado = restaurarItem(p, data);
             if (resultado.ok) await save();
             return json(res, 200, resultado);
           }

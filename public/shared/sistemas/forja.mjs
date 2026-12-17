@@ -14,7 +14,7 @@ export const drBriefPerto = p => Boolean(DR_BRIEF) && p.planet === 'terra' && p.
 // Mesma regra da loja e da Prey: no God Mode com Zeni infinito usa o saldo de teste; sem ele, cobra do saldo real.
 const cobraDoReal = p => p.godmode && p.zeniReal != null && !p.godmodeOptions?.zeniInfinite;
 export const saldoZeniForja = p => (cobraDoReal(p) ? p.zeniReal : p.zeni) ?? 0;
-function debitarZeni(p, valor) {
+export function debitarZeni(p, valor) {
   if (saldoZeniForja(p) < valor) return false;
   if (cobraDoReal(p)) { p.zeniReal -= valor; p.zeni = p.zeniReal; }
   else p.zeni -= valor;

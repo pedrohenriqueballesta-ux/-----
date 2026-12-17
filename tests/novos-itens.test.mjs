@@ -233,7 +233,9 @@ test('materiais sustentam o loot das espécies ativas e as peças fortes de Free
   assert.deepEqual(Object.keys(NOVOS_ITENS['saia-freeza'].origem.drops), ['freezaBoss', 'freezaTerceira']);
   for (const tipo of ['dodoria', 'zarbon']) {
     assert.deepEqual(dropsEspecificos(tipo).map(drop => drop.item).sort(),
-      ['fragmento-saiyajin', 'pocao-energia', 'scouter-danificado']);
+      // Aglomerado de Minério nos dois a partir de 17/12/2026 (pedido do Pedro).
+      // Armadura Saiyajin como drop de sorte (0,02%) a partir de 17/12/2026.
+      ['armadura-saiyajin', 'fragmento-saiyajin', 'minerio', 'pocao-energia', 'scouter-danificado']);
   }
   // Botas e Chifres do Janemba esperam o mob Janemba, como a Espada de Janemba.
   for (const id of ['botas-blindadas-roxas', 'capacete-chifres', 'espada-janemba']) {
