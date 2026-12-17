@@ -60,7 +60,7 @@ import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
 import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
 import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
 import { art, soloDe, objetoVegeta, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
-import { $, notify, mensagemChat, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, COR_DESTINO, encaixarAutoHunt } from './hud.mjs';
+import { $, notify, mensagemChat, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, COR_DESTINO, encaixarAutoHunt } from './hud.mjs';
 import { instalarStatusPopout } from './stats-popout.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
@@ -185,6 +185,7 @@ function interagirNpc() {
   // player to be looking toward the NPC.
   if (primeiro.distancia > limite || (primeiro.distancia > 120 && olhando < 0.15)) return notify('Aproxime-se da frente do NPC para interagir.');
   if (['Mestre Karin', 'Chef Saikan'].includes(primeiro.npc.nome)) return abrirLojaNpc();
+  if (primeiro.npc.nome === 'Dr. Brief') return abrirForja();
   notify(`${primeiro.npc.nome}: serviços da Corporação Cápsula em breve.`);
 }
 const trilhaSonora=instalarTrilhaSonora({obterEstado:()=>snapshot});
@@ -784,7 +785,7 @@ function effects(time) {
       continue;
     }
     if(e.type==='damage'&&!pref.numerosDano)continue;
-    if(!['damage','heal','level','xp'].includes(e.type)&&(!pref.particulas||pref.reduzirAnimacoes))continue;
+    if(!['damage','heal','level','xp','forja'].includes(e.type)&&(!pref.particulas||pref.reduzirAnimacoes))continue;
     if (e.type === 'freezaNave' && age < 1.4) {   // clarão roxo e onda de energia pelo chão
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - age / 1.4);
       ctx.strokeStyle = '#d78bff'; ctx.lineWidth = 10 * (1 - age / 1.4) + 2; ctx.beginPath(); ctx.ellipse(e.x, e.y, 40 + age * 380, (40 + age * 380) * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
@@ -811,9 +812,14 @@ function effects(time) {
       ctx.fillStyle = '#9fd8ff'; ctx.strokeStyle = '#102236'; ctx.lineWidth = 3;
       const text = '+' + e.amount.toLocaleString('pt-BR') + ' XP', y = e.y - 58 - age * 25;
       ctx.strokeText(text, e.x, y); ctx.fillText(text, e.x, y); ctx.globalAlpha = 1;
+    } else if (e.type === 'forja') {   // Forja (16/12/2026): efeito do tier que disparou, acima do número de dano
+      ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = { arma: '#ff9a3d', peito: '#8fe3ff', cabeca: '#d9a6ff' }[e.efeito] ?? '#ffd45a'; ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 3;
+      const y = e.y - 76 - age * 25;
+      ctx.strokeText(e.texto, e.x, y); ctx.fillText(e.texto, e.x, y); ctx.globalAlpha = 1;
     } else if (['damage', 'heal', 'level'].includes(e.type)) {
-      ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = e.type === 'level' ? 'bold 18px monospace' : 'bold 14px monospace'; ctx.textAlign = 'center';
-      ctx.fillStyle = e.type === 'damage' ? '#ffe2b0' : e.type === 'level' ? '#f3d76d' : '#b7ec9d'; ctx.strokeStyle = '#182522'; ctx.lineWidth = 3;
+      ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = e.type === 'level' ? 'bold 18px monospace' : e.fatal ? 'bold 22px monospace' : 'bold 14px monospace';   // golpe fatal da Forja: número maior e vermelho ctx.textAlign = 'center';
+      ctx.fillStyle = e.fatal ? '#ff3b30' : e.type === 'damage' ? '#ffe2b0' : e.type === 'level' ? '#f3d76d' : '#b7ec9d'; ctx.strokeStyle = '#182522'; ctx.lineWidth = 3;
       const text = e.type === 'damage' ? '-' + e.amount : e.type === 'level' ? 'NÍVEL ' + e.level : e.text;
       ctx.strokeText(text, e.x, e.y - 40 - age * 25); ctx.fillText(text, e.x, e.y - 40 - age * 25); ctx.globalAlpha = 1;
     }

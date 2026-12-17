@@ -1,5 +1,6 @@
 import { ITENS_PREMIUM } from './itens-premium.mjs';
 import { PREY } from './prey-config.mjs';
+import { FORJA } from './forja-config.mjs';
 
 // Catálogo inicial de protótipo: preços e datas são configuráveis, sem pagamentos reais.
 export const MAX_PREMIUM=1000000000;
@@ -46,6 +47,8 @@ export const PRODUTOS_STORE=Object.freeze([
  ...['traje-escarlate','aura-azul','aura-vip','nimbus-dourada'].map((id,i)=>({id,categoria:'itens',nome:COLECIONAVEIS[id].nome,descricao:id==='nimbus-dourada'?'Colecionável da conta. A montaria Nimbus está disponível gratuitamente para todos nesta versão.':'Colecionável da conta. Equipar e efeitos visuais serão disponibilizados em versão futura.',preco:[150,100,120,300][i],colecao:id,requerVip:id==='aura-vip',imagem:COLECIONAVEIS[id].imagem})),
  // Pacote de Prey Cards (Pedro, 16/12/2026): vai direto para a mochila do personagem; pode comprar vários pacotes de uma vez.
  {id:'prey-cards-'+PREY.pacoteStore.cards,categoria:'beneficios',nome:PREY.pacoteStore.cards+' Prey Cards',descricao:'Pacote com '+PREY.pacoteStore.cards+' Prey Cards, entregues na mochila. Use na aba Prey da Enciclopédia: trocar o bônus, escolher a criatura direto ou renovar a prey.',preco:PREY.pacoteStore.preco,pacote:{item:PREY.card,quantidade:PREY.pacoteStore.cards},imagem:'/assets/inventario/novos/prey-card.png'},
+ // Pacote de Núcleos da Forja (Pedro, 16/12/2026): vai para a mochila; pode comprar vários pacotes de uma vez.
+ {id:'nucleos-forja-'+FORJA.pacoteStore.quantidade,categoria:'beneficios',nome:FORJA.pacoteStore.quantidade+' Núcleos da Forja',descricao:'Pacote com '+FORJA.pacoteStore.quantidade+' Núcleos da Forja, entregues na mochila. Na Forja do Dr. Brief, cada Núcleo aumenta a chance da fusão ou protege o tier na falha.',preco:FORJA.pacoteStore.preco,pacote:{item:FORJA.nucleo,quantidade:FORJA.pacoteStore.quantidade},imagem:'/assets/inventario/novos/'+FORJA.nucleo+'.png'},
  // 2º slot de Prey (Pedro, 16/12/2026): permanente, do personagem que comprou, como o slot permanente do Tibia.
  {id:'prey-slot',categoria:'itens',nome:'2º slot de Prey',descricao:'Libera para sempre o segundo slot de Prey deste personagem: duas criaturas com bônus ao mesmo tempo.',preco:PREY.precoSlot,preySlot:true,imagem:'/assets/inventario/novos/prey-card.png'},
  {id:'passe-'+TEMPORADA.id,categoria:'passe',nome:'Battle Pass Premium · '+TEMPORADA.nome,descricao:'Libera a trilha premium da conta, inclusive níveis já alcançados. Não compra níveis.',preco:TEMPORADA.precoPremium,temporada:TEMPORADA.id,imagem:'/assets/premium/battle-pass.gif'}

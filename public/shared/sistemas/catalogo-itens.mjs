@@ -1,4 +1,5 @@
 import { TIPOS_CHEFE } from './recompensas-mobs.mjs';
+import { FORJA, idComTier, tierMaximo, textoEfeitoTier } from './forja-config.mjs';
 import { CONSUMIVEIS_LOOT, PRECOS_POCOES } from '../tecnicas/consumiveis-loot.mjs';
 
 // Chances-base independentes por abate. O catálogo aplica os multiplicadores globais antes de expor as chances ao jogo.
@@ -10,6 +11,10 @@ const recursos = [
   // Prey Card (16/12/2026): vem da recompensa diária e fica guardado até o sistema de prey existir. Ícone provisório.
   // Épico para não ter venda ao NPC nem cair no Vender Tudo.
   ["prey-card","Prey Card",0.01,5,"epico","!recompensa-diaria"],
+  // Núcleo da Forja (16/12/2026): o Exalted Core do Tibia. Cai de todos os chefes (3% exatos) e vem na Store.
+  // Épico para não ter venda ao NPC nem cair no Vender Tudo; negociável no market. Ícone: arte do Pedro, fundo preto
+  // tirado pela luminosidade e centralizado em 144×144. Peso e preço PROVISÓRIOS.
+  [FORJA.nucleo,"Núcleo da Forja",0.01,500,"epico",Object.fromEntries([...TIPOS_CHEFE].map(tipo => [tipo, FORJA.chanceNucleoChefe]))],
   ["antenas-namek","Antenas Namekuseijins",0.05,13,"comum",{"guerreiro":0.33,"veterano":0.34,"nail":0.42,"piccoloDaimaoh":0.38}],
   ["asas-namek","Asas de Inseto de Namek",0.03,6,"comum",{"inseto":0.36}],
   ["carne-oozaru","Carne de Oozaru",0.44,30,"epico",{"oozaru":0.48,"oozaruGuerreiro":0.6,"oozaruDourado":0.9}],
@@ -161,7 +166,7 @@ const escalaVendaMaterial = { comum: .68, incomum: .56, raro: .50 };
 
 // Itens cuja chance de drop já é a final (não passa pela escala de chefe/raridade). "item:mob" vale só para aquele mob
 // (a Faixa de Treino segue escalada nos Namekianos e tem 22% exatos na Máquina do Pilaf).
-const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'gi-goku-crianca', 'faixa-treino:maquinaPilaf', 'calca-piccolo:subboss', 'bandana-bardock:subboss']);
+const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'gi-goku-crianca', 'faixa-treino:maquinaPilaf', 'calca-piccolo:subboss', 'bandana-bardock:subboss', FORJA.nucleo]);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
@@ -213,10 +218,21 @@ function registrar([id, nome, peso, precoBase, raridade, ...resto], tipo) {
   });
 }
 
-export const NOVOS_ITENS = Object.freeze(Object.fromEntries([
+// Forja (16/12/2026): cada tier de uma peça é uma variante do item, com o tier no id ("botas-bardock+2").
+// Atributos, peso, nível, ícone e venda ao NPC vêm do item base; o tier só acrescenta o efeito da Forja.
+// A referência do market dobra a cada tier (PROVISÓRIO), como o custo da fusão. O NPC não compra peça forjada:
+// ela só sai pelo market, para a venda em lote não liquidar um tier pelo preço da peça comum.
+function variantesComTier(base) {
+  return Array.from({ length: tierMaximo(base) }, (_, i) => i + 1).map(tier => Object.freeze({
+    ...base, id: idComTier(base.id, tier), nome: base.nome + ' (Tier ' + tier + ')', tier, base: base.id, precoNpc: null,
+    precoReferencia: base.precoReferencia * FORJA.fatorZeni ** tier, origem: Object.freeze({ forja: base.id })
+  }));
+}
+const itensBase = [
   ...recursos.map(item => registrar(item, 'material')),
   ...equipamentos.map(item => registrar(item, 'equipamento'))
-].map(item => [item.id, item])));
+];
+export const NOVOS_ITENS = Object.freeze(Object.fromEntries([...itensBase, ...itensBase.flatMap(variantesComTier)].map(item => [item.id, item])));
 
 export const SET_INICIAL = Object.freeze(Object.fromEntries(Object.values(NOVOS_ITENS)
   .filter(item => item.origem.recompensa === 'inicial').map(item => [item.slot, item.id])));
@@ -260,6 +276,8 @@ export function descricaoItem(item) {
     if (item.velocidade) dados.push('Velocidade a pé +' + numero(item.velocidade));
     if (item.defesaPercentual) dados.push('Defesa do personagem +' + numero(item.defesaPercentual * 100) + '%');
   }
+  if (item.tier) dados.push('Tier ' + item.tier + ' de ' + tierMaximo(item), textoEfeitoTier(item.slot, item.tier));
+  else if (tierMaximo(item)) dados.push('Forja até o tier ' + tierMaximo(item));
   if (Number.isFinite(item.precoNpc)) dados.push('Venda ao NPC ' + numero(item.precoNpc) + ' Z');
   return dados.join(' · ');
 }

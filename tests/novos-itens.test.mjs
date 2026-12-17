@@ -10,9 +10,10 @@ import { bagWeight, statsFor } from '../public/shared/nucleo/characters.mjs';
 import { Game } from '../public/shared/nucleo/game.mjs';
 
 test('catálogo integra os ícones, pesos, descrições e preços sem mudar os consumíveis antigos', () => {
-  const itens = Object.values(NOVOS_ITENS);
-  assert.equal(itens.length, 108); // 01/12/2026: saiu a Couraça Vulcânica (virou Armadura do Goku). 15/12/2026: entraram a Espada do Yamcha, as Luvas do Super C17 e a Armadura do C17 Infernal. 16/12/2026: entrou o Prey Card (recompensa diária).
-  assert.equal(itens.filter(i => i.tipo === 'material').length, 16); // 16/12/2026: + Prey Card
+  // 16/12/2026: a Forja acrescenta variantes com tier ("id+N"); a contagem é a dos itens base.
+  const itens = Object.values(NOVOS_ITENS).filter(i => !i.tier);
+  assert.equal(itens.length, 109); // 01/12/2026: saiu a Couraça Vulcânica (virou Armadura do Goku). 15/12/2026: entraram a Espada do Yamcha, as Luvas do Super C17 e a Armadura do C17 Infernal. 16/12/2026: entrou o Prey Card (recompensa diária) e o Núcleo da Forja.
+  assert.equal(itens.filter(i => i.tipo === 'material').length, 17); // 16/12/2026: + Prey Card e Núcleo da Forja
   assert.equal(itens.filter(i => i.tipo === 'consumivel').length, 5);
   assert.equal(itens.filter(i => i.tipo === 'equipamento').length, 87);
   for (const item of itens) {

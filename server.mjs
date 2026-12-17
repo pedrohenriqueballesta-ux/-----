@@ -8,6 +8,7 @@ import {NovidadesMain} from './server/novidades-main.mjs';
 import {vincularPasseConta} from './public/shared/sistemas/battle-pass.mjs';
 import {previaDaily,resgatarDaily,vincularDailyReward} from './public/shared/sistemas/daily-reward.mjs';
 import { acaoPrey, catalogoPrey } from './public/shared/sistemas/prey.mjs';
+import { fundirItens } from './public/shared/sistemas/forja.mjs';
 import {EconomiaPremium} from './server/premium.mjs';
 import {Autenticacao,FalhaAuth,AUTH_CONFIG,digest} from './server/auth.mjs';
 import {conteudoEntrada} from './server/entrada-conteudo.mjs';
@@ -356,6 +357,12 @@ export async function createGameServer({
           // Prey (16/12/2026): o servidor valida e sorteia; cards e Zeni saem da mochila e do saldo deste personagem.
           if (data.aba === 'prey') {
             const resultado = acaoPrey(p, data, { random: game.random, agora: game.agora() });
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
+          // Forja (16/12/2026): fusão no Dr. Brief; o servidor confere peças, zeni e Núcleos e sorteia.
+          if (data.aba === 'forja') {
+            const resultado = fundirItens(p, data, game.random);
             if (resultado.ok) await save();
             return json(res, 200, resultado);
           }

@@ -152,7 +152,7 @@ export function instalarGodmodeHud(acao) {
     card.append(img, nome, peso, qtd, pegar);
     return card;
   };
-  const mostrarItens = instalarCatalogoItens({ grade, itens:Object.values(ITENS_NEGOCIAVEIS), criarCard });
+  const mostrarItens = instalarCatalogoItens({ grade, itens:Object.values(ITENS_NEGOCIAVEIS).filter(item => !item.tier), criarCard });
   mostrarItens();
 
   return {

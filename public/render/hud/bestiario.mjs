@@ -135,7 +135,7 @@ export function instalarBestiario(obterSnapshot, api, abrirStore) {
   const prey=instalarPrey({ criar, painel:painelPrey, acao:api, retrato, numero:numeroLocal, abrirStore });
   const grade=criar('div',null,'enciclopedia-grade-itens');painelItens.append(grade);
   const itens = [
-    ...Object.values(ITENS_NEGOCIAVEIS),
+    ...Object.values(ITENS_NEGOCIAVEIS).filter(item => !item.tier),   // a Forja cria variantes com tier; a Enciclopédia mostra só a peça
     ...Object.entries(COLECIONAVEIS).map(([id, item]) => ({
       id, nome:item.nome, icone:item.imagem, tipo:'colecionavel', categoria:item.tipo
     }))
