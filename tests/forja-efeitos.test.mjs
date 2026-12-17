@@ -44,11 +44,12 @@ test('arma: golpe fatal causa +60% de dano quando o sorteio sai', () => {
     const m = game.addMob('guerreiro', p.x + 30, p.y, 'media'); m.hp = m.maxHp = 1e9; m.attackReady = Infinity;
     game.events = [];
     game.hit(p, m, 1000);
-    return { perdido: 1e9 - m.hp, eventos: game.events.filter(e => e.type === 'forja'), dano: game.events.find(e => e.type === 'damage') };
+    return { perdido: 1e9 - m.hp, alvo:m.id, eventos: game.events.filter(e => e.type === 'forja'), dano: game.events.find(e => e.type === 'damage') };
   };
   const normal = dano(ARMA + '+10', 0.5), fatal = dano(ARMA + '+10', 0.01), semTier = dano(ARMA, 0.5);
   assert.equal(normal.eventos.length, 0);
   assert.equal(fatal.eventos[0].texto, 'Golpe fatal!');
+  assert.equal(fatal.eventos[0].targetId, fatal.alvo);
   // O número de dano do golpe fatal vem marcado (o cliente desenha maior e em vermelho).
   assert.equal(fatal.dano.fatal, true);
   assert.equal(normal.dano.fatal, undefined);
@@ -63,7 +64,9 @@ test('peito: esquiva anula o golpe recebido', () => {
   game.events = [];
   assert.equal(game.hit(m, p, 500), false);
   assert.equal(p.hp, hp);
-  assert.equal(game.events.find(e => e.type === 'forja').texto, 'Esquiva!');
+  const forja = game.events.filter(e => e.type === 'forja');
+  assert.deepEqual(forja.map(e => [e.efeito, e.targetId]), [['peito', p.id]]);
+  assert.equal(game.events.some(e => e.type === 'damage'), false);
 });
 
 test('cabeça: a cada 2 s, tira 2 s das recargas de técnicas, mas não das poções nem do básico', () => {

@@ -1345,7 +1345,7 @@ export class Game {
       // Forja, peito com tier: chance de esquivar do golpe inteiro.
       const esquiva = attacker ? chanceEfeito(target, 'peito') : 0;
       if (esquiva > 0 && this.randomCombat() < esquiva) {
-        this.emit('forja', { playerId: target.id, x: target.x, y: target.y - 20, texto: 'Esquiva!', efeito: 'peito' });
+        this.emit('forja', { playerId: target.id, targetId: target.id, x: target.x, y: target.y - 20, texto: 'Esquiva!', efeito: 'peito' });
         return false;
       }
     }
@@ -1359,7 +1359,7 @@ export class Game {
     const golpeFatal = fatal > 0 && this.randomCombat() < fatal;
     if (golpeFatal) {
       raw *= 1 + EFEITOS_FORJA.danoExtra;
-      this.emit('forja', { playerId: credito.id, x: target.x, y: target.y - 20, texto: 'Golpe fatal!', efeito: 'arma' });
+      this.emit('forja', { playerId: credito.id, targetId: target.id, x: target.x, y: target.y - 20, texto: 'Golpe fatal!', efeito: 'arma' });
     }
     const guardedRaw = playerTarget && this.time < target.barrierUntil ? raw * Math.max(0, 0.28 - 0.72 * (fatorTreinamento(target, 'barrier', 'absorcao') - 1)) : raw;
     const nivelDefensor = playerTarget ? target.level : cloneTarget ? this.players.get(target.ownerId).level : null;

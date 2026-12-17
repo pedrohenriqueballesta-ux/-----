@@ -55,6 +55,7 @@ import { FOLHAS_VEGETA_SSJ1 } from '../art/personagens/vegeta/vegeta-folhas.mjs'
 import { carregarBarreira, desenharBarreira } from '../render/vfx/barreira-ki.mjs';
 import { criarTransicaoTeleport } from '../render/vfx/teleporte.mjs';
 import { carregarCura, desenharCura } from '../render/vfx/cura.mjs';
+import { FORJA_VFX, carregarVfxForja, desenharVfxForja, usaVfxForja } from '../render/vfx/forja.mjs';
 import { carregarProjetilMob, desenharProjetilMob } from '../render/vfx/projetil-mob.mjs';
 import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
 import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
@@ -295,6 +296,7 @@ function aplicarSnapshot(texto){
     if (usaSuperKame(snapshot.players?.find(j => j.id === snapshot.selfId))) { carregarKame(ESTAGIOS_KAME.at(-1).nivel, SUPER_KAME.cor); carregarImpactoKame(SUPER_KAME.cor); }
     carregarBarreira(); carregarRaiosSsj2('frente');
     carregarCura();
+    if (snapshot.self?.preferencias?.particulas !== false && !snapshot.self?.preferencias?.reduzirAnimacoes) carregarVfxForja();
     carregarGenki(); carregarRyuken();
     if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
@@ -306,7 +308,15 @@ function aplicarSnapshot(texto){
       if (effect.type === 'message') notify(effect.text);
       else if (effect.type === 'chat') mensagemChat(effect.nome, effect.texto, effect.canal);
       else {
-        floating.push(effect);
+        if (usaVfxForja(effect)) {
+          if (snapshot.time - effect.at >= FORJA_VFX.duracao) continue;
+          const faixasOcupadas = new Set(floating
+            .filter(e => usaVfxForja(e) && snapshot.time - e.at < FORJA_VFX.duracao &&
+              (e.targetId === effect.targetId || (Math.abs(e.x - effect.x) < 116 && Math.abs(e.y - effect.y) < 52)))
+            .map(e => e.faixaVfx));
+          const faixaVfx = [0, 1, 2].find(faixa => !faixasOcupadas.has(faixa)) ?? 2;
+          floating.push({ ...effect, faixaVfx });
+        } else floating.push(effect);
         if (effect.type === 'xp') mensagemSistema('Você ganhou ' + effect.amount.toLocaleString('pt-BR') + ' de experiência' + (effect.nome ? ' ao derrotar ' + effect.nome : '') + '.');
       }
     }
@@ -767,7 +777,7 @@ function telegraphs(time) {
   }
 }
 function effects(time) {
-  floating = floating.filter(e => time - e.at < (e.type === 'pancada' ? 2.3 : 1.5));
+  floating = floating.filter(e => time - e.at < (usaVfxForja(e) ? FORJA_VFX.duracao : e.type === 'pancada' ? 2.3 : 1.5));
   const gritos = new Map(floating.filter(e => e.type === 'skillShout' && e.at <= time).map(e => [e.playerId, e.id]));
   for (const e of floating) {
     const age = time - e.at; if (age < 0) continue;
@@ -813,10 +823,12 @@ function effects(time) {
       const text = '+' + e.amount.toLocaleString('pt-BR') + ' XP', y = e.y - 58 - age * 25;
       ctx.strokeText(text, e.x, y); ctx.fillText(text, e.x, y); ctx.globalAlpha = 1;
     } else if (e.type === 'forja') {   // Forja (16/12/2026): efeito do tier que disparou, acima do número de dano
+      const pos = renderPositions.get(e.targetId) ?? { x:e.x, y:e.y + 20 };
+      if (usaVfxForja(e) && pref.particulas && !pref.reduzirAnimacoes && desenharVfxForja(ctx, e, pos, age)) continue;
       ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center';
       ctx.fillStyle = { arma: '#ff9a3d', peito: '#8fe3ff', cabeca: '#d9a6ff' }[e.efeito] ?? '#ffd45a'; ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 3;
-      const y = e.y - 76 - age * 25;
-      ctx.strokeText(e.texto, e.x, y); ctx.fillText(e.texto, e.x, y); ctx.globalAlpha = 1;
+      const y = pos.y - 96 - age * 25;
+      ctx.strokeText(e.texto, pos.x, y); ctx.fillText(e.texto, pos.x, y); ctx.globalAlpha = 1;
     } else if (['damage', 'heal', 'level'].includes(e.type)) {
       ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = e.type === 'level' ? 'bold 18px monospace' : e.fatal ? 'bold 22px monospace' : 'bold 14px monospace';   // golpe fatal da Forja: número maior e vermelho ctx.textAlign = 'center';
       ctx.fillStyle = e.fatal ? '#ff3b30' : e.type === 'damage' ? '#ffe2b0' : e.type === 'level' ? '#f3d76d' : '#b7ec9d'; ctx.strokeStyle = '#182522'; ctx.lineWidth = 3;
