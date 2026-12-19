@@ -797,7 +797,9 @@ function effects(time) {
       ctx.restore();
       continue;
     }
-    if(e.type==='damage'&&!pref.numerosDano)continue;
+    // Números na tela (19/12/2026): dano recebido (golpe em mim), dano causado (o resto) e cura, cada um com sua opção.
+    if(e.type==='damage'&&(e.targetId===playerId?!pref.danoRecebido:!pref.danoCausado))continue;
+    if(e.type==='heal'&&!pref.numerosCura)continue;
     if(!['damage','heal','level','xp','forja'].includes(e.type)&&(!pref.particulas||pref.reduzirAnimacoes))continue;
     if (e.type === 'freezaNave' && age < 1.4) {   // clarão roxo e onda de energia pelo chão
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - age / 1.4);
