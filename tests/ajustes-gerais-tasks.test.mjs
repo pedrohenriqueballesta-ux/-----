@@ -68,9 +68,9 @@ test('grito aparece só com técnica aceita e preferências persistem', () => {
 
 test('recompensa proporcional ao nível usa a curva do personagem no momento do resgate', () => {
  const g=new Game({populate:false});
- for(const [area,nivel,fracao] of [['media',80,.5],['terra-ilha',200,1],['dificil',250,1]]) {
+ for(const [area,nivel,fracao] of [['vegeta-planicies',80,.5],['terra-ilha',250,1]]) {
   const task=tasksHunt().find(t=>t.area===area);
-  const p=g.addPlayer(area,'Teste',{level:nivel,xp:0,missoes:{tasksAtivas:{[task.id]:task.meta}}});
+  const p=g.addPlayer(area,'Teste',{level:nivel,xp:0,missoes:{tasksAtivas:{[task.id]:task.meta},alvoPlaniciesVermelhas:'hatchiyack'}});
   const zeni=p.zeni;
   assert.ok(g.action(p.id,{type:'resgatarMissao',id:task.id}).ok);
   assert.equal(p.zeni-zeni,task.recompensa.zeni);

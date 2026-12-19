@@ -163,6 +163,12 @@ const equipamentos = [
   // personagem; ou seja, ~1 em cada 20 personagens a ganha, os outros só pelo Market. Lendária (sem venda ao NPC).
   // Vida/s +4 e velocidade a pé +30 em EXTRAS_EQUIPAMENTO. Preço base da Lâmina da Grande Cratera. PROVISÓRIO.
   ["armadura-c17-infernal","Armadura do C17 Infernal",5,26000,"lendario","peito",690,50,7,0,{"c17Infernal":0.05}],
+  // Chefes da Floresta do Sudeste (pedido de 18/12/2026), chances exatas (DROPS_SEM_AJUSTE). Defesa, Ki/s, ataque e
+  // chances do Pedro; nível, raridade, peso e preço PROVISÓRIOS. Vida/s da espada e vida/Ki máximos do chapéu em
+  // EXTRAS_EQUIPAMENTO. Ícones: arte do Pedro, fundo magenta recortado e centralizada em 144×144.
+  ["capacete-tao-pai-pai","Capacete de Tao Pai Pai",1.4,900,"raro","cabeca",60,8,1.8,0,{"taoCyborg":0.07}],
+  ["espada-tao-pai-pai","Espada de Tao Pai Pai",2.6,1400,"raro","arma",60,0,1.5,22,{"taoCyborg":0.05}],
+  ["chapeu-tsuru","Chapéu do Mestre Tsuru",0.6,2400,"epico","cabeca",70,9,1.5,0,{"mestreTsuru":0.03}],
   ["botas-missao","Botas de Patrulha",0.85,38,"comum","botas",5,1,0.24,0,"#patrulha-inicial"],
   ["armadura-missao","Armadura de Patrulha Saiyajin",2.4,85,"incomum","peito",5,4,0.32,0,"#patrulha-inicial"],
 ];
@@ -179,10 +185,13 @@ const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'g
   'capa-piccolo:veterano', 'kimono-piccolo:guerreiro', 'turbante-piccolo:veterano',
   'botas-saiyajin:cellImperfeito', 'fragmento-saiyajin:cellImperfeito',
   'fragmento-saiyajin:dodoria', 'fragmento-saiyajin:zarbon',
-  'minerio:zarbon', 'minerio:dodoria', 'armadura-saiyajin:dodoria', 'armadura-saiyajin:zarbon', FORJA.nucleo]);
+  'minerio:zarbon', 'minerio:dodoria', 'armadura-saiyajin:dodoria', 'armadura-saiyajin:zarbon', FORJA.nucleo,
+  'capacete-tao-pai-pai', 'espada-tao-pai-pai', 'chapeu-tsuru']);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
+// `vidaMaxima` e `kiMaximo` somam no máximo de vida e de Ki enquanto a peça está equipada (Chapéu do Mestre Tsuru,
+// 18/12/2026): ao tirar, o máximo e a vida/Ki atuais perdem o mesmo tanto (characters.mjs).
 // `defesaPercentual` (fração: .02 = 2%) multiplica só a defesa do personagem (a da vocação), como um rank de Defesa do
 // treino (ponto de bestiário); NÃO vale sobre a defesa das peças, que é somada depois.
 const EXTRAS_EQUIPAMENTO = {
@@ -195,7 +204,10 @@ const EXTRAS_EQUIPAMENTO = {
   'capacete-freeza': { reducaoRecarga: .005, defesaPercentual: .02 },
   // Peças da Restauração da Bulma (pedido de 17/12/2026), PROVISÓRIO.
   'armadura-saiyajin': { hpPorSegundo: 2 },
-  'scouter-raditz': { hpPorSegundo: 2 }
+  'scouter-raditz': { hpPorSegundo: 2 },
+  // Chefes da Floresta do Sudeste (pedido de 18/12/2026), PROVISÓRIO.
+  'espada-tao-pai-pai': { hpPorSegundo: 2 },
+  'chapeu-tsuru': { vidaMaxima: 300, kiMaximo: 300 }
 };
 
 function calibrarDrops(id, tipo, raridade, fonte) {
@@ -229,6 +241,7 @@ function registrar([id, nome, peso, precoBase, raridade, ...resto], tipo) {
     raridade, tipo: consumo ? 'consumivel' : tipo, consumo, slot, nivel, defesa, kiPorSegundo, ataque,
     hpPorSegundo: EXTRAS_EQUIPAMENTO[id]?.hpPorSegundo ?? 0, reducaoRecarga: EXTRAS_EQUIPAMENTO[id]?.reducaoRecarga ?? 0,
     velocidade: EXTRAS_EQUIPAMENTO[id]?.velocidade ?? 0, defesaPercentual: EXTRAS_EQUIPAMENTO[id]?.defesaPercentual ?? 0,
+    vidaMaxima: EXTRAS_EQUIPAMENTO[id]?.vidaMaxima ?? 0, kiMaximo: EXTRAS_EQUIPAMENTO[id]?.kiMaximo ?? 0,
     origem: Object.freeze(origem),
     icone: '/assets/inventario/novos/' + arte + '.png', negociavel: true
   });

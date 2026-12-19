@@ -9,13 +9,12 @@ import { ABSORCAO_C20, BILHETE_LABORATORIO, METAS_SAGA_CELL, registrarAbateSaga 
 test('escada de força da Saga do Cell: C20 < Cell Semiperfeito (igual no Deserto e na Ilha) < Cell Perfeito', () => {
   const c20 = mobStats('c20', 'terra-deserto'), semi = mobStats('cellSemiperfeito', 'terra-deserto');
   const semiIlha = mobStats('cellSemiperfeito', 'terra-ilha'), perfeito = mobStats('cellPerfeito', 'terra-deserto');
-  assert.equal(c20.attack, 2038);
+  // Proporções sobre o C20 da escala automática do Deserto (acompanham a faixa da hunt; arredondadas a 10).
+  const perto = (a, b) => Math.abs(a - b) <= 10;
   assert.ok(c20.attack > 4 * mobStats('cellImperfeito', 'terra-deserto').attack);
-  assert.deepEqual([semi.hp, semi.attack], [88000, 3060]);
+  assert.ok(perto(semi.hp, 2.5 * c20.hp) && perto(semi.attack, 1.5 * c20.attack));
   assert.deepEqual([semiIlha.hp, semiIlha.attack], [semi.hp, semi.attack], 'a Ilha tem a mesma força do Deserto');
-  assert.deepEqual([perfeito.hp, perfeito.attack], [220000, 4600]);
-  assert.ok(semi.hp >= 2.5 * c20.hp && semi.attack >= 1.5 * c20.attack);
-  assert.ok(perfeito.hp >= 2.5 * semi.hp && perfeito.attack >= 1.5 * semi.attack);
+  assert.ok(perto(perfeito.hp, 2.5 * semi.hp) && perto(perfeito.attack, 1.5 * semi.attack));
 });
 
 test('metas da Saga do Cell: 1000 Cell Jr. e 1200 Cell Imperfeito; na Ilha 1000 C17 e 1000 C18, sem Cell Imperfeito', () => {
@@ -41,7 +40,7 @@ test('a bola da cauda do Cell Semiperfeito persegue o alvo até chegar (target d
 
 test('a absorção do C20 alcança mais longe, volta mais rápido e cura também 3% da vida máxima dele', () => {
   assert.deepEqual(ABSORCAO_C20, { alcance: 180, aviso: 0.9, recarga: 6, dano: 0.9, ki: 0.15, cura: 1, curaVida: 0.03 });
-  const g = new Game({ now: 1000, populate: false }), p = g.addPlayer('p', 'Goku', { level: 140 }); p.connected = true;
+  const g = new Game({ now: 1000, populate: false }), p = g.addPlayer('p', 'Goku', { level: 230 }); p.connected = true;
   g.levar(p, lugar('terra-deserto'));
   const c20 = g.addMob('c20', p.x + 300, p.y + 300, 'terra-deserto'); c20.hp = c20.maxHp * .5; c20.attackReady = 0;
   // A 150 de distância: antes (alcance 110) não pegava.
@@ -108,4 +107,13 @@ test('Deserto das Mesas com 40 mobs comuns espalhados pela hunt (antes 20)', asy
   // Bem distribuídos: ocupam a largura e a altura da hunt, não um canto só.
   const xs = comuns.map(p => p.x), ys = comuns.map(p => p.y);
   assert.ok(Math.max(...xs) - Math.min(...xs) > 4000 && Math.max(...ys) - Math.min(...ys) > 2000);
+});
+
+test('o Deserto das Mesas não tem task de hunt: a Saga do Cell já pede os Cell Jr.', async () => {
+  const { tasksHunt } = await import('../public/shared/sistemas/tasks-hunt.mjs');
+  const { restaurarMissoes } = await import('../public/shared/sistemas/missoes.mjs');
+  assert.equal(tasksHunt().some(t => t.area === 'terra-deserto'), false);
+  // Quem tinha a task aceita perde só ela; as outras continuam.
+  const s = restaurarMissoes({ tasksAtivas: { 'task-terra-deserto': 300, 'task-terra-ilha': 5 } });
+  assert.deepEqual(s.tasksAtivas, { 'task-terra-ilha': 5 });
 });

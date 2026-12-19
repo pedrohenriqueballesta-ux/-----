@@ -248,6 +248,8 @@ export function detalhesItem(id, estado, local = 'mochila') {
     linhas.push(['Nível exigido', item.nivel], ['Defesa', '+' + item.defesa], ['Regeneração de Ki', '+' + numeroItem(item.kiPorSegundo) + ' Ki/s']);
     if (item.ataque) linhas.push(item.slot === 'arma' ? ['Ataque da arma', 'Atk ' + item.ataque + ' · ataque físico ×' + numeroItem(fatorArma(item.ataque))] : ['Ataque', '+' + item.ataque]);
     if (item.hpPorSegundo) linhas.push(['Regeneração de vida', '+' + numeroItem(item.hpPorSegundo) + ' HP/s']);
+    if (item.vidaMaxima) linhas.push(['Vida máxima', '+' + numeroItem(item.vidaMaxima) + ' enquanto equipado']);
+    if (item.kiMaximo) linhas.push(['Ki máximo', '+' + numeroItem(item.kiMaximo) + ' enquanto equipado']);
     if (item.reducaoRecarga) linhas.push(['Recarga das técnicas', '−' + numeroItem(item.reducaoRecarga * 100) + '% em todas as técnicas']);
     if (item.velocidade) linhas.push(['Velocidade de movimento', '+' + numeroItem(item.velocidade) + ' a pé']);
     // Diferente da Defesa da peça (valor fixo): multiplica a defesa do personagem, como um rank de Defesa do treino.
