@@ -2,7 +2,7 @@
 export const TIPOS_CHEFE = new Set([
   'neva', 'boss', 'subboss', 'oozaruSuper', 'oozaruDourado', 'freezaBoss',
   'maquinaPilaf', 'c20', 'cellSemiperfeito', 'cellPerfeito', 'c17Infernal', 'superC17',
-  'taoCyborg', 'tenshinhanBoss', 'mestreTsuru', 'freezaTerceira', 'yamchaBoss'
+  'taoCyborg', 'tenshinhanBoss', 'mestreTsuru', 'freezaTerceira', 'yamchaBoss', 'reiPiccolo'
 ]);
 
 export const RECOMPENSAS_MOBS = Object.freeze({

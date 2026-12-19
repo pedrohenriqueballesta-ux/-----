@@ -29,7 +29,7 @@ import {Guildas} from '../sistemas/guildas.mjs';
 // Rodam no servidor; o navegador apenas apresenta o estado que chega daqui.
 import { montariaValida, velocidadeMovimento, vipMontariaAtiva } from '../sistemas/montarias.mjs';
 import { tecnicaPorId, nivelRajadaKi } from '../tecnicas/barra-tecnicas.mjs';
-import { CONFIG, OBSTACLES, PLANETS, RAIO_PORTAL, SALA_TREINO, areaPorId, lugar, mercadorPerto, naZonaSegura, portaisNoLugar, zonaSeguraDaHunt } from './config.mjs';
+import { CONFIG, OBSTACLES, PLANETS, RAIO_PORTAL, SALA_TREINO, SALA_SELO, idSalaSelo, areaPorId, lugar, mercadorPerto, naZonaSegura, portaisNoLugar, zonaSeguraDaHunt } from './config.mjs';
 import { entrarNaSalaTreino, sairDaSalaTreino, estadoSalaTreino, registrarDanoDaSala, registrarTecnicaDaSala } from '../sistemas/sala-treino.mjs';
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
 import { statsFor, fatorArma, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, reterCapacidadeDoExtensor, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
@@ -60,6 +60,7 @@ import { CURA, curaPorNivel } from '../tecnicas/cura.mjs';
 import { NOVOS_ITENS, dropsEspecificos } from '../sistemas/catalogo-itens.mjs';
 import { Trocas } from '../sistemas/troca.mjs';
 import { registrarAbateProficiencia, aplicarEscolhasProficiencia, definirNivelProficiencia, bonusProficiencia, CRITICO_BASE } from '../sistemas/proficiencia.mjs';
+import { JARRA_SELADA, motivoSemJarra, huntDaForca } from '../sistemas/jarra-selada.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../sistemas/recompensas-mobs.mjs';
 import { validarNovidade } from '../sistemas/novidades.mjs';
 import { GENKI } from '../tecnicas/genki.mjs';
@@ -305,8 +306,10 @@ export class Game {
     this.telemetria?.('mapa_entrou', { personagem: p.personagemId ?? p.id, planeta: p.planet, area: p.area ?? null, nivel: p.level });
   }
   usePortal(p, destinoId) {
-    const portal = portaisNoLugar(p.planet, p.area, p.salaTreino?.retorno)
+    const portal = portaisNoLugar(p.planet, p.area, p.salaTreino?.retorno ?? (p.salaSelo ? p.salaSelo.retorno.area ?? 'terra' : undefined))
       .find(o => o.destinos.includes(destinoId) && distance(p, o) <= RAIO_PORTAL + 45);
+    // Sala do Selo: sair pelo portal é desistir da luta; volta ao ponto onde abriu a jarra.
+    if (portal && p.salaSelo) { this.sairDaSalaSelo(p, 'Você saiu da Sala do Selo: o Rei Piccolo BOSS fugiu e a jarra se perdeu.'); return { ok: true }; }
     const destino = lugar(destinoId);
     if (!portal || !destino) return this.reject(p, 'Chegue perto de um portal para viajar.');
     if (destino.area === AREA_ILHA && !ilhaLiberada(p)) return this.reject(p, 'A Ilha da Arena abre durante a Saga do Cell: vença o Cell Semiperfeito no Deserto das Mesas.');
@@ -463,7 +466,7 @@ export class Game {
   processarAcao(id, data, carteiraPremium) {
     const p = this.players.get(id); if (!p || !p.connected || p.observacaoCriador || p.hp <= 0) return { ok: false, reason: 'Personagem indisponível.' };
     const kind = data.type;
-    if (p.salaTreino && ['usarConsumivel','food','seed','potion','godmode','godmodeConfig','godmodeGrantItem','godmodeSpawnBoss'].includes(kind))
+    if (p.salaTreino && ['usarConsumivel','food','seed','potion','godmode','godmodeConfig','godmodeGrantItem','godmodeSpawnBoss','abrirJarra'].includes(kind))
       return this.reject(p, 'Use os controles da Sala de Treino para ajustar os recursos de teste.');
     if (kind === 'salaTreinoRecursos') {
       if (!p.salaTreino) return {ok:false, reason:'Entre na Sala de Treino.'};
@@ -710,6 +713,7 @@ export class Game {
       if (!item) return this.reject(p, 'Consumível inválido.');
       return item.tipo === 'comida' ? this.useFood(p, data.item) : this.usePotion(p, data.item);
     }
+    if (kind === 'abrirJarra') return this.abrirJarraSelada(p);
     if (kind === 'food') return this.useFood(p);
     if (kind === 'seed') return this.useSeed(p, Number(data.potency) || p.seedSelected);
     if (kind === 'potion') return this.usePotion(p);
@@ -904,6 +908,7 @@ export class Game {
     return resultado;
   }
   cast(p,skill,automated=false,formaSolicitada=null){
+    if (p.seladoAte > this.time) return { ok:false, reason:'Você está selado.' };
     const kiAntes = p.ki;
     const r=this.executarTecnica(p,skill,automated,formaSolicitada);
     this.verificarKiDaForma(p);
@@ -1508,6 +1513,11 @@ export class Game {
           if (this.random() < Math.min(1,RECOMPENSAS_MOBS.chanceSemente15*fatorLoot)) {
             this.entregarDrop(attacker, 'seed15', target.x + 12, target.y, perdidos);
           }
+          // Jarra Selada (19/12/2026): Fragmento de Selo em todo mob comum de hunt.
+          if (!target.raro && !target.teste && !CHEFES.has(target.type) && huntInstanciada(target.area) &&
+              this.random() < Math.min(1, JARRA_SELADA.chanceFragmento * fatorLoot)) {
+            this.entregarDrop(attacker, JARRA_SELADA.fragmento, target.x + 24, target.y, perdidos);
+          }
           let posicaoDrop = 0;
           for (const { item, chance, quantidade } of dropsEspecificos(target.type)) {
             if (this.random() >= Math.min(1,chance*fatorLoot)) continue;
@@ -1521,6 +1531,12 @@ export class Game {
           }
         }
         if (target.dono) this.mobs.delete(target.id);   // chefe pessoal da saga: não renasce
+        // Sala do Selo: venceu o Rei Piccolo BOSS; volta ao ponto onde abriu a jarra em alguns segundos.
+        const salaSelo = target.jarra && this.players.get(target.dono)?.salaSelo;
+        if (salaSelo && salaSelo.voltarEm === null) {
+          salaSelo.voltarEm = this.time + JARRA_SELADA.voltaAposVitoria;
+          this.notify(this.players.get(target.dono), 'O Rei Piccolo BOSS foi selado de novo! Você volta em ' + JARRA_SELADA.voltaAposVitoria + ' segundos.');
+        }
       }
     }
     return true;
@@ -1712,7 +1728,7 @@ export class Game {
     if (p.observacaoCriador) return;
     if (!p.salaTreino) analisar(p,'segundos',dt);
     p.moving = false;
-    if (!p.connected) { this.sairDaSalaTreino(p); this.limparEfeitosFormaPiccolo(p); if (p.charge?.booTecnica || p.charge?.bigBangAttack || p.charge?.chocolateBeam || p.charge?.booKi || p.charge?.booSoco || p.charge?.piccoloBasico || p.charge?.makankosappo || p.charge?.mysticAttack || p.charge?.regeneracaoNamekuseijin || p.charge?.granadaPiccolo) p.charge = null; p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); return; }
+    if (!p.connected) { this.sairDaSalaTreino(p); this.sairDaSalaSelo(p); this.limparEfeitosFormaPiccolo(p); if (p.charge?.booTecnica || p.charge?.bigBangAttack || p.charge?.chocolateBeam || p.charge?.booKi || p.charge?.booSoco || p.charge?.piccoloBasico || p.charge?.makankosappo || p.charge?.mysticAttack || p.charge?.regeneracaoNamekuseijin || p.charge?.granadaPiccolo) p.charge = null; p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); return; }
     const extensor = p.equipamentos.mochila;
     if (extensor && p.bonusPremium.extensores[extensor] !== undefined) {
       p.bonusPremium.extensores[extensor] -= dt;
@@ -1764,6 +1780,8 @@ export class Game {
     if (taxas.kiNatural) p.ki = Math.min(p.stats.ki, p.ki + dt * taxas.kiNatural);
     p.ki = clamp(p.ki + dt * (taxas.kiEquipamento + taxas.kiComida - taxas.drenoForma), 0, p.stats.ki);
     this.verificarKiDaForma(p);
+    // Selo do Rei Piccolo: paralisado, sem andar nem atacar (poções e comida continuam valendo).
+    if (p.seladoAte > this.time) { p.moving = false; p.charge = null; return; }
     if (p.charge?.regeneracaoNamekuseijin) {
       if (!p.charge.liberada && this.time-p.charge.started+1e-9>=REGENERACAO_NAMEKUSEIJIN.pulso) {
         p.charge.liberada=true;
@@ -2649,7 +2667,9 @@ export class Game {
   sincronizarChefesPessoais() {
     if (this.time < (this.proximaSincroniaSaga || 0)) return; this.proximaSincroniaSaga = this.time + 1;
     const pessoais = [...this.mobs.values()].filter(m => m.dono);
+    this.sincronizarSalasSelo();
     for (const m of pessoais) {
+      if (m.jarra) continue;   // Sala do Selo: sincronizarSalasSelo
       const p = this.players.get(m.dono), cs = p && p.connected ? this.chefesPendentes(p) : [];
       if (m.teste ? !(p && p.connected) : !cs.some(c => c.type === m.type && c.area === m.area)) this.mobs.delete(m.id);
     }
@@ -2663,6 +2683,51 @@ export class Game {
         const lado = Math.abs(m.x - p.x) > Math.abs(m.y - p.y) ? (m.x > p.x ? 'à direita' : 'à esquerda') : (m.y > p.y ? 'abaixo' : 'acima');
         this.notify(p, m.name + (c.type === 'cellPerfeito' ? ' espera por você na arena do laboratório, ' : ' apareceu, ') + lado + ' de você! Só você pode enfrentá-lo.');
       }
+    }
+  }
+  // Jarra Selada (19/12/2026): abrir a jarra numa zona segura leva para a Sala do Selo (cópia só do jogador, com o
+  // cenário da Sala de Treino), onde o Rei Piccolo BOSS sai da jarra com a força da hunt do nível de quem abriu.
+  // No God Mode o chefe é de teste (não conta para Bestiário, Bosstiário nem proficiência).
+  abrirJarraSelada(p) {
+    // Zona segura: cidade da Terra, vila (área segura) ou o quadrado de chegada de uma hunt.
+    const seguro = (p.planet === 'terra' && !p.area) || Boolean(areaPorId(p.area)?.segura) || naZonaSegura(p);
+    const motivo = motivoSemJarra(p, { naZonaSegura: seguro });
+    if (motivo) return this.reject(p, motivo);
+    const total = p.inventory[JARRA_SELADA.jarra] - 1;
+    if (total > 0) p.inventory[JARRA_SELADA.jarra] = total; else delete p.inventory[JARRA_SELADA.jarra];
+    p.slots = reconciliarSlots(p);
+    const retorno = { planet: p.planet, area: p.area, x: p.x, y: p.y };
+    this.levar(p, lugar(idSalaSelo(p.id)));
+    p.salaSelo = { retorno, expira: this.time + JARRA_SELADA.duracao, voltarEm: null };
+    const forca = huntDaForca(p.level), atributos = mobStats(JARRA_SELADA.chefe, forca.id);
+    const m = this.addMob(JARRA_SELADA.chefe, SALA_SELO.chefe.x, SALA_SELO.chefe.y, p.area);
+    Object.assign(m, atributos, { maxHp: atributos.hp, dono: p.id, raro: true, jarra: true, homeX: m.x, homeY: m.y,
+      seloReady: this.time + JARRA_SELADA.selo.primeira, ...(p.godmode ? { teste: true } : {}) });
+    this.notify(p, 'A jarra se quebrou e o ' + m.name + ' (Nv. ' + m.level + ') está livre! Vença em ' + Math.round(JARRA_SELADA.duracao / 60) + ' minutos ou ele foge.');
+    return { ok: true };
+  }
+  // Fim da luta: tira o chefe da jarra que sobrou e devolve o jogador ao ponto onde abriu a jarra.
+  sairDaSalaSelo(p, aviso = null) {
+    const sala = p.salaSelo;
+    if (!sala) return false;
+    for (const [id, m] of this.mobs) if (m.jarra && m.dono === p.id) this.mobs.delete(id);
+    this.projectiles = this.projectiles.filter(s => s.area !== p.area);
+    const vivo = p.hp > 0;
+    this.levar(p, lugar(sala.retorno.area ?? 'terra'));
+    if (vivo || naZonaSegura({ ...sala.retorno })) Object.assign(p, { x: sala.retorno.x, y: sala.retorno.y });
+    p.salaSelo = null;
+    if (aviso) this.notify(p, aviso);
+    return true;
+  }
+  // Uma vez por segundo: a luta acaba ao vencer (volta depois de alguns segundos), morrer, desconectar ou o tempo acabar.
+  sincronizarSalasSelo() {
+    for (const m of [...this.mobs.values()]) if (m.jarra && !this.players.get(m.dono)?.salaSelo) this.mobs.delete(m.id);
+    for (const p of this.players.values()) {
+      const sala = p.salaSelo; if (!sala) continue;
+      if (!p.connected) this.sairDaSalaSelo(p);
+      else if (p.hp <= 0) this.sairDaSalaSelo(p, 'O Rei Piccolo BOSS venceu: a jarra se perdeu.');
+      else if (sala.voltarEm !== null) { if (this.time >= sala.voltarEm) this.sairDaSalaSelo(p); }
+      else if (this.time >= sala.expira) this.sairDaSalaSelo(p, 'O tempo acabou! O Rei Piccolo BOSS fugiu e a jarra se perdeu.');
     }
   }
   // Chefes pessoais disponíveis pelos objetivos do personagem.
@@ -2754,6 +2819,16 @@ export class Game {
             this.notify(a, 'O C20 absorveu sua energia!');
           }
         }
+        else if (t.kind === 'selo') {
+          for (const p of this.alvosDosMobs()) {
+            if (!(p.connected && p.hp > 0 && this.mesmoLugar(p, m) && Math.hypot(p.x - t.x, p.y - t.y) < t.radius)) continue;
+            this.hit(m, p, m.attack * JARRA_SELADA.selo.dano);
+            if (!this.players.has(p.id) || p.hp <= 0) continue;
+            p.seladoAte = this.time + JARRA_SELADA.selo.duracao; p.charge = null; p.moving = false;
+            this.emit('forja', { playerId: p.id, targetId: p.id, x: p.x, y: p.y - 20, texto: 'Selado!', efeito: 'selo' });
+          }
+          this.emit('selo', { x: t.x, y: t.y, radius: t.radius, planet: m.planet, area: m.area, mobId: m.id });
+        }
         else if (t.kind === 'supernova') {
           for (const p of this.alvosDosMobs()) if (p.connected && p.hp > 0 && this.mesmoLugar(p, m) && Math.hypot(p.x - t.x, p.y - t.y) < t.radius) this.hit(m, p, m.attack * 1.6);
           this.emit('supernova', { x: t.x, y: t.y, radius: t.radius, planet: m.planet, area: m.area, mobId: m.id });
@@ -2826,6 +2901,15 @@ export class Game {
       return;
     }
     // C20 (Saga do Cell): de tempos em tempos agarra quem está perto e suga a energia (folha de absorção, Pedro 25/11/2026).
+    // Rei Piccolo BOSS (Jarra Selada): selo em volta dele; quem não sair do círculo a tempo fica paralisado.
+    if (m.type === JARRA_SELADA.chefe && target && closest <= JARRA_SELADA.selo.alcance && this.time >= m.attackReady && this.time >= (m.seloReady || 0)) {
+      const S = JARRA_SELADA.selo;
+      m.facing = norm(target.x - m.x, target.y - m.y);
+      m.telegraph = { kind: 'selo', x: m.x, y: m.y, radius: S.raio, started: this.time, until: this.time + S.aviso };
+      m.strike = { started: this.time, release: m.telegraph.until, until: m.telegraph.until + 0.4, direction: m.facing, kind: 'area' };
+      m.seloReady = this.time + S.aviso + S.recarga;
+      return;
+    }
     if (m.type === 'c20' && target && this.players.has(target.id) && closest <= ABSORCAO_C20.alcance + (m.corpo || 0) && this.time >= m.attackReady && this.time >= (m.absorcaoReady || 0)) {
       m.facing = norm(target.x - m.x, target.y - m.y); m.absorcaoReady = this.time + ABSORCAO_C20.recarga;
       m.telegraph = { kind: 'absorcao', alvoId: target.id, x: m.x, y: m.y, radius: ABSORCAO_C20.alcance, started: this.time, until: this.time + ABSORCAO_C20.aviso };
@@ -2954,7 +3038,7 @@ export class Game {
         chocolateLancado: p.hp > 0 && !naZonaSegura(p) && p.chocolateLancado && this.time - p.chocolateLancado.started < .24 ? p.chocolateLancado : null,
         booLancado: p.hp > 0 && p.booLancado && this.time - p.booLancado.started < .32 ? p.booLancado : null,
         granadaPiccoloLancada: p.hp>0 && this.time-(p.granadaPiccoloLancada?.liberadaEm ?? -Infinity)<.16 ? p.granadaPiccoloLancada : null,
-        charge: p.charge, dashing: this.time < p.dashUntil, dead: p.hp <= 0 })),
+        charge: p.charge, dashing: this.time < p.dashUntil, dead: p.hp <= 0, selado: p.seladoAte > this.time ? p.seladoAte : null })),
       self: self ? { name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self),recompensaDiaria:resumoDaily(self,this.agora()),prey:estadoPrey(self,this.agora(),this.time),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
@@ -2987,7 +3071,7 @@ export class Game {
         treinamentoVersao: self.treinamento.versao, treinamentoNivel: self.levelReal ?? self.level,
         treinamentoZonaSegura: podeRedistribuir(self),
         treinamento: { ranks: { ...self.treinamento.ranks } },
-        salaTreino: estadoSalaTreino(self,this.time),
+        salaTreino: estadoSalaTreino(self,this.time), salaSelo: self.salaSelo ? { retorno: self.salaSelo.retorno.area ?? 'terra', restante: Math.max(0, self.salaSelo.expira - this.time) } : null,
         transformed: self.transformed, kills: self.kills, bossKills: self.bossKills, godmode: !!self.godmode,
         beneficiosDeTeste:this.beneficiosDeTeste, godmodeOptions:{...self.godmodeOptions}, godmodeLevelMax:CONFIG.progression.nivelMaximo,
         penalidadeMorte: self.hp <= 0 ? self.penalidadeMorte ?? null : null,

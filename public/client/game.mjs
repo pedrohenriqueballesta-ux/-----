@@ -643,6 +643,12 @@ function drawPlayer(p, pos, time, somenteCorpo = false) {
   // Aura envolve o corpo; a recomposição do Kame não cria uma segunda cópia.
   if (!somenteCorpo) desenharCura(ctx, p, pos, time);
   desenharBarreira(ctx, p, pos, time);
+  // Selo do Rei Piccolo BOSS: redemoinho verde em volta de quem está paralisado.
+  if (!somenteCorpo && p.selado && !p.dead) {
+    ctx.save(); ctx.strokeStyle = '#5dff8acc'; ctx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) { const r = 24 + i * 7, a = time * (5 - i) + i * 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y - 28 + i * 6, r, r * 0.45, 0, a, a + Math.PI * 1.3); ctx.stroke(); }
+    ctx.restore();
+  }
   // Super Saiyajin 2: camada da frente dos raios (atravessando o corpo), na altura do Goku SSJ2 desenhado.
   desenharRaiosSsj2(ctx, p, pos, time, alturaSsj2, 'frente');
   if (somenteCorpo) return;
@@ -772,6 +778,14 @@ function telegraphs(time) {
       ctx.strokeStyle = '#e07aff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(t.tx, t.ty, t.radius, t.radius * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
       continue;
     }
+    if (t.kind === 'selo') {   // Rei Piccolo BOSS: o selo vai fechando em volta dele; quem ficar dentro é paralisado
+      const p = Math.min(1, Math.max(0, (time - t.started) / (t.until - t.started)));
+      ctx.fillStyle = '#1fd06a22'; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.radius, t.radius * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3cff8a44'; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.radius * p, t.radius * 0.6 * p, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -time * 40;
+      ctx.beginPath(); ctx.ellipse(t.x, t.y, t.radius, t.radius * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      continue;
+    }
     if (t.kind === 'shot' && t.beam) { ctx.strokeStyle = '#e06cff90'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(t.x, t.y - 30); ctx.lineTo(t.x + t.dx * 520, t.y - 30 + t.dy * 520); ctx.stroke(); ctx.setLineDash([]); continue; }
     const progress = Math.min(1, Math.max(0, (time - t.started) / (t.until - t.started)));
     // Projéteis TARGET não exibem linha de mira, pois não são desviáveis.
@@ -831,7 +845,7 @@ function effects(time) {
       const pos = renderPositions.get(e.targetId) ?? { x:e.x, y:e.y + 20 };
       if (usaVfxForja(e) && pref.particulas && !pref.reduzirAnimacoes && desenharVfxForja(ctx, e, pos, age)) continue;
       ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center';
-      ctx.fillStyle = { arma: '#ff9a3d', peito: '#8fe3ff', cabeca: '#d9a6ff' }[e.efeito] ?? '#ffd45a'; ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 3;
+      ctx.fillStyle = { arma: '#ff9a3d', peito: '#8fe3ff', cabeca: '#d9a6ff', selo: '#5dff8a' }[e.efeito] ?? '#ffd45a'; ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 3;
       const y = pos.y - 96 - age * 25;
       ctx.strokeText(e.texto, pos.x, y); ctx.fillText(e.texto, pos.x, y); ctx.globalAlpha = 1;
     } else if (['damage', 'heal', 'level'].includes(e.type)) {
@@ -951,7 +965,7 @@ function drawMinimap(world = PLANETS.namek, area = null) {
 }
 // Portais do lugar onde o jogador está. Cor e texto pelo destino: portal de uma hunt leva a cor dela;
 // portal com vários destinos (saída de hunt) e o caminho Terra ↔ Vila ficam azuis.
-const portaisAqui = () => portaisNoLugar(snapshot.planet,snapshot.area,snapshot.self?.salaTreino?.retorno);
+const portaisAqui = () => portaisNoLugar(snapshot.planet,snapshot.area,snapshot.self?.salaTreino?.retorno ?? snapshot.self?.salaSelo?.retorno);
 const corDoPortal = o => o.destinos.length === 1 ? COR_DESTINO[o.destinos[0]] : COR_DESTINO.saida;
 function textoDoPortal(o) {
   if (o.destinos[0] === SALA_TREINO.id) return SALA_TREINO.name;
@@ -1104,7 +1118,7 @@ function frame(now) {
       }
     }
   } else {
-    if (world.id === SALA_TREINO.planet) desenharPisoTreino(ctx,world);
+    if (world.id === SALA_TREINO.planet) desenharPisoTreino(ctx,world,areaPorId(snapshot.area)?.name);
     else {
       ctx.fillStyle = '#5a8f3c'; ctx.fillRect(0, 0, world.w, world.h);
       ctx.strokeStyle = '#3c6428'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, world.w, world.h);

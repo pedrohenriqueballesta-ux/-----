@@ -43,11 +43,15 @@ export const fatorArma = atkArma => 1 + Math.max(0, Number(atkArma) || 0) / DIVI
 export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade = 0, treinamento = null, proficiencia = null) {
   const stats = vocacaoDoPersonagem(vocacao).atributos(level);
   const treino = bonusAtributosTreino(treinamento);
-  if (treino.vida) stats.hp = Math.round(stats.hp * (1 + treino.vida));
   if (treino.kiMaximo) stats.ki = Math.round(stats.ki * (1 + treino.kiMaximo));
   // Peças válidas (nível atingido). A "% de defesa" das peças (Força Freeza) soma com o treino de Defesa e, como ele,
   // multiplica só a defesa da vocação; a defesa fixa das peças soma depois.
   const itens = Object.values(equipamentos ?? {}).map(id => NOVOS_ITENS[id]).filter(item => item && item.nivel <= level);
+  // "% de vida máxima" das peças (Manto de Piccolo Daimaoh, 19/12/2026): soma com o treino de Vida e multiplica só a vida
+  // da vocação; a vida fixa das peças e da proficiência soma depois.
+  const vidaPercentual = itens.reduce((total, item) => total + (item.vidaPercentual || 0), 0);
+  if (treino.vida || vidaPercentual) stats.hp = Math.round(stats.hp * (1 + (treino.vida || 0) + vidaPercentual));
+  if (vidaPercentual) stats.vidaPercentual = vidaPercentual;
   const defesaPercentual = itens.reduce((total, item) => total + (item.defesaPercentual || 0), 0);
   if (treino.defesa || defesaPercentual) stats.defense *= 1 + treino.defesa + defesaPercentual;
   if (defesaPercentual) stats.defesaPercentual = defesaPercentual;
@@ -80,7 +84,7 @@ export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade 
 }
 
 export function atualizarAtributosEquipamento(p) {
-  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, defesaPercentual, mobility, hp, ki } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
+  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, defesaPercentual, vidaPercentual, mobility, hp, ki } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
   // Vida e Ki máximos de peça (Chapéu do Mestre Tsuru): equipar soma no máximo e no atual; tirar subtrai dos dois, então
   // trocar a peça várias vezes não cura nada. A vida não cai abaixo de 1.
   const difVida = hp - p.stats.hp, difKi = ki - p.stats.ki;
@@ -89,7 +93,7 @@ export function atualizarAtributosEquipamento(p) {
   // mobility já vem com o treino e com a velocidade dos equipamentos, calculada do zero (não acumula).
   Object.assign(p.stats, { attack, defense, kiEquipamento, atkArma, mobility, hp, ki });
   // Atributos raros: presentes só com a peça equipada; ao tirar, saem de stats (nada fica acumulado).
-  for (const [chave, valor] of [['hpEquipamento', hpEquipamento], ['reducaoRecarga', reducaoRecarga], ['defesaPercentual', defesaPercentual]])
+  for (const [chave, valor] of [['hpEquipamento', hpEquipamento], ['reducaoRecarga', reducaoRecarga], ['defesaPercentual', defesaPercentual], ['vidaPercentual', vidaPercentual]])
     if (valor) p.stats[chave] = valor; else delete p.stats[chave];
 }
 

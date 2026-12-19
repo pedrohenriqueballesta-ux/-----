@@ -9,6 +9,7 @@ import {vincularPasseConta} from './public/shared/sistemas/battle-pass.mjs';
 import {previaDaily,resgatarDaily,vincularDailyReward} from './public/shared/sistemas/daily-reward.mjs';
 import { acaoPrey, catalogoPrey } from './public/shared/sistemas/prey.mjs';
 import { fundirItens } from './public/shared/sistemas/forja.mjs';
+import { selarJarra } from './public/shared/sistemas/jarra-selada.mjs';
 import { restaurarItem } from './public/shared/sistemas/restauracao.mjs';
 import {EconomiaPremium} from './server/premium.mjs';
 import {Autenticacao,FalhaAuth,AUTH_CONFIG,digest} from './server/auth.mjs';
@@ -367,6 +368,12 @@ export async function createGameServer({
             if (resultado.ok) await save();
             return json(res, 200, resultado);
           }
+          // Jarra Selada (19/12/2026): no Dr. Brief, Fragmentos de Selo + zeni viram a Jarra Selada.
+          if (data.aba === 'selos') {
+            const resultado = selarJarra(p, data);
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
           // Restauração (17/12/2026): na Bulma, materiais + Aglomerados de Minério + zeni viram a peça restaurada.
           if (data.aba === 'restauracao') {
             const resultado = restaurarItem(p, data);
@@ -453,7 +460,7 @@ export async function createGameServer({
         const resultado=game.action(p.id,data,data.type?.startsWith?.('mercado') ? economiaPremium.carteira(acesso.conta) : undefined);
         if(resultado.ok && p.godmode && ['godmode','godmodeConfig'].includes(data.type)) eventos.invalidarParticipacao(p.personagemId);
         if(resultado.ok&&data.type==='preferencias')acesso.conta.audio={musicaAtiva:p.preferencias.musicaAtiva,volumeMusica:p.preferencias.volumeMusica};
-        if(resultado.ok && (resultado.itemPremium || ['buy','buyAll','sell','venderItem','mercadoAnunciar','mercadoComprar','mercadoCancelar','mercadoReceber','montaria','preferencias','configurarBarra','restaurarBarraPadrao','configurarComboAutoHunt','resgatarMissao','acompanharMissao','correio','lerNovidades','godmode','godmodeConfig','godmodeGrantItem','autoloot','proficiencia','trocaAceitar'].includes(data.type)))await save();
+        if(resultado.ok && (resultado.itemPremium || ['buy','buyAll','sell','venderItem','mercadoAnunciar','mercadoComprar','mercadoCancelar','mercadoReceber','montaria','preferencias','configurarBarra','restaurarBarraPadrao','configurarComboAutoHunt','resgatarMissao','acompanharMissao','correio','lerNovidades','godmode','godmodeConfig','godmodeGrantItem','autoloot','proficiencia','trocaAceitar','abrirJarra'].includes(data.type)))await save();
         if(resultado.ok){
           const base={conta:acesso.conta.id,personagem:p.personagemId,nivel:p.level};
           if(acaoDev)registrarAcaoDev(acesso.conta,p,data);

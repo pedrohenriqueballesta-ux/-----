@@ -1,4 +1,5 @@
-export function desenharPisoTreino(ctx, mundo) {
+// `titulo`: o nome da sala (a Sala do Selo da Jarra Selada usa o mesmo piso).
+export function desenharPisoTreino(ctx, mundo, titulo = 'Sala de Treino') {
   const { w, h } = mundo;
   ctx.fillStyle = '#0b1b2c';
   ctx.fillRect(0, 0, w, h);
@@ -16,7 +17,7 @@ export function desenharPisoTreino(ctx, mundo) {
   ctx.fillStyle = '#f5d79d';
   ctx.font = 'bold 25px system-ui';
   ctx.textAlign = 'center';
-  ctx.fillText('SALA DE TREINO', w/2, 128);
+  ctx.fillText(titulo.toLocaleUpperCase('pt-BR'), w/2, 128);
 }
 
 export function desenharBonecoTreino(ctx, x, y, selecionado, atingido) {

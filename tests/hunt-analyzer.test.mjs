@@ -45,13 +45,15 @@ test('Loot Tracker agrupa itens por raridade e sinaliza os itens sem classifica�
 });
 test('Loot Tracker registra o drop no abate e o item vai direto para a mochila de quem matou',()=>{
  const {g,p}=cena();g.random=()=>0;const mob=g.addMob('saibaman',p.x,p.y,'inicial');mob.hp=1;g.hit(p,mob,100000);
- const a=resumo(p);assert.deepEqual(a.drops.map(i=>i.id),['cristal-azul','seed15']);assert.equal(a.drops.reduce((n,i)=>n+i.quantidade,0),2);
+ // Com o sorteio sempre 0 cai também o Fragmento de Selo da Jarra Selada (19/12/2026).
+ const a=resumo(p);assert.deepEqual(a.drops.map(i=>i.id),['cristal-azul','seed15','fragmento-selo']);assert.equal(a.drops.reduce((n,i)=>n+i.quantidade,0),3);
  assert.equal(g.loot.length,0);
  const coletado=resumo(p);
  assert.equal(p.inventory['cristal-azul'],1);
  const valorSemente=Math.floor(CONFIG.prices.seed15/2);
- assert.equal(coletado.valorMateriais,14+valorSemente);
- assert.equal(coletado.saldo,coletado.zeni+14+valorSemente);
+ const valorFragmento=17;   // Fragmento de Selo: 30 × 0,56 (material incomum)
+ assert.equal(coletado.valorMateriais,14+valorSemente+valorFragmento);
+ assert.equal(coletado.saldo,coletado.zeni+14+valorSemente+valorFragmento);
 });
 test('Loot Tracker não conta drops de abates feitos fora da Auto Hunt',()=>{
  const {g,p}=cena();p.autoHunt=false;g.random=()=>0;const mob=g.addMob('saibaman',p.x,p.y,'inicial');mob.hp=1;g.hit(p,mob,100000);

@@ -4,7 +4,8 @@ import { CHEFE_INFERNAL } from './saga-androides.mjs';
 import { CHEFES_TASK } from './chefes-task.mjs';
 import { CHEFE_CYBORG, CHEFE_TSURU } from './chefes-floresta.mjs';
 
-export const chaveBestiario = mob => mob.area + ':' + mob.type;
+// O Rei Piccolo da Jarra Selada aparece em qualquer hunt, mas é uma ficha só (sem área própria).
+export const chaveBestiario = mob => (mob.type === 'reiPiccolo' ? 'jarra-selada' : mob.area) + ':' + mob.type;
 
 const chefesUnicos = [...Object.values(CHEFES_DA_SAGA), CHEFE_INFERNAL];
 export const CHEFES_PESSOAIS_BESTIARIO = [...chefesUnicos, ...CHEFES_TASK, CHEFE_CYBORG, CHEFE_TSURU, { type:'superC17', area:'terra-neve', raro:true }];

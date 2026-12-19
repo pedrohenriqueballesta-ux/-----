@@ -74,7 +74,8 @@ test('Núcleo da Forja: épico, negociável, sem NPC, 3% em todos os chefes e pa
   assert.equal(n.precoNpc, null);
   assert.equal(itemElegivelVendaNpc(FORJA.nucleo), false);
   assert.ok(produtoMarket(FORJA.nucleo));
-  for (const chefe of TIPOS_CHEFE) assert.equal(dropsEspecificos(chefe).find(d => d.item === FORJA.nucleo)?.chance, 0.03, chefe);
+  // O Rei Piccolo BOSS da Jarra Selada (19/12/2026) dá 25%: a jarra custa fragmentos e zeni.
+  for (const chefe of TIPOS_CHEFE) assert.equal(dropsEspecificos(chefe).find(d => d.item === FORJA.nucleo)?.chance, chefe === 'reiPiccolo' ? 0.25 : 0.03, chefe);
   assert.equal(dropsEspecificos('guerreiro').find(d => d.item === FORJA.nucleo), undefined, 'mob comum não dropa');
   const pacote = PRODUTOS_STORE.find(p => p.pacote?.item === FORJA.nucleo);
   assert.equal(pacote.preco, 100);
