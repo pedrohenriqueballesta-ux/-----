@@ -6,17 +6,18 @@ import { mobStats, spawnPoints, janelaRenascimento } from '../public/shared/nucl
 import { xpAjustadoPorNivel, fatorXPPorDiferencaNivel, fatorDanoDaHunt, progressoAposMorte } from '../public/shared/sistemas/progressao.mjs';
 import { statsFor, xpForLevel } from '../public/shared/nucleo/characters.mjs';
 
-test('as 15 hunts se alternam entre planetas e cobrem todos os níveis de 1 a 1000', () => {
+// Ordem decidida pelo Pedro em 18/12/2026 (antes as hunts alternavam de planeta a cada passo).
+const ORDEM_HUNTS = ['terra-montanhas', 'inicial', 'terra-descampado', 'terra-floresta', 'vegeta-planicies', 'media', 'vegeta-canions',
+  'terra-deserto', 'terra-ilha', 'vegeta-floresta', 'dificil', 'vegeta-lava', 'norte', 'terra-neve', 'vegeta-cratera'];
+test('as 15 hunts seguem a ordem de níveis do Pedro e cobrem todos os níveis de 1 a 1000', () => {
   const hunts = ['terra-hunts', 'namek', 'vegeta'].flatMap(planet => PLANETS[planet].hunts)
     .map(lugar).sort((a, b) => a.nivel[0] - b.nivel[0]);
   assert.equal(hunts.length, 15);
   assert.equal(hunts[0].planet, 'terra-hunts');
   assert.equal(hunts[0].nivel[0], 1);
   assert.equal(hunts.at(-1).nivel[1], CONFIG.progression.nivelMaximo);
-  for (let i = 1; i < hunts.length; i++) {
-    assert.notEqual(hunts[i].planet, hunts[i - 1].planet, hunts[i].id);
-    assert.equal(hunts[i].nivel[0], hunts[i - 1].nivel[1], hunts[i].id);
-  }
+  assert.deepEqual(hunts.map(h => h.id), ORDEM_HUNTS);
+  for (let i = 1; i < hunts.length; i++) assert.equal(hunts[i].nivel[0], hunts[i - 1].nivel[1], hunts[i].id);
   for (const spawn of spawnPoints(() => 0.5)) {
     const mob = mobStats(spawn.type, spawn.area);
     const [inicio, fim] = lugar(spawn.area).nivel;
@@ -55,10 +56,10 @@ test('XP de mobs iguais ao nível mantém recompensa integral; diferença reduz 
 
 test('recompensa de abate usa o nível da criatura e continua no servidor', () => {
   const game = new Game({ now: 1000, populate: false, random: () => 0.5, randomCombat: () => 0.5 });
-  const p = game.addPlayer('xp', 'Teste', { level: 50 });
+  const p = game.addPlayer('xp', 'Teste', { level: 80 });
   game.levar(p, lugar('vegeta-planicies')); p.x += 180; p.seguroAte = 0;
   const mob = game.addMob('tsufuruGuerreiro', p.x + 100, p.y, 'vegeta-planicies');
-  assert.equal(mob.level, 51);
+  assert.equal(mob.level, 78);
   game.hit(p, mob, 100000);
   assert.equal(p.xp, xpAjustadoPorNivel(mob.xp, p.level, mob.level));
   assert.equal(p.kills, 1);

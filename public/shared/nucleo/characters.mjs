@@ -63,14 +63,21 @@ export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade 
     if (item.hpPorSegundo) stats.hpEquipamento = (stats.hpEquipamento ?? 0) + item.hpPorSegundo;
     if (item.reducaoRecarga) stats.reducaoRecarga = (stats.reducaoRecarga ?? 0) + item.reducaoRecarga;
     if (item.velocidade) stats.mobility += item.velocidade;   // só a pé: montarias têm velocidade fixa
+    if (item.vidaMaxima) stats.hp += item.vidaMaxima;          // Chapéu do Mestre Tsuru
+    if (item.kiMaximo) stats.ki += item.kiMaximo;
   }
   return stats;
 }
 
 export function atualizarAtributosEquipamento(p) {
-  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, defesaPercentual, mobility } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
+  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, defesaPercentual, mobility, hp, ki } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
+  // Vida e Ki máximos de peça (Chapéu do Mestre Tsuru): equipar soma no máximo e no atual; tirar subtrai dos dois, então
+  // trocar a peça várias vezes não cura nada. A vida não cai abaixo de 1.
+  const difVida = hp - p.stats.hp, difKi = ki - p.stats.ki;
+  if (difVida) p.hp = Math.max(1, Math.min(hp, p.hp + difVida));
+  if (difKi) p.ki = Math.max(0, Math.min(ki, p.ki + difKi));
   // mobility já vem com o treino e com a velocidade dos equipamentos, calculada do zero (não acumula).
-  Object.assign(p.stats, { attack, defense, kiEquipamento, atkArma, mobility });
+  Object.assign(p.stats, { attack, defense, kiEquipamento, atkArma, mobility, hp, ki });
   // Atributos raros: presentes só com a peça equipada; ao tirar, saem de stats (nada fica acumulado).
   for (const [chave, valor] of [['hpEquipamento', hpEquipamento], ['reducaoRecarga', reducaoRecarga], ['defesaPercentual', defesaPercentual]])
     if (valor) p.stats[chave] = valor; else delete p.stats[chave];

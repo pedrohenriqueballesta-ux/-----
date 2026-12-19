@@ -200,7 +200,7 @@ export function mobStats(type, area = 'inicial') {
   const { nivelBase: _nivelBase, ...atributosOriginais } = base;
   const mob = { ...AGGRO_PADRAO, aggro: AGGRO_PADRAO.aggro + (grande ? 80 : 0) + 2 * (base.corpo || 0), perseguicao: grande ? 560 : AGGRO_PADRAO.perseguicao, ...atributosOriginais, ...atributosEscalados, ...chefe };
   if (type === 'freezaTerceira' && area === 'norte') Object.assign(mob, acimaDoFreezaBoss());
-  Object.assign(mob, ATRIBUTOS_FINAIS[area]?.[type]);
+  Object.assign(mob, atributosFinais()[area]?.[type]);
   return { ...mob, projetil:configurarProjetilMob(type,mob) };
 }
 // Freeza 3ª Forma (Pedro, 10/12/2026): mais forte que o Freeza BOSS — ~10% acima dele em HP, ataque, defesa e XP —
@@ -210,18 +210,27 @@ export const FREEZA_TERCEIRA_ACIMA_DO_BOSS = 1.1;
 // Valores finais que substituem a escala automática (a fórmula de chefe limita o ataque e não deixaria chegar aqui).
 // Máquina do Pilaf (pedido de 16/12/2026, PROVISÓRIO): HP 8× e ataque 3,5× o Robô do Pilaf (1.486 / 77), para que um
 // nível 45 só vença usando poções (~23 de Energia na simulação); XP 1.280. Antes: HP 6.938, ataque 142, XP 797.
-// Saga do Cell (pedido de 18/12/2026, PROVISÓRIO), uma escada de força:
-// - C20: ataque 2× o da escala automática (1.019 → 2.038), ~3× o dano por segundo do Cell Imperfeito.
+// Saga do Cell (pedido de 18/12/2026, PROVISÓRIO), uma escada de força a partir do C20 da escala automática do Deserto:
+// - C20: ataque 2× o automático, ~3× o dano por segundo do Cell Imperfeito.
 // - Cell Semiperfeito: bem mais forte que o C20 (vida 2,5×, ataque 1,5×); o da Ilha tem a mesma força do Deserto.
-//   Antes: Deserto 54.074 / 1.019; Ilha 97.618 / 2.423.
-// - Cell Perfeito, chefe final: vida 2,5× e ataque 1,5× o Semiperfeito. Antes: 152.336 / 2.423.
-const SEMIPERFEITO = Object.freeze({ hp: 88000, attack: 3060 });
-export const ATRIBUTOS_FINAIS = Object.freeze({
-  'terra-descampado': Object.freeze({ maquinaPilaf: Object.freeze({ hp: 11888, attack: 270, xp: 1280 }) }),
-  'terra-deserto': Object.freeze({ c20: Object.freeze({ attack: 2038 }), cellSemiperfeito: SEMIPERFEITO,
-    cellPerfeito: Object.freeze({ hp: 220000, attack: 4600 }) }),
-  'terra-ilha': Object.freeze({ cellSemiperfeito: SEMIPERFEITO })
-});
+// - Cell Perfeito, chefe final: vida 2,5× e ataque 1,5× o Semiperfeito.
+// Em proporções (desde a troca de faixas de 18/12/2026) para acompanhar o nível do Deserto. Com o Deserto em 100–140
+// davam C20 2.038 de ataque, Semiperfeito 88.000 / 3.060 e Perfeito 220.000 / 4.600.
+// Calculado no primeiro uso: na carga do módulo as vocações (statsFor) ainda não existem (importação circular).
+const arredondar = n => Math.round(n / 10) * 10;
+let atributosFinaisCache;
+export function atributosFinais() {
+  if (atributosFinaisCache) return atributosFinaisCache;
+  const c20Automatico = balancearInimigo('c20', ATRIBUTOS['terra-deserto'], ATRIBUTOS['terra-deserto'].c20, areaPorId('terra-deserto').nivel);
+  const c20 = Object.freeze({ attack: arredondar(c20Automatico.attack * 2) });
+  const semiperfeito = Object.freeze({ hp: arredondar(c20Automatico.hp * 2.5), attack: arredondar(c20.attack * 1.5) });
+  const perfeito = Object.freeze({ hp: arredondar(semiperfeito.hp * 2.5), attack: arredondar(semiperfeito.attack * 1.5) });
+  return atributosFinaisCache = Object.freeze({
+    'terra-descampado': Object.freeze({ maquinaPilaf: Object.freeze({ hp: 11888, attack: 270, xp: 1280 }) }),
+    'terra-deserto': Object.freeze({ c20, cellSemiperfeito: semiperfeito, cellPerfeito: perfeito }),
+    'terra-ilha': Object.freeze({ cellSemiperfeito: semiperfeito })
+  });
+}
 function acimaDoFreezaBoss() {
   const b = mobStats('freezaBoss', 'vegeta-cratera'), f = FREEZA_TERCEIRA_ACIMA_DO_BOSS;
   return { hp: Math.round(b.hp * f), attack: Math.round(b.attack * f), xp: Math.round(b.xp * f), defesa: Math.max(b.defesa, Math.round(b.defesa * f)) };

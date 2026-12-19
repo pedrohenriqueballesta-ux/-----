@@ -106,7 +106,8 @@ test('Namekusei: caça automática nas três hunts originais sem ficar presa em 
     p.level = nivel; p.stats = statsFor(nivel); p.hp = p.stats.hp; p.ki = p.stats.ki;
     game.levar(p, lugar(area)); game.action(p.id, { type: 'hunt' });
     for (let i = 0; i < 60 / 0.05; i++) game.tick(0.05);
-    assert.ok(p.kills >= 5, area + ': só ' + p.kills + ' abates em 60 s');
+    // 4: no Planalto (380–470 desde 18/12/2026) o ritmo é o das hunts vizinhas, ~4 por minuto no nível de entrada.
+    assert.ok(p.kills >= 4, area + ': só ' + p.kills + ' abates em 60 s');
     assert.ok(p.hp > 0, area + ': permaneceu vivo');
     assert.equal(p.area, area); assert.equal(p.autoHunt, true);
   }

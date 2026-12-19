@@ -12,7 +12,7 @@ export function restaurarMissoes(v){
  const idsValidos=new Set(tasksHunt().map(m=>m.id));
  const resgatadas=new Set((Array.isArray(v?.resgatadas)?v.resgatadas:[]).filter(id=>idsValidos.has(id)));
  const tasksAtivas=Object.fromEntries(tasksHunt()
-  .filter(t=>Object.hasOwn(v?.tasksAtivas??{},t.id)&&!resgatadas.has(t.id))
+  .filter(t=>Object.hasOwn(v?.tasksAtivas??{},t.id)&&(t.repetivel||!resgatadas.has(t.id)))
   .map(t=>[t.id,t.id==='task-vegeta-planicies' && v.alvoPlaniciesVermelhas!==t.tipo ? 0 : Math.min(t.meta,numero(v.tasksAtivas[t.id]))]));
  const acompanhada=/^saga-(cell-[1-5]|androides-1)$/.test(v?.acompanhada)||Object.hasOwn(tasksAtivas,v?.acompanhada);
  const chefesTaskVencidos = CHEFES_TASK.map(c=>c.type).filter(tipo=>Array.isArray(v?.chefesTaskVencidos)&&v.chefesTaskVencidos.includes(tipo));
@@ -31,7 +31,7 @@ export function resgatarMissao(g,p,id){
  const r=m.recompensa,itens=r.itens||{};
  if(saldoReal(p)+(r.zeni||0)>MAX_ZENI_NORMAL||(Object.keys(itens).length && !mochilaComporta(p,itens)))return{ok:false,reason:'Libere espaço na mochila ou na carteira para receber a recompensa.'};
  if(m.categoria==='saga'){const r=id===ID_TASK_ANDROIDES?entregarTaskAndroides(p):entregarEtapaSaga(p,id);if(!r.ok)return r;if(r.aviso)g.notify(p,r.aviso);}
- else p.missoes.resgatadas.push(id);
+ else if(!p.missoes.resgatadas.includes(id))p.missoes.resgatadas.push(id);
  if (m.categoria==='task') {
   delete p.missoes.tasksAtivas[id];
   if (p.missoes.acompanhada===id) p.missoes.acompanhada=null;

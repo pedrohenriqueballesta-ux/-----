@@ -77,7 +77,7 @@ test('configurável por mob, com padrões: mob grande enxerga mais longe; chefe 
 
 test('caça automática segue funcionando com o aggro (abate mobs e não fica presa)', () => {
   const game = new Game({ now: 1000, random: () => 0.5 }), p = game.addPlayer('a');
-  p.level = 36; p.stats = statsFor(36); p.hp = p.stats.hp; game.levar(p, lugar('vegeta-planicies')); game.action(p.id, { type: 'hunt' });
+  p.level = 70; p.stats = statsFor(70); p.hp = p.stats.hp; game.levar(p, lugar('vegeta-planicies')); game.action(p.id, { type: 'hunt' });
   for (let i = 0; i < 120 / 0.05; i++) { game.tick(0.05); if (p.hp > 0 && !p.autoHunt) game.action(p.id, { type: 'hunt' }); }
   assert.ok(p.kills >= 3, 'abates: ' + p.kills); assert.equal(p.area, 'vegeta-planicies');
 });
