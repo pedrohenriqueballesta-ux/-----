@@ -1221,6 +1221,25 @@ img.prey-botao-icone { inline-size:32px;block-size:32px; }
 .prof-botoes{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 .prof-status{min-height:1.2em;margin:10px 0 0;font-weight:700}.prof-status.sucesso{color:#8be38f}.prof-status.falha{color:#ff9b8a}
 @media (max-width:720px){.prof-corpo{grid-template-columns:1fr}.prof-colunas,.prof-escolhidas{gap:4px}.prof-bonus{width:38px;height:38px}.prof-bonus-icone{width:28px;height:28px;font-size:15px}}
+/* Safe Trade (19/12/2026): mira do cursor e janela pequena e móvel, como a do Tibia. */
+body.mira-troca,body.mira-troca *{cursor:var(--cursor-mira)!important}
+.troca-janela{position:fixed;right:calc(240px + 2vw);top:120px;z-index:40;width:250px;border:1.5px solid var(--ouro);border-radius:10px;background:linear-gradient(180deg,#132245,#0a142c);box-shadow:0 8px 22px #000a;color:#fff;font:13px system-ui;overflow:hidden}
+.troca-janela[hidden]{display:none}
+.troca-topo{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#0d1a36;border-bottom:1px solid #2c4a7a;cursor:move}
+.troca-topo strong{color:#ffda80;font-size:15px}.troca-x{border:0;background:none;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.troca-lados{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.troca-lado{display:grid;justify-items:center;gap:5px;padding:6px;border:1px solid #2c4a7a;border-radius:8px;background:#081429}
+.troca-lado.aceitou{border-color:#5ad16b;box-shadow:0 0 6px #5ad16b66}
+.troca-nome{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe9a8}
+.troca-item{position:relative;display:grid;place-items:center;width:58px;height:58px;border:2px solid var(--raridade-item,#2c4a7a);border-radius:8px;background:#06112a}
+.troca-item img{width:46px;height:46px;object-fit:contain}
+.troca-qtd{position:absolute;right:3px;bottom:1px;font:800 12px/1 system-ui;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}
+.troca-vazio{color:#6f84a8;font-size:11px;text-align:center}
+.troca-estado{min-height:1.2em;max-width:100%;color:#b9c8e6;font-size:11px;text-align:center}.troca-lado.aceitou .troca-estado{color:#8be38f;font-weight:700}
+.troca-nota{margin:0 10px;color:#b9c8e6;font-size:12px;line-height:1.35}
+.troca-botoes{display:flex;justify-content:flex-end;gap:8px;padding:10px}
+.troca-botoes button{padding:6px 12px;border:1px solid #44728d;border-radius:7px;background:#17374a;color:#e3f5ff;font:600 13px system-ui;cursor:pointer}
+.troca-botoes .troca-aceitar:not(:disabled){border-color:#5ad16b;background:#1d4a2a}.troca-botoes button:disabled{opacity:.45;cursor:default}
 /* Restauração da Bulma (17/12/2026): mesma linguagem visual da Forja. */
 #restauracaoDialog{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:20px;border:1px solid var(--ouro);border-radius:14px;background:#0d1c2fee;color:var(--texto)}
 #restauracaoDialog::backdrop{background:#000a}

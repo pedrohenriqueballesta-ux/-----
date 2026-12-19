@@ -58,6 +58,7 @@ import { ITENS_NEGOCIAVEIS, creditarZeni } from '../sistemas/itens-negociaveis.m
 import { LIMITE_ESTOQUE_LOJA, avaliarCarrinho } from '../sistemas/loja.mjs';
 import { CURA, curaPorNivel } from '../tecnicas/cura.mjs';
 import { NOVOS_ITENS, dropsEspecificos } from '../sistemas/catalogo-itens.mjs';
+import { Trocas } from '../sistemas/troca.mjs';
 import { registrarAbateProficiencia, aplicarEscolhasProficiencia, definirNivelProficiencia, bonusProficiencia, CRITICO_BASE } from '../sistemas/proficiencia.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../sistemas/recompensas-mobs.mjs';
 import { validarNovidade } from '../sistemas/novidades.mjs';
@@ -97,7 +98,7 @@ export class Game {
     this.abateCondecoracaoConfirmado = abateCondecoracaoConfirmado;
     this.combateBoo = new CombateBoo(this);
     this.projectiles = []; this.kamehamehas = []; this.loot = []; this.events = []; this.serial = 0;
-    this.genkiCharges = []; this.genkiExplosions = []; this.ryukenExplosoes = []; this.mercado = new Mercado();this.guildas=new Guildas();this.agora=()=>Date.now();
+    this.genkiCharges = []; this.genkiExplosions = []; this.ryukenExplosoes = []; this.mercado = new Mercado();this.trocas = new Trocas();this.guildas=new Guildas();this.agora=()=>Date.now();
     // Hunts instanciadas: o molde de mobs de cada hunt (de spawnPoints), as cópias abertas (jogador|hunt) e o estado do
     // chefe por tempo de cada jogador quando a cópia dele é desfeita (volta igual na próxima cópia).
     this.moldesHunt = new Map(); this.instanciasHunt = new Map(); this.chefesPorArea = new Map();
@@ -537,6 +538,27 @@ export class Game {
         p.lootIgnorado = [...p.lootIgnorado, data.item];
         this.notify(p, 'Autoloot: ' + nome + ' não será mais recolhido.');
       }
+      return { ok: true };
+    }
+    if (kind === 'trocaOferecer') {
+      // Safe Trade (19/12/2026): "Trocar com…" pela mira, ou "Oferecer na troca" para responder.
+      const alvo = typeof data.alvo === 'string' ? this.players.get(data.alvo) : null;
+      if (data.alvo !== undefined && !alvo) return this.reject(p, 'Personagem não encontrado.');
+      const r = this.trocas.oferecer(p, alvo, { item: data.item, quantidade: data.quantidade }, this.time);
+      if (!r.ok) return this.reject(p, r.reason);
+      const t = this.trocas.de(p), outro = this.players.get(t.a.id === p.id ? t.b.id : t.a.id);
+      const nome = ITENS_NEGOCIAVEIS[data.item].nome, oferta = data.quantidade + ' × ' + nome;
+      if (r.resposta) { this.notify(outro, p.name + ' ofereceu ' + oferta + ' na troca.'); this.notify(p, 'Você ofereceu ' + oferta + '.'); }
+      else { this.notify(outro, p.name + ' quer trocar com você: ' + oferta + '. Responda com um item pela janela de troca.'); this.notify(p, 'Pedido de troca enviado para ' + outro.name + '.'); }
+      return { ok: true };
+    }
+    if (kind === 'trocaAceitar' || kind === 'trocaRejeitar') {
+      const t = this.trocas.de(p), outro = t && this.players.get(t.a.id === p.id ? t.b.id : t.a.id);
+      const r = kind === 'trocaAceitar' ? this.trocas.aceitar(p, this.players) : this.trocas.rejeitar(p);
+      if (r.cancelada) { for (const id of r.avisar) { const q = this.players.get(id); if (q) { q.trocaId = null; this.notify(q, r.reason); } } return { ok: r.ok, ...(r.ok ? {} : { reason: r.reason }) }; }
+      if (!r.ok) return this.reject(p, r.reason);
+      if (r.concluida) { for (const [q, texto] of r.mensagens) { q.trocaId = null; this.notify(q, texto); } return { ok: true, concluida: true }; }
+      if (outro) this.notify(outro, p.name + ' aceitou a troca.');
       return { ok: true };
     }
     if (kind === 'godmodeProficiencia') {
@@ -2831,6 +2853,9 @@ export class Game {
     dt = clamp(dt, 0, 0.1); this.time += dt;
     this.events = this.events.filter(e => this.time - e.at < 2);
     for (const p of this.players.values()) this.updatePlayer(p, dt);
+    // Safe Trade: cancela a troca que deixou de valer e avisa os dois.
+    if (this.trocas.ativas.size) for (const c of this.trocas.verificar(this.players, this.time))
+      for (const id of c.ids) { const q = this.players.get(id); if (q) this.notify(q, 'Troca cancelada: ' + c.motivo); }
     this.atualizarKamehamehas();
     this.sincronizarChefesPessoais();
     this.sincronizarInstancias();
@@ -2934,7 +2959,7 @@ export class Game {
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
-        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorRestante: self.bonusPremium.extensores[self.equipamentos.mochila] ?? 0,
+        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorRestante: self.bonusPremium.extensores[self.equipamentos.mochila] ?? 0,
         autoAttack: self.autoAttack, autoSkills: self.autoSkills, autoHunt: self.autoHunt, comboAutoHunt: self.comboAutoHunt,
         autoHeal: self.autoHeal, healThreshold: self.healThreshold,
         autoHealExtra: self.autoHealExtra, healExtraThreshold: self.healExtraThreshold,
