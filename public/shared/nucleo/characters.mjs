@@ -21,6 +21,7 @@ import {restaurarMissoes} from '../sistemas/missoes.mjs';
 import {restaurarSagaCell} from '../sistemas/saga-cell.mjs';
 import {restaurarSagaAndroides} from '../sistemas/saga-androides.mjs';
 import {restaurarChefesFloresta} from '../sistemas/chefes-floresta.mjs';
+import {restaurarProficiencia, somarBonusArma} from '../sistemas/proficiencia.mjs';
 // Personagem jogável (Goku) e sua progressão. Novos personagens jogáveis
 // podem ser descritos aqui no futuro, sem mexer na lógica de combate.
 import { clamp } from './math.mjs';
@@ -39,7 +40,7 @@ export const DIVISOR_ATK_ARMA = 50;
 export const fatorArma = atkArma => 1 + Math.max(0, Number(atkArma) || 0) / DIVISOR_ATK_ARMA;
 // Os atributos são sempre recalculados do zero a partir do nível, da vocação, dos equipamentos e dos ranks de
 // treino; nada é somado sobre p.stats anterior, então nenhum recálculo acumula o bônus do treino duas vezes.
-export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade = 0, treinamento = null) {
+export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade = 0, treinamento = null, proficiencia = null) {
   const stats = vocacaoDoPersonagem(vocacao).atributos(level);
   const treino = bonusAtributosTreino(treinamento);
   if (treino.vida) stats.hp = Math.round(stats.hp * (1 + treino.vida));
@@ -66,11 +67,20 @@ export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade 
     if (item.vidaMaxima) stats.hp += item.vidaMaxima;          // Chapéu do Mestre Tsuru
     if (item.kiMaximo) stats.ki += item.kiMaximo;
   }
+  // Proficiência de Armas (18/12/2026): bônus de atributo da arma equipada (só com o nível dela atingido).
+  const arma = proficiencia && itens.find(item => item.slot === 'arma');
+  if (arma) {
+    const b = somarBonusArma(equipamentos.arma, proficiencia);
+    stats.hp += b.vidaMaxima; stats.ki += b.kiMaximo; stats.defense += b.defesa; stats.mobility += b.velocidade;
+    if (b.regenVida) stats.hpEquipamento = (stats.hpEquipamento ?? 0) + b.regenVida;
+    if (b.regenKi) stats.kiEquipamento = (stats.kiEquipamento ?? 0) + b.regenKi;
+    if (b.recarga) stats.reducaoRecarga = (stats.reducaoRecarga ?? 0) + b.recarga / 100;
+  }
   return stats;
 }
 
 export function atualizarAtributosEquipamento(p) {
-  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, defesaPercentual, mobility, hp, ki } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
+  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, defesaPercentual, mobility, hp, ki } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
   // Vida e Ki máximos de peça (Chapéu do Mestre Tsuru): equipar soma no máximo e no atual; tirar subtrai dos dois, então
   // trocar a peça várias vezes não cura nada. A vida não cai abaixo de 1.
   const difVida = hp - p.stats.hp, difKi = ki - p.stats.ki;
@@ -118,7 +128,7 @@ export function encerrarExtensor(p) {
 // Recalcula os atributos depois de comprar ou devolver ranks de treino. Vida e Ki atuais não sobem junto com o
 // máximo (comprar não cura; decisão de 15/12/2026), só ficam limitados ao novo máximo ao redistribuir.
 export function recalcularAtributos(p) {
-  p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
+  p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
   atualizarCapacidade(p);
   if (p.godmode && p.godmodeOptions.hpInfinite) p.hp = p.stats.hp;
   if (p.godmode && p.godmodeOptions.kiInfinite) p.ki = p.stats.ki;
@@ -154,9 +164,11 @@ export function aplicarGodmode(p, on, opcoes = p.godmodeOptions) {
     if (p.zeniReal == null) p.zeniReal = p.zeni;
     if (p.hpReal == null) p.hpReal = p.hp;
     if (p.kiReal == null) p.kiReal = p.ki;
+    // Proficiência real guardada: o nível de teste da janela (God Mode) some ao desligar.
+    if (p.proficienciaReal == null) p.proficienciaReal = structuredClone(p.proficiencia);
     p.godmodeOptions = opcoesGodmodeValidas(opcoes);
     p.godmode = true; p.level = p.godmodeOptions.level; p.xp = 0;
-    p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
+    p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
     atualizarCapacidade(p);
     atualizarBarraPadrao(p);
     aplicarOpcoesGodmode(p);
@@ -165,7 +177,9 @@ export function aplicarGodmode(p, on, opcoes = p.godmodeOptions) {
     if (p.levelReal != null) p.level = p.levelReal;
     if (p.xpReal != null) p.xp = p.xpReal;
     if (p.zeniReal != null) p.zeni = p.zeniReal;
-    p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
+    if (p.proficienciaReal != null) p.proficiencia = p.proficienciaReal;
+    p.proficienciaReal = null;
+    p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
     atualizarCapacidade(p);
     atualizarBarraPadrao(p);
     p.hp = Math.min(p.hpReal != null ? p.hpReal : p.hp, p.stats.hp);
@@ -180,7 +194,7 @@ export function configurarGodmode(p, opcoes) {
   const hpRatio = p.stats.hp > 0 ? p.hp / p.stats.hp : 1;
   const kiRatio = p.stats.ki > 0 ? p.ki / p.stats.ki : 1;
   p.level = p.godmodeOptions.level; p.xp = 0;
-  p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
+  p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
   atualizarCapacidade(p);
   atualizarBarraPadrao(p);
   p.hp = p.godmodeOptions.hpInfinite ? p.stats.hp : Math.min(p.stats.hp, Math.round(p.stats.hp * hpRatio));
@@ -379,7 +393,8 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     if (equipamentos.mochila !== id && !inventory[id]) delete bonusPremium.extensores[id];
   }
   const treinamento = restaurarTreinamento(saved?.treinamento);
-  const stats = statsFor(level, vocacao.id, equipamentos, 0, treinamento);
+  const proficiencia = restaurarProficiencia(saved?.proficiencia);
+  const stats = statsFor(level, vocacao.id, equipamentos, 0, treinamento, proficiencia);
   const hotkeys=hotkeysConsumiveisValidas(saved?.hotkeysConsumiveis,saved?.seedSelected);
   const padrao = barraPadrao(hotkeys, saved?.seedSelected, level, 'base', vocacao.id);
   const possuiBarra = Array.isArray(saved?.barraTecnicas) && saved.barraTecnicas.length === 8;
@@ -480,7 +495,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     respawnAt: 0, connected: true, autoFood: saved?.autoFood !== false, autoKi: saved?.autoKi === true, autoEnergyPotion: saved?.autoEnergyPotion === true, autoSeed: saved?.autoSeed === true,
     // TODO (dev): jogador NOVO (sem preferências salvas) começa com a música DESLIGADA, só pra facilitar o teste.
     // Depois, restringir isso ao ambiente de desenvolvimento (voltar ao padrão com música ligada em produção). Ver memória "onde paramos".
-    correioResgatadas:(Array.isArray(saved?.correioResgatadas)?saved.correioResgatadas:[]).filter(id=>typeof id==='string'&&id.length<=120),preferencias:preferenciasValidas(saved?.preferencias??{musicaAtiva:false}),sagaCell:restaurarSagaCell(saved?.sagaCell),sagaAndroides:restaurarSagaAndroides(saved?.sagaAndroides,saved?.missoes),chefesFloresta:restaurarChefesFloresta(saved?.chefesFloresta),missoes:restaurarMissoes(saved?.missoes),
+    correioResgatadas:(Array.isArray(saved?.correioResgatadas)?saved.correioResgatadas:[]).filter(id=>typeof id==='string'&&id.length<=120),preferencias:preferenciasValidas(saved?.preferencias??{musicaAtiva:false}),sagaCell:restaurarSagaCell(saved?.sagaCell),sagaAndroides:restaurarSagaAndroides(saved?.sagaAndroides,saved?.missoes),chefesFloresta:restaurarChefesFloresta(saved?.chefesFloresta),proficiencia,missoes:restaurarMissoes(saved?.missoes),
     novidades: restaurarNovidades(saved?.novidades),
     lastBagNotice: -Infinity, bossKills: Number(saved?.bossKills) || 0 };
   importarAbatesBoss(p);
@@ -507,7 +522,7 @@ export function exportPlayer(p) {
     bosstiario:restaurarBosstiario(p.bosstiario),
     bestiarioAcompanhado: p.bestiarioAcompanhado,
     treinamento: restaurarTreinamento(p.treinamento),
-    correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),chefesFloresta:structuredClone(p.chefesFloresta),
+    correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),chefesFloresta:structuredClone(p.chefesFloresta),proficiencia:structuredClone(p.godmode && p.proficienciaReal ? p.proficienciaReal : p.proficiencia),
     novidades: restaurarNovidades(p.novidades),
     bonusPremium: restaurarBonusPremium(p.bonusPremium), entregasPremium: { ...p.entregasPremium },
     lootIgnorado: lootIgnoradoValido(p.lootIgnorado),

@@ -90,7 +90,7 @@ export function catalogoTreinamento(p) {
 function valorAtributo(p, id, rank) {
   const ranks = { ...p.treinamento.ranks, [chaveAtributo(id)]: rank };
   const extensor = id === 'capacidade' ? bonusDoExtensor(p) : 0;
-  return statsFor(p.level, p.vocacao, p.equipamentos, extensor, { ranks })[STAT_DO_ATRIBUTO[id]];
+  return statsFor(p.level, p.vocacao, p.equipamentos, extensor, { ranks }, p.proficiencia)[STAT_DO_ATRIBUTO[id]];
 }
 
 export function atributosTreinamento(p) {

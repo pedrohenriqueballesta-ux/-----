@@ -26,6 +26,8 @@ import { CONFIG, PLANETS, PORTAIS, SALA_TREINO, ZONES, zonasDe, areaPorId, lugar
 import { instalarSalaTreinoHud } from '../render/hud/sala-treino-hud.mjs';
 import { instalarLoja } from '../render/hud/loja.mjs';
 import { instalarForja } from '../render/hud/forja-hud.mjs';
+import { instalarProficiencia } from '../render/hud/proficiencia-hud.mjs';
+import { arvoreArma } from '../shared/sistemas/proficiencia.mjs';
 import { instalarRestauracao } from '../render/hud/restauracao-hud.mjs';
 import { instalarBestiario } from '../render/hud/bestiario.mjs';
 import { instalarNovidadesHud } from '../render/hud/novidades-hud.mjs';
@@ -40,7 +42,7 @@ let novidadesHud = null;
 let bestiarioHud = null;
 let atualizarSalaTreinoHud = null;
 let atualizarPainelCriadores;
-let lojaHud = null;let forjaHud = null;let restauracaoHud = null;let abasHud=null;let godmodeHud=null;
+let lojaHud = null;let forjaHud = null;let proficienciaHud = null;let restauracaoHud = null;let abasHud=null;let godmodeHud=null;
 const avisados = new Set();
 const VAZIO = new Proxy(function () {}, {
   get: (_, chave) => chave === Symbol.toPrimitive ? () => '' : chave === Symbol.iterator ? [][Symbol.iterator].bind([]) : ['options', 'children'].includes(chave) ? [] : VAZIO,
@@ -154,6 +156,7 @@ export function atualizarHud(snapshot, playerId) {
   atualizarHuntAnalyzer(s.huntAnalyzer,playerId,s.lootIgnorado);
   bestiarioHud?.atualizar();
   forjaHud?.atualizar(s);
+  proficienciaHud?.atualizar(s);
   restauracaoHud?.atualizar(s);
   atualizarSalaTreinoHud?.(s.salaTreino);
   const retrato = document.getElementById('playerPortrait');
@@ -538,6 +541,12 @@ function abrirMenuItem(e, n, item, qtd) {
     dividir.onclick = () => { fecharMenuItem(); abrirDividir(n, item, qtd); };
     menu.append(dividir);
   }
+  // Proficiência de Armas (18/12/2026): só nas armas, que estão na mochila (fora do corpo).
+  if (arvoreArma(item.key)) {
+    const prof = document.createElement('button'); prof.type = 'button'; prof.textContent = 'Proficiência';
+    prof.onclick = () => { fecharMenuItem(); proficienciaHud?.abrir(item.key); };
+    menu.append(prof);
+  }
   // Autoloot: alterna entre parar de recolher e voltar a recolher este item (lista na aba Autoloot do Hunt Analyzer).
   const ignorado = (ctx?.snapshot()?.self?.lootIgnorado ?? []).includes(item.key);
   const ignorar = document.createElement('button'); ignorar.type = 'button';
@@ -659,6 +668,7 @@ export function ligarHud(contexto) {
   abasHud=instalarAbasHud(ctx,{autoHunt:alternarAutoHunt,avisar:notify,abrirTreinamento:tecnica=>bestiarioHud.abrirTreinamento(tecnica)});
   atualizarDetalhes = instalarDetalhesHabilidades();
   novidadesHud = instalarNovidadesHud(action);
+  proficienciaHud = instalarProficiencia({ janela: document.getElementById('proficienciaDialog'), obterEstado: () => ctx?.snapshot()?.self, acao: dados => ctx.api('action', dados) });
   forjaHud = instalarForja({ janela: document.getElementById('forjaDialog'), obterEstado: () => ctx?.snapshot()?.self, acao: dados => ctx.api('hud', dados) });
   restauracaoHud = instalarRestauracao({ janela: document.getElementById('restauracaoDialog'), obterEstado: () => ctx?.snapshot()?.self, acao: dados => ctx.api('hud', dados) });
   lojaHud = instalarLoja({janela:document.getElementById('shopDialog'),obterEstado:()=>ctx?.snapshot()?.self,comprar:dados=>ctx.api('action',dados),avisar:notify,tele:tipo=>ctx?.tele?.(tipo)});
