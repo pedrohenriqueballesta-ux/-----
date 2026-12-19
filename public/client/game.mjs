@@ -61,7 +61,7 @@ import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
 import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
 import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
 import { art, soloDe, objetoVegeta, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
-import { $, notify, mensagemChat, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, abrirRestauracao, COR_DESTINO, encaixarAutoHunt } from './hud.mjs';
+import { $, notify, mensagemChat, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, abrirRestauracao, COR_DESTINO, encaixarAutoHunt, miraTrocaAtiva, resolverMiraTroca } from './hud.mjs';
 import { instalarStatusPopout } from './stats-popout.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
@@ -540,6 +540,8 @@ canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') poi
 canvas.addEventListener('pointerdown', e => {
   if (transicaoTeleport.ativa) return;
   if (!snapshot) return; canvas.focus(); const point = toWorld(e);
+  // Safe Trade: com a mira ativa, o clique escolhe o personagem da troca (e não anda nem mira em mob).
+  if (miraTrocaAtiva()) { resolverMiraTroca(snapshot.players.find(p => p.id !== playerId && !p.observador && Math.hypot(p.x - point.x, p.y - point.y) < 34)); return; }
   const targets = [...snapshot.mobs, ...snapshot.players.filter(p => p.id !== playerId && !p.observador)];
   const target = targets.find(t => Math.hypot(t.x - point.x, t.y - point.y) < (grande(t) ? 45 : 30));
   if (target) action({ type: 'target', id: target.id }); else action({ type: 'moveTo', x: point.x, y: point.y });

@@ -26,6 +26,7 @@ import { CONFIG, PLANETS, PORTAIS, SALA_TREINO, ZONES, zonasDe, areaPorId, lugar
 import { instalarSalaTreinoHud } from '../render/hud/sala-treino-hud.mjs';
 import { instalarLoja } from '../render/hud/loja.mjs';
 import { instalarForja } from '../render/hud/forja-hud.mjs';
+import { instalarTroca, CURSOR_MIRA } from '../render/hud/troca-hud.mjs';
 import { instalarProficiencia } from '../render/hud/proficiencia-hud.mjs';
 import { arvoreArma } from '../shared/sistemas/proficiencia.mjs';
 import { instalarRestauracao } from '../render/hud/restauracao-hud.mjs';
@@ -42,7 +43,7 @@ let novidadesHud = null;
 let bestiarioHud = null;
 let atualizarSalaTreinoHud = null;
 let atualizarPainelCriadores;
-let lojaHud = null;let forjaHud = null;let proficienciaHud = null;let restauracaoHud = null;let abasHud=null;let godmodeHud=null;
+let lojaHud = null;let forjaHud = null;let proficienciaHud = null;let trocaHud = null;let restauracaoHud = null;let abasHud=null;let godmodeHud=null;
 const avisados = new Set();
 const VAZIO = new Proxy(function () {}, {
   get: (_, chave) => chave === Symbol.toPrimitive ? () => '' : chave === Symbol.iterator ? [][Symbol.iterator].bind([]) : ['options', 'children'].includes(chave) ? [] : VAZIO,
@@ -157,6 +158,7 @@ export function atualizarHud(snapshot, playerId) {
   bestiarioHud?.atualizar();
   forjaHud?.atualizar(s);
   proficienciaHud?.atualizar(s);
+  trocaHud?.atualizar(s);
   restauracaoHud?.atualizar(s);
   atualizarSalaTreinoHud?.(s.salaTreino);
   const retrato = document.getElementById('playerPortrait');
@@ -547,6 +549,19 @@ function abrirMenuItem(e, n, item, qtd) {
     prof.onclick = () => { fecharMenuItem(); proficienciaHud?.abrir(item.key); };
     menu.append(prof);
   }
+  // Safe Trade (19/12/2026): "Trocar com…" abre a mira, no pedido e na resposta (clicar em quem começou a troca).
+  const trocaAberta = ctx?.snapshot()?.self?.troca;
+  if (!trocaAberta || !trocaAberta.eu.item) {
+    const trocar = document.createElement('button'); trocar.type = 'button';
+    trocar.textContent = 'Trocar com…';
+    const total = ctx?.snapshot()?.self?.inventory?.[item.key] ?? qtd;
+    trocar.onclick = () => {
+      fecharMenuItem();
+      const seguir = quantidade => trocaHud?.iniciarMira(item.key, quantidade, trocaAberta?.outro.nome);
+      if (total > 1) escolherQuantidadeTroca(item, total, qtd, seguir); else seguir(1);
+    };
+    menu.append(trocar);
+  }
   // Autoloot: alterna entre parar de recolher e voltar a recolher este item (lista na aba Autoloot do Hunt Analyzer).
   const ignorado = (ctx?.snapshot()?.self?.lootIgnorado ?? []).includes(item.key);
   const ignorar = document.createElement('button'); ignorar.type = 'button';
@@ -585,6 +600,28 @@ function abrirDividir(n, item, qtd) {
   fundo.append(cx); fundo.onclick = ev => { if (ev.target === fundo) fundo.remove(); };
   $('mochilaDialog').append(fundo); num.focus();
 }
+// Quantidade da oferta da troca: 1 até o total do item na mochila (começa na pilha clicada).
+function escolherQuantidadeTroca(item, total, inicial, seguir) {
+  const fundo = document.createElement('div'); fundo.className = 'mochila-dialogo-fundo';
+  const cx = document.createElement('div'); cx.className = 'mochila-dialogo';
+  const h = document.createElement('strong'); h.textContent = 'Trocar ' + item.nome; cx.append(h);
+  const linha = document.createElement('div'); linha.className = 'mochila-dialogo-qtd';
+  const faixa = document.createElement('input'); faixa.type = 'range'; faixa.min = '1'; faixa.max = String(total); faixa.value = String(Math.min(total, inicial));
+  const num = document.createElement('input'); num.type = 'number'; num.min = '1'; num.max = String(total); num.value = faixa.value;
+  const sync = v => { const x = Math.max(1, Math.min(total, Math.floor(Number(v)) || 1)); faixa.value = String(x); num.value = String(x); };
+  faixa.oninput = () => sync(faixa.value); num.oninput = () => sync(num.value);
+  linha.append(faixa, num); cx.append(linha);
+  const nota = document.createElement('small'); nota.textContent = 'Quantos vão na troca. A oferta não muda depois de enviada.'; cx.append(nota);
+  const botoes = document.createElement('div'); botoes.className = 'mochila-dialogo-botoes';
+  const cancelar = document.createElement('button'); cancelar.type = 'button'; cancelar.textContent = 'Cancelar'; cancelar.onclick = () => fundo.remove();
+  const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'primario'; ok.textContent = 'Continuar';
+  ok.onclick = () => { fundo.remove(); seguir(Math.floor(Number(num.value))); };
+  botoes.append(cancelar, ok); cx.append(botoes);
+  fundo.append(cx); fundo.onclick = ev => { if (ev.target === fundo) fundo.remove(); };
+  $('mochilaDialog').append(fundo); num.focus();
+}
+export const miraTrocaAtiva = () => Boolean(trocaHud?.miraAtiva());
+export const resolverMiraTroca = alvo => trocaHud?.resolverMira(alvo);
 function confirmarExcluir(n, item, qtd) {
   const fundo = document.createElement('div'); fundo.className = 'mochila-dialogo-fundo';
   const cx = document.createElement('div'); cx.className = 'mochila-dialogo';
@@ -668,6 +705,8 @@ export function ligarHud(contexto) {
   abasHud=instalarAbasHud(ctx,{autoHunt:alternarAutoHunt,avisar:notify,abrirTreinamento:tecnica=>bestiarioHud.abrirTreinamento(tecnica)});
   atualizarDetalhes = instalarDetalhesHabilidades();
   novidadesHud = instalarNovidadesHud(action);
+  document.documentElement.style.setProperty('--cursor-mira', CURSOR_MIRA);
+  trocaHud = instalarTroca({ obterEstado: () => ctx?.snapshot()?.self, acao: dados => ctx.api('action', dados), avisar: notify });
   proficienciaHud = instalarProficiencia({ janela: document.getElementById('proficienciaDialog'), obterEstado: () => ctx?.snapshot()?.self, acao: dados => ctx.api('action', dados) });
   forjaHud = instalarForja({ janela: document.getElementById('forjaDialog'), obterEstado: () => ctx?.snapshot()?.self, acao: dados => ctx.api('hud', dados) });
   restauracaoHud = instalarRestauracao({ janela: document.getElementById('restauracaoDialog'), obterEstado: () => ctx?.snapshot()?.self, acao: dados => ctx.api('hud', dados) });
