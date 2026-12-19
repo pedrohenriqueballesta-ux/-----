@@ -58,6 +58,7 @@ import { ITENS_NEGOCIAVEIS, creditarZeni } from '../sistemas/itens-negociaveis.m
 import { LIMITE_ESTOQUE_LOJA, avaliarCarrinho } from '../sistemas/loja.mjs';
 import { CURA, curaPorNivel } from '../tecnicas/cura.mjs';
 import { NOVOS_ITENS, dropsEspecificos } from '../sistemas/catalogo-itens.mjs';
+import { registrarAbateProficiencia, aplicarEscolhasProficiencia, definirNivelProficiencia, bonusProficiencia, CRITICO_BASE } from '../sistemas/proficiencia.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../sistemas/recompensas-mobs.mjs';
 import { validarNovidade } from '../sistemas/novidades.mjs';
 import { GENKI } from '../tecnicas/genki.mjs';
@@ -538,6 +539,22 @@ export class Game {
       }
       return { ok: true };
     }
+    if (kind === 'godmodeProficiencia') {
+      // Teste da Proficiência (God Mode): define o nível da arma; a proficiência real volta ao desligar o God Mode.
+      if (!p.godmode) return { ok: false, reason: 'Ative o God Mode para testar a proficiência.' };
+      const r = definirNivelProficiencia(p, data.arma, data.nivel);
+      if (!r.ok) return this.reject(p, r.reason);
+      atualizarAtributosEquipamento(p);
+      return r;
+    }
+    if (kind === 'proficiencia') {
+      // Proficiência de Armas (18/12/2026): escolhas da janela; trocar é livre e de graça.
+      const r = aplicarEscolhasProficiencia(p, data.arma, data.escolhas);
+      if (!r.ok) return this.reject(p, r.reason);
+      atualizarAtributosEquipamento(p);   // vida, Ki, defesa, regenerações, recarga e velocidade da arma
+      this.notify(p, 'Proficiência de ' + NOVOS_ITENS[data.arma].nome + ': bônus aplicados.');
+      return r;
+    }
     if(kind==='descartarSlot') return descartarSlotMochila(p,Math.floor(Number(data.de)))?{ok:true}:{ok:false};
     if(kind === 'huntAnalyzerReset'){p.huntAnalyzer=novaSessao();return {ok:true};}
     if (kind === 'target') {
@@ -924,7 +941,7 @@ export class Game {
         p.charge = { piccoloBasico: 'soco', direction: dir, targetId: target?.id, automated, until: this.time + .18 };
         return { ok:true };
       }
-      if (target && this.distanciaAoCorpo(p, target) <= 70) this.hit(p, target, p.stats.attack * multiplicadorDaForma(p.forma, 'soco') * fatorArma(p.stats.atkArma) * fatorTreinamento(p, 'basic', 'dano'));
+      if (target && this.distanciaAoCorpo(p, target) <= 70) this.hit(p, target, p.stats.attack * multiplicadorDaForma(p.forma, 'soco') * fatorArma(p.stats.atkArma) * fatorTreinamento(p, 'basic', 'dano'), { soco: true });
       return { ok: true };
     }
     if (skill === 'dash') {
@@ -1336,7 +1353,7 @@ export class Game {
       amount: p.hp - antes, text: '+' + (p.hp - antes).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' HP' });
     return { ok: true };
   }
-  hit(attacker, target, raw, { ignorarEsquiva = false, credito = attacker } = {}) {
+  hit(attacker, target, raw, { ignorarEsquiva = false, credito = attacker, soco = false } = {}) {
     if (target.observacaoCriador || credito?.observacaoCriador || target.hp <= 0 || (attacker && !this.mesmoLugar(attacker, target))) return false;
     if (!this.podeEnfrentarMob(credito, target) || !this.podeEnfrentarMob(target, attacker)) return false;
     if (attacker && this.players.has(attacker.id) && naZonaSegura(attacker)) return false;
@@ -1347,7 +1364,7 @@ export class Game {
       if (attacker && this.players.has(attacker.id) && !this.canPvp(attacker, target)) return false;
       if ((!ignorarEsquiva && this.time < target.dashUntil) || this.protegido(target)) return false;
       // Forja, peito com tier: chance de esquivar do golpe inteiro.
-      const esquiva = attacker ? chanceEfeito(target, 'peito') : 0;
+      const esquiva = attacker ? chanceEfeito(target, 'peito') + bonusProficiencia(target).esquiva / 100 : 0;   // + Proficiência
       if (esquiva > 0 && this.randomCombat() < esquiva) {
         this.emit('forja', { playerId: target.id, targetId: target.id, x: target.x, y: target.y - 20, texto: 'Esquiva!', efeito: 'peito' });
         return false;
@@ -1365,6 +1382,17 @@ export class Game {
       raw *= 1 + EFEITOS_FORJA.danoExtra;
       this.emit('forja', { playerId: credito.id, targetId: target.id, x: target.x, y: target.y - 20, texto: 'Golpe fatal!', efeito: 'arma' });
     }
+    // Proficiência de Armas (18/12/2026): dano físico (soco) ou de Ki (técnicas), dano contra chefes e crítico, só contra
+    // monstros. O crítico é sorteado separado do golpe fatal da Forja e os dois multiplicam.
+    const prof = !playerTarget && !cloneTarget && credito && this.players.has(credito.id) ? bonusProficiencia(credito) : null;
+    let critico = false;
+    if (prof) {
+      raw *= 1 + (soco ? prof.danoFisico : prof.danoKi) / 100;
+      if (CHEFES.has(target.type) || target.raro) raw *= 1 + prof.danoChefes / 100;
+      critico = prof.chanceCritico > 0 && this.randomCombat() < prof.chanceCritico / 100;
+      if (critico) raw *= 1 + (CRITICO_BASE + prof.danoCritico) / 100;
+    }
+    const marcas = { ...(golpeFatal ? { fatal: true } : {}), ...(critico ? { critico: true } : {}) };
     const guardedRaw = playerTarget && this.time < target.barrierUntil ? raw * Math.max(0, 0.28 - 0.72 * (fatorTreinamento(target, 'barrier', 'absorcao') - 1)) : raw;
     const nivelDefensor = playerTarget ? target.level : cloneTarget ? this.players.get(target.ownerId).level : null;
     const riscoHunt = nivelDefensor != null && attacker && this.mobs.has(attacker.id)
@@ -1373,7 +1401,7 @@ export class Game {
     if (target.bonecoTreino) {
       registrarDanoDaSala(credito, damage);
       this.emit('damage', { planet:target.planet, area:target.area, x:target.x, y:target.y-20, amount:damage,
-        targetId:target.id, autorId:credito?.id, ...(golpeFatal ? { fatal: true } : {}) });
+        targetId:target.id, autorId:credito?.id, ...marcas });
       return true;
     }
     const hpAntes=target.hp;
@@ -1394,7 +1422,20 @@ export class Game {
     // Ameaça: quem bate num mob vira (ou reforça) o alvo dele, mesmo de longe e mesmo sendo mob neutro.
     if (!playerTarget && !cloneTarget && attacker && (this.players.has(attacker.id) || this.combateBoo.clones.has(attacker.id))) this.somarAmeaca(target, attacker, damage);
     this.emit('damage', { x: target.x, y: target.y - 20, amount: damage, targetId: target.id,
-      autorId: credito && this.players.has(credito.id) ? credito.id : undefined, ...(golpeFatal ? { fatal: true } : {}) });
+      autorId: credito && this.players.has(credito.id) ? credito.id : undefined, ...marcas });
+    // Proficiência: roubo de vida e de Ki sobre o dano do soco que entrou.
+    if (prof && soco && (prof.rouboVida || prof.rouboKi) && credito.hp > 0) {
+      const causado = Math.min(hpAntes, damage);
+      // Número próprio (pedido do Pedro, 19/12/2026): vida em amarelo e Ki em azul-escuro, para não confundir com a poção.
+      const roubar = (campo, maximo, fracao, tipo) => {
+        const antes = credito[campo]; credito[campo] = Math.min(maximo, antes + causado * fracao / 100);
+        const ganho = Math.round(credito[campo] - antes);
+        if (ganho >= 1) this.emit('heal', { x: credito.x, y: credito.y - (tipo === 'ki' ? 16 : 0), playerId: credito.id, planet: credito.planet, area: credito.area,
+          amount: ganho, roubo: tipo, text: '+' + ganho.toLocaleString('pt-BR') + (tipo === 'ki' ? ' Ki' : ' HP') });
+      };
+      if (prof.rouboVida) roubar('hp', credito.stats.hp, prof.rouboVida, 'vida');
+      if (prof.rouboKi) roubar('ki', credito.stats.ki, prof.rouboKi, 'ki');
+    }
     if (target.hp <= 0 && !cloneTarget) {
       if (playerTarget) this.derrotarJogador(target);
       else {
@@ -1418,6 +1459,9 @@ export class Game {
           if (xpGanho > 0) this.emit('xp', { playerId: attacker.id, x: target.x, y: target.y - 20, amount: xpGanho, nome: target.name }); registrarAtividadePasse(attacker,'kills',1,this.agora());
           registrarAbateTask(attacker,target);
           registrarAbateBestiario(attacker, target);
+          // Proficiência de Armas (18/12/2026): a arma equipada ganha a XP do mob (chefe invocado no teste não conta).
+          const nivelArma = !target.teste && registrarAbateProficiencia(attacker, xpBase);
+          if (nivelArma) this.notify(attacker, NOVOS_ITENS[attacker.equipamentos.arma].nome + ' chegou ao nível ' + nivelArma + ' de proficiência! Escolha um bônus na janela de Proficiência.');
           const zeniAntes = attacker.zeni;
           const [zeniMin, zeniMax] = faixaZeniMob(target.level, target.raro);
           const bonus=bonusDaily(attacker,this.agora());
@@ -1478,7 +1522,7 @@ export class Game {
       if (nivel < p.level) {
         aviso += ' Nível ' + p.level + ' → ' + nivel + '.';
         p.level = nivel;
-        p.stats = statsFor(nivel, p.vocacao, p.equipamentos, 0, p.treinamento);
+        p.stats = statsFor(nivel, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
         atualizarCapacidade(p);
         p.ki = Math.min(p.ki, p.stats.ki);
       }
@@ -1491,7 +1535,7 @@ export class Game {
   awardXp(p, amount, deAbate = false, comBonus = true, tipoAbatido = null) {
     const agora=this.agora(), daily=deAbate?bonusDaily(p,agora):null;
     const bonus = comBonus ? bonusXpPremium(p, agora)+(daily?daily.xp+daily.xpTemporario:0)
-      +(deAbate ? Math.round(100*bonusBoss(p,'xp')) + bonusPrey(p,tipoAbatido,'xp') : 0) : 0;
+      +(deAbate ? Math.round(100*bonusBoss(p,'xp')) + bonusPrey(p,tipoAbatido,'xp') + bonusProficiencia(p).xpExtra : 0) : 0;
     // No God Mode, o Analyzer continua registrando XP de combate sem alterar o progresso real. O valor com bônus volta
     // só para aparecer na tela (para testar os bônus); no nível máximo não há XP a ganhar.
     if (p.godmode || p.level >= CONFIG.progression.nivelMaximo) {
@@ -1506,7 +1550,7 @@ export class Game {
     p.xp += xp;
     const nivelAnterior=p.level;
     while (p.level < CONFIG.progression.nivelMaximo && p.xp >= xpForLevel(p.level)) {
-      p.xp -= xpForLevel(p.level); p.level++; const old = p.stats; p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento);
+      p.xp -= xpForLevel(p.level); p.level++; const old = p.stats; p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
       atualizarCapacidade(p);
       if(p.level===CONFIG.skills.superKamehameha || (p.vocacao==='piccolo' && p.level===LIGHT_GRENADE.nivel)) atualizarBarraPadrao(p);
       p.hp = Math.min(p.stats.hp, p.hp + p.stats.hp - old.hp); p.ki = Math.min(p.stats.ki, p.ki + p.stats.ki - old.ki);
@@ -1727,7 +1771,7 @@ export class Game {
         else {
           const alvo = this.mobs.get(ataque.targetId) || this.players.get(ataque.targetId);
           if (alvo?.hp > 0 && this.mesmoLugar(p, alvo) && !naZonaSegura(alvo) && this.distanciaAoCorpo(p, alvo) <= 70)
-            this.hit(p, alvo, p.stats.attack * fatorArma(p.stats.atkArma) * danoDaFormaPiccolo(p.forma) * fatorTreinamento(p, 'basic', 'dano'));   // Socos com animação de preparo também usam a arma.
+            this.hit(p, alvo, p.stats.attack * fatorArma(p.stats.atkArma) * danoDaFormaPiccolo(p.forma) * fatorTreinamento(p, 'basic', 'dano'), { soco: true });   // Socos com animação de preparo também usam a arma.
         }
       }
       return;
@@ -2890,7 +2934,7 @@ export class Game {
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
-        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorRestante: self.bonusPremium.extensores[self.equipamentos.mochila] ?? 0,
+        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorRestante: self.bonusPremium.extensores[self.equipamentos.mochila] ?? 0,
         autoAttack: self.autoAttack, autoSkills: self.autoSkills, autoHunt: self.autoHunt, comboAutoHunt: self.comboAutoHunt,
         autoHeal: self.autoHeal, healThreshold: self.healThreshold,
         autoHealExtra: self.autoHealExtra, healExtraThreshold: self.healExtraThreshold,

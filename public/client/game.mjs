@@ -831,8 +831,8 @@ function effects(time) {
       const y = pos.y - 96 - age * 25;
       ctx.strokeText(e.texto, pos.x, y); ctx.fillText(e.texto, pos.x, y); ctx.globalAlpha = 1;
     } else if (['damage', 'heal', 'level'].includes(e.type)) {
-      ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = e.type === 'level' ? 'bold 18px monospace' : e.fatal ? 'bold 22px monospace' : 'bold 14px monospace';   // golpe fatal da Forja: número maior e vermelho ctx.textAlign = 'center';
-      ctx.fillStyle = e.fatal ? '#ff3b30' : e.type === 'damage' ? '#ffe2b0' : e.type === 'level' ? '#f3d76d' : '#b7ec9d'; ctx.strokeStyle = '#182522'; ctx.lineWidth = 3;
+      ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = e.type === 'level' ? 'bold 18px monospace' : e.fatal ? 'bold 22px monospace' : e.critico ? 'bold 18px monospace' : 'bold 14px monospace';   // golpe fatal da Forja: número maior e vermelho ctx.textAlign = 'center';
+      ctx.fillStyle = e.fatal ? '#ff3b30' : e.critico ? '#ff9a3c' : e.roubo === 'vida' ? '#ffe14d' : e.roubo === 'ki' ? '#2f5bff' : e.type === 'damage' ? '#ffe2b0' : e.type === 'level' ? '#f3d76d' : '#b7ec9d'; ctx.strokeStyle = '#182522'; ctx.lineWidth = 3;
       const text = e.type === 'damage' ? '-' + e.amount : e.type === 'level' ? 'NÍVEL ' + e.level : e.text;
       ctx.strokeText(text, e.x, e.y - 40 - age * 25); ctx.fillText(text, e.x, e.y - 40 - age * 25); ctx.globalAlpha = 1;
     }
