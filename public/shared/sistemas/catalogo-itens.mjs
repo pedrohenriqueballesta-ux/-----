@@ -1,6 +1,7 @@
 import { TIPOS_CHEFE } from './recompensas-mobs.mjs';
 import { FORJA, idComTier, tierMaximo, textoEfeitoTier } from './forja-config.mjs';
 import { CONSUMIVEIS_LOOT, PRECOS_POCOES } from '../tecnicas/consumiveis-loot.mjs';
+import { JARRA_SELADA } from './jarra-selada-config.mjs';
 
 // Chances-base independentes por abate. O catálogo aplica os multiplicadores globais antes de expor as chances ao jogo.
 const recursos = [
@@ -15,7 +16,11 @@ const recursos = [
   // Núcleo da Forja (16/12/2026): o Exalted Core do Tibia. Cai de todos os chefes (3% exatos) e vem na Store.
   // Épico para não ter venda ao NPC nem cair no Vender Tudo; negociável no market. Ícone: arte do Pedro, fundo preto
   // tirado pela luminosidade e centralizado em 144×144. Peso e preço PROVISÓRIOS.
-  [FORJA.nucleo,"Núcleo da Forja",0.01,500,"epico",Object.fromEntries([...TIPOS_CHEFE].map(tipo => [tipo, FORJA.chanceNucleoChefe]))],
+  [FORJA.nucleo,"Núcleo da Forja",0.01,500,"epico",Object.fromEntries([...TIPOS_CHEFE].map(tipo => [tipo, tipo === JARRA_SELADA.chefe ? JARRA_SELADA.chanceNucleo : FORJA.chanceNucleoChefe]))],
+  // Jarra Selada (19/12/2026): o Fragmento de Selo cai de todo mob comum de hunt (game.mjs, como o Cristal Azul); 20 viram
+  // uma Jarra Selada no Dr. Brief. A jarra é épica (sem venda ao NPC nem Vender Tudo) e negociável. Ícones, peso e preço PROVISÓRIOS.
+  [JARRA_SELADA.fragmento,"Fragmento de Selo",0.01,30,"incomum","!jarra-selada"],
+  [JARRA_SELADA.jarra,"Jarra Selada",0.5,5000,"epico","!jarra-selada"],
   ["antenas-namek","Antenas Namekuseijins",0.05,13,"comum",{"guerreiro":0.33,"veterano":0.34,"nail":0.42,"piccoloDaimaoh":0.38}],
   ["asas-namek","Asas de Inseto de Namek",0.03,6,"comum",{"inseto":0.36}],
   ["carne-oozaru","Carne de Oozaru",0.44,30,"epico",{"oozaru":0.48,"oozaruGuerreiro":0.6,"oozaruDourado":0.9}],
@@ -126,7 +131,11 @@ const equipamentos = [
   ["botas-piccolo","Botas de Piccolo",1.5,265,"incomum","botas",32,4,0.68,0,{"nail":0.016,"piccoloDaimaoh":0.022,"neva":0.07}],
   // Também nos Veteranos de Namek, 0,5% exato (pedido do Pedro, 17/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
   ["capa-piccolo","Manto de Piccolo",2.95,700,"raro","peito",40,9,1.3,0,{"nail":0.0033,"piccoloDaimaoh":0.0058,"neva":0.04,"boss":0.14,"veterano":0.005}],
-  ["capa-daimaoh","Manto de Piccolo Daimaoh",3.35,960,"raro","peito",45,12,1.12,0,{"piccoloDaimaoh":0.0057,"neva":0.022}],
+  // Manto de Piccolo Daimaoh (pedido de 19/12/2026): só dos chefes. Saiu do Piccolo Daimaoh comum; Neva BOSS 0,99% (2,2% × 0,45)
+  // e Rei Piccolo BOSS da Jarra Selada 1,5% exatos, um pouco acima da Neva (PROVISÓRIO). Atributos ainda serão revistos.
+  // Atributos (pedido de 19/12/2026, PROVISÓRIO): bons em qualquer nível sem quebrar o começo. Nível 25, defesa fixa baixa (8),
+  // 3 Ki/s e bônus em porcentagem que crescem com o personagem (EXTRAS_EQUIPAMENTO): defesa +3%, recarga −2% e vida +3%.
+  ["capa-daimaoh","Manto de Piccolo Daimaoh",3.35,960,"raro","peito",25,8,3,0,{"neva":0.022,"reiPiccolo":0.015}],
   // Também nos Veteranos de Namek, 1% exato (pedido do Pedro, 17/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
   ["turbante-piccolo","Turbante de Piccolo",0.54,290,"incomum","cabeca",32,3,0.8,0,{"nail":0.0135,"piccoloDaimaoh":0.021,"neva":0.06,"boss":0.27,"veterano":0.01}],
   // Também no Comandante Sentinela BOSS, 6% exatos (pedido do Pedro, 16/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
@@ -186,7 +195,7 @@ const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'g
   'botas-saiyajin:cellImperfeito', 'fragmento-saiyajin:cellImperfeito',
   'fragmento-saiyajin:dodoria', 'fragmento-saiyajin:zarbon',
   'minerio:zarbon', 'minerio:dodoria', 'armadura-saiyajin:dodoria', 'armadura-saiyajin:zarbon', FORJA.nucleo,
-  'capacete-tao-pai-pai', 'espada-tao-pai-pai', 'chapeu-tsuru']);
+  'capacete-tao-pai-pai', 'espada-tao-pai-pai', 'chapeu-tsuru', 'capa-daimaoh:reiPiccolo']);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
@@ -207,7 +216,9 @@ const EXTRAS_EQUIPAMENTO = {
   'scouter-raditz': { hpPorSegundo: 2 },
   // Chefes da Floresta do Sudeste (pedido de 18/12/2026), PROVISÓRIO.
   'espada-tao-pai-pai': { hpPorSegundo: 2 },
-  'chapeu-tsuru': { vidaMaxima: 300, kiMaximo: 300 }
+  'chapeu-tsuru': { vidaMaxima: 300, kiMaximo: 300 },
+  // `vidaPercentual` (fração: .03 = 3%) multiplica só a vida da vocação, como um rank de Vida do treino (19/12/2026).
+  'capa-daimaoh': { defesaPercentual: .03, reducaoRecarga: .005, vidaPercentual: .03 }
 };
 
 function calibrarDrops(id, tipo, raridade, fonte) {
@@ -242,6 +253,7 @@ function registrar([id, nome, peso, precoBase, raridade, ...resto], tipo) {
     hpPorSegundo: EXTRAS_EQUIPAMENTO[id]?.hpPorSegundo ?? 0, reducaoRecarga: EXTRAS_EQUIPAMENTO[id]?.reducaoRecarga ?? 0,
     velocidade: EXTRAS_EQUIPAMENTO[id]?.velocidade ?? 0, defesaPercentual: EXTRAS_EQUIPAMENTO[id]?.defesaPercentual ?? 0,
     vidaMaxima: EXTRAS_EQUIPAMENTO[id]?.vidaMaxima ?? 0, kiMaximo: EXTRAS_EQUIPAMENTO[id]?.kiMaximo ?? 0,
+    vidaPercentual: EXTRAS_EQUIPAMENTO[id]?.vidaPercentual ?? 0,
     origem: Object.freeze(origem),
     icone: '/assets/inventario/novos/' + arte + '.png', negociavel: true
   });
@@ -280,7 +292,9 @@ for (const item of Object.values(NOVOS_ITENS)) {
 // Máquina do Pilaf (16/12/2026): um pouco mais generosa, porque a luta gasta poções: 25%, de 3 a 12 (PROVISÓRIO).
 const DROPS_EM_QUANTIDADE = {
   yamchaBoss: [['pocao-energia', .2, 2, 10], ['ki', .2, 2, 10]],
-  maquinaPilaf: [['pocao-energia', .25, 3, 12], ['ki', .25, 3, 12]]
+  maquinaPilaf: [['pocao-energia', .25, 3, 12], ['ki', .25, 3, 12]],
+  // Rei Piccolo BOSS da Jarra Selada (19/12/2026): Prey Card, 1 unidade (PROVISÓRIO).
+  [JARRA_SELADA.chefe]: [['prey-card', JARRA_SELADA.chancePreyCard, 1, 1]]
 };
 const NOMES_FORA_DO_CATALOGO = { ki: 'Poção de Ki' };
 for (const [mob, linhas] of Object.entries(DROPS_EM_QUANTIDADE)) {
@@ -304,6 +318,7 @@ export function descricaoItem(item) {
     if (item.reducaoRecarga) dados.push('Recarga das técnicas −' + numero(item.reducaoRecarga * 100) + '%');
     if (item.velocidade) dados.push('Velocidade a pé +' + numero(item.velocidade));
     if (item.defesaPercentual) dados.push('Defesa do personagem +' + numero(item.defesaPercentual * 100) + '%');
+    if (item.vidaPercentual) dados.push('Vida do personagem +' + numero(item.vidaPercentual * 100) + '%');
   }
   if (item.tier) dados.push('Tier ' + item.tier + ' de ' + tierMaximo(item), textoEfeitoTier(item.slot, item.tier));
   else if (tierMaximo(item)) dados.push('Forja até o tier ' + tierMaximo(item));

@@ -190,11 +190,17 @@ export const CHEFES_TESTE = Object.freeze([
 ].map(b => Object.freeze({ id:b.type, ...b })));
 // Forma entre parênteses fica no fim: "Freeza (nave)" → "Freeza BOSS (nave)".
 export const nomeDeChefe = nome => /\bBOSS\b/.test(nome) ? nome : nome.replace(/^(.*?)(\s*\([^)]*\))?$/, (_, n, forma = '') => n + ' BOSS' + forma);
+// Chefes que não moram numa hunt e ganham a força da hunt onde aparecem. Rei Piccolo BOSS (Jarra Selada, 19/12/2026):
+// base de chefe de task como a Neva, escalada pela faixa da hunt onde a jarra foi aberta (PROVISÓRIO).
+export const CHEFES_AVULSOS = Object.freeze({
+  reiPiccolo: Object.freeze({ level:40, hp:40000, attack:200, xp:35000, defesa:65, speed:95, corpo:28, name:'Rei Piccolo' })
+});
 export function mobStats(type, area = 'inicial') {
   const especies = ATRIBUTOS[area];
-  const base = especies?.[type] || Object.values(ATRIBUTOS).find(a => a[type])?.[type] || ATRIBUTOS.inicial.melee;
+  const avulso = Object.hasOwn(CHEFES_AVULSOS, type) ? CHEFES_AVULSOS[type] : null;
+  const base = especies?.[type] || avulso || Object.values(ATRIBUTOS).find(a => a[type])?.[type] || ATRIBUTOS.inicial.melee;
   const faixa = areaPorId(area)?.nivel;
-  const atributosEscalados = especies?.[type] && faixa ? balancearInimigo(type, especies, base, faixa) : {};
+  const atributosEscalados = (especies?.[type] || (avulso && especies)) && faixa ? balancearInimigo(type, especies, base, faixa) : {};
   const grande = TIPOS_CHEFE.has(type);
   const chefe = TIPOS_CHEFE.has(type) ? { name: nomeDeChefe(base.name), ...(base.nave ? { nave: { ...base.nave, nome: nomeDeChefe(base.nave.nome) } } : {}) } : {};
   const { nivelBase: _nivelBase, ...atributosOriginais } = base;

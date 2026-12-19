@@ -129,11 +129,16 @@ export const SALA_TREINO = Object.freeze({ id:'sala-treino', planet:'sala-treino
   saida:Object.freeze({x:540,y:655}), segura:false, pvp:false });
 export const idSalaTreino = jogador => SALA_TREINO.id + ':' + jogador;
 export const areaDaSalaTreino = id => typeof id === 'string' && (id === SALA_TREINO.id || id.startsWith(SALA_TREINO.id + ':'));
-export const areaPorId = id => areaDaSalaTreino(id) ? { ...SALA_TREINO, id } : ZONES.find(z => z.id === id) || null;
+// Sala do Selo (Jarra Selada, 19/12/2026): o mesmo cenário da Sala de Treino, uma cópia por jogador, onde o Rei Piccolo
+// BOSS sai da jarra. Não tem os bonecos nem as regras da Sala de Treino (poções valem, a vida não volta ao sair).
+export const SALA_SELO = Object.freeze({ ...SALA_TREINO, id:'sala-selo', name:'Sala do Selo', cor:'#5dff8a', chefe:Object.freeze({x:540,y:250}) });
+export const idSalaSelo = jogador => SALA_SELO.id + ':' + jogador;
+export const areaDaSalaSelo = id => typeof id === 'string' && id.startsWith(SALA_SELO.id + ':');
+export const areaPorId = id => areaDaSalaTreino(id) ? { ...SALA_TREINO, id } : areaDaSalaSelo(id) ? { ...SALA_SELO, id } : ZONES.find(z => z.id === id) || null;
 // Safe zone na chegada de cada hunt (pedido de 07/11/2026); lado provisório de 180 unidades.
 export function zonaSeguraDaHunt(area) {
   const z = areaPorId(area);
-  return z && !z.segura && !areaDaSalaTreino(area) ? { x: z.chegada.x - 90, y: z.chegada.y - 90, w: 180, h: 180 } : null;
+  return z && !z.segura && !areaDaSalaTreino(area) && !areaDaSalaSelo(area) ? { x: z.chegada.x - 90, y: z.chegada.y - 90, w: 180, h: 180 } : null;
 }
 export function naZonaSegura(p) {
   return pontoNaZonaSegura(p.planet, p.area, p.x, p.y);
@@ -291,6 +296,10 @@ export const PORTAIS = [
 export function portaisNoLugar(planet, area, retornoTreino) {
   if (planet === SALA_TREINO.planet && areaDaSalaTreino(area) && retornoTreino) {
     return [{ id:'saida-sala-treino', planet, area, ...SALA_TREINO.saida, destinos:[retornoTreino] }];
+  }
+  // Sala do Selo: a saída é desistir da luta (a jarra se perde) e voltar para onde estava.
+  if (planet === SALA_SELO.planet && areaDaSalaSelo(area) && retornoTreino) {
+    return [{ id:'saida-sala-selo', planet, area, ...SALA_SELO.saida, destinos:[retornoTreino] }];
   }
   return PORTAIS.filter(portal => portal.planet === planet && portal.area === (area || null));
 }

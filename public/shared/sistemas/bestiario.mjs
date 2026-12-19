@@ -7,6 +7,8 @@ import { NOVOS_ITENS, dropsEspecificos } from './catalogo-itens.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from './recompensas-mobs.mjs';
 import { CHEFES_TASK } from './chefes-task.mjs';
 import { chefeDoCatalogo } from './bosstiario.mjs';
+import { JARRA_SELADA } from './jarra-selada-config.mjs';
+import { huntInstanciada } from '../mundo/instancias.mjs';
 import { marcosDaEspecie, progressoPorEspecie } from '../tecnicas/treinamento.mjs';
 
 // Usa as espécies cadastradas no mundo, inclusive os chefes que ainda não nasceram.
@@ -33,7 +35,10 @@ export function criarBestiario(inimigos) {
         : chefeDeTask ? { renascimento:null, chefeDeTask } : { renascimento:[respawn.minimo, respawn.maximo] }),
       zeni:faixaZeniMob(atributos.level, raro),
       drops:[{item:'cristal-azul',nome:NOVOS_ITENS['cristal-azul'].nome,fracaoLoot:fracaoCristal},
-        {item:'seed15',nome:'Semente dos Deuses 15%',chance:RECOMPENSAS_MOBS.chanceSemente15}, ...dropsEspecificos(m.type)],
+        {item:'seed15',nome:'Semente dos Deuses 15%',chance:RECOMPENSAS_MOBS.chanceSemente15},
+        // Jarra Selada (19/12/2026): todo mob comum de hunt.
+        ...(!raro && !TIPOS_CHEFE.has(m.type) && huntInstanciada(m.area) ? [{item:JARRA_SELADA.fragmento,nome:NOVOS_ITENS[JARRA_SELADA.fragmento].nome,chance:JARRA_SELADA.chanceFragmento}] : []),
+        ...dropsEspecificos(m.type)],
       observacoes:[...(atributos.projetil ? ['Projétil TARGET: segue o jogador e acerta enquanto o alvo estiver vivo e válido. Safe zones e troca de área cancelam o ataque.'] : []),...(raro ? ['Chefe raro: a faixa recomendada é da hunt. Pode exigir grupo, equipamento e nível superior.'] : []),
         ...(atributos.nave ? ['Ao chegar a 40% do HP, Freeza entra na nave: ataque ×1,35, defesa ×1,25 e velocidade ×0,8.'] : [])]
     };

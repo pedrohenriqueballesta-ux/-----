@@ -3,6 +3,7 @@
 import { NOVOS_ITENS } from '../../shared/sistemas/catalogo-itens.mjs';
 import { FORJA } from '../../shared/sistemas/forja-config.mjs';
 import { infoFusao, chanceFusao, chancePerda } from '../../shared/sistemas/forja.mjs';
+import { JARRA_SELADA } from '../../shared/sistemas/jarra-selada-config.mjs';
 
 const criar = (tag, texto, classe) => { const e = document.createElement(tag); if (texto != null) e.textContent = texto; if (classe) e.className = classe; return e; };
 const numero = n => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
@@ -20,10 +21,45 @@ export function instalarForja({ janela, obterEstado, acao }) {
   const conteudo = janela.querySelector('#forjaConteudo');
   const saldo = criar('p', null, 'forja-saldo'), lista = criar('div', null, 'forja-lista'), detalhe = criar('section', null, 'forja-detalhe');
   const status = criar('p', null, 'forja-status'); status.setAttribute('role', 'status');
-  conteudo.append(saldo, criar('p', 'Junte 2 peças iguais, no mesmo tier, para tentar subir 1 tier. Só arma, peito, cabeça e botas.', 'forja-nota'),
-    criar('div', null, 'forja-corpo'), status);
+  // Abas (19/12/2026): Fusão (tiers) e Selos (Jarra Selada do Rei Piccolo BOSS).
+  const abas = criar('div', null, 'forja-abas'), painelFusao = criar('div', null, 'forja-painel'), painelSelos = criar('div', null, 'forja-painel forja-selos');
+  const botaoAba = (id, texto) => { const b = criar('button', texto, 'forja-aba'); b.type = 'button'; b.dataset.forjaAba = id; b.onclick = () => { aba = id; status.textContent = ''; desenhar(obterEstado(), true); }; return b; };
+  abas.append(botaoAba('fusao', 'Fusão'), botaoAba('selos', 'Selos'));
+  painelFusao.append(criar('p', 'Junte 2 peças iguais, no mesmo tier, para tentar subir 1 tier. Só arma, peito, cabeça e botas.', 'forja-nota'),
+    criar('div', null, 'forja-corpo'));
+  conteudo.append(abas, saldo, painelFusao, painelSelos, status);
   conteudo.querySelector('.forja-corpo').append(lista, detalhe);
-  let selecionado = null, assinatura = '', fundindo = false;
+  let selecionado = null, assinatura = '', fundindo = false, aba = 'fusao', selando = false;
+  const selar = criar('button', null, 'primary'); selar.type = 'button';
+
+  function desenharSelos(s) {
+    const fragmentos = s?.inventory?.[JARRA_SELADA.fragmento] ?? 0, jarras = s?.inventory?.[JARRA_SELADA.jarra] ?? 0, zeni = s?.zeni ?? 0;
+    const precisa = JARRA_SELADA.fragmentosPorJarra, custo = JARRA_SELADA.zeniPorJarra;
+    const seta = criar('div', null, 'forja-seta');
+    seta.append(icone(JARRA_SELADA.fragmento), criar('span', '× ' + precisa + ' →', 'forja-mais'), icone(JARRA_SELADA.jarra));
+    const linhas = criar('dl', null, 'forja-dados');
+    for (const [k, v] of [['Fragmentos de Selo', numero(fragmentos) + ' / ' + numero(precisa)], ['Custo', numero(custo) + ' Z'],
+      ['Jarras na mochila', numero(jarras)]]) linhas.append(criar('dt', k), criar('dd', v));
+    const motivo = fragmentos < precisa ? 'Faltam Fragmentos de Selo. Eles caem de qualquer mob comum das hunts.'
+      : zeni < custo ? 'Zeni insuficiente.' : '';
+    selar.disabled = selando || Boolean(motivo);
+    selar.textContent = selando ? 'Selando…' : 'Selar jarra · ' + numero(custo) + ' Z';
+    painelSelos.replaceChildren(criar('h3', 'Jarra Selada'), seta,
+      criar('p', 'O Dr. Brief sela ' + precisa + ' Fragmentos de Selo numa Jarra Selada. Abra a jarra numa hunt (pelo menu da mochila) '
+        + 'para soltar o Rei Piccolo BOSS: só você o enfrenta, com a força daquela hunt, e tem ' + Math.round(JARRA_SELADA.duracao / 60)
+        + ' minutos para vencer. Fugir, morrer ou deixar o tempo acabar faz a jarra se perder.', 'forja-nota'),
+      linhas, ...(motivo ? [criar('p', motivo, 'forja-aviso')] : []), selar);
+  }
+  selar.onclick = async () => {
+    if (selando) return;
+    selando = true; desenhar(obterEstado(), true);
+    try {
+      const r = await acao({ aba: 'selos', quantidade: 1 });
+      status.textContent = r?.ok ? r.mensagem : r?.reason || 'Não foi possível selar a jarra.';
+      status.className = 'forja-status ' + (r?.ok ? 'sucesso' : 'falha');
+    } catch (erro) { status.textContent = erro.message; status.className = 'forja-status falha'; }
+    finally { selando = false; desenhar(obterEstado(), true); }
+  };
   const usarChance = criar('input'), usarProtecao = criar('input'), fundir = criar('button', 'Fundir', 'primary');
   usarChance.type = usarProtecao.type = 'checkbox'; fundir.type = 'button';
   usarChance.onchange = usarProtecao.onchange = () => desenharDetalhe(obterEstado());
@@ -57,9 +93,15 @@ export function instalarForja({ janela, obterEstado, acao }) {
 
   function desenhar(s, forcar = false) {
     const lista_ = pecas(s);
-    const chave = JSON.stringify([lista_, s?.zeni, s?.inventory?.[FORJA.nucleo], selecionado, fundindo]);
+    const chave = JSON.stringify([lista_, s?.zeni, s?.inventory?.[FORJA.nucleo], s?.inventory?.[JARRA_SELADA.fragmento], s?.inventory?.[JARRA_SELADA.jarra], selecionado, fundindo, selando, aba]);
     if (!forcar && chave === assinatura) return;
     assinatura = chave;
+    for (const b of abas.children) { b.classList.toggle('ativa', b.dataset.forjaAba === aba); b.setAttribute('aria-pressed', String(b.dataset.forjaAba === aba)); }
+    painelFusao.hidden = aba !== 'fusao'; painelSelos.hidden = aba !== 'selos';
+    if (aba === 'selos') {
+      saldo.textContent = 'Zeni: ' + numero(s?.zeni) + ' Z · Fragmentos de Selo: ' + numero(s?.inventory?.[JARRA_SELADA.fragmento]);
+      desenharSelos(s); return;
+    }
     saldo.textContent = 'Zeni: ' + numero(s?.zeni) + ' Z · Núcleos da Forja: ' + numero(s?.inventory?.[FORJA.nucleo]);
     lista.replaceChildren(...(lista_.length ? lista_.map(([id, q]) => {
       const b = criar('button', null, 'forja-peca' + (id === selecionado ? ' ativa' : '') + (q < 2 ? ' sozinha' : ''));

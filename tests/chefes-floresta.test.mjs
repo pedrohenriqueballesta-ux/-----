@@ -82,7 +82,8 @@ test('folhas próprias de toda a Floresta (5×4, no tamanho do PNG): 4 por mob c
   }
   globalThis.Image ??= class { complete = true; naturalWidth = 1024; };
   const { ARTE_PROVISORIA, GOLPE } = await import('../public/art/atlas.mjs');
-  assert.deepEqual(ARTE_PROVISORIA, {}, 'sem arte emprestada');
+  // Só o Rei Piccolo BOSS da Jarra Selada (19/12/2026) usa arte emprestada, até a folha dele chegar.
+  assert.deepEqual(ARTE_PROVISORIA, { reiPiccolo: 'piccoloDaimaoh' }, 'sem arte emprestada na Floresta');
   for (const tipo of ['taoCyborg', 'tenshinhanBoss', 'mestreTsuru']) assert.ok(GOLPE[tipo] && GOLPE[tipo + 'Ki'] && GOLPE[tipo + 'Especial'], tipo);
 });
 

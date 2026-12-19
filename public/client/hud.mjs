@@ -29,6 +29,7 @@ import { instalarForja } from '../render/hud/forja-hud.mjs';
 import { instalarTroca, CURSOR_MIRA } from '../render/hud/troca-hud.mjs';
 import { instalarProficiencia } from '../render/hud/proficiencia-hud.mjs';
 import { arvoreArma } from '../shared/sistemas/proficiencia.mjs';
+import { JARRA_SELADA } from '../shared/sistemas/jarra-selada-config.mjs';
 import { instalarRestauracao } from '../render/hud/restauracao-hud.mjs';
 import { instalarBestiario } from '../render/hud/bestiario.mjs';
 import { instalarNovidadesHud } from '../render/hud/novidades-hud.mjs';
@@ -184,6 +185,7 @@ export function atualizarHud(snapshot, playerId) {
   const stats = [['Vida', integer(s.stats.hp)], ['Ki', integer(s.stats.ki)], ['Ataque', s.stats.attack.toFixed(1)], ['Defesa', s.stats.defense.toFixed(1)], ['Ki do equipamento', (s.stats.kiEquipamento ?? 0).toLocaleString('pt-BR', {maximumFractionDigits:2}) + ' / s'],
     ...(s.stats.hpEquipamento ? [['Vida do equipamento', s.stats.hpEquipamento.toLocaleString('pt-BR', {maximumFractionDigits:2}) + ' / s']] : []),
     ...(s.stats.defesaPercentual ? [['Defesa do personagem (equip.)', '+' + (s.stats.defesaPercentual * 100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%']] : []),
+    ...(s.stats.vidaPercentual ? [['Vida do personagem (equip.)', '+' + (s.stats.vidaPercentual * 100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%']] : []),
     ...(s.stats.reducaoRecarga ? [['Recarga das técnicas', '−' + (s.stats.reducaoRecarga * 100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%']] : []), ['Cura / comida', s.stats.healing.toFixed(2) + '×'], ['Mochila', s.stats.capacity.toFixed(1) + ' kg'], ['Sorte para Cristal Azul', Math.round(s.stats.lootChance * 100) + '%'], ['Movimento', Math.round(s.stats.mobility)]];
   $('stats').replaceChildren(...stats.map(pair => { const div = document.createElement('div'); div.className = 'stat'; const label = document.createElement('span'), value = document.createElement('b'); label.textContent = pair[0]; value.textContent = pair[1]; div.append(label, value); return div; }));
   for (const key of ['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).checked = s[key];
@@ -241,12 +243,14 @@ export function atualizarHud(snapshot, playerId) {
   }
   // Região = a área fechada onde o jogador está (ou o planeta, na Terra).
   const z = areaPorId(s.area), seguro = !z || z.segura || s.naZonaSegura;
+  // Janela do portal aberta num lugar que o jogador já deixou (morreu ou voltou da Sala do Selo): fecha.
+  if (lugarDoPortal && lugarDoPortal !== snapshot.planet + '|' + (s.area ?? '') && $('portalDialog').open) $('portalDialog').close();
   $('safeZoneAviso').classList.toggle('visivel', Boolean(s.naZonaSegura));
   $('safeZoneAviso').setAttribute('aria-hidden', String(!s.naZonaSegura));
   // Mede a mensagem para manter o alvo logo abaixo em qualquer escala da HUD.
   $('targetHud').style.setProperty('--altura-safe-zone', ($('safeZoneAviso').offsetHeight + 12) + 'px');
   $('regionName').textContent = z?.name || PLANETS[snapshot.planet]?.name || 'Terra';
-  $('regionType').textContent = z?.pvp ? 'ÁREA PVP' : seguro ? 'ÁREA SEGURA' : s.seguroRemaining > 0 ? 'CHEGADA PROTEGIDA' : 'HUNT · NÍVEL ' + z.nivel[0] + '–' + z.nivel[1];
+  $('regionType').textContent = z?.pvp ? 'ÁREA PVP' : seguro ? 'ÁREA SEGURA' : s.seguroRemaining > 0 ? 'CHEGADA PROTEGIDA' : z.nivel ? 'HUNT · NÍVEL ' + z.nivel[0] + '–' + z.nivel[1] : 'ÁREA DE COMBATE';   // Sala do Selo e Sala de Treino não têm faixa
   for (const [classe, ligado] of [['pvp', Boolean(z?.pvp)], ['seguro', !z?.pvp && seguro]]) document.querySelector('.hud-mapa')?.classList.toggle(classe, ligado);
   $('onlineText').textContent = snapshot.players.length + (snapshot.players.length === 1 ? ' jogador conectado' : ' jogadores conectados');
   $('coordsText').textContent = 'X: ' + Math.round(p.x) + '   Y: ' + Math.round(p.y);
@@ -274,11 +278,15 @@ const imagemDoDestino = id => PLANETS[lugar(id).planet].imagem;
 
 // Janela do portal: um cartão por destino. Encostar no portal abre (client/game.mjs); escolher viaja.
 // O servidor confere se o jogador está mesmo no portal e se o destino é dele.
+let lugarDoPortal = null;
 export function abrirPortal(portal) {
+  lugarDoPortal = portal.planet + '|' + (portal.area ?? '');
   const nivel = ctx?.snapshot()?.self?.level || 1;
   const interplanetario = portal.destinos.some(id => lugar(id).planet !== portal.planet);
   const treino = portal.destinos.includes(SALA_TREINO.id), voltaTreino = portal.planet === SALA_TREINO.planet;
-  $('portalTitulo').textContent = treino ? 'PORTAL — SALA DE TREINO' : voltaTreino ? 'SAÍDA — SALA DE TREINO' : interplanetario ? 'PORTAL — ESCOLHA O PLANETA' : portal.destinos.length > 1 ? 'SAÍDA — ESCOLHA O DESTINO' : 'PORTAL';
+  // Sala do Selo (Jarra Selada): sair é desistir da luta.
+  const voltaSelo = voltaTreino && String(portal.area).startsWith('sala-selo:');
+  $('portalTitulo').textContent = voltaSelo ? 'DESISTIR — SALA DO SELO' : treino ? 'PORTAL — SALA DE TREINO' : voltaTreino ? 'SAÍDA — SALA DE TREINO' : interplanetario ? 'PORTAL — ESCOLHA O PLANETA' : portal.destinos.length > 1 ? 'SAÍDA — ESCOLHA O DESTINO' : 'PORTAL';
   $('portalDestinos').replaceChildren(...portal.destinos.map(id => {
     const d = lugar(id), botao = document.createElement('button');
     botao.type = 'button'; botao.className = 'world-card';
@@ -286,8 +294,8 @@ export function abrirPortal(portal) {
     orbe.style.backgroundImage = 'url(' + imagemDoDestino(id) + ')'; orbe.style.borderColor = COR_DESTINO[id];
     const nome = document.createElement('strong'); nome.textContent = treino || voltaTreino || d.planet === ctx?.snapshot()?.planet || d.planet === 'terra' ? d.name : PLANETS[d.planet].name + ' — ' + d.name;
     const info = document.createElement('small');
-    info.textContent = treino ? 'Prática individual · sem recompensas' : d.nivel ? 'Nível ' + d.nivel[0] + '–' + d.nivel[1] + (nivel < d.nivel[0] ? ' · mais dano recebido' : '') : 'Área segura';
-    if (d.nivel && nivel < d.nivel[0]) info.classList.add('perigo');
+    info.textContent = voltaSelo ? 'O Rei Piccolo BOSS foge e a jarra se perde' : treino ? 'Prática individual · sem recompensas' : d.nivel ? 'Nível ' + d.nivel[0] + '–' + d.nivel[1] + (nivel < d.nivel[0] ? ' · mais dano recebido' : '') : 'Área segura';
+    if ((d.nivel && nivel < d.nivel[0]) || voltaSelo) info.classList.add('perigo');
     botao.append(orbe, nome, info);
     botao.onclick = () => { $('portalDialog').close(); action({ type: 'portal', destino: id }); };
     return botao;
@@ -537,6 +545,12 @@ function abrirMenuItem(e, n, item, qtd) {
       action(item.usar ?? { type: 'equiparItem', item: item.key, slot: item.slot, de: n });
     };
     menu.append(usar);
+  }
+  // Jarra Selada (19/12/2026): abrir na hunt solta o Rei Piccolo BOSS (o servidor confere onde pode).
+  if (item.key === JARRA_SELADA.jarra) {
+    const abrir = document.createElement('button'); abrir.type = 'button'; abrir.textContent = 'Abrir jarra';
+    abrir.onclick = () => { fecharMenuItem(); action({ type: 'abrirJarra' }); };
+    menu.append(abrir);
   }
   if (qtd >= 2) {
     const dividir = document.createElement('button'); dividir.type = 'button'; dividir.textContent = 'Dividir';

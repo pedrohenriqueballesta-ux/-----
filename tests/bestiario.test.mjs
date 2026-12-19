@@ -7,7 +7,8 @@ import { CHEFES_PESSOAIS_BESTIARIO, registrarAbateBestiario } from '../public/sh
 import { bestiarioDoPersonagem, criarBestiario } from '../public/shared/sistemas/bestiario.mjs';
 import { mobStats, janelaRenascimento } from '../public/shared/nucleo/enemies.mjs';
 import { areaPorId, lugar } from '../public/shared/nucleo/config.mjs';
-import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../public/shared/sistemas/recompensas-mobs.mjs';
+import { RECOMPENSAS_MOBS, TIPOS_CHEFE, faixaZeniMob, fracaoCristalAzul } from '../public/shared/sistemas/recompensas-mobs.mjs';
+import { huntInstanciada } from '../public/shared/mundo/instancias.mjs';
 import { createGameServer } from '../server.mjs';
 import { fichasMaisPertoDoPonto, textoAcompanhamentoBestiario } from '../public/render/hud/bestiario.mjs';
 import { marcosDaEspecie } from '../public/shared/tecnicas/treinamento.mjs';
@@ -46,7 +47,11 @@ test('drops e Zeni do catálogo mostram recompensas e chances do servidor', () =
   for(const m of catalogo){
     assert.deepEqual(m.zeni,faixaZeniMob(m.nivel,m.raro));
     assert.deepEqual(m.drops.slice(0,2).map(d=>d.item),['cristal-azul','seed15']);
-    assert.deepEqual(m.drops.slice(2),dropsEspecificos(m.tipo));
+    // Jarra Selada (19/12/2026): o Fragmento de Selo vem logo depois, em todo mob comum de hunt.
+    const fragmento = m.drops[2]?.item === 'fragmento-selo' ? 1 : 0;
+    assert.equal(fragmento, Number(!m.raro && !TIPOS_CHEFE.has(m.tipo) && huntInstanciada(m.area)), m.id);
+    if (fragmento) assert.equal(m.drops[2].chance, .01);
+    assert.deepEqual(m.drops.slice(2 + fragmento),dropsEspecificos(m.tipo));
     assert.equal(m.drops[0].fracaoLoot,fracaoCristalAzul(m.tipo));
     assert.equal(m.drops.filter(d => d.item === 'cristal-azul').length,1);
     assert.equal(m.drops[1].chance,.008);
