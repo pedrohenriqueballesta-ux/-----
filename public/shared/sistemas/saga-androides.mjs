@@ -56,6 +56,7 @@ export function registrarAbateAndroides(p, mob) {
 function progresso(s) {
   const atual = s.venceuInfernal ? META_ANDROIDES : Math.min(META_ANDROIDES, abates(s));
   return { atual: atual + Number(s.venceuInfernal), meta: META_ANDROIDES + 1,
+    objetivos: [{ nome: 'Androides (C16, C17 e C18)', atual, meta: META_ANDROIDES }, { nome: 'C17 Infernal', atual: Number(s.venceuInfernal), meta: 1 }],
     texto: 'Androides ' + atual.toLocaleString('pt-BR') + '/5.000 · C17 Infernal ' + Number(s.venceuInfernal) + '/1' };
 }
 // Entrada no formato do painel de Missões (missoes.mjs).
@@ -63,8 +64,8 @@ export function listarSagaAndroides(p) {
   const s = p.sagaAndroides, pr = progresso(s);
   const estado = s.resgatada ? 'resgatada' : s.venceuInfernal ? 'concluida' : s.aceita ? 'andamento' : 'disponivel';
   const extra = s.venceuInfernal ? ' Super C17 liberado no sorteio lendário das Montanhas Nevadas.' : '';
-  return [{ ...MISSAO_ANDROIDES, aceita: s.aceita, descricao: MISSAO_ANDROIDES.descricao + (s.aceita ? ' (' + pr.texto + ')' : '') + extra,
-    progresso: Math.min(pr.atual, pr.meta), meta: pr.meta, estado }];
+  return [{ ...MISSAO_ANDROIDES, aceita: s.aceita, descricao: MISSAO_ANDROIDES.descricao + extra,
+    objetivos: s.aceita ? pr.objetivos : undefined, progresso: Math.min(pr.atual, pr.meta), meta: pr.meta, estado }];
 }
 export function aceitarTaskAndroides(p) {
   const s = p.sagaAndroides; if (s.aceita) return { ok: false, reason: 'Task já aceita.' };

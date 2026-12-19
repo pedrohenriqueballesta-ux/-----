@@ -210,8 +210,17 @@ export const FREEZA_TERCEIRA_ACIMA_DO_BOSS = 1.1;
 // Valores finais que substituem a escala automática (a fórmula de chefe limita o ataque e não deixaria chegar aqui).
 // Máquina do Pilaf (pedido de 16/12/2026, PROVISÓRIO): HP 8× e ataque 3,5× o Robô do Pilaf (1.486 / 77), para que um
 // nível 45 só vença usando poções (~23 de Energia na simulação); XP 1.280. Antes: HP 6.938, ataque 142, XP 797.
+// Saga do Cell (pedido de 18/12/2026, PROVISÓRIO), uma escada de força:
+// - C20: ataque 2× o da escala automática (1.019 → 2.038), ~3× o dano por segundo do Cell Imperfeito.
+// - Cell Semiperfeito: bem mais forte que o C20 (vida 2,5×, ataque 1,5×); o da Ilha tem a mesma força do Deserto.
+//   Antes: Deserto 54.074 / 1.019; Ilha 97.618 / 2.423.
+// - Cell Perfeito, chefe final: vida 2,5× e ataque 1,5× o Semiperfeito. Antes: 152.336 / 2.423.
+const SEMIPERFEITO = Object.freeze({ hp: 88000, attack: 3060 });
 export const ATRIBUTOS_FINAIS = Object.freeze({
-  'terra-descampado': Object.freeze({ maquinaPilaf: Object.freeze({ hp: 11888, attack: 270, xp: 1280 }) })
+  'terra-descampado': Object.freeze({ maquinaPilaf: Object.freeze({ hp: 11888, attack: 270, xp: 1280 }) }),
+  'terra-deserto': Object.freeze({ c20: Object.freeze({ attack: 2038 }), cellSemiperfeito: SEMIPERFEITO,
+    cellPerfeito: Object.freeze({ hp: 220000, attack: 4600 }) }),
+  'terra-ilha': Object.freeze({ cellSemiperfeito: SEMIPERFEITO })
 });
 function acimaDoFreezaBoss() {
   const b = mobStats('freezaBoss', 'vegeta-cratera'), f = FREEZA_TERCEIRA_ACIMA_DO_BOSS;
@@ -380,7 +389,9 @@ export function spawnPoints(random) {
     ...espalhar(random, 'terra-descampado', 20, i => ['roboMai', 'roboShu', 'roboMai', 'roboShu', 'roboPilaf'][i % 5]),
     { type: 'maquinaPilaf', ...pontoNoCirculo(random, 'terra-descampado'), area: 'terra-descampado', raro: true },
     // Deserto das Mesas = hunt do Cell (Pedro, 25/11/2026): mais Cell Jr. que Cell Imperfeito, e o C20 como chefe raro.
-    ...espalhar(random, 'terra-deserto', 20, i => i % 3 === 2 ? 'cellImperfeito' : 'cellJr'),
+    // 40 mobs (pedido de 18/12/2026, provisório; antes 20): a hunt é a maior da Terra e tinha a menor densidade
+    // (1,7 mob por milhão de unidades² de chão andável); com 40 fica perto de 3,5, como a Ilha, a Floresta e a Neve.
+    ...espalhar(random, 'terra-deserto', 40, i => i % 3 === 2 ? 'cellImperfeito' : 'cellJr'),
     { type: 'c20', ...pontoNoCirculo(random, 'terra-deserto'), area: 'terra-deserto', raro: true },
     // Montanhas Nevadas: os Androides (Pedro, 25/11/2026), mais 18 e 17 que 16.
     ...espalhar(random, 'terra-neve', 16, i => ['androide18', 'androide17', 'androide18', 'androide17', 'androide16'][i % 5]),

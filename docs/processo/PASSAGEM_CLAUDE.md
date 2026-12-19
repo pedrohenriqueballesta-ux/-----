@@ -816,7 +816,17 @@ Atualizar: salvar → parar servidor → copiar pasta `data` real para backup �
 
 Não foi relatado outro bug de gameplay reproduzido após o reenvio. Ausência de falha nos testes não significa inexistência de bugs.
 
-### Kamehameha do Cell com a arte do Goku — 01/12/2026
+### Kamehameha do Cell com a arte do Galick Gun — 18/12/2026
+
+- **DECIDIDO (Pedro):** substitui a decisão de 01/12/2026 abaixo. A folha do Kamehameha do Goku "quebrava" no Cell
+  (o raio encolhido e a explosão saindo depois do raio). O Kamehameha do Cell Perfeito passa a usar a arte do **Galick Gun
+  do Vegeta**: carga no aviso, raio das mãos até o alvo (cresce em 0,4 s, segura e se desfaz) e o impacto (explosão e
+  fumaça), tudo com a versão 5 da folha e os mesmos tempos do Vegeta (`desenharGalick` / `desenharImpactoGalick`).
+  Continua se chamando Kamehameha; o servidor não mudou. As mãos medidas (`MAOS_CELL`) continuam valendo.
+- O tiro de Ki comum do Cell Perfeito sai da mão na direção do disparo (`desvioTiroMob`, `MAO_TIRO_MOB`) e vai até o alvo.
+- **VERIFICADO:** luta real no navegador (cópia separada, God Mode) com o raio roxo saindo das mãos e o impacto no Dev.
+
+### Kamehameha do Cell com a arte do Goku — 01/12/2026 (substituída em 18/12/2026)
 
 - Ramo `fix/kamehameha-do-cell`, a partir da main #155.
 - **DECIDIDO (Pedro):** o Kamehameha do Cell Perfeito usa **a mesma folha e a mesma animação do Kamehameha do Goku**,
