@@ -1,4 +1,28 @@
 import { ARTE_PROJETIL_MOB, quadroProjetilMob } from '../../shared/mundo/projetil-mob.mjs';
+import { spriteFacing } from '../mapa/camera.mjs';
+// O tiro comum nasce 28 acima dos pés (altura da mão de um mob do tamanho do Goku). Mob alto tem a mão do disparo
+// medida na própria folha de Ki (centro do brilho no quadro do disparo), nas 8 direções de spriteFacing: Sul,
+// Sudoeste, Oeste, Noroeste, Norte, Nordeste, Leste, Sudeste. Unidades do jogo a partir dos pés.
+// Cell Perfeito (pedido de 18/12/2026: o tiro saía da cintura).
+export const MAO_TIRO_MOB = Object.freeze({
+  cellPerfeito: Object.freeze([[-12, -52], [-23, -52], [-34, -53], [-35, -58], [27, -62], [35, -58], [33, -53], [22, -52]])
+});
+export const ALTURA_TIRO_MOB = 28;
+// Deslocamento do desenho do tiro em relação ao caminho padrão (28 acima do chão): começa na mão e some até a chegada,
+// para a bola ir em linha reta da mão do mob até o alvo. Null para mob sem mão medida. A mão é a da direção do
+// disparo (o tiro persegue o alvo e muda de direção no voo; a mão não troca no meio do caminho).
+const direcaoDoDisparo = new Map();
+export function desvioTiroMob(tipo, projetil, tempo) {
+  const maos = MAO_TIRO_MOB[tipo]; if (!maos) return null;
+  if (!direcaoDoDisparo.has(projetil.id)) {
+    if (direcaoDoDisparo.size > 200) direcaoDoDisparo.clear();
+    direcaoDoDisparo.set(projetil.id, spriteFacing({ x: projetil.dx, y: projetil.dy }));
+  }
+  const [x, y] = maos[direcaoDoDisparo.get(projetil.id)];
+  const total = Math.max(1e-3, (projetil.chegaEm ?? projetil.started + .5) - projetil.started);
+  const fase = 1 - Math.min(1, Math.max(0, (tempo - projetil.started) / total));
+  return { x: x * fase, y: (y + ALTURA_TIRO_MOB) * fase };
+}
 let imagem=null;
 const tonalidades=new Map();
 export function carregarProjetilMob() {

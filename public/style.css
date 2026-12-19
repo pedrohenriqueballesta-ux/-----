@@ -1196,3 +1196,18 @@ img.prey-botao-icone { inline-size:32px;block-size:32px; }
 .restauracao-receita button.primary{width:100%}
 .restauracao-receita button.primary:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
 @media(max-width:620px){.forja-corpo{grid-template-columns:1fr}}
+/* Saga num só cartão (Pedro, 18/12/2026) */
+.saga-etapas{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.saga-etapa{border:1px solid #2f5068;border-radius:8px;padding:10px 12px;background:#0f233580}
+.saga-etapa-titulo{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.saga-etapa-titulo strong{color:#ffd474;font-size:14px}
+.saga-etapa-titulo span{font-size:12px;color:#9bcfe2;white-space:nowrap}
+.saga-etapa[data-estado="resgatada"]{padding:7px 12px;opacity:.7}
+.saga-etapa[data-estado="resgatada"] .saga-etapa-titulo strong{color:#8fdc9a}
+.saga-etapa[data-estado="bloqueada"]{opacity:.55}
+.saga-etapa[data-estado="andamento"],.saga-etapa[data-estado="disponivel"]{border-color:#c79a3c}
+.saga-etapa[data-estado="concluida"]{border-color:#6fd07c}
+.saga-objetivo{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:8px 0;font-size:13px}
+.saga-objetivo progress{grid-column:1/-1}
+.saga-objetivo[data-feito] span:first-child::after{content:' ✓';color:#8fdc9a}
+.saga-cartao .hud-acoes button{flex:1}

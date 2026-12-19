@@ -32,7 +32,7 @@ import { desenharPisoTreino, desenharBonecoTreino } from '../render/mapa/sala-tr
 import { deslocar } from '../shared/mundo/passagem.mjs';
 import { frenteDaCasa, zonaSeguraDaHunt } from '../shared/nucleo/config.mjs';
 import { desenharRachaduras } from '../render/vfx/safe-zone.mjs';
-import { carregarKame, carregarImpactoKame, desenharKameComProfundidade, desenharKame, kameSobrePersonagem } from '../render/vfx/kamehameha.mjs';
+import { carregarKame, carregarImpactoKame, desenharKameComProfundidade } from '../render/vfx/kamehameha.mjs';
 import { KAME_CELL, efeitoCargaCell, efeitoFeixeCell, feixesCell, registrarFeixeCell } from '../render/vfx/kamehameha-cell.mjs';
 import { carregarGalick, desenharGalick, desenharImpactoGalick } from '../render/vfx/galick-gun.mjs';
 import { origemGalick } from '../shared/tecnicas/galick-gun.mjs';
@@ -56,7 +56,7 @@ import { carregarBarreira, desenharBarreira } from '../render/vfx/barreira-ki.mj
 import { criarTransicaoTeleport } from '../render/vfx/teleporte.mjs';
 import { carregarCura, desenharCura } from '../render/vfx/cura.mjs';
 import { FORJA_VFX, carregarVfxForja, desenharVfxForja, usaVfxForja } from '../render/vfx/forja.mjs';
-import { carregarProjetilMob, desenharProjetilMob } from '../render/vfx/projetil-mob.mjs';
+import { carregarProjetilMob, desenharProjetilMob, desvioTiroMob } from '../render/vfx/projetil-mob.mjs';
 import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
 import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
 import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
@@ -301,7 +301,7 @@ function aplicarSnapshot(texto){
     carregarGenki(); carregarRyuken();
     if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
-    if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) { carregarKame(KAME_CELL.nivel); carregarImpactoKame(); }
+    if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) carregarGalick(KAME_CELL.versao);
     if (snapshot.mobs.some(m => m.type === 'freezaTerceira')) { carregarRaioDaMorte(); carregarSupernovaTerceira(); }
     for (const effect of snapshot.events) {
       if (seenEvents.has(effect.id)) continue;
@@ -1216,16 +1216,17 @@ function frame(now) {
       desenharKameSobreInimigos(origem ? { ...k, ...origem } : k, time, dono, pos);
     });
   }
-  // Kamehameha do Cell Perfeito com a mesma folha do Goku (Pedro, 01/12/2026). Para cima, o raio fica atrás do corpo.
-  const camadaKameCell = direcao => kameSobrePersonagem(direcao) ? .02 : -.5;
+  // Kamehameha do Cell Perfeito com a arte do Galick Gun do Vegeta (Pedro, 18/12/2026): carga, raio e impacto.
   for (const m of snapshot.mobs) if (m.type === 'cellPerfeito' && m.telegraph?.kame) {
-    const pes = renderPositions.get(m.id) || m, carga = efeitoCargaCell(pes, m.telegraph, time);
-    adicionarEfeito(pes, () => desenharKame(ctx, carga.efeito, carga.tempo), camadaKameCell(carga.efeito.direction));
+    const pes = renderPositions.get(m.id) || m, carga = efeitoCargaCell(pes, m.telegraph);
+    adicionarEfeito(pes, () => desenharGalick(ctx, carga, time), camadaGalick(carga.direction));
   }
   for (const s of snapshot.projectiles || []) if (s.visual === 'kameCell') registrarFeixeCell(s);
   for (const f of feixesCell(time)) {
-    const efeito = efeitoFeixeCell(f, renderPositions.get(f.alvoId), time);
-    if (efeito) adicionarEfeito(f.emissor, () => desenharKame(ctx, efeito, time), camadaKameCell(efeito.direction));
+    const feixe = efeitoFeixeCell(f, renderPositions.get(f.alvoId), time); if (!feixe) continue;
+    const { efeito, mao, pesAlvo } = feixe;
+    adicionarEfeito(efeito.impacto ? pesAlvo : f.emissor, () => desenharGalick(ctx, efeito, time, mao, pesAlvo), camadaGalick(efeito.direction));
+    if (efeito.impacto) adicionarEfeito(pesAlvo, () => desenharImpactoGalick(ctx, efeito.impacto, time, efeito.versao, pesAlvo), .03);
   }
   for (const g of snapshot.genkiCharges || []) {
     const dono = snapshot.players.find(p => p.id === g.owner);
@@ -1351,6 +1352,11 @@ function frame(now) {
         const fase = 1 - Math.max(0, time - s.started) / .20;
         if (palma) posVfx = { x: pos.x + (palma.x - emissor.x) * fase,
           y: pos.y + (palma.y + 28 - emissor.y) * fase };
+      }
+      // Mob alto (Cell Perfeito): o tiro comum sai da mão da folha de Ki, não da cintura.
+      if (s.kind === 'mobKiTarget' && !s.visual) {
+        const desvio = desvioTiroMob(snapshot.mobs.find(m => m.id === s.owner)?.type, s, time);
+        if (desvio) posVfx = { x: posVfx.x + desvio.x, y: posVfx.y + desvio.y };
       }
       if ((s.kind === 'ki' || s.kind === 'mobKiTarget') && desenharProjetilMob(ctx, s, posVfx, time, camera.scale)) return;
       if (s.kind === 'deathbeam') { ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#d65cffaa'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(px - s.dx * 70, py - 30 - s.dy * 70); ctx.lineTo(px, py - 30); ctx.stroke(); ctx.strokeStyle = '#fff3ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px - s.dx * 70, py - 30 - s.dy * 70); ctx.lineTo(px, py - 30); ctx.stroke(); ctx.restore(); return; }

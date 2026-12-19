@@ -3,20 +3,19 @@ import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { lugar } from '../public/shared/nucleo/config.mjs';
 import { CELL_PERFEITO } from '../public/shared/sistemas/saga-cell.mjs';
-import { KAME, ESTAGIOS_KAME, IMPACTO_KAME, estagioKame } from '../public/shared/tecnicas/kamehameha.mjs';
-import { ALTURA_CELL, KAME_CELL, MAOS_CELL, indiceDirecao, maoDoCell, efeitoCargaCell, efeitoFeixeCell, registrarFeixeCell, feixesCell } from '../public/render/vfx/kamehameha-cell.mjs';
+import { KAME } from '../public/shared/tecnicas/kamehameha.mjs';
+import { GALICK } from '../public/shared/tecnicas/galick-gun.mjs';
+import { ALTURA_CELL, KAME_CELL, MAOS_CELL, indiceDirecao, maoDoCell, efeitoCargaCell, efeitoFeixeCell, registrarFeixeCell, feixesCell, fimDoFeixeCell } from '../public/render/vfx/kamehameha-cell.mjs';
 
-// Pedro, 01/12/2026: o Kamehameha do Cell usa a mesma folha e a mesma animação do Kamehameha do Goku, sem arte nova.
+// Pedro, 18/12/2026: o Kamehameha do Cell usa a arte do Galick Gun do Vegeta (carga, raio e impacto).
 
-test('Kamehameha do Cell usa a folha do Goku (maior estágio), escalada pelo corpo do Cell', async () => {
-  assert.equal(KAME_CELL.nivel, ESTAGIOS_KAME.at(-1).nivel);
-  assert.ok(Math.abs(KAME_CELL.escalaCorpo - 92 / 70) < 1e-9);
+test('Kamehameha do Cell usa a maior versão da folha do Galick', async () => {
+  assert.equal(KAME_CELL.versao, 5);
   const original = globalThis.Image; globalThis.Image = class { complete = false; naturalWidth = 0; };
   try {
     const { LUTADORES } = await import('../public/art/lutadores.mjs');
     assert.equal(ALTURA_CELL, LUTADORES.cellPerfeito.altura, 'mesma altura do Cell desenhado no jogo');
   } finally { globalThis.Image = original; }
-  assert.ok(Math.abs(KAME_CELL.duracaoFeixe - 12 * KAME.quadro) < 1e-9);
 });
 
 test('o raio nasce na energia das mãos do Cell nas 8 direções', () => {
@@ -26,34 +25,31 @@ test('o raio nasce na energia das mãos do Cell nas 8 direções', () => {
     const a = i * Math.PI / 4, d = { x: Math.cos(a), y: Math.sin(a) };
     assert.equal(indiceDirecao(d), i, nomes[i]);
     const mao = maoDoCell({ x: 0, y: 0 }, d);
-    // Desenhada KAME_CELL.alturaMao acima do ponto devolvido, a origem cai na energia medida na folha.
-    assert.deepEqual([Math.round(mao.x), Math.round(mao.y - KAME_CELL.alturaMao)], MAOS_CELL[i], nomes[i]);
+    // desenharGalick sobe GALICK.alturaMao a partir do ponto devolvido: a origem cai na energia medida na folha.
+    assert.deepEqual([Math.round(mao.x), Math.round(mao.y - GALICK.alturaMao)], MAOS_CELL[i], nomes[i]);
   }
   // Leste e oeste espelhados; energia sempre acima dos pés.
   assert.ok(MAOS_CELL[0][0] > 0 && MAOS_CELL[4][0] < 0 && MAOS_CELL.every(([, y]) => y < 0));
 });
 
-test('carga no aviso segura os 4 quadros de carga; o raio vai até o alvo e explode no contato', () => {
-  const carga = efeitoCargaCell({ x: 0, y: 0 }, { dx: 1, dy: 0, started: 10 }, 12);
-  assert.ok(carga.tempo < 10 + KAME.primeiroFeixe * KAME.quadro, 'não passa para o raio antes de soltar');
+test('carga do Galick no aviso; o raio cresce até o alvo e o impacto do Galick sai no contato', () => {
+  const carga = efeitoCargaCell({ x: 0, y: 0 }, { dx: 1, dy: 0, started: 10 });
+  assert.equal(carga.carga, true); assert.equal(carga.started, 10); assert.equal(carga.versao, 5);
   registrarFeixeCell({ id: 's1', owner: 'cell', alvoId: 'p', emissor: { x: 0, y: 0 }, started: 20, chegaEm: 20.4 });
   const [f] = feixesCell(20.1);
   const voando = efeitoFeixeCell(f, { x: 400, y: 0 }, 20.1);
-  assert.equal(voando.nivel, KAME_CELL.nivel);
-  const mao = maoDoCell({ x: 0, y: 0 }, { x: 1, y: 0 });
-  const ateOAlvo = Math.hypot(400 - mao.x, 0 - mao.y) - KAME_CELL.corpoAlvo;
-  assert.ok(Math.abs(voando.alcanceAlvo - ateOAlvo) < 1e-9, 'alcance até o corpo do alvo, não o fixo do estágio');
-  assert.equal(voando.impacto, undefined);
+  assert.deepEqual(voando.mao, maoDoCell({ x: 0, y: 0 }, { x: 1, y: 0 }));
+  assert.deepEqual(voando.pesAlvo, { x: 400, y: 0 });
+  assert.equal(voando.efeito.started, 20); assert.ok(Math.abs(voando.efeito.tempoVoo - .4) < 1e-9);
+  assert.equal(voando.efeito.impacto, undefined);
   const contato = efeitoFeixeCell(f, { x: 400, y: 0 }, 20.45);
-  assert.equal(contato.impacto.started, 20.4);
-  const d = contato.direction, borda = { x: 400 - d.x * KAME_CELL.corpoAlvo, y: 0 - d.y * KAME_CELL.corpoAlvo };
-  assert.ok(Math.abs(contato.impacto.contatoX - borda.x) < 1e-9 && Math.abs(contato.impacto.contatoY - borda.y) < 1e-9, 'explode na borda do corpo do alvo');
-  // Guardado até o raio acabar e a explosão de contato terminar, mesmo depois que o projétil do servidor some.
-  const fimExplosao = 20.4 + IMPACTO_KAME.quadros * IMPACTO_KAME.quadro;
-  assert.equal(feixesCell(fimExplosao - .01).length, 1);
-  assert.ok(efeitoFeixeCell(f, { x: 400, y: 0 }, fimExplosao - .01).impacto, 'explosão ainda na tela');
-  assert.equal(feixesCell(fimExplosao + .1).length, 0);
-  assert.ok(estagioKame(KAME_CELL.nivel).alcance > 0);
+  assert.equal(contato.efeito.impacto.started, 20.4);
+  assert.deepEqual(contato.efeito.impacto.pesAlvo, { x: 400, y: 0 });
+  // Guardado até o impacto do Galick terminar, mesmo depois que o projétil do servidor some.
+  const fim = 20.4 + GALICK.impactoQuadros * GALICK.impactoQuadro;
+  assert.ok(Math.abs(fimDoFeixeCell(f) - fim) < 1e-9);
+  assert.equal(feixesCell(fim - .01).length, 1);
+  assert.equal(feixesCell(fim + .1).length, 0);
 });
 
 test('servidor: o golpe continua TARGET e chega quando o raio fica do tamanho máximo', () => {

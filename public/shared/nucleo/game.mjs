@@ -73,6 +73,10 @@ import { taxasRegeneracao } from '../sistemas/regeneracao.mjs';
 export const SOCA_E_ATIRA = new Set(TIPOS_SOCA_E_ATIRA);
 // Chefes (subchefes e chefes raros) têm golpes maiores e mais lentos.
 export const CHEFES = TIPOS_CHEFE;
+// Todo chefe que fica 10 s sem tomar dano recupera 10% da vida máxima por segundo; qualquer dano interrompe e o contador
+// recomeça (pedido de 18/12/2026, PROVISÓRIO). Fecha as brechas de morrer e voltar, ou de bater e fugir para a zona
+// segura, acumulando dano. Só conta depois do primeiro dano.
+export const CURA_CHEFE = Object.freeze({ espera: 10, porSegundo: 0.10 });
 // Oozaru Dourado: pancada com os dois punhos (área em volta dele) e bola de energia negra pela boca, mirando o alvo
 // (Pedro, 06/11: no lugar do laser; metade do tamanho da Supernova). A bola carrega na boca, voa até o alvo e explode.
 export const OOZARU_DOURADO = { pancadaAviso: 0.95, pancadaRaio: 150, bolaCarga: 1.0, bolaVoo: 0.45, bolaAlcance: 620, bolaRaio: 75, bolaRecarga: 2.6 };
@@ -1380,6 +1384,7 @@ export class Game {
       else if(!cloneTarget && credito && this.players.has(credito.id)) registrarEncontro(credito,'abates',target,Boolean(target.raro||CHEFES.has(target.type)));
     }
     target.hp = Math.max(0, target.hp - damage);
+    if (!playerTarget && !cloneTarget) target.ultimoDanoEm = this.time;
     if (target.eventoOcorrenciaId && !target.teste && credito?.personagemId && credito.connected && !credito.godmode
       && this.players.get(credito.id)===credito && this.mobs.get(target.id)===target) {
       this.eventoCombate?.({personagem:credito.personagemId, ocorrencia:target.eventoOcorrenciaId,
@@ -2612,10 +2617,24 @@ export class Game {
     }
     pt ||= pontoDeSpawnForaDaSafeZone(c.area, z.chegada); this.pontosSaga.set(chave, pt); return pt;
   }
+  // Cura do chefe sem dano (CURA_CHEFE). Conta pelo relógio, não pelo dt: a cópia de hunt sem ninguém não roda, e quem
+  // volta encontra o chefe já curado pelo tempo que ficou fora. O número verde aparece uma vez por segundo.
+  curarChefeSemDano(m) {
+    if (!CHEFES.has(m.type) || m.ultimoDanoEm == null || m.hp <= 0 || m.hp >= m.maxHp) { m.curaChefe = 0; return; }
+    const inicio = Math.max(m.ultimoDanoEm + CURA_CHEFE.espera, m.curadoAte ?? -Infinity), passou = this.time - inicio;
+    if (passou <= 0) { m.curaChefe = 0; return; }
+    m.curadoAte = this.time;
+    const antes = m.hp; m.hp = Math.min(m.maxHp, m.hp + m.maxHp * CURA_CHEFE.porSegundo * passou);
+    m.curaChefe = (m.curaChefe || 0) + m.hp - antes;
+    if (m.curaChefe >= m.maxHp * CURA_CHEFE.porSegundo * 0.999 || m.hp >= m.maxHp) {
+      this.emit('heal', { x: m.x, y: m.y - 40, amount: Math.round(m.curaChefe), targetId: m.id }); m.curaChefe = 0;
+    }
+  }
   updateMob(m, dt, {invocacaoDeTeste=false}={}) {
     if (m.bonecoTreino) return;
     m.moving = false;
     if (m.hp <= 0) { if (this.time >= m.deadUntil) { m.hp = m.maxHp; if (m.raro) { m.invocacaoDeTeste = invocacaoDeTeste || this.chefeJa; const pt = pontoNoCirculo(this.random, m.area, m.type); m.homeX = pt.x; m.homeY = pt.y; this.anunciarChefe(m); } const nascimento = pontoDeSpawnForaDaSafeZone(m.area, { x: m.homeX, y: m.homeY }); m.homeX = nascimento.x; m.homeY = nascimento.y; m.x = m.homeX; m.y = m.homeY; m.attackReady = this.time + 1; if (m.type === 'freezaBoss') this.formaFreeza(m, 'pe'); m.strike = null; } return; }
+    this.curarChefeSemDano(m);
     if (m.chocolate?.until > this.time || this.mobPresoPorMystic(m)) return;
     if (m.chocolate) m.chocolate = null;
     if (m.mysticDono) m.mysticDono = null;
@@ -2628,7 +2647,8 @@ export class Game {
     const target = m.voltando ? null : this.alvoDoMob(m), closest = target ? distance(target, m) : Infinity;
     // Freeza: a Supernova segue o alvo durante a carga e o voo (o turno dele roda depois do telegrafo).
     // Oozaru Dourado: a bola acompanha o alvo na carga e no voo (mira o personagem); na carga ele gira junto.
-    if (m.type === 'oozaruDourado' && m.telegraph?.kind === 'bolaNegra') { const a = this.alvoDoCombate(m.telegraph.alvoId); if (a && a.hp > 0 && a.connected && this.mesmoLugar(a, m)) { m.telegraph.tx = a.x; m.telegraph.ty = a.y; m.facing = norm(a.x - m.x, a.y - m.y); if (m.strike) m.strike.direction = m.facing; } }
+    // A mira acompanha o alvo até a bola chegar (Oozaru Dourado; cauda do Cell Semiperfeito, pedido de 18/12/2026: target direto).
+    if ((m.type === 'oozaruDourado' || m.type === 'cellSemiperfeito') && m.telegraph?.kind === 'bolaNegra') { const a = this.alvoDoCombate(m.telegraph.alvoId); if (a && a.hp > 0 && a.connected && this.mesmoLugar(a, m)) { m.telegraph.tx = a.x; m.telegraph.ty = a.y; m.facing = norm(a.x - m.x, a.y - m.y); if (m.strike) m.strike.direction = m.facing; } }
     if (m.type === 'freezaBoss' && m.telegraph?.kind === 'supernova') { const a = this.alvoDoCombate(m.telegraph.alvoId); if (a && a.hp > 0 && a.connected && this.mesmoLugar(a, m)) { m.telegraph.x = a.x; m.telegraph.y = a.y; } }
     // Freeza 3ª Forma: Chuva de Raios da Morte em andamento. Fica parado de frente para o alvo e solta um raio a cada
     // intervalo; cada raio persegue o alvo (projétil target). Alvo que saiu do alcance/morreu: o raio não sai.
@@ -2663,7 +2683,7 @@ export class Game {
           if (a && a.connected && a.hp > 0 && this.mesmoLugar(a, m) && distance(a, m) <= t.radius + (m.corpo || 0)) {
             const antes = a.hp; this.hit(m, a, m.attack * ABSORCAO_C20.dano);
             const ki = Math.min(a.ki, a.stats.ki * ABSORCAO_C20.ki); a.ki -= ki;
-            const cura = Math.round((antes - a.hp) * ABSORCAO_C20.cura + ki);
+            const cura = Math.round((antes - a.hp) * ABSORCAO_C20.cura + ki + m.maxHp * ABSORCAO_C20.curaVida);
             if (cura > 0) { m.hp = Math.min(m.maxHp, m.hp + cura); this.emit('heal', { x: m.x, y: m.y - 40, amount: cura, targetId: m.id }); }
             this.notify(a, 'O C20 absorveu sua energia!');
           }
@@ -2730,7 +2750,8 @@ export class Game {
       return;
     }
     // Cell Semiperfeito (Pedro, 26/11/2026): carrega uma bola de energia na ponta da cauda e lança no alvo; ela voa até
-    // onde ele está (a mira o acompanha) e explode numa área pequena. Mesmo mecanismo da bola negra do Oozaru Dourado.
+    // onde ele está (a mira o acompanha até a chegada: target direto, 18/12/2026) e explode numa área pequena. Mesmo
+    // mecanismo da bola negra do Oozaru Dourado.
     if (m.type === 'cellSemiperfeito' && closest <= BOLA_CAUDA.alcance && this.time >= m.attackReady && this.time >= (m.caudaReady || 0)) {
       m.facing = norm(target.x - m.x, target.y - m.y); m.caudaReady = this.time + BOLA_CAUDA.recarga;
       m.telegraph = { kind: 'bolaNegra', alvoId: target.id, x: m.x, y: m.y, tx: target.x, ty: target.y, radius: BOLA_CAUDA.raio,

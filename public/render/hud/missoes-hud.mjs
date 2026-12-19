@@ -1,4 +1,4 @@
-import {el,botao,selecionar,barra,recompensa,artigo} from './hud-elementos.mjs';
+import {el,botao,selecionar,barra,recompensa,artigo,numero} from './hud-elementos.mjs';
 import {avaliarResgateLote} from '../../shared/sistemas/resgate-lote.mjs';
 import {areaPorId} from '../../shared/nucleo/config.mjs';
 const estados={disponivel:'Disponível',andamento:'Em andamento',concluida:'Concluída',resgatada:'Recompensa resgatada',bloqueada:'Bloqueada'};
@@ -43,15 +43,52 @@ export function montarMissoes(container,{acao,avisar}){
   if(podeAcompanhar) a.append(barra(m.progresso,m.meta),el('p',m.progresso+' / '+m.meta));
   if(m.bloqueio)a.append(el('p',m.bloqueio));
   a.append(recompensa(m.recompensa));
-  const podeAceitar=m.estado==='disponivel'&&(taskDeHunt||m.aceitar&&!m.aceita);
-  if(podeAceitar){
-   a.append(botao('Aceitar task',()=>acao({type:taskDeHunt?'aceitarTask':'aceitarMissao',id:m.id})));
+  botoes(m,a);
+  return a;
+ }
+ // Botões de uma task ou etapa de saga (aceitar, resgatar, acompanhar).
+ function botoes(m,destino){
+  const taskDeHunt=m.categoria==='task';
+  const podeAcompanhar=!taskDeHunt||['andamento','concluida'].includes(m.estado);
+  if(m.estado==='disponivel'&&(taskDeHunt||m.aceitar&&!m.aceita)){
+   destino.append(botao('Aceitar task',()=>acao({type:taskDeHunt?'aceitarTask':'aceitarMissao',id:m.id})));
   }else if(m.estado==='concluida'){
-   const resgatar=botao('Resgatar recompensa',()=>acao({type:'resgatarMissao',id:m.id}));
-   resgatar.disabled=m.estado!=='concluida';
-   a.append(resgatar);
+   destino.append(botao('Resgatar recompensa',()=>acao({type:'resgatarMissao',id:m.id})));
   }
-  if(podeAcompanhar)a.append(botao(m.acompanhada?'Parar acompanhamento':'Acompanhar',()=>acao({type:'acompanharMissao',id:m.acompanhada?null:m.id})));
+  if(podeAcompanhar)destino.append(botao(m.acompanhada?'Parar acompanhamento':'Acompanhar',()=>acao({type:'acompanharMissao',id:m.acompanhada?null:m.id})));
+ }
+ // Uma saga inteira num só cartão (Pedro, 18/12/2026): separadas em cartões, as etapas pareciam coisas diferentes.
+ // Etapas já resgatadas ficam resumidas, a atual mostra uma barra por monstro ou chefe e as seguintes aparecem bloqueadas.
+ function cartaoSaga(nome,etapas){
+  const a=el('article',null,'hud-card saga-cartao');
+  const feitas=etapas.filter(m=>m.estado==='resgatada').length;
+  a.append(el('h3',nome),el('small',feitas===etapas.length?'Saga concluída':`Etapa ${Math.min(feitas+1,etapas.length)} de ${etapas.length}`),barra(feitas,etapas.length));
+  const lista=el('ol',null,'saga-etapas');
+  for(const m of etapas){
+   const li=el('li',null,'saga-etapa');li.dataset.estado=m.estado;li.dataset.missao=m.id;
+   const titulo=el('div',null,'saga-etapa-titulo');
+   titulo.append(el('strong',(m.estado==='resgatada'?'✓ ':m.estado==='bloqueada'?'🔒 ':'')+(etapas.length>1?'Etapa '+((m.etapa??0)+1)+' · ':'')+(m.etapaNome||m.nome)),el('span',estados[m.estado]));
+   li.append(titulo);
+   if(m.estado!=='resgatada'){
+    li.append(el('p',m.descricao));
+    const area=areaPorId(m.area);
+    if(area?.nivel)li.append(el('small',`${area.name} · Níveis ${area.nivel.join('–')}`));
+   }
+   if(['disponivel','andamento','concluida'].includes(m.estado)){
+    for(const o of m.objetivos??[]){
+     const linha=el('div',null,'saga-objetivo');
+     linha.append(el('span',o.nome),el('span',numero(o.atual)+' / '+numero(o.meta)),barra(o.atual,o.meta));
+     if(o.atual>=o.meta)linha.dataset.feito='';
+     li.append(linha);
+    }
+    if(!m.objetivos)li.append(barra(m.progresso,m.meta),el('p',m.progresso+' / '+m.meta));
+    if(m.bloqueio)li.append(el('p',m.bloqueio));
+    li.append(recompensa(m.recompensa));
+    const acoes=el('div',null,'hud-acoes');botoes(m,acoes);li.append(acoes);
+   }else if(m.estado==='bloqueada')li.append(recompensa(m.recompensa));
+   lista.append(li);
+  }
+  a.append(lista);
   return a;
  }
  function render(){
@@ -77,8 +114,9 @@ export function montarMissoes(container,{acao,avisar}){
    return;
   }
   if(filtro.value==='saga'){
-   const ordenadas=missoes.toSorted((a,b)=>a.saga.localeCompare(b.saga,'pt-BR')||(a.etapa??0)-(b.etapa??0));
-   lista.replaceChildren(...ordenadas.map(cartao));
+   // O filtro de estado escolhe quais sagas aparecem; dentro do cartão vão todas as etapas.
+   const sagas=[...new Set(missoes.map(m=>m.saga))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+   lista.replaceChildren(...sagas.map(s=>cartaoSaga(s,atividades().filter(m=>m.categoria==='saga'&&m.saga===s).toSorted((a,b)=>(a.etapa??0)-(b.etapa??0)))));
    return;
   }
   const grupos = new Map();

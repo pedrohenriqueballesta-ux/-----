@@ -1,19 +1,21 @@
-// Prévia: Kamehameha do Goku e do Cell Perfeito lado a lado nas 8 direções (Pedro, 01/12/2026).
-import { KAME, origemKame, estagioKame } from '../../shared/tecnicas/kamehameha.mjs';
+// Prévia: Kamehameha do Goku e do Cell Perfeito lado a lado nas 8 direções (Pedro, 01/12/2026). Desde 18/12/2026 o do
+// Cell usa a arte do Galick Gun do Vegeta.
+import { KAME, ESTAGIOS_KAME, origemKame, estagioKame } from '../../shared/tecnicas/kamehameha.mjs';
 import { desenharKame, carregarKame, kameSobrePersonagem } from '../vfx/kamehameha.mjs';
 import { KAME_CELL, efeitoFeixeCell, efeitoCargaCell } from '../vfx/kamehameha-cell.mjs';
+import { desenharGalick, desenharImpactoGalick, carregarGalick } from '../vfx/galick-gun.mjs';
 import { drawGoku } from '../../art/personagens/goku/goku.mjs';
 import { drawLutador } from '../../art/lutadores.mjs';
 
 const $ = id => document.getElementById(id), canvas = $('previa'), ctx = canvas.getContext('2d');
-const NIVEL_GOKU = KAME_CELL.nivel, TILE = 460, ESCALA = .55, DISTANCIA = estagioKame(KAME_CELL.nivel).alcance;
+const NIVEL_GOKU = ESTAGIOS_KAME.at(-1).nivel, TILE = 460, ESCALA = .55, DISTANCIA = estagioKame(NIVEL_GOKU).alcance;
 const NOMES = ['Leste', 'Sudeste', 'Sul', 'Sudoeste', 'Oeste', 'Noroeste', 'Norte', 'Nordeste'];
 // ?corpo=1 desenha só o Cell na pose, para medir onde fica a energia nas mãos dele.
 const SO_CORPO = new URLSearchParams(location.search).has('corpo');
 // ?impacto=1 faz o raio do Cell explodir no alvo quando chega (0,4 s após soltar), como no jogo.
 const COM_IMPACTO = new URLSearchParams(location.search).has('impacto');
 let tocando = true, inicio = performance.now(), idade = 9 * KAME.quadro + .001;
-carregarKame(NIVEL_GOKU);
+carregarKame(NIVEL_GOKU); carregarGalick(KAME_CELL.versao);
 $('tocar').onclick = () => { tocando = !tocando; inicio = performance.now() - idade * 1000; $('tocar').textContent = tocando ? 'Pausar' : 'Reproduzir'; };
 $('quadro').oninput = () => { tocando = false; $('tocar').textContent = 'Reproduzir'; idade = Number($('quadro').value) * KAME.quadro + .001; };
 
@@ -42,13 +44,15 @@ function frame(now) {
       } else {
         const pes = { x: cx, y: cy }, destino = { x: cx + direction.x * DISTANCIA, y: cy + direction.y * DISTANCIA };
         alvo(destino.x, destino.y);
-        const solto = 10, tempo = solto + idade - KAME.primeiroFeixe * KAME.quadro;
-        const feixe = idade < KAME.primeiroFeixe * KAME.quadro
-          ? efeitoCargaCell(pes, { dx: direction.x, dy: direction.y, started: solto - KAME.primeiroFeixe * KAME.quadro }, tempo).efeito
-          : efeitoFeixeCell({ emissor: pes, solto, chegaEm: COM_IMPACTO ? solto + .4 : Infinity }, destino, tempo);
+        const solto = 10, tempo = solto + idade - KAME.primeiroFeixe * KAME.quadro, carregando = tempo < solto;
+        const feixe = carregando ? null : efeitoFeixeCell({ emissor: pes, solto, chegaEm: COM_IMPACTO ? solto + .4 : Infinity }, destino, tempo);
+        const raio = () => carregando
+          ? desenharGalick(ctx, efeitoCargaCell(pes, { dx: direction.x, dy: direction.y, started: solto - KAME.primeiroFeixe * KAME.quadro }), tempo)
+          : desenharGalick(ctx, feixe.efeito, tempo, feixe.mao, feixe.pesAlvo);
         const corpo = () => drawLutador(ctx, 'cellPerfeito', cx, cy, false, direction, 0, idade < .32 ? .3 : .75, 0, 'Kame', t);
         if (SO_CORPO) corpo();
-        else if (kameSobrePersonagem(direction)) { corpo(); desenharKame(ctx, feixe, tempo); } else { desenharKame(ctx, feixe, tempo); corpo(); }
+        else if (kameSobrePersonagem(direction)) { corpo(); raio(); } else { raio(); corpo(); }
+        if (feixe?.efeito.impacto) desenharImpactoGalick(ctx, feixe.efeito.impacto, tempo, feixe.efeito.versao, feixe.pesAlvo);
       }
       ctx.restore();
     }
