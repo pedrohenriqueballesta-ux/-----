@@ -8,6 +8,8 @@ import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from './recompensas
 import { CHEFES_TASK } from './chefes-task.mjs';
 import { chefeDoCatalogo } from './bosstiario.mjs';
 import { JARRA_SELADA } from './jarra-selada-config.mjs';
+import { PASSAGEM_INFERNAL } from './passagem-infernal-config.mjs';
+import { CHEFE_INFERNAL } from './saga-androides.mjs';
 import { huntInstanciada } from '../mundo/instancias.mjs';
 import { marcosDaEspecie, progressoPorEspecie } from '../tecnicas/treinamento.mjs';
 
@@ -38,6 +40,8 @@ export function criarBestiario(inimigos) {
         {item:'seed15',nome:'Semente dos Deuses 15%',chance:RECOMPENSAS_MOBS.chanceSemente15},
         // Jarra Selada (19/12/2026): todo mob comum de hunt.
         ...(!raro && !TIPOS_CHEFE.has(m.type) && huntInstanciada(m.area) ? [{item:JARRA_SELADA.fragmento,nome:NOVOS_ITENS[JARRA_SELADA.fragmento].nome,chance:JARRA_SELADA.chanceFragmento}] : []),
+        // Passagem Infernal (20/12/2026): o C17 Infernal da task deixa cair o Fragmento do Inferno.
+        ...(m.type === CHEFE_INFERNAL.type ? [{item:PASSAGEM_INFERNAL.fragmento,nome:NOVOS_ITENS[PASSAGEM_INFERNAL.fragmento].nome,chance:PASSAGEM_INFERNAL.chanceFragmento}] : []),
         ...dropsEspecificos(m.type)],
       observacoes:[...(atributos.projetil ? ['Projétil TARGET: segue o jogador e acerta enquanto o alvo estiver vivo e válido. Safe zones e troca de área cancelam o ataque.'] : []),...(raro ? ['Chefe raro: a faixa recomendada é da hunt. Pode exigir grupo, equipamento e nível superior.'] : []),
         ...(atributos.nave ? ['Ao chegar a 40% do HP, Freeza entra na nave: ataque ×1,35, defesa ×1,25 e velocidade ×0,8.'] : [])]

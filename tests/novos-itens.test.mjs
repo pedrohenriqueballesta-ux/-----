@@ -12,8 +12,8 @@ import { Game } from '../public/shared/nucleo/game.mjs';
 test('catálogo integra os ícones, pesos, descrições e preços sem mudar os consumíveis antigos', () => {
   // 16/12/2026: a Forja acrescenta variantes com tier ("id+N"); a contagem é a dos itens base.
   const itens = Object.values(NOVOS_ITENS).filter(i => !i.tier);
-  assert.equal(itens.length, 114); // 19/12/2026: + Fragmento de Selo e Jarra Selada. 18/12/2026: + Capacete e Espada de Tao Pai Pai e Chapéu do Mestre Tsuru. 01/12/2026: saiu a Couraça Vulcânica (virou Armadura do Goku). 15/12/2026: entraram a Espada do Yamcha, as Luvas do Super C17 e a Armadura do C17 Infernal. 16/12/2026: entrou o Prey Card (recompensa diária) e o Núcleo da Forja.
-  assert.equal(itens.filter(i => i.tipo === 'material').length, 19); // 19/12/2026: + Fragmento de Selo e Jarra Selada. 16/12/2026: + Prey Card e Núcleo da Forja
+  assert.equal(itens.length, 116); // 20/12/2026: + Fragmento do Inferno e Passagem Infernal. 19/12/2026: + Fragmento de Selo e Jarra Selada. 18/12/2026: + Capacete e Espada de Tao Pai Pai e Chapéu do Mestre Tsuru. 01/12/2026: saiu a Couraça Vulcânica (virou Armadura do Goku). 15/12/2026: entraram a Espada do Yamcha, as Luvas do Super C17 e a Armadura do C17 Infernal. 16/12/2026: entrou o Prey Card (recompensa diária) e o Núcleo da Forja.
+  assert.equal(itens.filter(i => i.tipo === 'material').length, 21); // 20/12/2026: + Fragmento do Inferno e Passagem Infernal. 19/12/2026: + Fragmento de Selo e Jarra Selada. 16/12/2026: + Prey Card e Núcleo da Forja
   assert.equal(itens.filter(i => i.tipo === 'consumivel').length, 5);
   assert.equal(itens.filter(i => i.tipo === 'equipamento').length, 90);
   for (const item of itens) {

@@ -2,6 +2,7 @@ import { TIPOS_CHEFE } from './recompensas-mobs.mjs';
 import { FORJA, idComTier, tierMaximo, textoEfeitoTier } from './forja-config.mjs';
 import { CONSUMIVEIS_LOOT, PRECOS_POCOES } from '../tecnicas/consumiveis-loot.mjs';
 import { JARRA_SELADA } from './jarra-selada-config.mjs';
+import { PASSAGEM_INFERNAL } from './passagem-infernal-config.mjs';
 
 // Chances-base independentes por abate. O catálogo aplica os multiplicadores globais antes de expor as chances ao jogo.
 const recursos = [
@@ -21,6 +22,12 @@ const recursos = [
   // uma Jarra Selada no Dr. Brief. A jarra é épica (sem venda ao NPC nem Vender Tudo) e negociável. Ícones, peso e preço PROVISÓRIOS.
   [JARRA_SELADA.fragmento,"Fragmento de Selo",0.01,30,"incomum","!jarra-selada"],
   [JARRA_SELADA.jarra,"Jarra Selada",0.5,5000,"epico","!jarra-selada"],
+  // Passagem Infernal (20/12/2026): o Fragmento do Inferno cai do C17 Infernal da task (50%, game.mjs); 5 viram uma
+  // Passagem Infernal no Dr. Brief, que leva à Sala Infernal do Super C17. Os dois são épicos (sem venda ao NPC nem
+  // Vender Tudo) e negociáveis, como os da Jarra Selada. Peso e preço PROVISÓRIOS. Ícones PROVISÓRIOS (recolor do
+  // Fragmento de Selo e do Bilhete de Ouro) até a arte do Pedro.
+  [PASSAGEM_INFERNAL.fragmento,"Fragmento do Inferno",0.01,600,"epico","!passagem-infernal"],
+  [PASSAGEM_INFERNAL.passagem,"Passagem Infernal",0.05,5000,"epico","!passagem-infernal"],
   ["antenas-namek","Antenas Namekuseijins",0.05,13,"comum",{"guerreiro":0.33,"veterano":0.34,"nail":0.42,"piccoloDaimaoh":0.38}],
   ["asas-namek","Asas de Inseto de Namek",0.03,6,"comum",{"inseto":0.36}],
   ["carne-oozaru","Carne de Oozaru",0.44,30,"epico",{"oozaru":0.48,"oozaruGuerreiro":0.6,"oozaruDourado":0.9}],

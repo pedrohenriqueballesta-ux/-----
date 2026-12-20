@@ -4,6 +4,7 @@ import { NOVOS_ITENS } from '../../shared/sistemas/catalogo-itens.mjs';
 import { FORJA } from '../../shared/sistemas/forja-config.mjs';
 import { infoFusao, chanceFusao, chancePerda } from '../../shared/sistemas/forja.mjs';
 import { JARRA_SELADA } from '../../shared/sistemas/jarra-selada-config.mjs';
+import { PASSAGEM_INFERNAL } from '../../shared/sistemas/passagem-infernal-config.mjs';
 
 const criar = (tag, texto, classe) => { const e = document.createElement(tag); if (texto != null) e.textContent = texto; if (classe) e.className = classe; return e; };
 const numero = n => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
@@ -21,7 +22,7 @@ export function instalarForja({ janela, obterEstado, acao }) {
   const conteudo = janela.querySelector('#forjaConteudo');
   const saldo = criar('p', null, 'forja-saldo'), lista = criar('div', null, 'forja-lista'), detalhe = criar('section', null, 'forja-detalhe');
   const status = criar('p', null, 'forja-status'); status.setAttribute('role', 'status');
-  // Abas (19/12/2026): Fusão (tiers) e Selos (Jarra Selada do Rei Piccolo BOSS).
+  // Abas (19/12/2026): Fusão (tiers) e Selos (Jarra Selada do Rei Piccolo BOSS e, desde 20/12/2026, Passagem Infernal do Super C17).
   const abas = criar('div', null, 'forja-abas'), painelFusao = criar('div', null, 'forja-painel'), painelSelos = criar('div', null, 'forja-painel forja-selos');
   const botaoAba = (id, texto) => { const b = criar('button', texto, 'forja-aba'); b.type = 'button'; b.dataset.forjaAba = id; b.onclick = () => { aba = id; status.textContent = ''; desenhar(obterEstado(), true); }; return b; };
   abas.append(botaoAba('fusao', 'Fusão'), botaoAba('selos', 'Selos'));
@@ -29,8 +30,10 @@ export function instalarForja({ janela, obterEstado, acao }) {
     criar('div', null, 'forja-corpo'));
   conteudo.append(abas, saldo, painelFusao, painelSelos, status);
   conteudo.querySelector('.forja-corpo').append(lista, detalhe);
-  let selecionado = null, assinatura = '', fundindo = false, aba = 'fusao', selando = false;
+  let selecionado = null, assinatura = '', fundindo = false, aba = 'fusao', selando = false, forjando = false;
   const selar = criar('button', null, 'primary'); selar.type = 'button';
+  const forjar = criar('button', null, 'primary'); forjar.type = 'button';
+  const secaoPassagem = criar('section', null, 'forja-secao-selo');
 
   function desenharSelos(s) {
     const fragmentos = s?.inventory?.[JARRA_SELADA.fragmento] ?? 0, jarras = s?.inventory?.[JARRA_SELADA.jarra] ?? 0, zeni = s?.zeni ?? 0;
@@ -48,8 +51,37 @@ export function instalarForja({ janela, obterEstado, acao }) {
       criar('p', 'O Dr. Brief sela ' + precisa + ' Fragmentos de Selo numa Jarra Selada. Abra a jarra numa hunt (pelo menu da mochila) '
         + 'para soltar o Rei Piccolo BOSS: só você o enfrenta, com a força daquela hunt, e tem ' + Math.round(JARRA_SELADA.duracao / 60)
         + ' minutos para vencer. Fugir, morrer ou deixar o tempo acabar faz a jarra se perder.', 'forja-nota'),
-      linhas, ...(motivo ? [criar('p', motivo, 'forja-aviso')] : []), selar);
+      linhas, ...(motivo ? [criar('p', motivo, 'forja-aviso')] : []), selar, secaoPassagem);
+    desenharPassagem(s);
   }
+  // Passagem Infernal (20/12/2026): Fragmentos do Inferno (do C17 Infernal) + zeni viram a passagem da Sala Infernal.
+  function desenharPassagem(s) {
+    const P = PASSAGEM_INFERNAL, fragmentos = s?.inventory?.[P.fragmento] ?? 0, passagens = s?.inventory?.[P.passagem] ?? 0, zeni = s?.zeni ?? 0;
+    const seta = criar('div', null, 'forja-seta');
+    seta.append(icone(P.fragmento), criar('span', '× ' + P.fragmentosPorPassagem + ' →', 'forja-mais'), icone(P.passagem));
+    const linhas = criar('dl', null, 'forja-dados');
+    for (const [k, v] of [['Fragmentos do Inferno', numero(fragmentos) + ' / ' + numero(P.fragmentosPorPassagem)], ['Custo', numero(P.zeniPorPassagem) + ' Z'],
+      ['Passagens na mochila', numero(passagens)]]) linhas.append(criar('dt', k), criar('dd', v));
+    const motivo = fragmentos < P.fragmentosPorPassagem ? 'Faltam Fragmentos do Inferno. Eles caem do C17 Infernal da task da Saga dos Androides.'
+      : zeni < P.zeniPorPassagem ? 'Zeni insuficiente.' : '';
+    forjar.disabled = forjando || Boolean(motivo);
+    forjar.textContent = forjando ? 'Forjando…' : 'Forjar passagem · ' + numero(P.zeniPorPassagem) + ' Z';
+    secaoPassagem.replaceChildren(criar('h3', 'Passagem Infernal'), seta,
+      criar('p', 'O Dr. Brief forja ' + P.fragmentosPorPassagem + ' Fragmentos do Inferno numa Passagem Infernal. Use a passagem numa zona segura '
+        + '(pelo menu da mochila) para entrar na Sala Infernal: só você enfrenta o Super C17 e tem ' + Math.round(P.duracao / 60)
+        + ' minutos para vencer. Fugir, morrer ou deixar o tempo acabar faz a passagem se perder.', 'forja-nota'),
+      linhas, ...(motivo ? [criar('p', motivo, 'forja-aviso')] : []), forjar);
+  }
+  forjar.onclick = async () => {
+    if (forjando) return;
+    forjando = true; desenhar(obterEstado(), true);
+    try {
+      const r = await acao({ aba: 'passagem', quantidade: 1 });
+      status.textContent = r?.ok ? r.mensagem : r?.reason || 'Não foi possível forjar a passagem.';
+      status.className = 'forja-status ' + (r?.ok ? 'sucesso' : 'falha');
+    } catch (erro) { status.textContent = erro.message; status.className = 'forja-status falha'; }
+    finally { forjando = false; desenhar(obterEstado(), true); }
+  };
   selar.onclick = async () => {
     if (selando) return;
     selando = true; desenhar(obterEstado(), true);
@@ -93,13 +125,15 @@ export function instalarForja({ janela, obterEstado, acao }) {
 
   function desenhar(s, forcar = false) {
     const lista_ = pecas(s);
-    const chave = JSON.stringify([lista_, s?.zeni, s?.inventory?.[FORJA.nucleo], s?.inventory?.[JARRA_SELADA.fragmento], s?.inventory?.[JARRA_SELADA.jarra], selecionado, fundindo, selando, aba]);
+    const chave = JSON.stringify([lista_, s?.zeni, s?.inventory?.[FORJA.nucleo], s?.inventory?.[JARRA_SELADA.fragmento], s?.inventory?.[JARRA_SELADA.jarra],
+      s?.inventory?.[PASSAGEM_INFERNAL.fragmento], s?.inventory?.[PASSAGEM_INFERNAL.passagem], selecionado, fundindo, selando, forjando, aba]);
     if (!forcar && chave === assinatura) return;
     assinatura = chave;
     for (const b of abas.children) { b.classList.toggle('ativa', b.dataset.forjaAba === aba); b.setAttribute('aria-pressed', String(b.dataset.forjaAba === aba)); }
     painelFusao.hidden = aba !== 'fusao'; painelSelos.hidden = aba !== 'selos';
     if (aba === 'selos') {
-      saldo.textContent = 'Zeni: ' + numero(s?.zeni) + ' Z · Fragmentos de Selo: ' + numero(s?.inventory?.[JARRA_SELADA.fragmento]);
+      saldo.textContent = 'Zeni: ' + numero(s?.zeni) + ' Z · Fragmentos de Selo: ' + numero(s?.inventory?.[JARRA_SELADA.fragmento])
+        + ' · Fragmentos do Inferno: ' + numero(s?.inventory?.[PASSAGEM_INFERNAL.fragmento]);
       desenharSelos(s); return;
     }
     saldo.textContent = 'Zeni: ' + numero(s?.zeni) + ' Z · Núcleos da Forja: ' + numero(s?.inventory?.[FORJA.nucleo]);

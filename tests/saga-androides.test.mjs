@@ -51,7 +51,8 @@ test('Saga dos Androides: metas cumpridas chamam o C17 Infernal pessoal; vencê-
   assert.equal(missao(g, p).estado, 'concluida');
   sincronizar(g); assert.equal(pessoal(g, p, 'c17Infernal'), undefined, 'não volta');
   assert.equal(g.action(p.id, { type: 'resgatarMissao', id: ID_TASK_ANDROIDES }).ok, true);
-  assert.equal(missao(g, p).estado, 'resgatada');
+  // Task repetível (20/12/2026): depois do resgate ela volta a ficar disponível, sem recompensa.
+  assert.equal(missao(g, p).estado, 'disponivel'); assert.deepEqual(missao(g, p).recompensa, {});
   const volta = createPlayer('p2', 'Goku', exportPlayer(p), 1000);
   assert.equal(volta.sagaAndroides.venceuInfernal, true, 'fica salvo');
   assert.ok(dropsEspecificos('c17Infernal').length && dropsEspecificos('superC17').length, 'os dois chefes têm drop');

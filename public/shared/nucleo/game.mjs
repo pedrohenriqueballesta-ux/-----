@@ -16,7 +16,7 @@ import {registrar as analisar, resumo as resumoHunt, novaSessao, registrarEncont
 import {preferenciasValidas} from '../sistemas/preferencias.mjs';
 import {perfilPersonagem} from '../sistemas/perfil.mjs';
 import {listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
-import {registrarAbateAndroides,chefeInfernalPendente,superC17Liberado,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
+import {registrarAbateAndroides,chefeInfernalPendente,CHEFE_INFERNAL,superC17Liberado,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
 import {AREA_FLORESTA,registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
 import { INSTANCIA_HUNT, huntInstanciada, chaveInstancia } from '../mundo/instancias.mjs';
 import { SORTEIO_CHEFES, sortearChefe, ehLendario, CATEGORIAS_CHEFE, CATEGORIA_DO_CHEFE, novoRelogioCaca } from '../sistemas/sorteio-chefes.mjs';
@@ -29,7 +29,7 @@ import {Guildas} from '../sistemas/guildas.mjs';
 // Rodam no servidor; o navegador apenas apresenta o estado que chega daqui.
 import { montariaValida, velocidadeMovimento, vipMontariaAtiva } from '../sistemas/montarias.mjs';
 import { tecnicaPorId, nivelRajadaKi } from '../tecnicas/barra-tecnicas.mjs';
-import { CONFIG, OBSTACLES, PLANETS, RAIO_PORTAL, SALA_TREINO, SALA_SELO, idSalaSelo, areaPorId, lugar, mercadorPerto, naZonaSegura, pontoNaZonaSegura, portaisNoLugar, zonaSeguraDaHunt } from './config.mjs';
+import { CONFIG, OBSTACLES, PLANETS, RAIO_PORTAL, SALA_TREINO, SALA_SELO, idSalaSelo, idSalaInfernal, areaPorId, lugar, mercadorPerto, naZonaSegura, pontoNaZonaSegura, portaisNoLugar, zonaSeguraDaHunt } from './config.mjs';
 import { entrarNaSalaTreino, sairDaSalaTreino, estadoSalaTreino, registrarDanoDaSala, registrarTecnicaDaSala } from '../sistemas/sala-treino.mjs';
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
 import { statsFor, fatorArma, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
@@ -61,6 +61,7 @@ import { NOVOS_ITENS, dropsEspecificos } from '../sistemas/catalogo-itens.mjs';
 import { Trocas } from '../sistemas/troca.mjs';
 import { registrarAbateProficiencia, aplicarEscolhasProficiencia, definirNivelProficiencia, bonusProficiencia, CRITICO_BASE } from '../sistemas/proficiencia.mjs';
 import { JARRA_SELADA, motivoSemJarra, huntDaForca } from '../sistemas/jarra-selada.mjs';
+import { PASSAGEM_INFERNAL, motivoSemPassagem } from '../sistemas/passagem-infernal.mjs';
 import { FENDA, novoEstadoFenda, sortearIntervalo, alvoDoRelogio, podeVirarFenda, pontosDaInvasao, sortearInvasao } from '../sistemas/fenda-dimensional.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../sistemas/recompensas-mobs.mjs';
 import { validarNovidade } from '../sistemas/novidades.mjs';
@@ -87,6 +88,17 @@ export const OOZARU_DOURADO = { pancadaAviso: 0.95, pancadaRaio: 150, bolaCarga:
 // Freeza: tempos dos dois golpes (segundos). Death Beam: aviso curto e raio rápido. Supernova: a bola cresce acima da
 // mão por CARGA, voa por VOO até o ponto marcado no chão e explode numa área grande.
 export const FREEZA = { beamAviso: 0.55, beamVelocidade: 720, novaCarga: 1.7, novaVoo: 0.45, novaRaio: 150, novaRecarga: 3.2 };
+
+// Salas de chefe pessoal (19 e 20/12/2026): a Sala do Selo (Jarra Selada, Rei Piccolo BOSS) e a Sala Infernal (Passagem
+// Infernal, Super C17) seguem as mesmas regras; mudam só o chefe, os textos e os tempos.
+const SALAS_DE_CHEFE = Object.freeze({
+  jarra: Object.freeze({ chefe: 'Rei Piccolo BOSS', item: 'a jarra', sala: 'Sala do Selo', duracao: JARRA_SELADA.duracao,
+    volta: JARRA_SELADA.voltaAposVitoria, vitoria: 'O Rei Piccolo BOSS foi selado de novo!' }),
+  infernal: Object.freeze({ chefe: 'Super C17', item: 'a passagem', sala: 'Sala Infernal', duracao: PASSAGEM_INFERNAL.duracao,
+    volta: PASSAGEM_INFERNAL.voltaAposVitoria, vitoria: 'O Super C17 foi derrotado!' })
+});
+const mobDeSalaDeChefe = m => Boolean(m.jarra || m.infernal);
+const textosDaSala = sala => SALAS_DE_CHEFE[sala?.tipo] ?? SALAS_DE_CHEFE.jarra;
 
 export class Game {
   constructor({ now = Date.now() / 1000, random = Math.random, randomCombat = () => 0.5, populate = true, chefeJa = false, beneficiosDeTeste = false, telemetria = null, eventoCombate = null, nivelConfirmado = null, abateCondecoracaoConfirmado = null } = {}) {
@@ -401,8 +413,8 @@ export class Game {
   usePortal(p, destinoId) {
     const portal = portaisNoLugar(p.planet, p.area, p.salaTreino?.retorno ?? (p.salaSelo ? p.salaSelo.retorno.area ?? 'terra' : undefined))
       .find(o => o.destinos.includes(destinoId) && distance(p, o) <= RAIO_PORTAL + 45);
-    // Sala do Selo: sair pelo portal é desistir da luta; volta ao ponto onde abriu a jarra.
-    if (portal && p.salaSelo) { this.sairDaSalaSelo(p, 'Você saiu da Sala do Selo: o Rei Piccolo BOSS fugiu e a jarra se perdeu.'); return { ok: true }; }
+    // Sala do Selo / Sala Infernal: sair pelo portal é desistir da luta; volta ao ponto onde usou o item.
+    if (portal && p.salaSelo) { const t = textosDaSala(p.salaSelo); this.sairDaSalaSelo(p, 'Você saiu da ' + t.sala + ': o ' + t.chefe + ' fugiu e ' + t.item + ' se perdeu.'); return { ok: true }; }
     const destino = lugar(destinoId);
     if (!portal || !destino) return this.reject(p, 'Chegue perto de um portal para viajar.');
     if (destino.area === AREA_ILHA && !ilhaLiberada(p)) return this.reject(p, 'A Ilha da Arena abre durante a Saga do Cell: vença o Cell Semiperfeito no Deserto das Mesas.');
@@ -568,7 +580,7 @@ export class Game {
   processarAcao(id, data, carteiraPremium) {
     const p = this.players.get(id); if (!p || !p.connected || p.observacaoCriador || p.hp <= 0) return { ok: false, reason: 'Personagem indisponível.' };
     const kind = data.type;
-    if (p.salaTreino && ['usarConsumivel','food','seed','potion','godmode','godmodeConfig','godmodeGrantItem','godmodeSpawnBoss','abrirJarra'].includes(kind))
+    if (p.salaTreino && ['usarConsumivel','food','seed','potion','godmode','godmodeConfig','godmodeGrantItem','godmodeSpawnBoss','abrirJarra','usarPassagem'].includes(kind))
       return this.reject(p, 'Use os controles da Sala de Treino para ajustar os recursos de teste.');
     if (kind === 'salaTreinoRecursos') {
       if (!p.salaTreino) return {ok:false, reason:'Entre na Sala de Treino.'};
@@ -824,6 +836,7 @@ export class Game {
       return item.tipo === 'comida' ? this.useFood(p, data.item) : this.usePotion(p, data.item);
     }
     if (kind === 'abrirJarra') return this.abrirJarraSelada(p);
+    if (kind === 'usarPassagem') return this.usarPassagemInfernal(p);
     if (kind === 'food') return this.useFood(p);
     if (kind === 'seed') return this.useSeed(p, Number(data.potency) || p.seedSelected);
     if (kind === 'potion') return this.usePotion(p);
@@ -1638,6 +1651,12 @@ export class Game {
               this.random() < Math.min(1, JARRA_SELADA.chanceFragmento * fatorLoot)) {
             this.entregarDrop(attacker, JARRA_SELADA.fragmento, target.x + 24, target.y, perdidos);
           }
+          // Passagem Infernal (decisão de 20/12/2026): o C17 Infernal da task deixa cair o Fragmento do Inferno em 50%
+          // dos abates, sem bônus de loot (só o chefe pessoal de quem tem a task, não o invocado pelo God Mode).
+          if (target.type === CHEFE_INFERNAL.type && target.dono === attacker.id && !target.teste &&
+              this.random() < PASSAGEM_INFERNAL.chanceFragmento) {
+            this.entregarDrop(attacker, PASSAGEM_INFERNAL.fragmento, target.x + 24, target.y, perdidos);
+          }
           let posicaoDrop = 0;
           for (const { item, chance, quantidade } of dropsEspecificos(target.type)) {
             if (this.random() >= Math.min(1,chance*fatorLoot)) continue;
@@ -1651,11 +1670,12 @@ export class Game {
           }
         }
         if (target.dono || target.fenda) this.mobs.delete(target.id);   // chefe pessoal da saga e invasor da Fenda: não renascem
-        // Sala do Selo: venceu o Rei Piccolo BOSS; volta ao ponto onde abriu a jarra em alguns segundos.
-        const salaSelo = target.jarra && this.players.get(target.dono)?.salaSelo;
+        // Sala do Selo / Sala Infernal: venceu o chefe; volta ao ponto onde usou o item em alguns segundos.
+        const salaSelo = mobDeSalaDeChefe(target) && this.players.get(target.dono)?.salaSelo;
         if (salaSelo && salaSelo.voltarEm === null) {
-          salaSelo.voltarEm = this.time + JARRA_SELADA.voltaAposVitoria;
-          this.notify(this.players.get(target.dono), 'O Rei Piccolo BOSS foi selado de novo! Você volta em ' + JARRA_SELADA.voltaAposVitoria + ' segundos.');
+          const t = textosDaSala(salaSelo);
+          salaSelo.voltarEm = this.time + t.volta;
+          this.notify(this.players.get(target.dono), t.vitoria + ' Você volta em ' + t.volta + ' segundos.');
         }
       }
     }
@@ -2814,7 +2834,7 @@ export class Game {
     const pessoais = [...this.mobs.values()].filter(m => m.dono);
     this.sincronizarSalasSelo();
     for (const m of pessoais) {
-      if (m.jarra) continue;   // Sala do Selo: sincronizarSalasSelo
+      if (mobDeSalaDeChefe(m)) continue;   // Sala do Selo / Sala Infernal: sincronizarSalasSelo
       const p = this.players.get(m.dono), cs = p && p.connected ? this.chefesPendentes(p) : [];
       if (m.teste ? !(p && p.connected) : !cs.some(c => c.type === m.type && c.area === m.area)) this.mobs.delete(m.id);
     }
@@ -2843,7 +2863,7 @@ export class Game {
     p.slots = reconciliarSlots(p);
     const retorno = { planet: p.planet, area: p.area, x: p.x, y: p.y };
     this.levar(p, lugar(idSalaSelo(p.id)));
-    p.salaSelo = { retorno, expira: this.time + JARRA_SELADA.duracao, voltarEm: null };
+    p.salaSelo = { tipo: 'jarra', retorno, expira: this.time + JARRA_SELADA.duracao, voltarEm: null };
     const forca = huntDaForca(p.level), atributos = mobStats(JARRA_SELADA.chefe, forca.id);
     const m = this.addMob(JARRA_SELADA.chefe, SALA_SELO.chefe.x, SALA_SELO.chefe.y, p.area);
     Object.assign(m, atributos, { maxHp: atributos.hp, dono: p.id, raro: true, jarra: true, homeX: m.x, homeY: m.y,
@@ -2851,11 +2871,31 @@ export class Game {
     this.notify(p, 'A jarra se quebrou e o ' + m.name + ' (Nv. ' + m.level + ') está livre! Vença em ' + Math.round(JARRA_SELADA.duracao / 60) + ' minutos ou ele foge.');
     return { ok: true };
   }
-  // Fim da luta: tira o chefe da jarra que sobrou e devolve o jogador ao ponto onde abriu a jarra.
+  // Passagem Infernal (20/12/2026): usar a passagem numa zona segura leva para a Sala Infernal (cópia só do jogador, com
+  // o cenário da Sala de Treino), onde o Super C17 aparece com a força dele (a da Terra da Neve), igual ao da hunt.
+  // No God Mode o chefe é de teste (não conta para Bestiário, Bosstiário, saga nem proficiência).
+  usarPassagemInfernal(p) {
+    const seguro = (p.planet === 'terra' && !p.area) || Boolean(areaPorId(p.area)?.segura) || naZonaSegura(p);
+    const motivo = motivoSemPassagem(p, { naZonaSegura: seguro });
+    if (motivo) return this.reject(p, motivo);
+    const total = p.inventory[PASSAGEM_INFERNAL.passagem] - 1;
+    if (total > 0) p.inventory[PASSAGEM_INFERNAL.passagem] = total; else delete p.inventory[PASSAGEM_INFERNAL.passagem];
+    p.slots = reconciliarSlots(p);
+    const retorno = { planet: p.planet, area: p.area, x: p.x, y: p.y };
+    this.levar(p, lugar(idSalaInfernal(p.id)));
+    p.salaSelo = { tipo: 'infernal', retorno, expira: this.time + PASSAGEM_INFERNAL.duracao, voltarEm: null };
+    const atributos = mobStats(PASSAGEM_INFERNAL.chefe, PASSAGEM_INFERNAL.areaDaForca);
+    const m = this.addMob(PASSAGEM_INFERNAL.chefe, SALA_SELO.chefe.x, SALA_SELO.chefe.y, p.area);
+    Object.assign(m, atributos, { maxHp: atributos.hp, dono: p.id, raro: true, infernal: true, homeX: m.x, homeY: m.y,
+      ...(p.godmode ? { teste: true } : {}) });
+    this.notify(p, 'A passagem se abriu e o ' + m.name + ' (Nv. ' + m.level + ') está esperando! Vença em ' + Math.round(PASSAGEM_INFERNAL.duracao / 60) + ' minutos ou ele foge.');
+    return { ok: true };
+  }
+  // Fim da luta: tira o chefe que sobrou na sala e devolve o jogador ao ponto onde usou a jarra ou a passagem.
   sairDaSalaSelo(p, aviso = null) {
     const sala = p.salaSelo;
     if (!sala) return false;
-    for (const [id, m] of this.mobs) if (m.jarra && m.dono === p.id) this.mobs.delete(id);
+    for (const [id, m] of this.mobs) if (mobDeSalaDeChefe(m) && m.dono === p.id) this.mobs.delete(id);
     this.projectiles = this.projectiles.filter(s => s.area !== p.area);
     const vivo = p.hp > 0;
     this.levar(p, lugar(sala.retorno.area ?? 'terra'));
@@ -2866,13 +2906,14 @@ export class Game {
   }
   // Uma vez por segundo: a luta acaba ao vencer (volta depois de alguns segundos), morrer, desconectar ou o tempo acabar.
   sincronizarSalasSelo() {
-    for (const m of [...this.mobs.values()]) if (m.jarra && !this.players.get(m.dono)?.salaSelo) this.mobs.delete(m.id);
+    for (const m of [...this.mobs.values()]) if (mobDeSalaDeChefe(m) && !this.players.get(m.dono)?.salaSelo) this.mobs.delete(m.id);
     for (const p of this.players.values()) {
       const sala = p.salaSelo; if (!sala) continue;
+      const t = textosDaSala(sala);
       if (!p.connected) this.sairDaSalaSelo(p);
-      else if (p.hp <= 0) this.sairDaSalaSelo(p, 'O Rei Piccolo BOSS venceu: a jarra se perdeu.');
+      else if (p.hp <= 0) this.sairDaSalaSelo(p, 'O ' + t.chefe + ' venceu: ' + t.item + ' se perdeu.');
       else if (sala.voltarEm !== null) { if (this.time >= sala.voltarEm) this.sairDaSalaSelo(p); }
-      else if (this.time >= sala.expira) this.sairDaSalaSelo(p, 'O tempo acabou! O Rei Piccolo BOSS fugiu e a jarra se perdeu.');
+      else if (this.time >= sala.expira) this.sairDaSalaSelo(p, 'O tempo acabou! O ' + t.chefe + ' fugiu e ' + t.item + ' se perdeu.');
     }
   }
   // Chefes pessoais disponíveis pelos objetivos do personagem.
@@ -3217,7 +3258,7 @@ export class Game {
         treinamentoVersao: self.treinamento.versao, treinamentoNivel: self.levelReal ?? self.level,
         treinamentoZonaSegura: podeRedistribuir(self),
         treinamento: { ranks: { ...self.treinamento.ranks } },
-        salaTreino: estadoSalaTreino(self,this.time), salaSelo: self.salaSelo ? { retorno: self.salaSelo.retorno.area ?? 'terra', restante: Math.max(0, self.salaSelo.expira - this.time) } : null,
+        salaTreino: estadoSalaTreino(self,this.time), salaSelo: self.salaSelo ? { tipo: self.salaSelo.tipo, retorno: self.salaSelo.retorno.area ?? 'terra', restante: Math.max(0, self.salaSelo.expira - this.time) } : null,
         fenda: self.fenda?.aberta && self.fenda.aberta.area === self.area ? { x: self.fenda.aberta.x, y: self.fenda.aberta.y, type: self.fenda.aberta.type } : null,
         invasaoFenda: self.fenda?.invasao && self.fenda.invasao.area === self.area ? { influenciado: self.fenda.invasao.influenciado, guardiao: Boolean(self.fenda.invasao.guardiao), restante: Math.max(0, self.fenda.invasao.expira - this.time), vivos: self.fenda.invasao.mobs.size } : null,
         transformed: self.transformed, kills: self.kills, bossKills: self.bossKills, godmode: !!self.godmode,
