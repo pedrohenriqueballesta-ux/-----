@@ -1282,4 +1282,5 @@ body.mira-troca,body.mira-troca *{cursor:var(--cursor-mira)!important}
 .saga-objetivo{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:8px 0;font-size:13px}
 .saga-objetivo progress{grid-column:1/-1}
 .saga-objetivo[data-feito] span:first-child::after{content:' ✓';color:#8fdc9a}
+.saga-caminho{margin:10px 0;padding:10px 12px;border:1px solid #3a4b6e;border-radius:8px;background:rgba(20,29,48,.55);font-size:13px}.saga-caminho>strong{display:block;color:#ffd45a;margin-bottom:4px}.saga-caminho ol{margin:4px 0 6px;padding-left:20px}.saga-caminho li{margin:2px 0}.saga-caminho>small{display:block;color:#b9c8e6}.saga-caminho-nota{margin:6px 0 0;font-size:12px;color:#b9c8e6}
 .saga-cartao .hud-acoes button{flex:1}

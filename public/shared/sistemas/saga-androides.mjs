@@ -10,6 +10,8 @@
 // Os chefes da saga são pessoais (campo `dono` do mob, Game.mesmoLugar), como os da Saga do Cell.
 // QUANTIDADES, RECOMPENSAS E NÍVEIS SÃO PROVISÓRIOS (Pedro: "as quantidades ficam em aberto para o balanceamento").
 
+import { PASSAGEM_INFERNAL } from './passagem-infernal-config.mjs';
+
 export const AREA_NEVE = 'terra-neve';
 export const ID_TASK_ANDROIDES = 'saga-androides-1';
 export const META_ANDROIDES = 5000;
@@ -69,6 +71,26 @@ export function registrarAbateAndroides(p, mob) {
   s.contagens[mob.type]++;
   return metasCumpridas(s) ? 'Metas cumpridas! O C17 Infernal está vindo atrás de você nas Montanhas Nevadas.' : null;
 }
+// Painel de Missões (pedido de 20/12/2026): o caminho até o Super C17 na Sala Infernal, com os fragmentos e as
+// passagens que o personagem já tem.
+const numero = n => n.toLocaleString('pt-BR');
+function caminhoSuperC17(p) {
+  const s = p.sagaAndroides, P = PASSAGEM_INFERNAL;
+  const vezes = s.infernalVencidos ? ' C17 Infernal vencido ' + numero(s.infernalVencidos) + (s.infernalVencidos === 1 ? ' vez.' : ' vezes.') : '';
+  return {
+    titulo: 'Como enfrentar o Super C17',
+    passos: [
+      'Derrote ' + numero(META_ANDROIDES) + ' androides (C16, C17 e C18) nas Montanhas Nevadas.',
+      'Vença o C17 Infernal: ele deixa cair o Fragmento do Inferno (' + Math.round(P.chanceFragmento * 100) + '%).',
+      'Junte ' + P.fragmentosPorPassagem + ' fragmentos e forje a Passagem Infernal com o Dr. Brief (' + numero(P.zeniPorPassagem) + ' Z).',
+      'Use a passagem numa zona segura (menu da mochila) e vença o Super C17 na Sala Infernal em ' + Math.round(P.duracao / 60) + ' minutos.'
+    ],
+    fragmentos: p.inventory?.[P.fragmento] ?? 0, meta: P.fragmentosPorPassagem, passagens: p.inventory?.[P.passagem] ?? 0,
+    nota: s.resgatada
+      ? 'Task repetível: aceite de novo para enfrentar o C17 Infernal outra vez e buscar mais fragmentos. A recompensa foi só da primeira vez.' + vezes
+      : 'A recompensa é só da primeira vez; depois a task pode ser repetida quantas vezes quiser. Vencer o C17 Infernal também coloca o Super C17 no sorteio lendário das Montanhas Nevadas.'
+  };
+}
 function progresso(s) {
   const venceu = Number(aguardandoResgate(s));
   const atual = venceu ? META_ANDROIDES : Math.min(META_ANDROIDES, abates(s));
@@ -81,12 +103,9 @@ export function listarSagaAndroides(p) {
   const s = p.sagaAndroides, pr = progresso(s);
   // Depois do resgate a task é repetível: volta a ficar disponível (ou em andamento), sem recompensa.
   const estado = aguardandoResgate(s) ? 'concluida' : s.aceita ? 'andamento' : 'disponivel';
-  const extra = s.resgatada ? ' Task repetível: o C17 Infernal deixa cair o Fragmento do Inferno (50%); a recompensa foi só da primeira vez.'
-    + (s.infernalVencidos ? ' C17 Infernal vencido ' + s.infernalVencidos.toLocaleString('pt-BR') + (s.infernalVencidos === 1 ? ' vez.' : ' vezes.') : '')
-    : s.venceuInfernal ? ' Super C17 liberado no sorteio lendário das Montanhas Nevadas.' : '';
   return [{ ...MISSAO_ANDROIDES, ...(s.resgatada ? { recompensa: {}, repetivel: true } : {}), aceita: s.aceita,
-    descricao: MISSAO_ANDROIDES.descricao + extra,
-    objetivos: s.aceita ? pr.objetivos : undefined, progresso: Math.min(pr.atual, pr.meta), meta: pr.meta, estado }];
+    objetivos: s.aceita ? pr.objetivos : undefined, progresso: Math.min(pr.atual, pr.meta), meta: pr.meta, estado,
+    caminho: caminhoSuperC17(p) }];
 }
 export function aceitarTaskAndroides(p) {
   const s = p.sagaAndroides; if (s.aceita) return { ok: false, reason: 'Task já aceita.' };

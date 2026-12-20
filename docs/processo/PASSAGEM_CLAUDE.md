@@ -1,5 +1,14 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Cartão da Saga dos Androides: caminho até o Super C17 — 20/12/2026
+
+Pedido de 20/12/2026: o cartão da task só explicava o C17 Infernal. Agora `listarSagaAndroides` manda `caminho`
+(saga-androides.mjs, `caminhoSuperC17`) e o painel de Missões (missoes-hud.mjs, `caminho`) mostra o bloco "Como enfrentar
+o Super C17": os 4 passos (androides, C17 Infernal com o fragmento, forja no Dr. Brief, Sala Infernal), a barra
+"Fragmentos do Inferno X / 5" com o que está na mochila, as Passagens na mochila e uma nota (recompensa só na 1ª vez,
+task repetível, Super C17 no sorteio lendário; depois do resgate, quantas vezes venceu o C17 Infernal). Os números
+vêm de `PASSAGEM_INFERNAL`. A descrição da task voltou a ser só a base (o texto extra foi para a nota).
+
 ## Núcleo da Forja 3% em todos os chefes e fendas no Hunt Analyzer — 20/12/2026
 
 - **Núcleo da Forja**: decisão do usuário, 3% padrão para todos os chefes. O Rei Piccolo BOSS (era 25%) e o Super C17
