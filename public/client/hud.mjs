@@ -188,7 +188,7 @@ export function atualizarHud(snapshot, playerId) {
     ...(s.stats.vidaPercentual ? [['Vida do personagem (equip.)', '+' + (s.stats.vidaPercentual * 100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%']] : []),
     ...(s.stats.reducaoRecarga ? [['Recarga das técnicas', '−' + (s.stats.reducaoRecarga * 100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%']] : []), ['Cura / comida', s.stats.healing.toFixed(2) + '×'], ['Mochila', s.stats.capacity.toFixed(1) + ' kg'], ['Sorte para Cristal Azul', Math.round(s.stats.lootChance * 100) + '%'], ['Movimento', Math.round(s.stats.mobility)]];
   $('stats').replaceChildren(...stats.map(pair => { const div = document.createElement('div'); div.className = 'stat'; const label = document.createElement('span'), value = document.createElement('b'); label.textContent = pair[0]; value.textContent = pair[1]; div.append(label, value); return div; }));
-  for (const key of ['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).checked = s[key];
+  for (const key of ['autoAttack', 'autoSkills', 'autoFenda', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).checked = s[key];
   $('autoHeal').checked = s.autoHeal;
   const curaExtra = REGENERACAO_NAMEKUSEIJIN;
   $('autoHealExtraOpcao').hidden = !tecnicaDaVocacao('skill:'+curaExtra.id,s.vocacao);
@@ -250,7 +250,8 @@ export function atualizarHud(snapshot, playerId) {
   // Mede a mensagem para manter o alvo logo abaixo em qualquer escala da HUD.
   $('targetHud').style.setProperty('--altura-safe-zone', ($('safeZoneAviso').offsetHeight + 12) + 'px');
   $('regionName').textContent = z?.name || PLANETS[snapshot.planet]?.name || 'Terra';
-  $('regionType').textContent = z?.pvp ? 'ÁREA PVP' : seguro ? 'ÁREA SEGURA' : s.seguroRemaining > 0 ? 'CHEGADA PROTEGIDA' : z.nivel ? 'HUNT · NÍVEL ' + z.nivel[0] + '–' + z.nivel[1] : 'ÁREA DE COMBATE';   // Sala do Selo e Sala de Treino não têm faixa
+  const invasao = s.invasaoFenda, relogioFenda = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  $('regionType').textContent = invasao ? (invasao.guardiao ? 'GUARDIÃO DA FENDA · ' : invasao.influenciado ? 'INVASÃO INFLUENCIADA · ' : 'INVASÃO DA FENDA · ') + relogioFenda(invasao.restante) + ' · ' + invasao.vivos + (invasao.vivos === 1 ? ' INVASOR' : ' INVASORES') : s.fenda ? 'FENDA DIMENSIONAL ABERTA' : z?.pvp ? 'ÁREA PVP' : seguro ? 'ÁREA SEGURA' : s.seguroRemaining > 0 ? 'CHEGADA PROTEGIDA' : z.nivel ? 'HUNT · NÍVEL ' + z.nivel[0] + '–' + z.nivel[1] : 'ÁREA DE COMBATE';   // Sala do Selo e Sala de Treino não têm faixa
   for (const [classe, ligado] of [['pvp', Boolean(z?.pvp)], ['seguro', !z?.pvp && seguro]]) document.querySelector('.hud-mapa')?.classList.toggle(classe, ligado);
   $('onlineText').textContent = snapshot.players.length + (snapshot.players.length === 1 ? ' jogador conectado' : ' jogadores conectados');
   $('coordsText').textContent = 'X: ' + Math.round(p.x) + '   Y: ' + Math.round(p.y);
@@ -758,7 +759,7 @@ export function ligarHud(contexto) {
   $('chatInput').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') $('chatInput').blur(); });
   // Ataque e técnicas automáticos (a caça automática é o botão quickHunt).
   for (const btn of document.querySelectorAll('[data-toggle]')) btn.onclick = () => action({ type: 'toggle', key: btn.dataset.toggle, value: !ctx.snapshot()?.self?.[btn.dataset.toggle] });
-  for (const key of ['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).addEventListener('change', () => action({ type: 'toggle', key, value: $(key).checked }));
+  for (const key of ['autoAttack', 'autoSkills', 'autoFenda', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).addEventListener('change', () => action({ type: 'toggle', key, value: $(key).checked }));
   $('autoHeal').onchange = () => action({ type: 'toggle', key: 'autoHeal', value: $('autoHeal').checked });
   $('autoHealExtra').onchange = () => action({type:'toggle',key:'autoHealExtra',value:$('autoHealExtra').value===REGENERACAO_NAMEKUSEIJIN.id});
   for (const key of ['healThreshold', 'healExtraThreshold', 'kiThreshold', 'energyPotionThreshold', 'seedThreshold']) $(key).onchange = () => {

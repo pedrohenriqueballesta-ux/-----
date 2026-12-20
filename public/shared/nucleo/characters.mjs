@@ -476,6 +476,8 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     bestiarioAcompanhado: idDeFichaBestiarioValido(saved?.bestiarioAcompanhado) ? saved.bestiarioAcompanhado : null,
     treinamento,
     autoAttack: false, autoSkills: false, autoHunt: false, targetId: null,
+    // Entrar na Fenda Dimensional no Auto Hunt: escolha do jogador, de propósito fora do save (sempre começa desmarcada).
+    autoFenda: false,
     comboAutoHunt: validarCombo(saved?.comboAutoHunt, vocacao.id),
     hotkeysConsumiveis:hotkeys,barraPersonalizada,barraKameManual,barraTecnicas:barraSalva,
     lootIgnorado: lootIgnoradoValido(saved?.lootIgnorado),
