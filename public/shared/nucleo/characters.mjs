@@ -6,13 +6,13 @@ import { restaurarCreditoTreinoChefes, restaurarTreinamento } from '../tecnicas/
 import { importarAbatesBoss, restaurarBosstiario } from '../sistemas/bosstiario.mjs';
 import { bonusAtributosTreino } from '../tecnicas/treinamento-config.mjs';
 import { FORMAS_BOO, FORMAS_PICCOLO } from '../tecnicas/formas.mjs';
-import { DURACAO_EXTENSOR, ITENS_PREMIUM } from '../sistemas/itens-premium.mjs';
+import { DURACAO_EXTENSOR, ITENS_PREMIUM, extensorValido, pocaoXpValida } from '../sistemas/itens-premium.mjs';
 import { restaurarBonusPremium } from '../sistemas/bonus-premium.mjs';
 import { CONSUMIVEIS_LOOT } from '../tecnicas/consumiveis-loot.mjs';
 import { NOVOS_ITENS, SET_INICIAL } from '../sistemas/catalogo-itens.mjs';
 import {montariaValida} from '../sistemas/montarias.mjs';
 import {restaurarBattlePass} from '../sistemas/battle-pass.mjs';
-import {hotkeysConsumiveisValidas} from '../tecnicas/consumiveis-hotkeys.mjs';
+import {comidaValida,hotkeysConsumiveisValidas} from '../tecnicas/consumiveis-hotkeys.mjs';
 import { validarCombo } from '../tecnicas/combo-auto-hunt.mjs';
 import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../tecnicas/barra-tecnicas.mjs';
 import {vocacaoDoPersonagem} from '../sistemas/vocacoes.mjs';
@@ -99,7 +99,8 @@ export function atualizarAtributosEquipamento(p) {
 
 
 export function bonusDoExtensor(p) {
-  return ITENS_PREMIUM[p.equipamentos.mochila]?.bonusCapacidade ?? 0;
+  const id = p.bonusPremium?.extensor?.id;
+  return extensorValido(id) ? ITENS_PREMIUM[id].bonusCapacidade : 0;
 }
 
 export function atualizarCapacidade(p) {
@@ -119,12 +120,11 @@ export function reterCapacidadeDoExtensor(p) {
   p.bonusPremium.capacidadeRetida = Math.max(p.bonusPremium.capacidadeRetida, capacidade);
 }
 
+// Fim do extensor: a capacidade que ele dava fica retida (ninguém perde o que já carrega) e o efeito some.
 export function encerrarExtensor(p) {
-  const id = p.equipamentos.mochila;
-  if (id) {
+  if (p.bonusPremium.extensor) {
     reterCapacidadeDoExtensor(p);
-    delete p.equipamentos.mochila;
-    delete p.bonusPremium.extensores[id];
+    p.bonusPremium.extensor = null;
   }
   atualizarCapacidade(p);
 }
@@ -389,12 +389,15 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     for (const [slot, id] of Object.entries(SET_INICIAL)) equipamentos[slot] ??= id;
   }
   const bonusPremium = restaurarBonusPremium(saved?.bonusPremium);
-  if ([10, 20].includes(saved?.bonusPremium?.capacidade) && !equipamentos.mochila) {
-    equipamentos.mochila = 'extensor-mochila-' + saved.bonusPremium.capacidade;
-  }
-  if (equipamentos.mochila) bonusPremium.extensores[equipamentos.mochila] ??= DURACAO_EXTENSOR;
-  for (const id of Object.keys(bonusPremium.extensores)) {
-    if (equipamentos.mochila !== id && !inventory[id]) delete bonusPremium.extensores[id];
+  // O extensor deixou de ser equipamento em 20/12/2026. Lê o save original (o filtro de encaixes acima já
+  // descartou o extensor equipado): o que estava no encaixe vira efeito ativo com o tempo que restava, e o
+  // formato mais antigo (bonusPremium.capacidade) vira efeito inteiro. Os guardados na mochila seguem como itens.
+  const capacidadeLegada = saved?.bonusPremium?.capacidade;
+  const extensorEquipado = [saved?.equipamentos?.mochila, [10, 20].includes(capacidadeLegada) ? 'extensor-mochila-' + capacidadeLegada : null]
+    .find(extensorValido);
+  if (extensorEquipado && !bonusPremium.extensor) {
+    const resto = saved.bonusPremium?.extensores?.[extensorEquipado];
+    bonusPremium.extensor = { id: extensorEquipado, segundos: Number.isFinite(resto) && resto > 0 ? Math.min(DURACAO_EXTENSOR, resto) : DURACAO_EXTENSOR };
   }
   const treinamento = restaurarTreinamento(saved?.treinamento);
   const proficiencia = restaurarProficiencia(saved?.proficiencia);
@@ -478,6 +481,10 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     autoAttack: false, autoSkills: false, autoHunt: false, targetId: null,
     // Entrar na Fenda Dimensional no Auto Hunt: escolha do jogador, de propósito fora do save (sempre começa desmarcada).
     autoFenda: false,
+    // Aba Consumíveis do Auto Hunt (20/12/2026): itens pagos só gastam com a opção marcada (começa desligada).
+    autoPocaoXp: saved?.autoPocaoXp === true, pocaoXpAuto: pocaoXpValida(saved?.pocaoXpAuto) ? saved.pocaoXpAuto : null,
+    autoExtensor: saved?.autoExtensor === true, extensorAuto: extensorValido(saved?.extensorAuto) ? saved.extensorAuto : null,
+    comidaEscolhida: comidaValida(saved?.comidaEscolhida) ? saved.comidaEscolhida : null,
     comboAutoHunt: validarCombo(saved?.comboAutoHunt, vocacao.id),
     hotkeysConsumiveis:hotkeys,barraPersonalizada,barraKameManual,barraTecnicas:barraSalva,
     lootIgnorado: lootIgnoradoValido(saved?.lootIgnorado),
@@ -534,6 +541,7 @@ export function exportPlayer(p) {
     lootIgnorado: lootIgnoradoValido(p.lootIgnorado),
     hotkeysConsumiveis:hotkeysConsumiveisValidas(p.hotkeysConsumiveis,p.seedSelected),barraPersonalizada:!!p.barraPersonalizada,barraKameManual:!!p.barraKameManual,barraTecnicas:barraValida(p.barraTecnicas),inventory: p.inventory, equipamentos: { ...p.equipamentos }, setInicialProcessado: true, slots: p.slots, kills: p.kills, bossKills: p.bossKills,
     foodUntil: p.foodUntil, foodId: p.foodId, seedReady: p.seedReady, kiReady: p.kiReady,
+    autoPocaoXp: p.autoPocaoXp, pocaoXpAuto: p.pocaoXpAuto, autoExtensor: p.autoExtensor, extensorAuto: p.extensorAuto, comidaEscolhida: p.comidaEscolhida,
     healReady: p.healReady, autoHeal: p.autoHeal, healThreshold: p.healThreshold,
     autoHealExtra: p.autoHealExtra, healExtraThreshold: p.healExtraThreshold,
     kiThreshold: p.kiThreshold, energyPotionThreshold: p.energyPotionThreshold, seedThreshold: p.seedThreshold, seedSelected: p.seedSelected,

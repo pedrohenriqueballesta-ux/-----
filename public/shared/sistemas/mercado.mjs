@@ -11,8 +11,7 @@ export const produtoMarket = id => id === ZENI_DOURADO_MARKET ? MOEDA_MARKET
  : Object.hasOwn(ITENS_NEGOCIAVEIS, id) ? ITENS_NEGOCIAVEIS[id] : null;
 export function quantidadeAnunciavel(p, item, origem) {
  if (origem === 'entrega') return p.entregasPremium?.[item] || 0;
- const parcialmenteUsado = p.bonusPremium?.extensores?.[item] && p.equipamentos?.mochila !== item ? 1 : 0;
- return Math.max(0, (p.inventory[item] || 0) - parcialmenteUsado);
+ return p.inventory[item] || 0;
 }
 const falha=reason=>({ok:false,reason});
 const inteiro=(n,max)=>Number.isSafeInteger(n)&&n>=1&&n<=max;

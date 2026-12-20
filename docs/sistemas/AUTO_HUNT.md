@@ -73,3 +73,17 @@ Conferência visual com captura ainda pendente por indisponibilidade do acesso a
 navegador nesta sessão. Servidor reiniciado para teste do usuário.
 Usuário revisou e aprovou o painel móvel, autorizando o commit em 07/11/2026.
 Push e merge aguardam autorização.
+
+## Aba Consumíveis (20/12/2026)
+
+Terceira aba do bloco de técnicas, ao lado de Combo e Buff. Cada escolha vale na hora (o botão de salvar só aparece
+nas abas Combo e Buff).
+
+- **Poção de XP automática** e **Extensor de mochila automático**: o jogador marca a opção e escolhe qual item usar
+  numa lista que mostra só o que há na mochila, com a quantidade. Quando o efeito atual acaba, o Auto Hunt usa uma
+  unidade do item escolhido. Itens pagos: só gastam conectado, vivo, dentro de uma hunt, fora do God Mode e com a
+  opção marcada; nunca com outro efeito do mesmo tipo ativo. As opções começam desligadas e persistem no save.
+- **Comida automática** saiu de Recuperação para esta aba. O botão abre uma janela com "Automática" e as comidas da
+  mochila (ícone, efeito e quantidade). A escolhida é usada com 90% de HP ou 70% de Ki (ou menos); se acabar, a ordem
+  automática assume e o jogo avisa uma vez.
+- O texto de cada opção mostra o efeito ativo e o tempo restante, ou avisa quando o item escolhido acabou.

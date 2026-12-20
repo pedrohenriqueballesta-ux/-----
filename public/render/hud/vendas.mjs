@@ -144,7 +144,7 @@ export function instalarVendas({janela,obterEstado,acao,avisar}){
  const lista=criar('div',null,'mercado-lista'),avisoLista=criar('p','Carregando mercado…','venda-nota');avisoLista.setAttribute('role','status');market.append(saldoBox,abrirAnuncio,nota,barra,avisoLista,lista);
  let selecionado=null, assinaturaMarket='';
  const selecaoMarket=s=>{
-  const inventario={...s, entregasPremium:s.mercado?.entregasPremium, bonusPremium:{extensores:s.mercado?.extensores}};
+  const inventario={...s, entregasPremium:s.mercado?.entregasPremium};
   const entradas=[{id:ZENI_DOURADO_MARKET, origem:'carteira', estoque:s.mercado?.saldoPremium ?? 0}];
   for (const origem of ['mochila','entrega']) {
    for (const meta of itens) {

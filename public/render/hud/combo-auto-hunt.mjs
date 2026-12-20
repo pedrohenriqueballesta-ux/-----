@@ -19,6 +19,10 @@ export function instalarComboAutoHunt(painel, enviar) {
       b.setAttribute('aria-pressed', String(ativa));
       document.getElementById(b.getAttribute('aria-controls')).hidden = !ativa;
     }
+    // Na aba Consumíveis cada escolha já vale na hora; o botão de salvar é só do combo e do buff.
+    const consumiveis = aba.getAttribute('aria-controls') === 'autoConsumiveisAba';
+    painel.querySelector('#autoComboForm [type=submit]').hidden = consumiveis;
+    painel.querySelector('#autoComboEstado').hidden = consumiveis;
   };
   const form = painel.querySelector('#autoComboForm');
   const lista = form.querySelector('#autoComboOrdem');

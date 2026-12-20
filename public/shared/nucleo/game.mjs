@@ -11,7 +11,7 @@ import { PREY } from '../sistemas/prey-config.mjs';
 import { aplicarCabeca, chanceEfeito, EFEITOS_FORJA } from '../sistemas/forja-efeitos.mjs';
 import {bonusBoss, lootElegivelBoss, spawnElegivelBoss} from '../sistemas/bosstiario.mjs';
 import { CONSUMIVEIS_LOOT, RECUPERACAO_POCAO } from '../tecnicas/consumiveis-loot.mjs';
-import {consumivelValido,acaoConsumivel,escolherComidaAutomatica} from '../tecnicas/consumiveis-hotkeys.mjs';
+import {consumivelValido,acaoConsumivel,escolherComidaAutomatica,comidaValida} from '../tecnicas/consumiveis-hotkeys.mjs';
 import {registrar as analisar, resumo as resumoHunt, novaSessao, registrarEncontro} from '../sistemas/hunt-analyzer.mjs';
 import {preferenciasValidas} from '../sistemas/preferencias.mjs';
 import {perfilPersonagem} from '../sistemas/perfil.mjs';
@@ -32,7 +32,7 @@ import { tecnicaPorId, nivelRajadaKi } from '../tecnicas/barra-tecnicas.mjs';
 import { CONFIG, OBSTACLES, PLANETS, RAIO_PORTAL, SALA_TREINO, SALA_SELO, idSalaSelo, areaPorId, lugar, mercadorPerto, naZonaSegura, pontoNaZonaSegura, portaisNoLugar, zonaSeguraDaHunt } from './config.mjs';
 import { entrarNaSalaTreino, sairDaSalaTreino, estadoSalaTreino, registrarDanoDaSala, registrarTecnicaDaSala } from '../sistemas/sala-treino.mjs';
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
-import { statsFor, fatorArma, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, reterCapacidadeDoExtensor, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
+import { statsFor, fatorArma, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, multiplicadorDaForma, danoDaFormaPiccolo, formaValidaPiccolo, POTENCIAL_PICCOLO, ORANGE_PICCOLO } from '../tecnicas/formas.mjs';
 import { kiPermiteCombo, validarCombo, RAIO_MOBS_COMBO, ehDefensiva } from '../tecnicas/combo-auto-hunt.mjs';
 import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../tecnicas/barra-tecnicas.mjs';
@@ -68,8 +68,8 @@ import { GENKI } from '../tecnicas/genki.mjs';
 import { duracaoBarreira } from '../tecnicas/barreira-ki.mjs';
 import { RYUKEN, usaRyuken, danoRyuken, estaNaBaseDoRyuken } from '../tecnicas/ryuken.mjs';
 import { fatorCombateAleatorio, variarExperiencia } from '../tecnicas/variacao-combate.mjs';
-import { DURACAO_EXTENSOR, ITENS_PREMIUM } from '../sistemas/itens-premium.mjs';
-import { avancarPocaoXp, bonusXpPremium, DURACAO_POCAO_XP } from '../sistemas/bonus-premium.mjs';
+import { DURACAO_EXTENSOR, ITENS_PREMIUM, consumivelPremium, extensorValido, pocaoXpValida } from '../sistemas/itens-premium.mjs';
+import { avancarPocaoXp, bonusXpPremium, DURACAO_POCAO_XP, pocaoXpEmUso } from '../sistemas/bonus-premium.mjs';
 import { fatorDanoDaHunt, progressoAposMorte, xpAjustadoPorNivel } from '../sistemas/progressao.mjs';
 import { taxasRegeneracao } from '../sistemas/regeneracao.mjs';
 
@@ -563,11 +563,6 @@ export class Game {
     const resultado = this.processarAcao(id, data, carteiraPremium);
     const p = this.players.get(id);
     if (resultado.ok && p?.bonusPremium.capacidadeRetida) atualizarCapacidade(p);
-    if (resultado.ok && data.type === 'descartarSlot') {
-      for (const item of Object.keys(p.bonusPremium.extensores)) {
-        if (p.equipamentos.mochila !== item && !p.inventory[item]) delete p.bonusPremium.extensores[item];
-      }
-    }
     return resultado;
   }
   processarAcao(id, data, carteiraPremium) {
@@ -730,8 +725,16 @@ export class Game {
     if (kind === 'toggle') {
       if (data.key === 'autoHealExtra') {
         if (!tecnicaDaVocacao('skill:'+REGENERACAO_NAMEKUSEIJIN.id,p.vocacao) || typeof data.value !== 'boolean') return { ok:false };
-      } else if (!['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed', 'autoHeal', 'autoFenda'].includes(data.key)) return { ok: false };
+      } else if (!['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed', 'autoHeal', 'autoFenda', 'autoPocaoXp', 'autoExtensor'].includes(data.key)) return { ok: false };
       p[data.key] = Boolean(data.value); return { ok: true };
+    }
+    // Aba Consumíveis do Auto Hunt: qual poção de XP, extensor ou comida usar (null = nenhum / comida automática).
+    if (kind === 'escolherConsumivelAuto') {
+      const campos = { pocaoXp: ['pocaoXpAuto', pocaoXpValida], extensor: ['extensorAuto', extensorValido], comida: ['comidaEscolhida', comidaValida] };
+      const campo = Object.hasOwn(campos, data.campo) ? campos[data.campo] : null;
+      if (!campo || (data.item !== null && !campo[1](data.item))) return { ok: false };
+      p[campo[0]] = data.item; if (data.campo === 'comida') p.avisoComidaEscolhida = false;
+      return { ok: true };
     }
     if (kind === 'godmode') {
       aplicarGodmode(p, !p.godmode);
@@ -815,7 +818,7 @@ export class Game {
     }
     if (kind === 'selectSeed' && CONFIG.seedPotencies.includes(Number(data.potency))) { p.seedSelected = Number(data.potency); return { ok: true }; }
     if (kind === 'usarConsumivel') {
-      if (Object.hasOwn(ITENS_PREMIUM, data.item) && ITENS_PREMIUM[data.item].bonusXp) return this.usarItemPremium(p, ITENS_PREMIUM[data.item]);
+      if (consumivelPremium(data.item)) return this.usarItemPremium(p, ITENS_PREMIUM[data.item]);
       const item = Object.hasOwn(CONSUMIVEIS_LOOT, data.item) ? CONSUMIVEIS_LOOT[data.item] : null;
       if (!item) return this.reject(p, 'Consumível inválido.');
       return item.tipo === 'comida' ? this.useFood(p, data.item) : this.usePotion(p, data.item);
@@ -906,27 +909,35 @@ export class Game {
     if (anterior && (inventory[anterior] > 99999 || bagWeight(inventory) > p.stats.capacity + 0.0001 ||
       !novoLayout.some(pilha => pilha?.item === anterior)))
       return this.reject(p, 'Libere espaço na mochila para retirar o equipamento.');
-    if (slot === 'mochila' && anterior) reterCapacidadeDoExtensor(p);
     Object.assign(p.inventory, inventory);
     p.slots = novoLayout;
     if (id) p.equipamentos[slot] = id;
     else delete p.equipamentos[slot];
     atualizarAtributosEquipamento(p);
-    if (slot === 'mochila') {
-      if (id) p.bonusPremium.extensores[id] ??= DURACAO_EXTENSOR;
-      atualizarCapacidade(p);
-      return { ok: true, itemPremium: true };
-    }
     return { ok: true };
   }
+  // Item pago: confere, desconta 1 da mochila e ativa no mesmo passo síncrono do servidor. Nunca gasta com
+  // outro efeito do mesmo tipo ativo (decisão de 20/12/2026: um extensor por vez, como a poção de XP).
   usarItemPremium(p, item) {
+    if (!consumivelPremium(item?.id)) return this.reject(p, 'Item inválido.');
     if (!(p.inventory[item.id] > 0)) return this.reject(p, 'Você não tem este item na mochila.');
     if (item.bonusXp && p.bonusPremium.xp) return this.reject(p, 'Aguarde a poção de XP atual terminar.');
+    if (item.bonusCapacidade && p.bonusPremium.extensor) return this.reject(p, 'Aguarde o extensor de mochila atual terminar.');
     p.inventory[item.id]--;
     reconciliarSlots(p);
-    p.bonusPremium.xp = { percentual: item.bonusXp, segundos: DURACAO_POCAO_XP };
+    if (item.bonusXp) p.bonusPremium.xp = { percentual: item.bonusXp, segundos: DURACAO_POCAO_XP };
+    else { p.bonusPremium.extensor = { id: item.id, segundos: DURACAO_EXTENSOR }; atualizarCapacidade(p); }
     this.notify(p, item.nome + ' ativado.');
     return { ok: true, itemPremium: true };
+  }
+  // Aba Consumíveis do Auto Hunt: renova a poção de XP e o extensor escolhidos quando o efeito acaba. Só gasta
+  // quando o tempo do item corre de verdade: conectado, vivo, dentro de uma hunt e fora do God Mode.
+  usarConsumiveisPagosAutomaticos(p) {
+    if (!p.autoHunt || !pocaoXpEmUso(p)) return;
+    if (p.autoPocaoXp && !p.bonusPremium.xp && pocaoXpValida(p.pocaoXpAuto) && p.inventory[p.pocaoXpAuto] > 0)
+      this.usarItemPremium(p, ITENS_PREMIUM[p.pocaoXpAuto]);
+    if (p.autoExtensor && !p.bonusPremium.extensor && extensorValido(p.extensorAuto) && p.inventory[p.extensorAuto] > 0)
+      this.usarItemPremium(p, ITENS_PREMIUM[p.extensorAuto]);
   }
   useFood(p, id = 'food') {
     const duracao = id === 'food' ? CONFIG.foodDuration : CONSUMIVEIS_LOOT[id].duracao;
@@ -1838,10 +1849,11 @@ export class Game {
     if (!p.salaTreino) analisar(p,'segundos',dt);
     p.moving = false;
     if (!p.connected) { this.sairDaSalaTreino(p); this.sairDaSalaSelo(p); this.limparEfeitosFormaPiccolo(p); if (p.charge?.booTecnica || p.charge?.bigBangAttack || p.charge?.chocolateBeam || p.charge?.booKi || p.charge?.booSoco || p.charge?.piccoloBasico || p.charge?.makankosappo || p.charge?.mysticAttack || p.charge?.regeneracaoNamekuseijin || p.charge?.granadaPiccolo) p.charge = null; p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); return; }
-    const extensor = p.equipamentos.mochila;
-    if (extensor && p.bonusPremium.extensores[extensor] !== undefined) {
-      p.bonusPremium.extensores[extensor] -= dt;
-      if (p.bonusPremium.extensores[extensor] <= 0) {
+    // Extensor ativo: o tempo corre só online (como quando era equipamento).
+    const extensor = p.bonusPremium.extensor;
+    if (extensor) {
+      extensor.segundos -= dt;
+      if (extensor.segundos <= 0) {
         encerrarExtensor(p);
         this.notify(p, 'O extensor da mochila expirou.');
       }
@@ -2045,9 +2057,16 @@ export class Game {
     }
     if (p.autoHunt && p.autoSeed && p.hp / p.stats.hp < p.seedThreshold / 100 && p.inventory['seed' + p.seedSelected] > 0 && this.time >= p.seedReady) this.useSeed(p, p.seedSelected);
     if (p.autoHunt && p.autoFood && p.foodUntil <= this.time) {
-      const comida = escolherComidaAutomatica(p);
+      const comida = escolherComidaAutomatica(p), escolhida = p.comidaEscolhida;
+      // A escolhida acabou e a automática pegou outra: avisa uma vez (volta a avisar se ela reaparecer e acabar).
+      if (escolhida && p.inventory[escolhida] > 0) p.avisoComidaEscolhida = false;
+      else if (escolhida && comida && !p.avisoComidaEscolhida) {
+        p.avisoComidaEscolhida = true;
+        this.notify(p, ITENS_NEGOCIAVEIS[escolhida].nome + ' acabou: a comida automática vai escolher outra da mochila.');
+      }
       if (comida) this.useFood(p, comida);
     }
+    this.usarConsumiveisPagosAutomaticos(p);
     if (p.bonusPremium.capacidadeRetida) atualizarCapacidade(p);
     const combo = p.comboAutoHunt;
     const conjurandoCombo = combo && (p.ryuken || this.genkiCharges.some(g => g.owner === p.id));
@@ -3170,7 +3189,7 @@ export class Game {
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
-        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorRestante: self.bonusPremium.extensores[self.equipamentos.mochila] ?? 0,
+        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorAtivo: self.bonusPremium.extensor ? { ...self.bonusPremium.extensor } : null, pocaoXpAtiva: self.bonusPremium.xp ? { ...self.bonusPremium.xp, pausada: !pocaoXpEmUso(self) } : null,
         autoAttack: self.autoAttack, autoSkills: self.autoSkills, autoHunt: self.autoHunt, autoFenda: self.autoFenda, comboAutoHunt: self.comboAutoHunt,
         autoHeal: self.autoHeal, healThreshold: self.healThreshold,
         autoHealExtra: self.autoHealExtra, healExtraThreshold: self.healExtraThreshold,
@@ -3178,7 +3197,7 @@ export class Game {
         cura: { ...curaPorNivel(self.level), custo: custoTreinado(self, 'heal', curaPorNivel(self.level).custo),
           percentual: curaPorNivel(self.level).percentual * fatorTreinamento(self, 'heal', 'cura'),
           cooldown: CURA.cooldown * fatorTreinamento(self, 'heal', 'recarga'), remaining: Math.max(0, self.healReady - this.time) },
-        autoFood: self.autoFood, autoKi: self.autoKi, autoEnergyPotion: self.autoEnergyPotion, autoSeed: self.autoSeed, targetId: self.targetId,
+        autoFood: self.autoFood, autoPocaoXp: self.autoPocaoXp, pocaoXpAuto: self.pocaoXpAuto, autoExtensor: self.autoExtensor, extensorAuto: self.extensorAuto, comidaEscolhida: self.comidaEscolhida, autoKi: self.autoKi, autoEnergyPotion: self.autoEnergyPotion, autoSeed: self.autoSeed, targetId: self.targetId,
         foodId: self.foodId, foodRemaining: Math.max(0, self.foodUntil - this.time), seedRemaining: Math.max(0, self.seedReady - this.time),
         kiRemaining: Math.max(0, self.kiReady - this.time), shotRemaining: Math.max(0, self.shotReady - this.time), basicRemaining: Math.max(0, self.basicReady - this.time), seedSelected: self.seedSelected,
         ...Object.fromEntries(Object.keys(TECNICAS_BOO).map(id => [id + 'Remaining', Math.max(0, (self[id + 'Ready'] || 0) - this.time)])),
@@ -3193,7 +3212,7 @@ export class Game {
         barrierRemaining: Math.max(0, self.barrierReady - this.time), barrierActive: this.time < self.barrierUntil,
         genkiRemaining: Math.max(0, self.genkiReady - this.time), transformRemaining: self.forma === 'gogeta' ? Math.max(0, self.formaAte - this.time) : 0,
         ryukenRemaining: Math.max(0, (self.ryukenReady || 0) - this.time),
-        novidades: self.novidades.map(n => ({...n})), mercado:{...this.mercado.resumo(self),saldoPremium,pertoDoMercador:Boolean(mercadorPerto(self)),entregasPremium:{...self.entregasPremium},extensores:{...self.bonusPremium.extensores}},
+        novidades: self.novidades.map(n => ({...n})), mercado:{...this.mercado.resumo(self),saldoPremium,pertoDoMercador:Boolean(mercadorPerto(self)),entregasPremium:{...self.entregasPremium}},
         bestiarioRevisao: self.bestiarioRevisao, bosstiarioVersao:self.bosstiario.versao,
         treinamentoVersao: self.treinamento.versao, treinamentoNivel: self.levelReal ?? self.level,
         treinamentoZonaSegura: podeRedistribuir(self),

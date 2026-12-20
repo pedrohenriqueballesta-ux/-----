@@ -14,6 +14,7 @@ import {instalarBattlePass} from '../render/hud/battle-pass-hud.mjs';
 import {instalarBarraTecnicas,atualizarBarraTecnicas} from '../render/hud/barra-tecnicas-hud.mjs';
 import { atualizarContadorRecarga, recargaConsumivel } from '../render/hud/recargas-hud.mjs';
 import { instalarComboAutoHunt } from '../render/hud/combo-auto-hunt.mjs';
+import { instalarConsumiveisAutoHunt } from '../render/hud/consumiveis-auto-hunt.mjs';
 import {atualizarHuntAnalyzer,instalarHuntAnalyzer} from '../render/hud/hunt-analyzer.mjs';
 import {instalarJanelasHud} from '../render/hud/janelas-hud.mjs';
 import {instalarAbasHud} from '../render/hud/abas-hud.mjs';
@@ -39,7 +40,7 @@ import { instalarGodmodeHud } from '../render/hud/godmode-hud.mjs';
 import { instalarPainelMovel, instalarArrasto, limitarPosicaoPainel } from '../render/hud/painel-movel.mjs';
 
 let atualizarDetalhes = () => {};
-let atualizarComboAutoHunt;
+let atualizarComboAutoHunt, atualizarConsumiveisAutoHunt;
 let novidadesHud = null;
 let bestiarioHud = null;
 let atualizarSalaTreinoHud = null;
@@ -188,7 +189,7 @@ export function atualizarHud(snapshot, playerId) {
     ...(s.stats.vidaPercentual ? [['Vida do personagem (equip.)', '+' + (s.stats.vidaPercentual * 100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%']] : []),
     ...(s.stats.reducaoRecarga ? [['Recarga das técnicas', '−' + (s.stats.reducaoRecarga * 100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%']] : []), ['Cura / comida', s.stats.healing.toFixed(2) + '×'], ['Mochila', s.stats.capacity.toFixed(1) + ' kg'], ['Sorte para Cristal Azul', Math.round(s.stats.lootChance * 100) + '%'], ['Movimento', Math.round(s.stats.mobility)]];
   $('stats').replaceChildren(...stats.map(pair => { const div = document.createElement('div'); div.className = 'stat'; const label = document.createElement('span'), value = document.createElement('b'); label.textContent = pair[0]; value.textContent = pair[1]; div.append(label, value); return div; }));
-  for (const key of ['autoAttack', 'autoSkills', 'autoFenda', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).checked = s[key];
+  for (const key of ['autoAttack', 'autoSkills', 'autoFenda', 'autoFood', 'autoPocaoXp', 'autoExtensor', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).checked = s[key];
   $('autoHeal').checked = s.autoHeal;
   const curaExtra = REGENERACAO_NAMEKUSEIJIN;
   $('autoHealExtraOpcao').hidden = !tecnicaDaVocacao('skill:'+curaExtra.id,s.vocacao);
@@ -197,6 +198,7 @@ export function atualizarHud(snapshot, playerId) {
   if (s.autoHealExtra) $('autoHealExtraNota').textContent = s.level<curaExtra.nivel ? 'Disponível a partir do nível '+curaExtra.nivel+'.'
     : 'Usada primeiro quando as duas curas atingem o limite de HP.';
   atualizarComboAutoHunt?.(s, snapshot.selfId);
+  atualizarConsumiveisAutoHunt?.(s);
   for (const key of ['healThreshold', 'healExtraThreshold', 'kiThreshold', 'energyPotionThreshold', 'seedThreshold']) {
     if (document.activeElement !== $(key)) $(key).value = s[key];
   }
@@ -383,7 +385,7 @@ function montarMochila() {
     slot.dataset.equipNome = nome;
     img.draggable = false;
     slot.ondragstart = e => {
-      if (!slot.dataset.equipItem) { e.preventDefault(); return; }
+      if (!slot.dataset.equipItem || id === 'mochila') { e.preventDefault(); return; }
       arrastandoSlot = true;
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('application/x-dbi-vestido', id);
@@ -422,9 +424,10 @@ function atualizarMochila(s) {
   $('mochilaPesoBarra').parentElement?.classList.toggle('cheia', pesoCheio);
   $('mochilaZeni').textContent = integer(s.zeni);
   for (const slot of $('mochilaEquip').querySelectorAll('[data-equip-slot]')) {
-    const id = slot.dataset.equipSlot, item = ITENS_NEGOCIAVEIS[s.equipamentos?.[id]];
+    // O encaixe de mochila mostra o extensor ATIVO (consumível desde 20/12/2026): só exibe, não se arrasta.
+    const id = slot.dataset.equipSlot, item = ITENS_NEGOCIAVEIS[id === 'mochila' ? s.extensorAtivo?.id : s.equipamentos?.[id]];
     if (id === 'mochila') {
-      const restante = Math.ceil(s.extensorRestante || 0);
+      const restante = Math.ceil(s.extensorAtivo?.segundos || 0);
       const contador = slot.querySelector('.extensor-contador');
       if (restante) {
         const etiqueta = contador ?? document.createElement('span');
@@ -446,10 +449,10 @@ function atualizarMochila(s) {
     slot.querySelector('img, canvas').replaceWith(imagem);
     slot.querySelector('.tier-selo')?.remove();
     if (item?.tier) { const selo = document.createElement('small'); selo.className = 'tier-selo'; selo.textContent = 'T' + item.tier; slot.append(selo); }
-    slot.draggable = Boolean(item);
+    slot.draggable = Boolean(item) && id !== 'mochila';
     if (item) slot.removeAttribute('title');
-    else slot.title = slot.dataset.equipNome + ' (vazio)';
-    slot.setAttribute('aria-label', item ? item.nome + ' · arraste para a mochila' : slot.title);
+    else slot.title = id === 'mochila' ? 'Extensor de mochila (nenhum ativo · use pela mochila)' : slot.dataset.equipNome + ' (vazio)';
+    slot.setAttribute('aria-label', item ? item.nome + (id === 'mochila' ? ' · ativo' : ' · arraste para a mochila') : slot.title);
   }
   // A grade desenha os ESPAÇOS por índice (s.slots): cada item fica onde o jogador o deixou. A aba só mostra
   // os espaços do tipo filtrado; os demais ocupados ficam ocultos (não recebem arrasto, para não esconder item).
@@ -717,6 +720,7 @@ export function ligarHud(contexto) {
     if (b) action({ type: 'autoloot', item: b.dataset.autolootRecolher, recolher: true });
   });
   atualizarComboAutoHunt = instalarComboAutoHunt($('autoHuntDialog'), dados => ctx.api('action', dados));
+  atualizarConsumiveisAutoHunt = instalarConsumiveisAutoHunt($('autoHuntDialog'), dados => ctx.api('action', dados));
   abasHud=instalarAbasHud(ctx,{autoHunt:alternarAutoHunt,avisar:notify,abrirTreinamento:tecnica=>bestiarioHud.abrirTreinamento(tecnica)});
   atualizarDetalhes = instalarDetalhesHabilidades();
   novidadesHud = instalarNovidadesHud(action);
@@ -759,7 +763,7 @@ export function ligarHud(contexto) {
   $('chatInput').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') $('chatInput').blur(); });
   // Ataque e técnicas automáticos (a caça automática é o botão quickHunt).
   for (const btn of document.querySelectorAll('[data-toggle]')) btn.onclick = () => action({ type: 'toggle', key: btn.dataset.toggle, value: !ctx.snapshot()?.self?.[btn.dataset.toggle] });
-  for (const key of ['autoAttack', 'autoSkills', 'autoFenda', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).addEventListener('change', () => action({ type: 'toggle', key, value: $(key).checked }));
+  for (const key of ['autoAttack', 'autoSkills', 'autoFenda', 'autoFood', 'autoPocaoXp', 'autoExtensor', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).addEventListener('change', () => action({ type: 'toggle', key, value: $(key).checked }));
   $('autoHeal').onchange = () => action({ type: 'toggle', key: 'autoHeal', value: $('autoHeal').checked });
   $('autoHealExtra').onchange = () => action({type:'toggle',key:'autoHealExtra',value:$('autoHealExtra').value===REGENERACAO_NAMEKUSEIJIN.id});
   for (const key of ['healThreshold', 'healExtraThreshold', 'kiThreshold', 'energyPotionThreshold', 'seedThreshold']) $(key).onchange = () => {

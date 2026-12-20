@@ -93,13 +93,15 @@ test('Store entrega sem ativar, confirma uma vez e valida efeitos apenas no uso'
   comprar('extensor-mochila-10');
   comprar('extensor-mochila-20');
   assert.equal(p.stats.capacity, capacidade);
-  assert.equal(usar('extensor-mochila-10').ok, false);
-  assert.ok(g.action(p.id, { type: 'equiparItem', item: 'extensor-mochila-10', slot: 'mochila' }).ok);
+  // Consumível desde 20/12/2026: não equipa mais, gasta ao usar e só um fica ativo.
+  assert.equal(g.action(p.id, { type: 'equiparItem', item: 'extensor-mochila-10', slot: 'mochila' }).ok, false);
+  assert.ok(usar('extensor-mochila-10').ok);
+  assert.equal(p.inventory['extensor-mochila-10'] || 0, 0);
   assert.equal(p.stats.capacity, capacidade * 1.1);
-  assert.ok(g.action(p.id, { type: 'equiparItem', item: 'extensor-mochila-20', slot: 'mochila' }).ok);
-  assert.equal(p.inventory['extensor-mochila-10'], 1);
+  assert.equal(usar('extensor-mochila-20').ok, false);
+  assert.equal(p.inventory['extensor-mochila-20'], 1);
   g.awardXp(p, 10000);
-  assert.equal(p.stats.capacity, statsFor(p.level, p.vocacao).capacity * 1.2);
+  assert.equal(p.stats.capacity, statsFor(p.level, p.vocacao).capacity * 1.1);
   assert.ok(g.action(p.id, { type: 'godmode' }).ok);
   assert.ok(g.action(p.id, { type: 'godmode' }).ok);
   const salvo = g.addPlayer('salvo', 'Teste', JSON.parse(JSON.stringify(g.exportPlayer(p))));
@@ -140,9 +142,10 @@ test('comprador pode negociar um item inativo no Market e usar o item recebido',
   assert.ok(anuncio.ok, anuncio.reason);
   assert.equal(g.action(p.id, { type: 'usarConsumivel', item }).ok, false);
   assert.ok(g.action(outro.id, { type: 'mercadoComprar', id: anuncio.id, quantidade: 1 }).ok);
-  assert.ok(g.action(outro.id, { type: 'equiparItem', item }).ok);
-  assert.equal(outro.equipamentos.mochila, item);
-  assert.equal(p.equipamentos.mochila, undefined);
+  assert.ok(g.action(outro.id, { type: 'usarConsumivel', item }).ok);
+  assert.equal(outro.bonusPremium.extensor.id, item);
+  assert.equal(outro.inventory[item] || 0, 0);
+  assert.equal(p.bonusPremium.extensor, null);
 });
 
 test('limpeza de efeitos exige ambiente de desenvolvimento e God Mode e preserva os itens guardados', () => {
@@ -150,7 +153,7 @@ test('limpeza de efeitos exige ambiente de desenvolvimento e God Mode e preserva
   const usar = item => g.action(p.id, { type: 'usarConsumivel', item });
   comprar('vip-15');
   comprar('pocao-xp-15'); assert.ok(usar('pocao-xp-15').ok);
-  comprar('extensor-mochila-20'); assert.ok(g.action(p.id, { type: 'equiparItem', item: 'extensor-mochila-20' }).ok);
+  comprar('extensor-mochila-20'); assert.ok(usar('extensor-mochila-20').ok);
   comprar('pocao-xp-10');
   assert.ok(g.action(p.id, { type: 'food' }).ok);
   assert.equal(economia.limparEfeitos(a, p).ok, false);
@@ -160,7 +163,7 @@ test('limpeza de efeitos exige ambiente de desenvolvimento e God Mode e preserva
   assert.equal(economia.carteira(a).vipAte, 0);
   assert.equal(p.vipAte, 0);
   assert.equal(p.foodUntil, 0);
-  assert.deepEqual(p.bonusPremium, { xp: null, extensores: {}, capacidadeRetida: 0, restoXp: 0 });
+  assert.deepEqual(p.bonusPremium, { xp: null, extensor: null, capacidadeRetida: 0, restoXp: 0 });
   assert.equal(p.inventory['pocao-xp-10'], 1);
   assert.ok(g.action(p.id, { type: 'godmode' }).ok);
   assert.equal(p.stats.capacity, statsFor(p.level, p.vocacao).capacity);
@@ -178,23 +181,23 @@ test('benefícios têm ícones próprios e a primeira recompensa do passe aponta
   }
 });
 
-test('extensor equipa, pausa fora da sessão, persiste e reduz a capacidade retida ao liberar peso', () => {
+test('extensor consumido corre só online, persiste e reduz a capacidade retida ao liberar peso', () => {
  const { g, p, comprar } = cena();
  const id = 'extensor-mochila-20';
  comprar(id);
- assert.ok(g.action(p.id, { type: 'equiparItem', item: id, slot: 'mochila' }).ok);
- assert.equal(g.snapshot(p.id).self.extensorRestante, DURACAO_EXTENSOR);
+ assert.ok(g.action(p.id, { type: 'usarConsumivel', item: id }).ok);
+ assert.deepEqual(g.snapshot(p.id).self.extensorAtivo, { id, segundos: DURACAO_EXTENSOR });
  g.updatePlayer(p, 5);
  p.connected = false;
  g.updatePlayer(p, 60);
  const salvo = g.addPlayer('salvo', p.name, JSON.parse(JSON.stringify(g.exportPlayer(p))));
- assert.equal(g.snapshot(salvo.id).self.extensorRestante, DURACAO_EXTENSOR - 5);
+ assert.equal(g.snapshot(salvo.id).self.extensorAtivo.segundos, DURACAO_EXTENSOR - 5);
 
  salvo.inventory = { 'cristal-azul': 1000, minerio: 32 }; // 97,04 kg, acima da capacidade normal.
  g.levar(salvo, lugar('vila'));
  Object.assign(salvo, { x: MERCHANT.x, y: MERCHANT.y });
  g.updatePlayer(salvo, DURACAO_EXTENSOR - 5);
- assert.equal(salvo.equipamentos.mochila, undefined);
+ assert.equal(salvo.bonusPremium.extensor, null);
  assert.equal(salvo.stats.capacity, 97.04);
  assert.equal(g.addItem(salvo, 'food'), false);
  assert.ok(g.action(salvo.id, { type: 'venderItem', item: 'minerio', quantidade: 32 }).ok);
@@ -208,21 +211,25 @@ test('extensor equipa, pausa fora da sessão, persiste e reduz a capacidade reti
  assert.equal(g.addItem(salvo, 'food'), true);
 });
 
-test('extensor retirado pausa o tempo e impede anunciar a unidade parcialmente usada', () => {
- const { g, p, comprar } = cena();
- const item = 'extensor-mochila-10';
- comprar(item);
- assert.ok(g.action(p.id, { type: 'equiparItem', item }).ok);
- g.updatePlayer(p, 60);
- assert.ok(g.action(p.id, { type: 'desequiparItem', slot: 'mochila', item }).ok);
- g.levar(p, lugar('vila'));
- Object.assign(p, { x: MERCHANT.x, y: MERCHANT.y });
- g.updatePlayer(p, 60);
- assert.equal(g.action(p.id, { type: 'mercadoAnunciar', item, quantidade: 1, preco: 100 }).ok, false);
- comprar(item);
- assert.ok(g.action(p.id, { type: 'mercadoAnunciar', item, quantidade: 1, preco: 100 }).ok);
- assert.ok(g.action(p.id, { type: 'equiparItem', item }).ok);
- assert.equal(g.snapshot(p.id).self.extensorRestante, DURACAO_EXTENSOR - 60);
+test('save antigo: extensor equipado vira efeito ativo com o tempo que restava; os guardados seguem itens', () => {
+ const { g } = cena();
+ const base = JSON.parse(JSON.stringify(g.exportPlayer(g.addPlayer('base', 'Teste', { level: 50 }))));
+ const antigo = { ...base, equipamentos: { ...base.equipamentos, mochila: 'extensor-mochila-20' },
+   inventory: { ...base.inventory, 'extensor-mochila-10': 2 },
+   bonusPremium: { xp: null, extensores: { 'extensor-mochila-20': 3600, 'extensor-mochila-10': 100 }, capacidadeRetida: 0, restoXp: 0 } };
+ const p = g.addPlayer('migrado', 'Teste', antigo);
+ assert.deepEqual(p.bonusPremium.extensor, { id: 'extensor-mochila-20', segundos: 3600 });
+ assert.equal(p.equipamentos.mochila, undefined);
+ assert.equal(p.inventory['extensor-mochila-10'], 2, 'nenhum item some na conversão');
+ const sem = g.addPlayer('sem', 'Teste', { ...antigo, equipamentos: base.equipamentos, bonusPremium: {} });
+ assert.ok(Math.abs(p.stats.capacity - sem.stats.capacity * 1.2) < 1e-9);
+ // Recarregar o save convertido não duplica nem renova o efeito.
+ const deNovo = g.addPlayer('deNovo', 'Teste', JSON.parse(JSON.stringify(g.exportPlayer(p))));
+ assert.deepEqual(deNovo.bonusPremium.extensor, { id: 'extensor-mochila-20', segundos: 3600 });
+ assert.equal(deNovo.inventory['extensor-mochila-10'], 2);
+ // Formato mais antigo de todos: bonusPremium.capacidade.
+ const legado = g.addPlayer('legado', 'Teste', { ...base, bonusPremium: { capacidade: 10 } });
+ assert.deepEqual(legado.bonusPremium.extensor, { id: 'extensor-mochila-10', segundos: DURACAO_EXTENSOR });
 });
 
 test('compra em lote fixa quantidade e preço, divide a entrega e não cobra duas vezes', () => {

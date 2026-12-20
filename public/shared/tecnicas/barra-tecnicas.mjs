@@ -57,7 +57,7 @@ export const TECNICAS=Object.freeze([
    id: 'item:' + item.id, nome: item.nome, nivel: 1, imagem: item.icone, custo: '1 item',
    recarga: item.consumo.tipo === 'comida' ? 'Durante o efeito' : '0,7 s compartilhada'
  })),
- ...Object.values(ITENS_PREMIUM).filter(item => item.bonusXp).map(item => ({
+ ...Object.values(ITENS_PREMIUM).filter(item => item.bonusXp || item.bonusCapacidade).map(item => ({
    id: 'item:' + item.id, nome: item.nome, nivel: 1, imagem: item.icone, custo: '1 item',
    recarga: 'Renovação ao fim do efeito'
  })),

@@ -222,6 +222,17 @@ button{cursor:pointer}
 .auto-combo-controles button:disabled{opacity:.5;cursor:default}
 .auto-combo>button{margin-top:8px}
 .auto-combo output{display:block;color:#c4d2e3;margin-top:4px}
+/* Aba Consumíveis do Auto Hunt (20/12/2026): botão da comida e a janela com as comidas da mochila. */
+.auto-comida-botao{display:inline-flex;align-items:center;gap:6px;max-width:65%;padding:5px 8px;border:1px solid #5274ab;border-radius:6px;background:#0b1830;color:#fff;cursor:pointer;font:inherit}
+.auto-comida-botao img{width:22px;height:22px;object-fit:contain;image-rendering:pixelated}
+#autoComboForm>[hidden],.auto-comida-lista[hidden]{display:none!important}
+.auto-comida-lista{display:grid;gap:4px;margin:2px 0 8px;padding:6px;border:1px solid #5274ab;border-radius:8px;background:#081327}
+.auto-comida-lista button{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:5px 6px;border:1px solid transparent;border-radius:6px;background:#0f1f3a;color:#f0f5ff;text-align:left;cursor:pointer;font:inherit}
+.auto-comida-lista button[aria-selected="true"]{border-color:var(--ouro)}
+.auto-comida-lista button:hover{background:#17305a}
+.auto-comida-lista img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
+.auto-comida-lista small{display:block;color:#a8b9cd;font-size:11px}
+.auto-comida-lista b{color:var(--ouro-claro);font-size:12px}
 .auto-hunt-note{margin:14px 0 0;color:#9db0c7;font-size:11px;line-height:1.5}
 #autoHuntButton[aria-expanded="true"]{border-color:#a8e6a0;box-shadow:0 0 12px #5fcb7777}
 #autoHuntButton[aria-expanded="true"]>i:last-child{transform:rotate(180deg)}
