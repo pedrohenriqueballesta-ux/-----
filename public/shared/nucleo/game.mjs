@@ -29,7 +29,7 @@ import {Guildas} from '../sistemas/guildas.mjs';
 // Rodam no servidor; o navegador apenas apresenta o estado que chega daqui.
 import { montariaValida, velocidadeMovimento, vipMontariaAtiva } from '../sistemas/montarias.mjs';
 import { tecnicaPorId, nivelRajadaKi } from '../tecnicas/barra-tecnicas.mjs';
-import { CONFIG, OBSTACLES, PLANETS, RAIO_PORTAL, SALA_TREINO, SALA_SELO, idSalaSelo, areaPorId, lugar, mercadorPerto, naZonaSegura, portaisNoLugar, zonaSeguraDaHunt } from './config.mjs';
+import { CONFIG, OBSTACLES, PLANETS, RAIO_PORTAL, SALA_TREINO, SALA_SELO, idSalaSelo, areaPorId, lugar, mercadorPerto, naZonaSegura, pontoNaZonaSegura, portaisNoLugar, zonaSeguraDaHunt } from './config.mjs';
 import { entrarNaSalaTreino, sairDaSalaTreino, estadoSalaTreino, registrarDanoDaSala, registrarTecnicaDaSala } from '../sistemas/sala-treino.mjs';
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
 import { statsFor, fatorArma, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, reterCapacidadeDoExtensor, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
@@ -61,6 +61,7 @@ import { NOVOS_ITENS, dropsEspecificos } from '../sistemas/catalogo-itens.mjs';
 import { Trocas } from '../sistemas/troca.mjs';
 import { registrarAbateProficiencia, aplicarEscolhasProficiencia, definirNivelProficiencia, bonusProficiencia, CRITICO_BASE } from '../sistemas/proficiencia.mjs';
 import { JARRA_SELADA, motivoSemJarra, huntDaForca } from '../sistemas/jarra-selada.mjs';
+import { FENDA, novoEstadoFenda, sortearIntervalo, alvoDoRelogio, podeVirarFenda, pontosDaInvasao, sortearInvasao } from '../sistemas/fenda-dimensional.mjs';
 import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../sistemas/recompensas-mobs.mjs';
 import { validarNovidade } from '../sistemas/novidades.mjs';
 import { GENKI } from '../tecnicas/genki.mjs';
@@ -103,6 +104,8 @@ export class Game {
     // Hunts instanciadas: o molde de mobs de cada hunt (de spawnPoints), as cópias abertas (jogador|hunt) e o estado do
     // chefe por tempo de cada jogador quando a cópia dele é desfeita (volta igual na próxima cópia).
     this.moldesHunt = new Map(); this.instanciasHunt = new Map(); this.chefesPorArea = new Map();
+    // Fenda Dimensional de cada personagem, por id: sobrevive ao relogar (F5, queda de internet), não ao reiniciar o servidor.
+    this.estadosFenda = new Map();
     if (populate) this.populate();
   }
   recarga(p, segundos, tecnica) {
@@ -268,6 +271,96 @@ export class Game {
         texto: p.name + ' encontrou ' + m.name + ' (' + CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[tipo]].nome + ') em ' + (areaPorId(p.area)?.name || p.area) + '!' });
     }
   }
+  // Fenda Dimensional (19/12/2026; sistemas/fenda-dimensional.mjs). A cada tick: o relógio de caça abre a fenda no lugar
+  // de um mob comum da cópia do jogador; pisar nela (sem Auto Hunt) chama a Invasão da Fenda, que some no prazo.
+  sincronizarFendas(dt) {
+    for (const p of this.players.values()) {
+      if (p.observacaoCriador) continue;
+      // Relogou (F5, queda de internet): retoma relógio, fenda aberta e invasão de antes. A cópia da hunt guarda 5 min,
+      // e depois disso a invasão some sozinha (como ao trocar de hunt). Sem estado guardado, sobra de invasor vai embora.
+      let f = p.fenda ?? this.estadosFenda.get(p.id);
+      if (!f) { f = novoEstadoFenda(this.random); this.removerInvasoresOrfaos(p); }
+      p.fenda = f; this.estadosFenda.set(p.id, f);
+      if (f.invasao) {
+        const inv = f.invasao;
+        // A cópia da hunt fechou (saiu há muito tempo): os invasores foram junto, sem aviso.
+        if (!this.instanciasHunt.has(chaveInstancia(p.id, inv.area))) { this.encerrarInvasao(p); continue; }
+        for (const id of inv.mobs) if (!this.mobs.has(id)) inv.mobs.delete(id);
+        if (inv.guardiao && !this.mobs.has(inv.guardiao)) { inv.guardiao = null; if (inv.mobs.size) this.notify(p, 'O Guardião da Fenda caiu! Os invasores perderam a força dele.'); }
+        if (!inv.mobs.size) { f.invasao = null; this.notify(p, 'Invasão da Fenda vencida! A Fenda Dimensional se fechou.'); }
+        else if (this.time >= inv.expira) this.encerrarInvasao(p, 'A Fenda Dimensional se fechou e os invasores que sobraram sumiram.');
+        continue;   // o relógio não anda durante a invasão
+      }
+      if (f.aberta) {
+        if (!this.instanciasHunt.has(chaveInstancia(p.id, f.aberta.area))) f.aberta = null;
+        else if (p.connected && p.hp > 0 && p.area === f.aberta.area && (!p.autoHunt || p.autoFenda) && distance(p, f.aberta) <= FENDA.raioPisar) this.romperFenda(p);
+        continue;   // uma fenda por vez: espera o jogador pisar
+      }
+      if (!p.connected || !huntInstanciada(p.area) || this.time - (p.ultimoAbate ?? -Infinity) > FENDA.janela) continue;
+      f.segundos += dt;
+      if (f.segundos < alvoDoRelogio(f, p.godmode)) continue;
+      // Nasce perto do jogador (pedido do Pedro, 19/12/2026): no lugar do último mob comum que ele matou nesta hunt;
+      // sem esse abate, o mob comum vivo mais perto dele vira a fenda (some e renasce no tempo normal dele).
+      // Longe da zona segura da entrada: o bando nasce inteiro em volta da fenda, e o Auto Hunt não fica entrando e saindo dela.
+      const longeDaEntrada = c => !pontoNaZonaSegura(areaPorId(c.area)?.planet, c.area, c.x, c.y, FENDA.raioInvasao + 10);
+      const ultimo = p.ultimoAbateFenda?.area === p.area && longeDaEntrada(p.ultimoAbateFenda) ? p.ultimoAbateFenda : null;
+      let m = ultimo;
+      if (!m) {
+        const inst = this.instanciasHunt.get(chaveInstancia(p.id, p.area));
+        const candidatos = [...(inst?.mobs ?? [])].map(id => this.mobs.get(id)).filter(c => podeVirarFenda(c, CHEFES) && longeDaEntrada(c));
+        if (!candidatos.length) continue;   // tenta de novo no próximo tick
+        m = candidatos.reduce((a, b) => distance(p, b) < distance(p, a) ? b : a);
+        Object.assign(m, { hp: 0, deadUntil: this.time + renasceEm(m.type, this.random, m.area), telegraph: null, strike: null, ameaca: null, voltando: false });
+      }
+      f.segundos = 0; f.alvo = sortearIntervalo(this.random);
+      f.aberta = { area: m.area, x: m.x, y: m.y, type: m.type, name: m.name };
+      p.ultimoAbateFenda = null;
+      this.notify(p, 'Uma Fenda Dimensional se abriu onde estava ' + m.name + '! Pise nela para enfrentar a Invasão da Fenda (no Auto Hunt, só com "Entrar na Fenda Dimensional" marcado).');
+    }
+  }
+  removerInvasoresOrfaos(p) {
+    for (const inst of this.instanciasHunt.values()) {
+      if (inst.dono !== p.id) continue;
+      for (const id of inst.mobs) if (this.mobs.get(id)?.fenda) { this.mobs.delete(id); inst.mobs.delete(id); }
+    }
+  }
+
+  romperFenda(p) {
+    const f = p.fenda, fenda = f.aberta; f.aberta = null;
+    const inst = this.garantirInstancia(p, fenda.area), ids = new Set();
+    const tipo = sortearInvasao(this.random), influenciado = tipo === 'influenciado', I = FENDA.influenciados, G = FENDA.guardiao;
+    const quantidade = influenciado ? I.quantidade : FENDA.invasores;
+    for (const pt of pontosDaInvasao(fenda, (x, y) => pesLivres(p.planet, x, y, 15, fenda.area), quantidade)) {
+      const m = this.addMob(fenda.type, pt.x, pt.y, fenda.area);
+      Object.assign(m, { instancia: p.id, fenda: true, agressivo: true, attackReady: this.time + 1.5 });
+      if (influenciado) Object.assign(m, { influenciado: true, hp: Math.round(m.maxHp * I.vida), maxHp: Math.round(m.maxHp * I.vida), attack: m.attack * I.ataque });
+      this.somarAmeaca(m, p, 1); inst.mobs.add(m.id); ids.add(m.id);
+    }
+    // Guardião da Fenda (etapa 3): no centro da fenda, junto com o bando normal.
+    let guardiao = null;
+    if (tipo === 'guardiao') {
+      const m = this.addMob(fenda.type, fenda.x, fenda.y, fenda.area);
+      Object.assign(m, { instancia: p.id, fenda: true, guardiao: true, agressivo: true, attackReady: this.time + 1.5, name: m.name + ' (Guardião)',
+        hp: Math.round(m.maxHp * G.vida), maxHp: Math.round(m.maxHp * G.vida), attack: m.attack * G.ataque });
+      this.somarAmeaca(m, p, 1); inst.mobs.add(m.id); ids.add(m.id); guardiao = m.id;
+    }
+    f.invasao = { area: fenda.area, expira: this.time + FENDA.duracao, mobs: ids, influenciado, guardiao };
+    if (guardiao) return this.notify(p, 'A Fenda Dimensional se rompeu e o Guardião da Fenda (' + fenda.name + ') veio com ' + (ids.size - 1) +
+      ' invasores! Perto dele, os invasores batem ' + Math.round((G.fortalece - 1) * 100) + '% mais forte. Guardião: drop triplo e ' + G.abatesBestiario + ' abates no Bestiário.');
+    this.notify(p, 'A Fenda Dimensional se rompeu: ' + ids.size + (influenciado ? ' invasores influenciados (' + fenda.name + ', ' + I.vida + '× vida e ' + I.ataque + '× ataque)' : ' invasores (' + fenda.name + ')') +
+      '! Drop dobrado e ' + FENDA.abatesBestiario + ' abates no Bestiário por invasor. Eles somem em ' + Math.round(FENDA.duracao / 60) + ' minutos.');
+  }
+  // Aura do Guardião da Fenda: invasor da mesma invasão perto do Guardião vivo bate mais forte.
+  fatorGuardiao(m) {
+    if (!m?.fenda || m.guardiao || !this.mobs.has(m.id)) return 1;
+    const id = this.players.get(m.instancia)?.fenda?.invasao?.guardiao, g = id && this.mobs.get(id);
+    return g && g.hp > 0 && distance(g, m) <= FENDA.guardiao.raio ? FENDA.guardiao.fortalece : 1;
+  }
+  encerrarInvasao(p, aviso = null) {
+    for (const id of p.fenda.invasao.mobs) this.mobs.delete(id);
+    p.fenda.invasao = null;
+    if (aviso) this.notify(p, aviso);
+  }
   // Abre a cópia de quem está numa hunt; a de quem saiu (outra área, desconectou) fica guardada por INSTANCIA_HUNT.guarda.
   sincronizarInstancias() {
     for (const p of this.players.values())
@@ -347,6 +440,20 @@ export class Game {
   }
   // Pose de disparo de uma técnica ou do soco ainda na tela (mesmas janelas que o cliente usa para desenhar a pose).
   // No Auto Hunt o corpo fica parado enquanto ela dura; antes ele seguia andando e a pose deslizava (Pedro, 03/12/2026).
+  // Fenda aberta para onde o Auto Hunt deve ir (opção do jogador, desmarcada a cada login).
+  fendaDoAutoHunt(p) {
+    const f = p.fenda?.aberta;
+    return p.autoFenda && f && f.area === p.area && p.hp > 0 && this.time >= (p.fendaTentarEm ?? 0) && !this.mobAtacando(p) ? f : null;
+  }
+
+  // Algum mob vivo por perto está atacando o jogador (ele é o alvo e tem ameaça)? A fenda espera esses morrerem.
+  // Mob que o Auto Hunt deixou de lado (sem caminho) não segura a ida para a fenda.
+  mobAtacando(p) {
+    for (const m of this.mobs.values()) if (m.hp > 0 && m.alvoId === p.id && m.ameaca?.has(p.id) && this.mesmoLugar(p, m) && distance(p, m) < CONFIG.autoHuntRaio
+      && this.podeEnfrentarMob(p, m) && (p.ignorar?.[m.id] || 0) <= this.time) return m;
+    return null;
+  }
+
   emPoseDeDisparo(p) {
     const t = this.time, dono = x => x?.owner === p.id;
     return this.events.some(e => e.playerId === p.id && (e.type === 'punch' || e.type === 'kiShot') && t - e.at < .36)
@@ -623,7 +730,7 @@ export class Game {
     if (kind === 'toggle') {
       if (data.key === 'autoHealExtra') {
         if (!tecnicaDaVocacao('skill:'+REGENERACAO_NAMEKUSEIJIN.id,p.vocacao) || typeof data.value !== 'boolean') return { ok:false };
-      } else if (!['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed', 'autoHeal'].includes(data.key)) return { ok: false };
+      } else if (!['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed', 'autoHeal', 'autoFenda'].includes(data.key)) return { ok: false };
       p[data.key] = Boolean(data.value); return { ok: true };
     }
     if (kind === 'godmode') {
@@ -1424,7 +1531,7 @@ export class Game {
     const nivelDefensor = playerTarget ? target.level : cloneTarget ? this.players.get(target.ownerId).level : null;
     const riscoHunt = nivelDefensor != null && attacker && this.mobs.has(attacker.id)
       ? fatorDanoDaHunt(nivelDefensor, areaPorId(target.area)?.nivel?.[0]) : 1;
-    const damage = Math.max(1, Math.round(guardedRaw * riscoHunt * fatorCombateAleatorio(this.randomCombat) * 100 / (100 + defense * 3)));
+    const damage = Math.max(1, Math.round(guardedRaw * riscoHunt * this.fatorGuardiao(attacker) * fatorCombateAleatorio(this.randomCombat) * 100 / (100 + defense * 3)));
     if (target.bonecoTreino) {
       registrarDanoDaSala(credito, damage);
       this.emit('damage', { planet:target.planet, area:target.area, x:target.x, y:target.y-20, amount:damage,
@@ -1475,6 +1582,8 @@ export class Game {
         if (credito && this.players.has(credito.id)) {
           const attacker = credito;
           attacker.ultimoAbate = this.time;   // relógio de caça do sorteio de chefes
+          // Fenda Dimensional: ela nasce onde caiu o último mob comum que o jogador matou na cópia dele.
+          if (target.instancia === attacker.id && podeVirarFenda({ ...target, hp: 1 }, CHEFES)) attacker.ultimoAbateFenda = { area: target.area, x: target.x, y: target.y, type: target.type, name: target.name };
           if (attacker.autoHunt && !CHEFES.has(target.type)) {
             const anteriores = (attacker.abatesRecentes ?? []).filter(id => id !== target.id);
             attacker.abatesRecentes = [...anteriores, target.id].slice(-4);
@@ -1485,7 +1594,7 @@ export class Game {
           // XP do abate na tela, sobre o monstro, e na aba Sistema do chat: só para quem matou (pedido do Pedro, 16/12/2026).
           if (xpGanho > 0) this.emit('xp', { playerId: attacker.id, x: target.x, y: target.y - 20, amount: xpGanho, nome: target.name }); registrarAtividadePasse(attacker,'kills',1,this.agora());
           registrarAbateTask(attacker,target);
-          registrarAbateBestiario(attacker, target);
+          registrarAbateBestiario(attacker, target, target.guardiao ? FENDA.guardiao.abatesBestiario : target.fenda ? FENDA.abatesBestiario : 1);
           // Proficiência de Armas (18/12/2026): a arma equipada ganha a XP do mob (chefe invocado no teste não conta).
           const nivelArma = !target.teste && registrarAbateProficiencia(attacker, xpBase);
           if (nivelArma) this.notify(attacker, NOVOS_ITENS[attacker.equipamentos.arma].nome + ' chegou ao nível ' + nivelArma + ' de proficiência! Escolha um bônus na janela de Proficiência.');
@@ -1506,7 +1615,7 @@ export class Game {
           if (avisoFloresta) this.notify(attacker, avisoFloresta);
           registrarChefeDaTask(attacker, target);
           const perdidos = [];
-          const fatorLoot=(1+bonus.loot/100)*(1+(lootElegivelBoss(target)?bonusBoss(attacker,'drop'):0))*(1+bonusPrey(attacker,target.type,'loot')/100);
+          const fatorLoot=(1+bonus.loot/100)*(1+(lootElegivelBoss(target)?bonusBoss(attacker,'drop'):0))*(1+bonusPrey(attacker,target.type,'loot')/100)*(target.guardiao?FENDA.guardiao.fatorDrop:target.fenda?FENDA.fatorDrop:1);
           if (this.random() < Math.min(1,attacker.stats.lootChance * fracaoCristalAzul(target.type)*fatorLoot)) {
             this.entregarDrop(attacker, 'cristal-azul', target.x, target.y, perdidos);
           }
@@ -1530,7 +1639,7 @@ export class Game {
             this.abateCondecoracaoConfirmado?.(attacker,target.raro?'chefes':'mobs');
           }
         }
-        if (target.dono) this.mobs.delete(target.id);   // chefe pessoal da saga: não renasce
+        if (target.dono || target.fenda) this.mobs.delete(target.id);   // chefe pessoal da saga e invasor da Fenda: não renascem
         // Sala do Selo: venceu o Rei Piccolo BOSS; volta ao ponto onde abriu a jarra em alguns segundos.
         const salaSelo = target.jarra && this.players.get(target.dono)?.salaSelo;
         if (salaSelo && salaSelo.voltarEm === null) {
@@ -1844,6 +1953,8 @@ export class Game {
     }
     const velocidade = velocidadeMovimento(p, agora);
     const inicioDoPasso = { x: p.x, y: p.y };
+    // Fenda Dimensional pelo Auto Hunt: só depois de acabar com os mobs que estão atacando ele.
+    const indoParaFenda = Boolean(p.autoHunt && !naZonaSegura(p) && this.fendaDoAutoHunt(p));
     if (this.time - p.inputAt > 0.35) p.input = { x: 0, y: 0 };
     if (this.time < p.dashUntil) this.move(p, p.dashDirection.x, p.dashDirection.y, dt, 620);
     else if (p.input.x || p.input.y) this.move(p, p.input.x, p.input.y, dt, velocidade * (p.charge ? 0.35 : 1));
@@ -1851,6 +1962,20 @@ export class Game {
       p.targetId = null; p.charge = null;
       p.saidaSegura ||= this.saidaDaZonaSegura(p);
       if (p.saidaSegura) this.steer(p, p.saidaSegura, dt, velocidade);
+    }
+    else if (indoParaFenda) {
+      // "Entrar na Fenda Dimensional" marcado e ninguém atacando: vai direto pisar na fenda aberta, olhando para onde anda.
+      const fenda = p.fenda.aberta;
+      p.saidaSegura = null; p.targetId = null; p.patrulha = null;
+      if (p.caca?.alvo !== 'fenda') { p.caca = { alvo: 'fenda', melhor: Infinity, desde: this.time }; p.rota = null; }
+      if (this.emPoseDeDisparo(p)) p.caca.desde = this.time;
+      else {
+        const alcancavel = this.steer(p, fenda, dt, velocidade);   // mira no ponto (alcance curto não cabe na grade de rotas)
+        const d = distance(p, fenda);
+        // Sem caminho ou travado 3 s: volta a caçar e tenta de novo em 10 s.
+        if (!alcancavel || (d >= p.caca.melhor - 8 && this.time - p.caca.desde > 3)) { p.fendaTentarEm = this.time + 10; p.caca = null; p.rota = null; }
+        else if (d < p.caca.melhor - 8) { p.caca.melhor = d; p.caca.desde = this.time; }
+      }
     }
     else if (p.autoHunt) {
       p.saidaSegura = null;
@@ -1928,7 +2053,8 @@ export class Game {
     const conjurandoCombo = combo && (p.ryuken || this.genkiCharges.some(g => g.owner === p.id));
     if (p.autoHunt && !conjurandoCombo) this.aplicarBuffDoCombo(p);
     if (p.autoHunt && p.autoSkills && !conjurandoCombo) this.defesaDoCombo(p);
-    let target = this.targetOf(p) || (p.autoHunt ? this.alvoMaisProximo(p, CONFIG.autoHuntRaio) : this.nearestMob(p, 320));
+    // Indo para a fenda ele não mira nem ataca ninguém (senão andava de costas, virado para o mob mais perto).
+    let target = indoParaFenda ? null : this.targetOf(p) || (p.autoHunt ? this.alvoMaisProximo(p, CONFIG.autoHuntRaio) : this.nearestMob(p, 320));
     // O caminho pode apontar para um desvio: na hora de lutar, o corpo olha para o inimigo.
     if (p.autoHunt && target) p.facing = this.aimDirection(p, target);
     if (p.vocacao !== 'boo' && p.autoHunt && p.autoAttack && target && this.distanciaAoCorpo(p, target) < 70) this.cast(p, 'basic', true);
@@ -2944,6 +3070,7 @@ export class Game {
     this.sincronizarChefesPessoais();
     this.sincronizarInstancias();
     this.sorteioDeChefes(dt);
+    this.sincronizarFendas(dt);
     this.combateBoo.atualizarEfeitos(dt);
     this.combateBoo.atualizarClones(dt);
     this.mobsPorLugar = this.agruparMobsPorLugar();
@@ -3044,7 +3171,7 @@ export class Game {
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
         hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorRestante: self.bonusPremium.extensores[self.equipamentos.mochila] ?? 0,
-        autoAttack: self.autoAttack, autoSkills: self.autoSkills, autoHunt: self.autoHunt, comboAutoHunt: self.comboAutoHunt,
+        autoAttack: self.autoAttack, autoSkills: self.autoSkills, autoHunt: self.autoHunt, autoFenda: self.autoFenda, comboAutoHunt: self.comboAutoHunt,
         autoHeal: self.autoHeal, healThreshold: self.healThreshold,
         autoHealExtra: self.autoHealExtra, healExtraThreshold: self.healExtraThreshold,
         kiThreshold: self.kiThreshold, energyPotionThreshold: self.energyPotionThreshold, seedThreshold: self.seedThreshold,
@@ -3072,11 +3199,13 @@ export class Game {
         treinamentoZonaSegura: podeRedistribuir(self),
         treinamento: { ranks: { ...self.treinamento.ranks } },
         salaTreino: estadoSalaTreino(self,this.time), salaSelo: self.salaSelo ? { retorno: self.salaSelo.retorno.area ?? 'terra', restante: Math.max(0, self.salaSelo.expira - this.time) } : null,
+        fenda: self.fenda?.aberta && self.fenda.aberta.area === self.area ? { x: self.fenda.aberta.x, y: self.fenda.aberta.y, type: self.fenda.aberta.type } : null,
+        invasaoFenda: self.fenda?.invasao && self.fenda.invasao.area === self.area ? { influenciado: self.fenda.invasao.influenciado, guardiao: Boolean(self.fenda.invasao.guardiao), restante: Math.max(0, self.fenda.invasao.expira - this.time), vivos: self.fenda.invasao.mobs.size } : null,
         transformed: self.transformed, kills: self.kills, bossKills: self.bossKills, godmode: !!self.godmode,
         beneficiosDeTeste:this.beneficiosDeTeste, godmodeOptions:{...self.godmodeOptions}, godmodeLevelMax:CONFIG.progression.nivelMaximo,
         penalidadeMorte: self.hp <= 0 ? self.penalidadeMorte ?? null : null,
         respawnRemaining: Math.max(0, self.respawnAt - this.time) } : null,
-      mobs: [...this.mobs.values()].filter(m => m.hp > 0 && aqui(m) && this.podeEnfrentarMob(alvoObservado || self, m)).map(m => ({ id: m.id, type: m.bonecoTreino ? 'bonecoTreino' : m.type, area: m.area, name: m.name, chefe: Boolean(m.raro || CHEFES.has(m.type)), x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, moving: m.moving, facing: m.facing, telegraph: m.telegraph, strike: m.strike && this.time < m.strike.until ? m.strike : null, forma: m.forma, transicao: m.transicao, chocolate: m.chocolate?.until > this.time ? m.chocolate : null, raioContato: Math.max(19, this.raioMob(m)) })),
+      mobs: [...this.mobs.values()].filter(m => m.hp > 0 && aqui(m) && this.podeEnfrentarMob(alvoObservado || self, m)).map(m => ({ id: m.id, type: m.bonecoTreino ? 'bonecoTreino' : m.type, area: m.area, name: m.name, chefe: Boolean(m.raro || CHEFES.has(m.type)), x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, moving: m.moving, facing: m.facing, telegraph: m.telegraph, strike: m.strike && this.time < m.strike.until ? m.strike : null, forma: m.forma, transicao: m.transicao, chocolate: m.chocolate?.until > this.time ? m.chocolate : null, raioContato: Math.max(19, this.raioMob(m)), ...(m.fenda ? { fenda: m.guardiao ? 'guardiao' : m.influenciado ? 'influenciado' : true } : {}) })),
       kamehamehas: this.kamehamehas.filter(aqui).map(({ atingidos, damage, ...k }) => k),
       genkiCharges: this.genkiCharges.filter(aqui).map(({ damage, ...g }) => g),
       genkiExplosions: this.genkiExplosions.filter(aqui),

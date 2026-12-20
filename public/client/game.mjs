@@ -29,6 +29,8 @@ import {instalarTrilhaSonora} from './audio.mjs';
 import {PADRAO_PREFERENCIAS} from '../shared/sistemas/preferencias.mjs';
 import { OBSTACLES, MERCADORES, PLANETS, HOUSES, RAIO_PORTAL, DECORACAO, DECORACAO_ESCALA, SALA_TREINO, areaPorId, idSalaTreino, lugar, portaisNoLugar } from '../shared/index.mjs';
 import { desenharPisoTreino, desenharBonecoTreino } from '../render/mapa/sala-treino.mjs';
+import { desenharFenda, marcaInvasor } from '../render/mapa/fenda-dimensional.mjs';
+import { FENDA } from '../shared/sistemas/fenda-dimensional-config.mjs';
 import { deslocar } from '../shared/mundo/passagem.mjs';
 import { frenteDaCasa, zonaSeguraDaHunt } from '../shared/nucleo/config.mjs';
 import { desenharRachaduras } from '../render/vfx/safe-zone.mjs';
@@ -657,21 +659,30 @@ function drawPlayer(p, pos, time, somenteCorpo = false) {
 }
 // Chefe e subchefe são desenhados grandes; o subchefe usa a sentinela ampliada (arte provisória).
 const grande = m => m.type === 'boss' || m.type === 'subboss' || m.type === 'oozaruSuper' || m.type === 'oozaruDourado' || m.type === 'freezaBoss';
-function drawMob(m, pos, time) {
+// `fantasma`: o mob translúcido e roxo em cima da Fenda Dimensional (sem sombra, alvo nem placa).
+function drawMob(m, pos, time, fantasma = false) {
   if (m.type === 'bonecoTreino') {
     const atingido = floating.some(e => e.targetId===m.id && e.type==='damage' && time>=e.at && time-e.at<.15);
     desenharBonecoTreino(ctx,pos.x,pos.y,snapshot.self?.targetId===m.id,atingido);
     return;
   }
   const boss = grande(m), size = boss ? 76 : 40, h = boss ? 100 : 53;
-  shadow(pos.x, pos.y, boss ? 35 : 17);
-  if (snapshot.self?.targetId === m.id) { ctx.strokeStyle = '#f3c47b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 3, boss ? 39 : 24, boss ? 17 : 11, 0, 0, Math.PI * 2); ctx.stroke(); }
+  if (!fantasma) shadow(pos.x, pos.y, boss ? 35 : 17);
+  if (m.fenda) marcaInvasor(ctx, pos.x, pos.y, time, boss || m.fenda === 'guardiao', m.fenda !== true, m.fenda === 'guardiao' ? FENDA.guardiao.raio : 0);
+  if (!fantasma && snapshot.self?.targetId === m.id) { ctx.strokeStyle = '#f3c47b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 3, boss ? 39 : 24, boss ? 17 : 11, 0, 0, Math.PI * 2); ctx.stroke(); }
   const hit = floating.some(e => e.targetId === m.id && e.type === 'damage' && time - e.at >= 0 && time - e.at < 0.12);
   const phase = ((Number(m.id.replace(/\D/g, '')) || 0) % 16) / 16;
   const attackProgress = progressoChuvaRaios(m.strike, time) ?? progressoSupernovaTerceira(m.strike, time) ?? mobStrikeProgress(m.strike, time);
   const facing = attackProgress !== null ? m.strike.direction : pos.facing;
   if (m.transicao) auraFreeza(pos.x, pos.y, (time - m.transicao.started) / (m.transicao.until - m.transicao.started), time);
-  ctx.save(); if (hit) ctx.filter = 'brightness(1.7) saturate(.6)';
+  ctx.save();
+  if (fantasma) { ctx.globalAlpha = .5 + .12 * Math.sin(time * 3); ctx.filter = 'grayscale(1) sepia(1) hue-rotate(225deg) saturate(3.5) brightness(1.15)'; }
+  else if (hit) ctx.filter = 'brightness(1.7) saturate(.6)';
+  // Influenciado da Fenda (etapa 2): contorno roxo brilhante no próprio corpo, visível mesmo com o bando amontoado.
+  else if (m.fenda === 'influenciado') ctx.filter = 'drop-shadow(0 0 3px #e3a6ff) drop-shadow(0 0 8px #9b30ff)';
+  // Guardião da Fenda (etapa 3): maior, com contorno dourado e roxo.
+  else if (m.fenda === 'guardiao') ctx.filter = 'drop-shadow(0 0 3px #ffd36b) drop-shadow(0 0 10px #9b30ff)';
+  if (m.fenda === 'guardiao') { const e = FENDA.guardiao.escala; ctx.translate(pos.x, pos.y); ctx.scale(e, e); ctx.translate(-pos.x, -pos.y); }
   // Pássaro e Inseto de Namek voam (art/voadores.mjs); se a folha não carregar, usam o Saibaman e a sentinela.
   const corpoACorpo = ['melee', 'passaro', 'guerreiro'].includes(m.type), voa = m.type in VOADORES;
   const drawn = (voa && drawVoador(ctx, m.type, pos.x, pos.y, time, facing, phase, attackProgress))
@@ -685,8 +696,9 @@ function drawMob(m, pos, time) {
       : drawAlien(ctx, pos.x, pos.y, size + 8, h + 5, time, m.moving, facing, phase, attackProgress, pos.travelled));
   if (!drawn) ctx.drawImage(m.type === 'boss' ? art.freezaBoss : corpoACorpo ? sprites.melee : sprites.ranged, Math.round(pos.x - size / 2), Math.round(pos.y - h + 8 + (m.moving ? Math.sin(time * 14) : 0)), size, h);
   ctx.restore();
-  const topo = topoDoMob(m);
-  placa(pos.x, pos.y - topo - 16, m.name + (m.level ? ' • Nv. ' + m.level : ''), m.hp, m.maxHp, boss ? '#ff7a2a' : '#e2342a', boss ? 76 : 52);
+  if (fantasma) return;
+  const topo = topoDoMob(m) * (m.fenda === 'guardiao' ? FENDA.guardiao.escala : 1);
+  placa(pos.x, pos.y - topo - 16, m.name + (m.level ? ' • Nv. ' + m.level : ''), m.hp, m.maxHp, boss || m.fenda === 'guardiao' ? '#ff7a2a' : '#e2342a', boss || m.fenda === 'guardiao' ? 76 : 52);
   desenharChocolateAtordoado(ctx, { x: pos.x, y: pos.y - topo - 39 }, m.chocolate, time);
 }
 function topoDoMob(m) {
@@ -1094,6 +1106,7 @@ function frame(now) {
     const segura = zonaSeguraDaHunt(snapshot.area);
     if (segura) desenharRachaduras(ctx, segura, snapshot.area);
     for (const o of portaisAqui()) drawPortal(ctx, o, time, corDoPortal(o), textoDoPortal(o), RAIO_PORTAL);
+    if (snapshot.self?.fenda) desenharFenda(ctx, snapshot.self.fenda.x, snapshot.self.fenda.y, time);
     for (const d of decoVisivel) drawSombraDecoracao(ctx, d, DECORACAO_ESCALA);
     telegraphs(time);
     // Carga da bola negra: só um brilho ATRÁS do Oozaru (a bola negra já está na boca no desenho da folha) — a cabeça fica
@@ -1124,6 +1137,7 @@ function frame(now) {
       ctx.strokeStyle = '#3c6428'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, world.w, world.h);
     }
     for (const o of portaisAqui()) drawPortal(ctx, o, time, corDoPortal(o), textoDoPortal(o), RAIO_PORTAL);
+    if (snapshot.self?.fenda) desenharFenda(ctx, snapshot.self.fenda.x, snapshot.self.fenda.y, time);
   }
   // Efeitos entram na mesma ordem de profundidade dos personagens e das casas.
   // Uma habilidade presa ao jogador usa os pés dele; projéteis e impactos usam
@@ -1419,6 +1433,8 @@ function frame(now) {
     ...prediosTerra.map(p => ({ y: p.y, draw: () => { desenharPredioTerra(ctx, p, renderPositions.get(self?.id)); for (const e of p.estaticos || []) desenharNpcEstatico(ctx, e); if (p.npcPos) desenharNpcTerra(ctx, p, time, renderPositions.get(self?.id)); } })),
     ...snapshot.players.filter(p => !p.invisivel).map(p => ({ y: profundidade(renderPositions.get(p.id), casas, world.escala, vulcoesAqui), draw: () => drawPlayer(p, renderPositions.get(p.id), time) })),
     ...snapshot.mobs.map(m => ({ y: profundidade(renderPositions.get(m.id), casas, world.escala, vulcoesAqui), draw: () => drawMob(m, renderPositions.get(m.id), time) })),
+    // Fenda Dimensional: o mob que virou fenda flutua translúcido em cima dela.
+    ...(snapshot.self?.fenda ? [{ y: snapshot.self.fenda.y, draw: () => { const f = snapshot.self.fenda; drawMob({ id: 'fenda', type: f.type, hp: 1, maxHp: 1, moving: false, strike: null }, { x: f.x, y: f.y - 8 + Math.sin(time * 2) * 3, facing: { x: 0, y: 1 }, travelled: 0 }, time, true); } }] : []),
     ...clonesBoo.filter(c => time > c.revealAt).map(c => {
       const pos = renderPositions.get(c.id) || c;
       return { y: profundidade(pos, casas, world.escala, vulcoesAqui), draw: () => {
