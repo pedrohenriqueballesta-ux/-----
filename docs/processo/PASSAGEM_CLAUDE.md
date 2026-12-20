@@ -1,5 +1,26 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Extensor de mochila consumível e aba Consumíveis do Auto Hunt — 20/12/2026
+
+Pedido de 20/12/2026. O **extensor de mochila** (+10% e +20%) deixou de ser equipamento: agora é usado pela mochila
+(clique ou atalho), some e dá o bônus de capacidade por **8 horas online** (valores iguais aos de antes). Um extensor
+ativo por vez (decisão: igual à poção de XP, o segundo é recusado). Ao expirar, a capacidade que ele dava fica retida
+até o jogador liberar peso (`capacidadeRetida`, regra antiga). Estado novo: `bonusPremium.extensor = {id, segundos}`.
+
+- **Conversão de saves**: o extensor equipado vira efeito ativo com o tempo que restava; o formato mais antigo
+  (`bonusPremium.capacidade`) vira efeito inteiro. A conversão lê o save original, porque o filtro de encaixes
+  descartaria o item. Extensores guardados na mochila seguem como itens (os parcialmente usados voltam inteiros).
+- **Aba Consumíveis** no Auto Hunt, ao lado de Combo e Buff: poção de XP e extensor automáticos (o jogador escolhe
+  qual; a lista mostra só o que há na mochila) e a comida automática, que saiu de Recuperação. O Auto Hunt renova o
+  item escolhido quando o efeito acaba, e só gasta conectado, vivo, dentro de uma hunt, fora do God Mode e com a
+  opção marcada (começa desligada). Verificar, descontar 1 e ativar acontecem no mesmo passo do servidor.
+- **Comida escolhida**: a janela lista as comidas da mochila e "Automática". A escolhida é comida com 90% de HP ou
+  70% de Ki (ou menos), como antes; se acabar, a ordem automática assume e o jogo avisa uma vez (decisão).
+- Ações: `toggle` aceita `autoPocaoXp`/`autoExtensor`; `escolherConsumivelAuto` {campo: pocaoXp|extensor|comida,
+  item|null}. Persistem no save. Snapshot: `extensorAtivo`, `pocaoXpAtiva` (com `pausada`) e as escolhas.
+- Testes: `tests/consumiveis-auto-hunt.test.mjs` (uso único, um por vez, nenhum gasto fora das condições, manual +
+  automático no mesmo instante, validação, save, comida) e `tests/bonus-premium.test.mjs` (conversão de saves).
+
 ## Floresta do Sudeste: Tao Pai Pai, Tenshinhan, Chaos e três chefes — 04/12/2026
 
 Decisão do Pedro. A Floresta do Sudeste (Terra) passa a ter só **Tao Pai Pai, Chaos e Tenshinhan** (5 / 4 / 3, nessa
@@ -1164,7 +1185,7 @@ medidos em caça). Mesmos pontos do Bestiário, custo (1 ponto por rank) e limit
 - Servidor: `alterarTreinamento` aceita `tecnica:'atributos'` em `comprar` e `resetarTecnica` (este e o reset geral só
   na zona segura, como nas técnicas) e chama `recalcularAtributos(p)` depois de qualquer mudança. Comprar não cura
   (vida/Ki atuais ficam; decidido no pedido); redistribuir limita ao novo máximo. Devolver ranks de capacidade com a
-  mochila acima do novo limite retém o limite atual, como ao tirar o extensor.
+  mochila acima do novo limite retém o limite atual, como quando o extensor expira.
 - HUD: grupo "Atributos do personagem" no topo da aba, com bônus atual → próximo, efeito por rank, total em 5/5, custo
   e o valor real calculado pelo servidor; filtro "Atributos do personagem" no Tipo de melhoria. Perfil: linha
   "Treinamento: …" e a linha "Equipamentos" continua só com a defesa dos itens.

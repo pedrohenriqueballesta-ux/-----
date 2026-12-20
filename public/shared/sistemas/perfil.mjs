@@ -45,7 +45,12 @@ export function perfilPersonagem(p,tempo=0,agora=Date.now()){
    efeitos.push('Poção: +' + pocao.percentual + '% de XP · ' + prazo + (pocaoXpEmUso(p) ? ' restantes.' : ' restantes (pausada).'));
  }
  const extensor = bonusDoExtensor(p);
- if (extensor) efeitos.push('Extensor equipado: +' + extensor + '% na capacidade de peso.');
+ if (extensor) {
+   const segundos = Math.ceil(p.bonusPremium.extensor.segundos);
+   const prazo = [Math.floor(segundos / 3600), Math.floor(segundos / 60) % 60, segundos % 60]
+     .map(n => String(n).padStart(2, '0')).join(':');
+   efeitos.push('Extensor de mochila: +' + extensor + '% na capacidade de peso · ' + prazo + ' restantes.');
+ }
  const capacidadeRetida = p.bonusPremium?.capacidadeRetida || 0;
  if (capacidadeRetida) efeitos.push('Limite de peso retido: ' + numeroBonus.format(capacidadeRetida) + ' kg. Diminui conforme você libera peso.');
  // A defesa treinada fica fora da linha de equipamentos: comparamos com a defesa da vocação já treinada.

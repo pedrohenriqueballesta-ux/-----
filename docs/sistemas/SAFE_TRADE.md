@@ -41,7 +41,7 @@ do Tibia (manual oficial, seção "Face-to-Face Trading With Other Players"). De
   morrer, desconectar, ligar o God Mode ou entrar na Sala de Treino.
 - **Uma troca por vez:** quem já está numa troca não recebe outra ("Fulano está numa troca").
 - **Pedido sem resposta** expira em 2 minutos (PROVISÓRIO).
-- **Fora da troca:** itens equipados (precisa tirar antes), o extensor de mochila parcialmente usado (como no Market) e
+- **Fora da troca:** itens equipados (precisa tirar antes) e
   qualquer item no God Mode ou na Sala de Treino (itens de teste).
 - Tudo é conferido no servidor; o cliente só mostra e pede.
 

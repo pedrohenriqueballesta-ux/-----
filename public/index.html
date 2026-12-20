@@ -207,6 +207,7 @@
         <nav class="hunt-analyzer-abas" aria-label="Configuração de técnicas automáticas">
           <button type="button" data-auto-combo-aba aria-pressed="true" aria-controls="autoComboAba">Combo</button>
           <button type="button" data-auto-combo-aba aria-pressed="false" aria-controls="autoBuffAba">Buff</button>
+          <button type="button" data-auto-combo-aba aria-pressed="false" aria-controls="autoConsumiveisAba">Consumíveis</button>
         </nav>
         <section id="autoComboAba" aria-label="Prioridade das técnicas">
           <label class="auto-hunt-threshold">Reserva após o ataque <span class="auto-combo-percentual"><input id="autoComboReserva" type="number" min="0" max="100" step="1" required> % Ki</span></label>
@@ -217,6 +218,16 @@
           <label class="auto-hunt-option"><strong>Mudar sempre para o Buff de nível mais alto</strong><input id="autoComboBuffMaisAlto" type="checkbox"></label>
           <label class="auto-hunt-threshold">Manter transformação <select id="autoComboBuff"></select></label>
           <p class="auto-hunt-note">Ao salvar, o jogo tenta aplicar a forma. Durante a caça, ela é reativada quando houver Ki suficiente.</p>
+        </section>
+        <section id="autoConsumiveisAba" class="auto-consumiveis" aria-label="Consumíveis automáticos" hidden>
+          <label class="auto-hunt-option"><span><strong>Poção de XP automática</strong><small id="autoPocaoXpInfo">Usa a poção escolhida quando a atual acabar, dentro das hunts.</small></span><input id="autoPocaoXp" type="checkbox"></label>
+          <label class="auto-hunt-threshold">Poção de XP <select id="pocaoXpAuto" aria-label="Poção de XP usada pelo Auto Hunt"></select></label>
+          <label class="auto-hunt-option"><span><strong>Extensor de mochila automático</strong><small id="autoExtensorInfo">Usa o extensor escolhido quando o atual acabar, dentro das hunts.</small></span><input id="autoExtensor" type="checkbox"></label>
+          <label class="auto-hunt-threshold">Extensor <select id="extensorAuto" aria-label="Extensor de mochila usado pelo Auto Hunt"></select></label>
+          <label class="auto-hunt-option"><span><strong>Comida automática</strong><small>Come com 90% de HP ou 70% de Ki (ou menos), quando o efeito anterior acabar.</small></span><input id="autoFood" type="checkbox" checked></label>
+          <div class="auto-hunt-threshold">Comida <button type="button" id="comidaAutoEscolher" class="auto-comida-botao" aria-haspopup="listbox" aria-expanded="false" aria-controls="comidaAutoLista">Automática</button></div>
+          <div id="comidaAutoLista" class="auto-comida-lista" role="listbox" aria-label="Escolha a comida do Auto Hunt" hidden></div>
+          <p class="auto-hunt-note">Itens da loja só são usados com a opção marcada, um de cada vez, e apenas dentro das hunts. Cada uso gasta uma unidade da mochila.</p>
         </section>
         <button type="submit" class="auto">Salvar combo e buff</button>
         <output id="autoComboEstado" aria-live="polite"></output>
@@ -238,7 +249,6 @@
         <label class="auto-hunt-option"><span><strong>Semente automática</strong><small id="autoSeedInfo">Usa a potência selecionada.</small></span><input id="autoSeed" type="checkbox"></label>
         <label class="auto-hunt-threshold">Usar semente abaixo de <span><input id="seedThreshold" type="number" min="1" max="100" step="1" value="30" inputmode="numeric" aria-label="Limite de HP para usar semente">% HP</span></label>
         <label class="auto-hunt-threshold">Potência da semente <select id="seedSelect" aria-label="Potência da semente"><option value="15">15%</option><option value="30">30%</option><option value="50">50%</option><option value="100">100%</option></select></label>
-        <label class="auto-hunt-option"><span><strong>Comida automática</strong><small>Escolhe uma comida da mochila com 90% de HP ou 70% de Ki (ou menos), quando o efeito anterior acabar.</small></span><input id="autoFood" type="checkbox" checked></label>
       </fieldset>
       <p class="auto-hunt-note">Com Auto Hunt OFF, combate e recuperação automáticos ficam pausados. As configurações são mantidas. As porcentagens ativam ao ficar abaixo do valor escolhido. Itens respeitam o estoque e a recarga. O jogo continua com este painel aberto.</p>
     </div>

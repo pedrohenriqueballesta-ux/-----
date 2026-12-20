@@ -1,5 +1,5 @@
 import { areaPorId } from '../nucleo/config.mjs';
-import { DURACAO_EXTENSOR, ITENS_PREMIUM } from './itens-premium.mjs';
+import { DURACAO_EXTENSOR, extensorValido } from './itens-premium.mjs';
 
 export const DURACAO_POCAO_XP = 8 * 3600;
 export const XP_VIP_PERCENTUAL = 30;
@@ -9,9 +9,9 @@ export function restaurarBonusPremium(valor) {
   const segundos = Number.isFinite(xp?.segundos) ? Math.min(DURACAO_POCAO_XP, xp.segundos) : 0;
   return {
     xp: [10, 15, 20].includes(xp?.percentual) && segundos > 0 ? { percentual: xp.percentual, segundos } : null,
-    extensores: Object.fromEntries(Object.values(ITENS_PREMIUM)
-      .filter(item => item.bonusCapacidade && Number.isFinite(valor?.extensores?.[item.id]) && valor.extensores[item.id] > 0)
-      .map(item => [item.id, Math.min(DURACAO_EXTENSOR, valor.extensores[item.id])])),
+    // Extensor de mochila ativo (consumível desde 20/12/2026): um por personagem, tempo em segundos online.
+    extensor: extensorValido(valor?.extensor?.id) && Number.isFinite(valor.extensor.segundos) && valor.extensor.segundos > 0
+      ? { id: valor.extensor.id, segundos: Math.min(DURACAO_EXTENSOR, valor.extensor.segundos) } : null,
     capacidadeRetida: Number.isFinite(valor?.capacidadeRetida) && valor.capacidadeRetida > 0 ? valor.capacidadeRetida : 0,
     restoXp: Number.isInteger(valor?.restoXp) && valor.restoXp >= 0 && valor.restoXp < 100 ? valor.restoXp : 0
   };

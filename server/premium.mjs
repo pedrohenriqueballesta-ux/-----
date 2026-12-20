@@ -112,7 +112,7 @@ export class EconomiaPremium{
   p.bonusPremium.restoXp = 0;
   p.foodUntil = 0;
   p.foodId = 'food';
-  if (p.equipamentos.mochila) encerrarExtensor(p);
+  if (p.bonusPremium.extensor) encerrarExtensor(p);
   this.carteira(a).vipAte = 0;
   this.vincularVip(a, p);
   return { ok: true };

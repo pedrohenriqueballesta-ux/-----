@@ -13,7 +13,14 @@ export const ITENS_PREMIUM = Object.freeze(Object.fromEntries([
   )),
   ...[[10, 200], [20, 350]].map(([percentual, preco]) => itemPremium(
     'extensor-mochila-' + percentual, 'Extensor de mochila · +' + percentual + '%', preco, 0.3,
-    'Equipe no encaixe de mochila para aumentar a capacidade de peso por 8 horas de uso.',
-    { bonusCapacidade: percentual, tipo: 'equipamento', slot: 'mochila', nivel: 1 }
+    // Era equipamento do encaixe de mochila; virou consumível em 20/12/2026 (mesmos valores).
+    'Use pela mochila para aumentar a capacidade de peso por 8 horas online. Um extensor ativo por personagem.',
+    { bonusCapacidade: percentual }
   ))
 ].map(item => [item.id, item])));
+
+// Itens da loja que se gastam ao usar (poção de XP e extensor de mochila).
+const premium = (id, campo) => typeof id === 'string' && Object.hasOwn(ITENS_PREMIUM, id) && Boolean(ITENS_PREMIUM[id][campo]);
+export const pocaoXpValida = id => premium(id, 'bonusXp');
+export const extensorValido = id => premium(id, 'bonusCapacidade');
+export const consumivelPremium = id => pocaoXpValida(id) || extensorValido(id);
