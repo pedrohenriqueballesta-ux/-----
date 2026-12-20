@@ -34,10 +34,11 @@ export function registrarAbateBestiario(p, mob, quantidade = 1) {
 }
 
 export function abatesDeChefeUnico(p, chave) {
-  const { etapa, venceu } = p.sagaCell ?? {};
-  if (chave === chaveBestiario(CHEFES_DA_SAGA.semiDeserto)) return Number(etapa >= 3 || (etapa === 2 && venceu === true));
-  if (chave === chaveBestiario(CHEFES_DA_SAGA.semiIlha)) return Number(etapa >= 4 || (etapa === 3 && venceu === true));
-  if (chave === chaveBestiario(CHEFES_DA_SAGA.perfeito)) return Number(etapa >= 5 || (etapa === 4 && venceu === true));
+  // Saga do Cell repetível (20/12/2026): cada saga concluída venceu os três chefes uma vez.
+  const { etapa, venceu, concluidas = 0 } = p.sagaCell ?? {};
+  if (chave === chaveBestiario(CHEFES_DA_SAGA.semiDeserto)) return concluidas + Number(etapa >= 3 || (etapa === 2 && venceu === true));
+  if (chave === chaveBestiario(CHEFES_DA_SAGA.semiIlha)) return concluidas + Number(etapa >= 4 || (etapa === 3 && venceu === true));
+  if (chave === chaveBestiario(CHEFES_DA_SAGA.perfeito)) return concluidas + Number(etapa >= 5 || (etapa === 4 && venceu === true));
   if (chave === chaveBestiario(CHEFE_INFERNAL)) return Number(p.sagaAndroides?.venceuInfernal === true);
   if (CHEFES_TASK.some(c => chaveBestiario(c) === chave && p.missoes?.chefesTaskVencidos?.includes(c.type))) return 1;
   if (chave === chaveBestiario(CHEFE_CYBORG)) return Number(p.chefesFloresta?.cyborgVencido === true);

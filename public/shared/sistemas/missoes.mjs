@@ -40,7 +40,8 @@ export function resgatarMissao(g,p,id){
  registrarAtividadePasse(p,'missoes',1,g.agora());
  if(r.niveisXp)g.awardXp(p,Math.round(xpForLevel(p.level)*r.niveisXp),false,false);
  else if(r.xp)g.awardXp(p,r.xp);
- g.notify(p,'Recompensa recebida: '+m.nome+'.');return{ok:true};
+ // Etapa repetida da Saga do Cell (sem recompensa): avisa só que a etapa foi concluída.
+ g.notify(p,(r.zeni||r.xp||r.niveisXp||Object.keys(itens).length?'Recompensa recebida: ':'Etapa concluída: ')+m.nome+'.');return{ok:true};
 }
 // Task que precisa ser aceita antes de contar (Saga dos Androides, 26/11/2026).
 export function aceitarMissao(g,p,id){

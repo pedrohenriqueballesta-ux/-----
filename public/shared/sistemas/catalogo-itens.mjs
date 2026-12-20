@@ -84,10 +84,10 @@ const equipamentos = [
   ["botas-treino","Botas de Prática",0.88,45,"comum","botas",7,1,0.22,0,{"guerreiro":0.018,"veterano":0.024,"yamchaBoss":0.4}],
   ["brincos-potara","Brincos Potara",0.12,20000,"lendario","colar",240,5,5.7,0,"@Shin e fusões"],
   ["armadura-c17","Armadura do Androide 17",4.15,2600,"epico","peito",155,19,3.2,0,{"androide17":0.009,"androide17Pos":0.004,"c17Infernal":0.06,"superC17":0.12}],
-  ["armadura-cell","Armadura de Cell",6.85,7500,"lendario","peito",210,29,3.9,0,{"cellPerfeito":0.29}],
-  ["botas-cell","Botas de Cell",2.53,4100,"epico","botas",195,16,2.65,0,{"cellSemiperfeito":0.17,"cellPerfeito":0.26}],
-  ["calca-cell","Calça de Cell",2.26,4600,"epico","calca",199,17,2.75,0,{"cellSemiperfeito":0.22,"cellPerfeito":0.32}],
-  ["capacete-cell","Capacete de Cell",1.64,4950,"epico","cabeca",205,13,2.6,0,{"cellPerfeito":0.3}],
+  ["armadura-cell","Armadura de Cell",6.85,7500,"lendario","peito",210,29,3.9,0,{"cellPerfeito":0.19}],   // 20/12/2026: −10 pontos (saga repetível)
+  ["botas-cell","Botas de Cell",2.53,4100,"epico","botas",195,16,2.65,0,{"cellSemiperfeito":0.07,"cellPerfeito":0.16}],   // 20/12/2026: −10 pontos
+  ["calca-cell","Calça de Cell",2.26,4600,"epico","calca",199,17,2.75,0,{"cellSemiperfeito":0.12,"cellPerfeito":0.22}],   // 20/12/2026: −10 pontos
+  ["capacete-cell","Capacete de Cell",1.64,4950,"epico","cabeca",205,13,2.6,0,{"cellPerfeito":0.2}],   // 20/12/2026: −10 pontos
   ["calca-artes-marciais","Calça de Artes Marciais",0.95,115,"incomum","calca",18,4,0.34,0,{"guerreiro":0.0115,"veterano":0.0165,"subboss":0.04}],
   ["calca-gohan","Calça Roxa de Gohan",1.14,640,"raro","calca",62,7,1.35,0,"@Gohan"],
   ["calca-roxa","Calça Roxa de Treino",0.93,115,"incomum","calca",18,3,0.51,0,{"nail":0.0155,"piccoloDaimaoh":0.012}],

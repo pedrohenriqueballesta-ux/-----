@@ -73,10 +73,11 @@ test('Saga do Cell: a cadeia completa, com chefes pessoais e a Ilha da Arena tra
   const perfeito = chefePessoal(g, p); assert.equal(perfeito?.type, 'cellPerfeito'); assert.match(perfeito.name, /BOSS/);
   p.x = perfeito.x; p.y = perfeito.y; g.hit(p, perfeito, 1e9);
   assert.equal(estado(g, p, 5), 'concluida'); assert.equal(etapa(g, p, 5).ok, true);
-  assert.equal(p.sagaCell.etapa, 5); assert.equal(chefePessoal(g, p), undefined, 'nada mais pendente');
+  // Saga repetível (20/12/2026): volta à etapa do bilhete, contada como concluída, com a Ilha aberta para sempre.
+  assert.equal(p.sagaCell.etapa, 0); assert.equal(p.sagaCell.concluidas, 1); assert.equal(chefePessoal(g, p), undefined, 'nada mais pendente');
   // O progresso fica salvo no personagem
   const volta = createPlayer('p2', 'Goku', exportPlayer(p), 1000);
-  assert.equal(volta.sagaCell.etapa, 5);
+  assert.deepEqual([volta.sagaCell.etapa, volta.sagaCell.concluidas, volta.sagaCell.ilhaLiberada], [0, 1, true]);
 });
 
 test('Saga do Cell: o chefe pessoal some se o dono desconecta ou sai da etapa', () => {
@@ -124,4 +125,57 @@ test('Cell Perfeito: Kamehameha de longe e auto-regeneração uma vez abaixo de 
   g.updateMob(c, .05); assert.equal(c.strike.kind, 'regeneracao'); assert.ok(c.regenerou);
   g.time = c.regenerando + .01; g.updateMob(c, .05); assert.ok(c.hp > antes, 'regenerou');
   c.hp = c.maxHp * .1; g.updateMob(c, .05); assert.notEqual(c.strike?.kind === 'regeneracao' && c.regenerando > 0, true, 'só uma vez');
+});
+
+test('Saga do Cell repetível: refaz com outro bilhete, sem as recompensas das etapas e com a Ilha sempre aberta', async () => {
+  const { ilhaLiberada } = await import('../public/shared/sistemas/saga-cell.mjs');
+  const g = new Game({ now: 1000 }), p = g.addPlayer('p', 'Goku', { level: 300 }); p.connected = true;
+  const missao = n => g.snapshot(p.id).self.missoes.find(m => m.id === 'saga-cell-' + n);
+  // Primeira vez: recompensas normais. Atalho: cumpre as metas direto e vence o chefe pendente.
+  const vencerChefe = () => { const c = chefePessoal(g, p); p.x = c.x; p.y = c.y; assert.equal(g.hit(p, c, 1e12, { ignorarEsquiva: true }), true); };
+  const sagaInteira = () => {
+    p.inventory[BILHETE_LABORATORIO] = (p.inventory[BILHETE_LABORATORIO] || 0) + 1;
+    assert.equal(etapa(g, p, 1).ok, true);
+    Object.assign(p.sagaCell.contagens, METAS_SAGA_CELL.filhos); assert.equal(etapa(g, p, 2).ok, true);
+    g.levar(p, lugar('terra-deserto')); vencerChefe(); assert.equal(etapa(g, p, 3).ok, true);
+    g.levar(p, lugar('terra-ilha')); Object.assign(p.sagaCell.contagens, METAS_SAGA_CELL.ilha); vencerChefe(); assert.equal(etapa(g, p, 4).ok, true);
+    g.levar(p, lugar('terra-deserto')); vencerChefe(); assert.equal(etapa(g, p, 5).ok, true);
+  };
+  assert.deepEqual(missao(5).recompensa, { zeni: 2000, xp: 2000, itens: { seed30: 1 } });
+  // Sementes de outras fontes (inventário inicial, drops) não entram na conta: compara antes e depois do resgate.
+  const sementes = () => p.inventory.seed30 || 0;
+  let antes = sementes();
+  sagaInteira();
+  assert.equal(p.sagaCell.concluidas, 1);
+  assert.ok(sementes() >= antes + 1, 'Semente 30% da primeira vez');
+  // Repetição: etapas sem recompensa, a etapa do bilhete explica o porquê, e a Ilha continua aberta na etapa 0.
+  assert.equal(p.sagaCell.etapa, 0); assert.equal(ilhaLiberada(p), true);
+  assert.ok([1, 2, 3, 4, 5].every(n => Object.keys(missao(n).recompensa).length === 0));
+  assert.match(missao(1).descricao, /concluída 1 vez.*equipamentos do Cell/);
+  assert.equal(missao(1).estado, 'disponivel', 'sem bilhete não recomeça');
+  assert.equal(etapa(g, p, 1).ok, false);
+  const zeni = p.zeni, resgate5 = () => g.events.filter(e => e.type === 'message' && e.playerId === p.id && e.text === 'Recompensa recebida: Saga do Cell · O Cell Perfeito.').length;
+  const recebidas = resgate5();
+  assert.equal(recebidas, 1, 'a 1ª vez pagou a última etapa');
+  sagaInteira();
+  assert.equal(p.sagaCell.concluidas, 2);
+  assert.equal(resgate5(), recebidas, 'sem 2ª recompensa da última etapa');
+  assert.ok(p.zeni >= zeni, 'só o zeni dos abates');
+  assert.ok(g.events.some(e => e.type === 'message' && e.playerId === p.id && /^Etapa concluída: /.test(e.text)));
+  // Bosstiário: cada saga venceu o Semiperfeito duas vezes e o Perfeito uma.
+  const { abatesDeChefeUnico } = await import('../public/shared/sistemas/progresso-bestiario.mjs');
+  assert.equal(abatesDeChefeUnico(p, 'terra-deserto:cellPerfeito'), 2);
+});
+
+test('Saga do Cell: save de quem já tinha fechado a saga volta à etapa do bilhete, concluída e com a Ilha aberta', () => {
+  const g = new Game({ now: 1000 }), p = g.addPlayer('p', 'Goku', { level: 300 });
+  const salvo = exportPlayer(p); salvo.sagaCell = { etapa: 5, contagens: {}, venceu: false };
+  const q = createPlayer('q', 'Goku', salvo, 1000);
+  assert.deepEqual([q.sagaCell.etapa, q.sagaCell.concluidas, q.sagaCell.ilhaLiberada], [0, 1, true]);
+});
+
+test('loot do Cell (20/12/2026, −10 pontos): Semiperfeito Botas 7% e Calça 12%; Perfeito Botas 16%, Calça 22%, Capacete 20% e Armadura 19%', () => {
+  const chance = (mob, item) => dropsEspecificos(mob).find(d => d.item === item)?.chance;
+  assert.deepEqual([chance('cellSemiperfeito', 'botas-cell'), chance('cellSemiperfeito', 'calca-cell')], [0.07, 0.12]);
+  assert.deepEqual(['botas-cell', 'calca-cell', 'capacete-cell', 'armadura-cell'].map(i => chance('cellPerfeito', i)), [0.16, 0.22, 0.2, 0.19]);
 });
