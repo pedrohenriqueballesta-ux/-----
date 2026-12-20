@@ -38,6 +38,11 @@ const types = { '.gif':'image/gif', '.mp3':'audio/mpeg', '.html': 'text/html; ch
 const loopback = new Set(['127.0.0.1', '::1']);
 const nomesLocais = new Set(['localhost', '127.0.0.1', '[::1]']);
 const idContaValido = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+// Tolerância de reconexão: quando a última conexão de uma sessão cai (piscada de rede, aba
+// congelada pelo navegador), o personagem continua no mundo e a hunt segue rodando por este
+// tempo antes de congelar. Antes congelava na hora e a reconexão automática era recusada.
+// Pedido de 20/12/2026; os 3 minutos são VALOR PROVISÓRIO.
+export const TOLERANCIA_RECONEXAO_MS = 3 * 60_000;
 const pastaAlpha = () => resolve(process.env.DBI_DATA_DIR || resolve(root, 'data'));
 const pastaStaging = () => resolve(process.env.DBI_STAGING_DATA_DIR || resolve(root, 'data-staging'));
 
@@ -55,6 +60,7 @@ export async function createGameServer({
   definicoesEventos = [], definicoesCondecoracoes = [], assetsCondecoracoes = {}, instanciasEventos, salaDoTempo,
   administradoresEventos = (process.env.DBI_EVENT_ADMIN_IDS ?? '').split(',').map(v => v.trim()).filter(Boolean),
   noticiasMain = new NovidadesMain({cacheFile:dataDir?resolve(dataDir,'novidades-main-cache.json'):null}),
+  toleranciaReconexaoMs = TOLERANCIA_RECONEXAO_MS,
 } = {}) {
   const staging = ambiente === 'staging';
   const cookieSessao = staging ? 'dbi_staging_session=' : 'dbi_session=';
@@ -183,11 +189,22 @@ export async function createGameServer({
   };
   const cookie=(req,token,limpar=false)=>cookieSessao+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(limpar?0:Math.floor(AUTH_CONFIG.sessaoMs/1000))+((req.socket.encrypted||req.headers['x-forwarded-proto']==='https'||process.env.COOKIE_SECURE==='true')?'; Secure':'');
   const guardar=p=>{const a=autenticacao.contas.get(p.contaId),c=a?.personagens.find(c=>c.id===p.personagemId);if(c)c.save=game.exportPlayer(p);};
-  const congelar=id=>{const p=sessions.get(id);if(p){eventos.desconectar(p.personagemId);encerrarObservacao(p,'observador_saiu');if(p.sessaoInicio)telemetria.registrar('sessao_fim',{conta:p.contaId,personagem:p.personagemId,nivel:p.level,duracaoS:Math.round((Date.now()-p.sessaoInicio)/1000)});game.sairDaSalaTreino(p);guardar(p);p.forma='base';p.connected=false;p.autoHunt=false;p.input={x:0,y:0};p.moveTo=null;p.targetId=null;sessions.delete(id);}const respostas=streams.get(id);streams.delete(id);for(const r of respostas||[])r.end();const conexoes=sockets.get(id);sockets.delete(id);for(const c of conexoes||[])c.fechar();const sessao=autenticacao.sessoes.get(id);if(sessao){sessao.ativo=null;sessao.selecionado=null;}};
+  // Contagens de tolerância em andamento (token da sessão → timer); ver TOLERANCIA_RECONEXAO_MS.
+  const quedas=new Map();
+  const cancelarQueda=id=>{clearTimeout(quedas.get(id));quedas.delete(id);};
+  const congelar=id=>{cancelarQueda(id);const p=sessions.get(id);if(p){eventos.desconectar(p.personagemId);encerrarObservacao(p,'observador_saiu');if(p.sessaoInicio)telemetria.registrar('sessao_fim',{conta:p.contaId,personagem:p.personagemId,nivel:p.level,duracaoS:Math.round((Date.now()-p.sessaoInicio)/1000)});game.sairDaSalaTreino(p);guardar(p);p.forma='base';p.connected=false;p.autoHunt=false;p.input={x:0,y:0};p.moveTo=null;p.targetId=null;sessions.delete(id);}const respostas=streams.get(id);streams.delete(id);for(const r of respostas||[])r.end();const conexoes=sockets.get(id);sockets.delete(id);for(const c of conexoes||[])c.fechar();const sessao=autenticacao.sessoes.get(id);if(sessao){sessao.ativo=null;sessao.selecionado=null;}};
   const congelarConta=id=>{for(const[h,p]of sessions)if(p.contaId===id)congelar(h);};
   const exigir=req=>{const a=autenticacao.sessao(auth(req));if(!a)throw new FalhaAuth('sessaoExpirada',401);return a;};
   const mundo=req=>{const a=exigir(req),p=sessions.get(a.id);if(!p||!a.ativo||a.ativo!==a.selecionado||p.personagemId!==a.ativo||p.contaId!==a.conta.id)throw new FalhaAuth('selecionePersonagem',403);return{...a,p};};
   const temConexao=id=>(streams.get(id)?.size||0)+(sockets.get(id)?.size||0)>0;
+  // Caiu a última conexão: em vez de congelar na hora, espera a tolerância. A hunt automática
+  // continua; só o input de movimento é zerado, para ninguém seguir andando com uma tecla presa.
+  const caiuConexao=(id,p)=>{
+    if(closing||temConexao(id)||sessions.get(id)!==p)return;
+    cancelarQueda(id);p.input={x:0,y:0};
+    const t=setTimeout(()=>{quedas.delete(id);if(!temConexao(id)&&sessions.get(id)===p)congelar(id);},toleranciaReconexaoMs);
+    t.unref?.();quedas.set(id,t);
+  };
   const online=()=>new Set([...new Set([...streams.keys(),...sockets.keys()])].filter(id=>temConexao(id)&&sessions.get(id)?.connected).map(id=>sessions.get(id).id)).size;
   const contasPublicas=()=>{const personagens={};for(const a of autenticacao.contas.values())for(const c of a.personagens)personagens[c.id]=c.save;return contasDoServidor({...stored,...personagens},sessions);};
   const importarLegado=(a,token)=>{if(typeof token!=='string'||!/^[a-f0-9]{40}$/.test(token)||!stored[token]?.name||a.personagens.length>=autenticacao.maxPersonagens)return false;const salvo=stored[token];if(salvo.mercadoId&&[...autenticacao.contas.values()].some(a=>a.personagens.some(c=>c.save.mercadoId===salvo.mercadoId)))return false;a.personagens.push({id:randomBytes(16).toString('hex'),criadoEm:null,save:{...structuredClone(salvo),mercadoId:salvo.mercadoId||'c'+randomBytes(12).toString('hex')}});delete stored[token];return true;};
@@ -314,11 +331,11 @@ export async function createGameServer({
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
         res.write('retry: 1500\n\n');
         if (!streams.has(token)) streams.set(token, new Set());
-        streams.get(token).add(res); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
+        streams.get(token).add(res); cancelarQueda(token); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
         res.write('data: ' + JSON.stringify(snapshotJogador(p,acesso.conta)) + '\n\n');
         req.on('close', () => {
           streams.get(token)?.delete(res);
-          if(!temConexao(token)&&sessions.get(token)===p)congelar(token);
+          caiuConexao(token,p);
         });
         return;
       }
@@ -503,11 +520,11 @@ export async function createGameServer({
         },
         aoFechar: () => {
           sockets.get(a.id)?.delete(conexao);
-          if (!sockets.get(a.id)?.size && !streams.get(a.id)?.size && sessions.get(a.id) === p) congelar(a.id);
+          caiuConexao(a.id, p);
         },
       });
       if (!sockets.has(a.id)) sockets.set(a.id, new Set());
-      sockets.get(a.id).add(conexao); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
+      sockets.get(a.id).add(conexao); cancelarQueda(a.id); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
       conexao.enviar(JSON.stringify(snapshotJogador(p,a.conta)));
     } catch (e) { telemetria.erro('ws-upgrade', e); try { socket.destroy(); } catch {} }
   });
@@ -571,7 +588,7 @@ export async function createGameServer({
   metricasTimer.unref?.();
   await new Promise((ok, fail) => { server.once('error', fail); server.listen(port, host, ok); });
   const close = async () => {
-    closing = true; clearInterval(timer); clearInterval(saveTimer); clearInterval(metricasTimer); await save(); await telemetria.fechar();
+    closing = true; for (const t of quedas.values()) clearTimeout(t); quedas.clear(); clearInterval(timer); clearInterval(saveTimer); clearInterval(metricasTimer); await save(); await telemetria.fechar();
     for (const connections of streams.values()) for (const response of connections) response.end();
     for (const conexoes of sockets.values()) for (const conexao of conexoes) conexao.fechar();
     await new Promise(ok => server.close(ok));

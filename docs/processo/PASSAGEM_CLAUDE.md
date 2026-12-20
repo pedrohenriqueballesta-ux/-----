@@ -350,7 +350,7 @@ Não há versão posterior conhecida desta implementação. Trabalho externo nã
 
 **Primeiro dia:** conteúdo/endgame, ritmo, metas, sessões diárias, eventos, recompensas de login e retenção diária **não definidos**.
 
-**Offline:** não há ganho offline implementado. Ao perder a última conexão SSE, a caça é desligada e a entrada de movimento zerada; `connected=false` impede atualização do jogador. No save os timers são timestamps absolutos: comida e recargas podem ter expirado ao voltar. Portanto não há simulação de caça offline nem crédito retroativo de XP, mas duração de buff não é uma reserva de 300 segundos de tempo conectado. Comportamento definitivo desses timers offline **não definido**.
+**Offline:** não há ganho offline implementado. Ao perder a última conexão (WebSocket ou SSE), a entrada de movimento é zerada na hora, mas o personagem continua no mundo, com a caça automática ligada, por `TOLERANCIA_RECONEXAO_MS` (`server.mjs`; **3 minutos, valor provisório**, pedido de 20/12/2026). Se o cliente reconectar nesse prazo, nada muda; se não, a sessão congela: a caça é desligada e `connected=false` impede atualização do jogador. Sair, voltar à seleção, trocar de personagem e entrar em outro lugar congelam na hora, sem tolerância. Antes a queda congelava imediatamente e a reconexão automática do cliente (1,2 s depois) era recusada. No save os timers são timestamps absolutos: comida e recargas podem ter expirado ao voltar. Portanto não há simulação de caça offline nem crédito retroativo de XP, mas duração de buff não é uma reserva de 300 segundos de tempo conectado. Comportamento definitivo desses timers offline **não definido**.
 
 ## 6. Sistemas
 
