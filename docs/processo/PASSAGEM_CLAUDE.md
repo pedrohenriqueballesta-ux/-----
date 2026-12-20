@@ -1,5 +1,16 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Drops do Super C17 e Prey Card fora do Rei Piccolo — 20/12/2026
+
+Revisão pedida depois da saga do Super C17 (a Passagem custa ~7 dias de caça e a luta devolvia pouco). Decisões do
+usuário: o **Prey Card sai do Rei Piccolo BOSS** (só recompensa diária e Store); o **Núcleo da Forja** do Super C17
+sobe para **25%** (como o Rei Piccolo; todo chefe derruba o núcleo); entra a **Poção de XP +10% com 2%** no Super C17.
+Valem para todo Super C17 (o da passagem e o lendário da hunt) e passam pelos bônus de loot, como os outros drops.
+
+- Config em `PASSAGEM_INFERNAL.chanceNucleo` e `PASSAGEM_INFERNAL.pocaoXp`; a poção entra em `DROPS_EM_QUANTIDADE`
+  (catalogo-itens.mjs), que agora acha o nome também em `ITENS_PREMIUM`. `JARRA_SELADA.chancePreyCard` saiu.
+- Sem mudança: Luvas do Super C17 5%, Armadura do Androide 17 5,4% e Cristal Vermelho 100%.
+
 ## Saga do Super C17: Passagem Infernal e task do C17 Infernal repetível — 20/12/2026
 
 Pedido de 20/12/2026, no estilo da Jarra Selada do Rei Piccolo. Decisões do usuário: o Super C17 fica **nos dois

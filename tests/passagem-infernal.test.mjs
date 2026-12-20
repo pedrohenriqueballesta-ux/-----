@@ -6,7 +6,7 @@ import { mobStats } from '../public/shared/nucleo/enemies.mjs';
 import { createPlayer, exportPlayer } from '../public/shared/nucleo/characters.mjs';
 import { PASSAGEM_INFERNAL, forjarPassagem } from '../public/shared/sistemas/passagem-infernal.mjs';
 import { META_ANDROIDES, ID_TASK_ANDROIDES } from '../public/shared/sistemas/saga-androides.mjs';
-import { NOVOS_ITENS } from '../public/shared/sistemas/catalogo-itens.mjs';
+import { NOVOS_ITENS, dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
 import { ITENS_NEGOCIAVEIS } from '../public/shared/sistemas/itens-negociaveis.mjs';
 import { criarBestiario } from '../public/shared/sistemas/bestiario.mjs';
 import { CHEFES_PESSOAIS_BESTIARIO } from '../public/shared/sistemas/progresso-bestiario.mjs';
@@ -234,4 +234,19 @@ test('save de quem já resgatou antes do repetível: a task fica disponível e o
   assert.equal(missao(g, q).estado, 'disponivel');
   assert.equal(g.action(q.id, { type: 'aceitarMissao', id: ID_TASK_ANDROIDES }).ok, true);
   assert.equal(q.sagaAndroides.contagens.androide16, 0, 'a repetição começa do zero');
+});
+
+test('drops do Super C17: Núcleo da Forja 25% e Poção de XP +10% 2%, que entra na mochila', () => {
+  const drops = Object.fromEntries(dropsEspecificos('superC17').map(d => [d.item, d]));
+  assert.equal(drops['nucleo-forja'].chance, 0.25);
+  assert.equal(drops['pocao-xp-10'].chance, 0.02);
+  assert.equal(drops['pocao-xp-10'].nome, 'Poção de XP · +10%');
+  assert.equal(drops['luvas-super-c17'].chance, 0.05);
+  assert.equal(drops['prey-card'], undefined);
+  // Com a sorte toda a favor, o Super C17 da passagem entrega a poção e o núcleo na mochila.
+  const { game, p, chefe, usar } = pronto('terra-neve', 1, 400);
+  usar(); game.random = () => 0;
+  game.hit(p, chefe(), 1e12, { ignorarEsquiva: true });
+  assert.equal(p.inventory['pocao-xp-10'], 1);
+  assert.equal(p.inventory['nucleo-forja'], 1);
 });
