@@ -40,7 +40,7 @@ test('itens: fragmento e jarra no catálogo, negociáveis, a jarra sem venda ao 
   assert.ok(ITENS_NEGOCIAVEIS[J.fragmento] && ITENS_NEGOCIAVEIS[J.jarra]);
   const drops = Object.fromEntries(dropsEspecificos(J.chefe).map(d => [d.item, d.chance]));
   assert.equal(drops['nucleo-forja'], J.chanceNucleo);
-  assert.equal(drops['prey-card'], J.chancePreyCard);
+  assert.equal(drops['prey-card'], undefined, 'o Prey Card só vem da recompensa diária e da Store (20/12/2026)');
 });
 
 test('Dr. Brief sela 20 fragmentos + zeni numa jarra; sem fragmentos, zeni ou fora do Dr. Brief não sela', () => {

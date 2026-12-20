@@ -3,6 +3,7 @@ import { FORJA, idComTier, tierMaximo, textoEfeitoTier } from './forja-config.mj
 import { CONSUMIVEIS_LOOT, PRECOS_POCOES } from '../tecnicas/consumiveis-loot.mjs';
 import { JARRA_SELADA } from './jarra-selada-config.mjs';
 import { PASSAGEM_INFERNAL } from './passagem-infernal-config.mjs';
+import { ITENS_PREMIUM } from './itens-premium.mjs';
 
 // Chances-base independentes por abate. O catálogo aplica os multiplicadores globais antes de expor as chances ao jogo.
 const recursos = [
@@ -17,7 +18,7 @@ const recursos = [
   // Núcleo da Forja (16/12/2026): o Exalted Core do Tibia. Cai de todos os chefes (3% exatos) e vem na Store.
   // Épico para não ter venda ao NPC nem cair no Vender Tudo; negociável no market. Ícone: arte do Pedro, fundo preto
   // tirado pela luminosidade e centralizado em 144×144. Peso e preço PROVISÓRIOS.
-  [FORJA.nucleo,"Núcleo da Forja",0.01,500,"epico",Object.fromEntries([...TIPOS_CHEFE].map(tipo => [tipo, tipo === JARRA_SELADA.chefe ? JARRA_SELADA.chanceNucleo : FORJA.chanceNucleoChefe]))],
+  [FORJA.nucleo,"Núcleo da Forja",0.01,500,"epico",Object.fromEntries([...TIPOS_CHEFE].map(tipo => [tipo, tipo === JARRA_SELADA.chefe ? JARRA_SELADA.chanceNucleo : tipo === PASSAGEM_INFERNAL.chefe ? PASSAGEM_INFERNAL.chanceNucleo : FORJA.chanceNucleoChefe]))],
   // Jarra Selada (19/12/2026): o Fragmento de Selo cai de todo mob comum de hunt (game.mjs, como o Cristal Azul); 20 viram
   // uma Jarra Selada no Dr. Brief. A jarra é épica (sem venda ao NPC nem Vender Tudo) e negociável. Ícones, peso e preço PROVISÓRIOS.
   [JARRA_SELADA.fragmento,"Fragmento de Selo",0.01,30,"incomum","!jarra-selada"],
@@ -300,14 +301,15 @@ for (const item of Object.values(NOVOS_ITENS)) {
 const DROPS_EM_QUANTIDADE = {
   yamchaBoss: [['pocao-energia', .2, 2, 10], ['ki', .2, 2, 10]],
   maquinaPilaf: [['pocao-energia', .25, 3, 12], ['ki', .25, 3, 12]],
-  // Rei Piccolo BOSS da Jarra Selada (19/12/2026): Prey Card, 1 unidade (PROVISÓRIO).
-  [JARRA_SELADA.chefe]: [['prey-card', JARRA_SELADA.chancePreyCard, 1, 1]]
+  // O Prey Card saiu do Rei Piccolo BOSS em 20/12/2026: só vem da recompensa diária e da Store.
+  // Super C17 (20/12/2026): Poção de XP +10% (item da Store), 1 unidade.
+  [PASSAGEM_INFERNAL.chefe]: [[PASSAGEM_INFERNAL.pocaoXp.item, PASSAGEM_INFERNAL.pocaoXp.chance, 1, 1]]
 };
 const NOMES_FORA_DO_CATALOGO = { ki: 'Poção de Ki' };
 for (const [mob, linhas] of Object.entries(DROPS_EM_QUANTIDADE)) {
   if (!porMob.has(mob)) porMob.set(mob, []);
   for (const [item, chance, minimo, maximo] of linhas)
-    porMob.get(mob).push(Object.freeze({ item, nome: NOVOS_ITENS[item]?.nome ?? NOMES_FORA_DO_CATALOGO[item], chance, quantidade: Object.freeze([minimo, maximo]) }));
+    porMob.get(mob).push(Object.freeze({ item, nome: NOVOS_ITENS[item]?.nome ?? ITENS_PREMIUM[item]?.nome ?? NOMES_FORA_DO_CATALOGO[item], chance, quantidade: Object.freeze([minimo, maximo]) }));
 }
 for (const drops of porMob.values()) Object.freeze(drops);
 const semDrops = Object.freeze([]);
