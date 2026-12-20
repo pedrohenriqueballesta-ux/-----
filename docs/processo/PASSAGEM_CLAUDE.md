@@ -1,5 +1,30 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Saga do Cell repetível e loot do Cell 10 pontos menor — 20/12/2026
+
+Pedido de 20/12/2026: a Saga do Cell só podia ser feita uma vez. Agora repete "como a dos Androides", mas pedindo outro
+Bilhete de Ouro e refazendo tudo do começo. Decisões do usuário: recompensas das etapas **só na primeira vez**; Ilha da
+Arena **liberada para sempre** depois da primeira vez que o jogador chega nela; loot do Cell **10 pontos menor** em cada
+peça, nos dois chefes.
+
+- saga-cell.mjs: ao resgatar a etapa 5, `concluidas++` e `etapa = 0` (volta a pedir o bilhete). `ilhaLiberada` grava
+  `s.ilhaLiberada` ao chegar na etapa 3 e a função exportada `ilhaLiberada(p)` olha a etapa ou a marca (portal da Ilha
+  em game.mjs e task de hunt usam ela). Com `concluidas > 0`, `listarSagaCell` manda `recompensa: {}` e `repetivel`,
+  e a etapa 1 explica a repetição. Save antigo com a saga fechada (etapa 5) vira etapa 0, `concluidas: 1` e Ilha liberada.
+- missoes.mjs: sem recompensa, o aviso é "Etapa concluída: …" em vez de "Recompensa recebida: …".
+- missoes-hud.mjs: sem recompensa, o botão é "Concluir etapa" ("Concluir" fora de saga) e a etapa feita mostra
+  "Concluída" em vez de "Recompensa resgatada" (vale também para a task repetida do C17 Infernal). Conferido no navegador.
+- progresso-bestiario.mjs: `abatesDeChefeUnico` soma `concluidas` nos abates dos Cell (Bosstiário).
+- catalogo-itens.mjs (provisório, −10 pontos): Semiperfeito Botas 17 → 7%, Calça 22 → 12%; Perfeito Armadura 29 → 19%,
+  Botas 26 → 16%, Calça 32 → 22%, Capacete 30 → 20%.
+- Contas (simulador, equipado): uma saga ~54 h (Goku), ~57 h (Vegeta), ~59 h (Boo); ~40 h são o bilhete (C20 incomum
+  5%/h × 50%). Por saga: Botas 27,3%, Calça 39,6%, Capacete 20%, Armadura 19%. Conjunto completo: média ~8,3 sagas
+  (~19 dias a 24 h/dia), mediana 7 (~16 dias), 90% em até 15 (~34 dias). Antes: média ~5,2 sagas (~12 dias).
+- Meta de Cell Jr. da etapa 2: 1.000 → 2.000 (pedido de 20/12/2026; provisório). O tempo da saga quase não muda: os
+  abates saem juntos e o gargalo segue o Cell Imperfeito (1.200 em ~7,7 h Goku, ~10 h Vegeta, ~10,5 h Boo); 2.000 Cell Jr.
+  levam ~5 h, ~5,4 h e ~7,8 h.
+- Testes em tests/saga-cell.test.mjs (repetição sem recompensa, save antigo, tabela de loot).
+
 ## Cartão da Saga dos Androides: caminho até o Super C17 — 20/12/2026
 
 Pedido de 20/12/2026: o cartão da task só explicava o C17 Infernal. Agora `listarSagaAndroides` manda `caminho`

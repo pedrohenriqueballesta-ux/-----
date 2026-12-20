@@ -2,6 +2,9 @@ import {el,botao,selecionar,barra,recompensa,artigo,numero} from './hud-elemento
 import {avaliarResgateLote} from '../../shared/sistemas/resgate-lote.mjs';
 import {areaPorId} from '../../shared/nucleo/config.mjs';
 const estados={disponivel:'Disponível',andamento:'Em andamento',concluida:'Concluída',resgatada:'Recompensa resgatada',bloqueada:'Bloqueada'};
+// Sem recompensa (saga ou task repetida, 20/12/2026), a etapa só se conclui: nada de "Resgatar recompensa".
+const temRecompensa=m=>{const r=m.recompensa||{};return !!(r.zeni||r.xp||r.niveisXp||Object.keys(r.itens||{}).length);};
+const estadoDe=m=>m.estado==='resgatada'&&!temRecompensa(m)?'Concluída':estados[m.estado];
 export function montarMissoes(container,{acao,avisar}){
  const filtro=selecionar([['task','Tasks de hunt'],['saga','Sagas']],'Categoria de task');
  const filtroSaga=selecionar([['','Todas as sagas']],'Qual saga');
@@ -33,7 +36,7 @@ export function montarMissoes(container,{acao,avisar}){
   a.dataset.missao=m.id;
   const taskDeHunt=m.categoria==='task';
   const categoria=taskDeHunt?'Task de hunt':'Saga';
-  a.append(el('small',estados[m.estado]+' · '+categoria));
+  a.append(el('small',estadoDe(m)+' · '+categoria));
   if(m.categoria==='saga'&&Number.isInteger(m.etapa))a.append(el('small','Etapa '+(m.etapa+1)));
   if(m.categoria==='saga'){
    const area=areaPorId(m.area);
@@ -53,7 +56,7 @@ export function montarMissoes(container,{acao,avisar}){
   if(m.estado==='disponivel'&&(taskDeHunt||m.aceitar&&!m.aceita)){
    destino.append(botao('Aceitar task',()=>acao({type:taskDeHunt?'aceitarTask':'aceitarMissao',id:m.id})));
   }else if(m.estado==='concluida'){
-   destino.append(botao('Resgatar recompensa',()=>acao({type:'resgatarMissao',id:m.id})));
+   destino.append(botao(temRecompensa(m)?'Resgatar recompensa':m.etapa!==undefined?'Concluir etapa':'Concluir',()=>acao({type:'resgatarMissao',id:m.id})));
   }
   if(podeAcompanhar)destino.append(botao(m.acompanhada?'Parar acompanhamento':'Acompanhar',()=>acao({type:'acompanharMissao',id:m.acompanhada?null:m.id})));
  }
@@ -79,7 +82,7 @@ export function montarMissoes(container,{acao,avisar}){
   for(const m of etapas){
    const li=el('li',null,'saga-etapa');li.dataset.estado=m.estado;li.dataset.missao=m.id;
    const titulo=el('div',null,'saga-etapa-titulo');
-   titulo.append(el('strong',(m.estado==='resgatada'?'✓ ':m.estado==='bloqueada'?'🔒 ':'')+(etapas.length>1?'Etapa '+((m.etapa??0)+1)+' · ':'')+(m.etapaNome||m.nome)),el('span',estados[m.estado]));
+   titulo.append(el('strong',(m.estado==='resgatada'?'✓ ':m.estado==='bloqueada'?'🔒 ':'')+(etapas.length>1?'Etapa '+((m.etapa??0)+1)+' · ':'')+(m.etapaNome||m.nome)),el('span',estadoDe(m)));
    li.append(titulo);
    if(m.estado!=='resgatada'){
     li.append(el('p',m.descricao));

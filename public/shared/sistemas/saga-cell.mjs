@@ -8,6 +8,9 @@
 //   4. O Cell Perfeito espera no Deserto (a arena do laboratório), só para este personagem. A vitória fecha a saga.
 // Os chefes da cadeia são pessoais: só o dono vê, ataca e é atacado por eles (Game.mesmoLugar, campo `dono`).
 // As etapas aparecem na aba Tasks da Central de Atividades.
+// Saga repetível (pedido de 20/12/2026): ao resgatar a última etapa, a saga volta à etapa do bilhete. Com outro Bilhete
+// de Ouro, o jogador refaz a cadeia inteira para buscar os equipamentos do Cell; as recompensas das etapas (zeni, XP e
+// a Semente 30%) são só da primeira vez. A Ilha da Arena fica liberada para sempre depois da primeira vez.
 // QUANTIDADES, RECOMPENSAS E PONTOS SÃO PROVISÓRIOS (Pedro: "as quantidades ficam em aberto para o balanceamento").
 export const BILHETE_LABORATORIO = 'bilhete-laboratorio';   // "Bilhete de Ouro do Dr. Gero" (nome no catálogo de itens)
 // Absorção de energia do C20: alcance da mão, aviso antes de sugar, recarga, fração do ataque como dano, fração do Ki
@@ -25,9 +28,9 @@ export const CELL_PERFEITO = Object.freeze({ kameAlcance: 560, kameAviso: 0.8, k
 export const BOLA_CAUDA = Object.freeze({ alcance: 560, carga: 1.0, voo: 0.5, raio: 70, recarga: 7, dano: 1.6 });
 export const AREA_DESERTO = 'terra-deserto', AREA_ILHA = 'terra-ilha';
 // Metas (pedido de 18/12/2026, PROVISÓRIO; antes 20 Cell Jr. e 10 Cell Imperfeito no Deserto, 10 de cada na Ilha). O Cell
-// Imperfeito da Ilha deixou de contar para a saga.
+// Imperfeito da Ilha deixou de contar para a saga. Cell Jr. 1.000 → 2.000 (pedido de 20/12/2026, com a saga repetível).
 export const METAS_SAGA_CELL = Object.freeze({
-  filhos: Object.freeze({ cellJr: 1000, cellImperfeito: 1200 }),
+  filhos: Object.freeze({ cellJr: 2000, cellImperfeito: 1200 }),
   ilha: Object.freeze({ androide17Pos: 1000, androide18Pos: 1000 })
 });
 const NOMES = { cellJr: 'Cell Jr.', cellImperfeito: 'Cell Imperfeito', androide17Pos: 'C17', androide18Pos: 'C18' };
@@ -57,12 +60,17 @@ const inteiro = n => Number.isSafeInteger(n) && n >= 0 ? Math.min(n, 1e6) : 0;
 export function restaurarSagaCell(v) {
   const etapa = Math.min(inteiro(v?.etapa), ETAPAS.length);
   const contagens = {}; for (const k of new Set([...Object.keys(METAS_SAGA_CELL.filhos), ...Object.keys(METAS_SAGA_CELL.ilha)])) contagens[k] = inteiro(v?.contagens?.[k]);
-  return { etapa, contagens, venceu: v?.venceu === true };
+  // Save de quem já tinha fechado a saga (etapa 5): volta à etapa do bilhete, com a saga contada como concluída.
+  const fechada = etapa >= ETAPAS.length;
+  return { etapa: fechada ? 0 : etapa, contagens: fechada ? Object.fromEntries(Object.keys(contagens).map(k => [k, 0])) : contagens,
+    venceu: !fechada && v?.venceu === true, concluidas: Math.max(fechada ? 1 : 0, inteiro(v?.concluidas)),
+    ilhaLiberada: v?.ilhaLiberada === true || etapa >= 3 };
 }
 const metasDa = etapa => etapa === 1 ? METAS_SAGA_CELL.filhos : etapa === 3 ? METAS_SAGA_CELL.ilha : null;
 const areaDasContagens = etapa => etapa === 1 ? AREA_DESERTO : etapa === 3 ? AREA_ILHA : null;
 const metasCumpridas = s => { const m = metasDa(s.etapa); return Boolean(m) && Object.entries(m).every(([k, q]) => s.contagens[k] >= q); };
-export const ilhaLiberada = p => (p.sagaCell?.etapa ?? 0) >= 3;
+// A Ilha da Arena abre na etapa 3 e fica aberta para sempre (também nas repetições da saga, que voltam à etapa 0).
+export const ilhaLiberada = p => (p.sagaCell?.etapa ?? 0) >= 3 || p.sagaCell?.ilhaLiberada === true;
 
 // Chefe pessoal que o personagem deve encontrar agora (ou null).
 export function chefePendente(p) {
@@ -110,6 +118,12 @@ export function listarSagaCell(p) {
     const estado = m.etapa < s.etapa ? 'resgatada' : m.etapa > s.etapa ? 'bloqueada' : concluida(s, p) ? 'concluida' : pr.atual ? 'andamento' : 'disponivel';
     // Nome da etapa sem o da saga: o painel junta todas as etapas num só cartão "Saga do Cell".
     const entrada = { ...m, etapaNome: m.nome.replace(/^Saga do Cell · /, ''), progresso: Math.min(pr.atual, pr.meta), meta: pr.meta, estado };
+    // Repetição: sem as recompensas das etapas; a etapa do bilhete explica por que refazer.
+    if (s.concluidas) {
+      Object.assign(entrada, { recompensa: {}, repetivel: true });
+      if (m.etapa === 0) entrada.descricao = m.descricao + ' Saga já concluída ' + s.concluidas.toLocaleString('pt-BR') + (s.concluidas === 1 ? ' vez' : ' vezes')
+        + ': com outro bilhete, refaça a saga para buscar os equipamentos do Cell (Semiperfeito e Perfeito). As recompensas das etapas foram só da primeira vez.';
+    }
     if (pr.objetivos) entrada.objetivos = pr.objetivos;
     return entrada;
   });
@@ -120,7 +134,11 @@ export function entregarEtapaSaga(p, id) {
   if (!m || m.etapa !== s.etapa || !concluida(s, p)) return { ok: false, reason: 'Task indisponível para resgate.' };
   if (s.etapa === 0) { p.inventory[BILHETE_LABORATORIO]--; if (!p.inventory[BILHETE_LABORATORIO]) delete p.inventory[BILHETE_LABORATORIO]; }
   s.etapa++; s.venceu = false; for (const k of Object.keys(s.contagens)) s.contagens[k] = 0;
-  const aviso = s.etapa === 2 ? 'O Cell Semiperfeito apareceu no Deserto das Mesas!' : s.etapa === 3 ? 'A Ilha da Arena está liberada!'
-    : s.etapa === 4 ? 'O Cell Perfeito espera por você no Deserto das Mesas.' : s.etapa === ETAPAS.length ? 'Saga do Cell concluída!' : null;
+  if (s.etapa >= 3) s.ilhaLiberada = true;
+  const aviso = s.etapa === 2 ? 'O Cell Semiperfeito apareceu no Deserto das Mesas!' : s.etapa === 3 ? (s.concluidas ? null : 'A Ilha da Arena está liberada!')
+    : s.etapa === 4 ? 'O Cell Perfeito espera por você no Deserto das Mesas.' : s.etapa === ETAPAS.length
+      ? 'Saga do Cell concluída! Com outro Bilhete de Ouro do Dr. Gero, você pode refazê-la para buscar os equipamentos do Cell.' : null;
+  // Fim da cadeia: a saga volta à etapa do bilhete (repetível).
+  if (s.etapa === ETAPAS.length) { s.concluidas++; s.etapa = 0; }
   return { ok: true, missao: m, aviso };
 }

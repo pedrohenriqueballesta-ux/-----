@@ -17,8 +17,8 @@ test('escada de força da Saga do Cell: C20 < Cell Semiperfeito (igual no Desert
   assert.ok(perto(perfeito.hp, 2.5 * semi.hp) && perto(perfeito.attack, 1.5 * semi.attack));
 });
 
-test('metas da Saga do Cell: 1000 Cell Jr. e 1200 Cell Imperfeito; na Ilha 1000 C17 e 1000 C18, sem Cell Imperfeito', () => {
-  assert.deepEqual(METAS_SAGA_CELL, { filhos: { cellJr: 1000, cellImperfeito: 1200 }, ilha: { androide17Pos: 1000, androide18Pos: 1000 } });
+test('metas da Saga do Cell: 2000 Cell Jr. e 1200 Cell Imperfeito; na Ilha 1000 C17 e 1000 C18, sem Cell Imperfeito', () => {
+  assert.deepEqual(METAS_SAGA_CELL, { filhos: { cellJr: 2000, cellImperfeito: 1200 }, ilha: { androide17Pos: 1000, androide18Pos: 1000 } });
   const p = { id: 'p', sagaCell: { etapa: 3, contagens: { cellJr: 0, cellImperfeito: 0, androide17Pos: 0, androide18Pos: 0 }, venceu: false } };
   assert.equal(registrarAbateSaga(p, { type: 'cellImperfeito', area: 'terra-ilha' }), null);
   assert.equal(p.sagaCell.contagens.cellImperfeito, 0, 'Cell Imperfeito da Ilha não conta');
@@ -89,8 +89,8 @@ test('saga num só cartão: cada etapa manda um objetivo por monstro ou chefe', 
   const [bilhete, filhos, semi] = listarSagaCell(p);
   assert.equal(bilhete.estado, 'resgatada'); assert.equal(bilhete.etapaNome, 'O bilhete do C20');
   assert.equal(semi.estado, 'bloqueada'); assert.equal(semi.objetivos, undefined);
-  assert.deepEqual(filhos.objetivos, [{ nome: 'Cell Jr.', atual: 230, meta: 1000 }, { nome: 'Cell Imperfeito', atual: 1200, meta: 1200 }]);
-  assert.equal(filhos.progresso, 1430); assert.equal(filhos.meta, 2200);
+  assert.deepEqual(filhos.objetivos, [{ nome: 'Cell Jr.', atual: 230, meta: 2000 }, { nome: 'Cell Imperfeito', atual: 1200, meta: 1200 }]);
+  assert.equal(filhos.progresso, 1430); assert.equal(filhos.meta, 3200);
   p.sagaCell = restaurarSagaCell({ etapa: 3, contagens: { androide17Pos: 1000, androide18Pos: 10 } });
   assert.deepEqual(listarSagaCell(p)[3].objetivos.map(o => o.nome), ['C17', 'C18', 'Cell Semiperfeito']);
   p.sagaCell = restaurarSagaCell({ etapa: 0 }); p.inventory['bilhete-laboratorio'] = 1;
