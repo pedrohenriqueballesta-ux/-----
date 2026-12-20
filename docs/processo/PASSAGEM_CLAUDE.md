@@ -1,5 +1,40 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Saga do Super C17: Passagem Infernal e task do C17 Infernal repetível — 20/12/2026
+
+Pedido de 20/12/2026, no estilo da Jarra Selada do Rei Piccolo. Decisões do usuário: o Super C17 fica **nos dois
+lugares** (sorteio lendário da hunt e Passagem); a task repete com **recompensa só na 1ª vez**; a passagem é forjada
+no **Dr. Brief com zeni**; o Super C17 da passagem tem **a força dele** (a da hunt das Montanhas Nevadas, Nv. 830).
+
+- **Drop**: o C17 Infernal pessoal (não o de teste do God Mode) derruba Fragmento do Inferno em **50% exatos**, sem
+  bônus de loot (game.mjs, no abate, logo depois do Fragmento de Selo). O Bestiário do C17 Infernal mostra o drop.
+- **Forja**: `forjarPassagem` (shared/sistemas/passagem-infernal.mjs), espelho do `selarJarra`: 5 fragmentos +
+  10.000 Z (PROVISÓRIO) por passagem, 1 a 10 por vez; rota `aba: 'passagem'` no server.mjs. Na tela do Dr. Brief a
+  seção fica embaixo da Jarra Selada, na aba Selos.
+- **Sala Infernal**: `SALA_INFERNAL`/`idSalaInfernal` em config.mjs, cópia da Sala do Selo com outro nome e cor.
+  `areaDaSalaSelo` vale para as duas salas, então portal, instâncias e zona segura seguem iguais. Em game.mjs a sala
+  é genérica: `p.salaSelo.tipo` (`jarra` | `infernal`) escolhe textos e tempos (`SALAS_DE_CHEFE`); o mob tem
+  `infernal: true` (o do Rei Piccolo segue com `jarra: true`; `mobDeSalaDeChefe` cobre os dois). Ação nova
+  `usarPassagem` ("Usar passagem" no menu da mochila, clique direito), bloqueada na Sala de Treino; salva o
+  personagem, como `abrirJarra`.
+- **Contagem**: o Super C17 da sala conta em `superVencidos` e na ficha `terra-neve:superC17` (`chaveBestiario`
+  manda todo Super C17 para essa ficha).
+- **Task repetível** (saga-androides.mjs): campos novos `repetindo` e `infernalVencidos`. Depois do resgate a task
+  fica `disponivel` com `recompensa: {}`; aceitar zera as contagens; vencer o C17 Infernal numa repetição soma
+  `infernalVencidos`, desfaz o aceite e zera as contagens (nunca fica `concluida`, então não há 2ª recompensa).
+  Saves de quem já tinha resgatado (aceita para sempre) voltam com a task disponível, sem C17 Infernal sozinho.
+- **Balanceamento aprovado em 20/12/2026** (o usuário achou bons os números; mantidos 50% de fragmento, 5% da
+  Armadura do C17 Infernal e 5% das Luvas do Super C17). Referência com `ferramentas/simular_economia_hunts.mjs`
+  (Auto Hunt, nível 760, equipamento de referência, caça 24 h por dia): 222 a 294 androides por hora, ou seja,
+  17 a 22,5 h por repetição de 5.000. Médias: 1ª Passagem ~7 a 9,4 dias (10 repetições; só 62% a têm na 10ª);
+  Armadura do C17 Infernal ~14 a 18,7 dias (20 repetições); Luvas do Super C17 ~94 a 112 dias somando a Passagem
+  (1 Super C17 a cada 10 repetições) e o sorteio lendário da hunt (0,3% por hora). Antes só pelo sorteio: ~278 dias.
+  Bônus de loot e equipamento melhor encurtam esses tempos.
+- **Arte**: ícones PROVISÓRIOS gerados por recolor (fragmento-selo → fragmento-inferno, bilhete-laboratorio →
+  passagem-infernal). Falta a arte do Pedro.
+- Testes: tests/passagem-infernal.test.mjs; conferido no navegador (forja, menu da mochila, Sala Infernal, portal
+  de desistir, volta após vencer e cartão da task repetível).
+
 ## Extensor de mochila consumível e aba Consumíveis do Auto Hunt — 20/12/2026
 
 Pedido de 20/12/2026. O **extensor de mochila** (+10% e +20%) deixou de ser equipamento: agora é usado pela mochila

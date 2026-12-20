@@ -11,6 +11,40 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
+## Passagem Infernal — ícones do Fragmento do Inferno e da Passagem Infernal (20/12/2026), A FAZER
+
+Hoje os dois itens usam ícones PROVISÓRIOS feitos por recolor (`public/assets/inventario/novos/fragmento-inferno.png` e
+`passagem-infernal.png`). Anexar `ANEXAR 1` (cópia de `public/assets/inventario/novos/fragmento-selo.png`) e
+`ANEXAR 2` (cópia de `public/assets/inventario/novos/bilhete-laboratorio.png`), referências de estilo e de objeto.
+
+```
+Vou precisar de 2 ÍCONES de item para a mochila do meu jogo de Dragon Ball. Gere UM ícone por vez e, depois do primeiro, espere eu escrever "próxima".
+
+Imagens anexas:
+- ANEXAR 1 (Fragmento de Selo): ícone que já está no jogo. Referência EXATA de estilo e do formato do ícone 1.
+- ANEXAR 2 (Bilhete de Ouro do Dr. Gero): ícone que já está no jogo. Referência EXATA de estilo e do formato do ícone 2.
+Os dois ícones novos precisam parecer da mesma coleção das anexas: mesmo traço, mesmo contorno e mesma iluminação.
+
+ÍCONE 1 — Fragmento do Inferno:
+um caco de pedra vulcânica escura, quebrado em 5 ou 6 lados, parecido com o formato da ANEXAR 1, mas de rocha preta-avermelhada com rachaduras de onde sai um brilho de lava laranja e vermelho. No meio, um símbolo em relevo brilhando em vermelho vivo, como uma marca infernal (uma chama estilizada), sem letras. Pequenas faíscas laranja saindo das bordas. Sensação de algo quente e perigoso, ligado ao Androide 17 do inferno.
+
+ÍCONE 2 — Passagem Infernal:
+um bilhete/passe dobrado no formato da ANEXAR 2, mas em tons de vermelho-escuro e preto, com as bordas chamuscadas e pequenas brasas laranja. No centro, um lacre redondo de cera preta com o símbolo da Red Ribbon em vermelho (pode ser simplificado, sem texto legível). Um brilho de fogo saindo das dobras, como se o bilhete abrisse um portal para o inferno.
+
+Regras para os dois:
+- Imagem quadrada 1024x1024.
+- Fundo inteiro em magenta puro (#FF00FF), liso, sem degradê, sem textura, sem sombra no chão: eu recorto esse fundo para virar transparente. Não use magenta, rosa ou roxo no objeto.
+- O objeto centralizado, ocupando cerca de 80% da imagem, com uma margem de magenta em volta, sem encostar nas bordas.
+- Sem moldura, sem quadrado ou círculo de fundo atrás do objeto: só o objeto sobre o magenta.
+- Legível em tamanho bem pequeno: o ícone aparece com cerca de 40 px no jogo. Formas grandes e simples, poucos detalhes finos.
+- Sem texto, letras, números ou marca d'água.
+- A partir do segundo, use o primeiro que você gerou como referência de traço e acabamento.
+```
+
+Integração: recortar o magenta, reduzir para 144×144 (o tamanho dos ícones de `inventario/novos`) e salvar por cima de
+`public/assets/inventario/novos/fragmento-inferno.png` e `passagem-infernal.png`; tirar o "Ícones PROVISÓRIOS" do
+comentário em `public/shared/sistemas/catalogo-itens.mjs`.
+
 ## Prey — ícones de alvo (escolher criatura) e dados (trocar bônus) (16/12/2026), FEITA em 17/12/2026 — pasta `~/Desktop/Prey - alvo e dados - pedir ao GPT/`
 
 Anexar `ANEXAR 1 - referencia do alvo.jpg`, `ANEXAR 2 - referencia dos dados.jpg` e `ANEXAR 3` (cópia de

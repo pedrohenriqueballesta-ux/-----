@@ -4,6 +4,9 @@
 //   3. Cumprida a meta, o C17 Infernal (chefe da task) aparece só para este personagem. Vencê-lo conclui a task
 //      e registra o desbloqueio do Super C17 no personagem.
 //   4. Super C17 entra no sorteio lendário da hunt depois que o jogador vence o C17 Infernal.
+//   5. Task repetível (pedido de 20/12/2026): depois de resgatar a recompensa, o jogador pode aceitar a task de novo
+//      quantas vezes quiser. Cada repetição pede os 5.000 androides outra vez e termina no C17 Infernal, que deixa cair
+//      o Fragmento do Inferno (Passagem Infernal). A recompensa de zeni e XP é só da primeira vez.
 // Os chefes da saga são pessoais (campo `dono` do mob, Game.mesmoLugar), como os da Saga do Cell.
 // QUANTIDADES, RECOMPENSAS E NÍVEIS SÃO PROVISÓRIOS (Pedro: "as quantidades ficam em aberto para o balanceamento").
 
@@ -26,55 +29,77 @@ export function restaurarSagaAndroides(v, missoes) {
   const resgatada = Array.isArray(missoes?.resgatadas) && missoes.resgatadas.includes('task-terra-neve');
   const antiga = resgatada ? 1300 : missoes?.tasksAtivas?.['task-terra-neve'];
   contagens.androide17 = Math.max(contagens.androide17, Math.min(1300, inteiro(antiga)));
-  return { aceita: v?.aceita === true || Number.isInteger(antiga), contagens, venceuInfernal: v?.venceuInfernal === true, resgatada: v?.resgatada === true,
-    superVencidos: inteiro(v?.superVencidos) };
+  const resgatadaTask = v?.resgatada === true;
+  // Depois do resgate, a task só está aceita numa repetição (antes do repetível ela ficava aceita para sempre).
+  const repetindo = resgatadaTask && v?.repetindo === true;
+  return { aceita: resgatadaTask ? repetindo : v?.aceita === true || Number.isInteger(antiga), contagens, venceuInfernal: v?.venceuInfernal === true,
+    resgatada: resgatadaTask, repetindo, superVencidos: inteiro(v?.superVencidos), infernalVencidos: inteiro(v?.infernalVencidos) };
 }
 const abates = s => TIPOS_ANDROIDES.reduce((total, tipo) => total + s.contagens[tipo], 0);
 const metasCumpridas = s => abates(s) >= META_ANDROIDES;
+// Primeira vez concluída e ainda sem resgate: nada conta até o jogador resgatar a recompensa.
+const aguardandoResgate = s => s.venceuInfernal && !s.resgatada;
+const zerarContagens = s => { for (const tipo of TIPOS_ANDROIDES) s.contagens[tipo] = 0; };
 // O Super C17 fica liberado para o personagem que venceu o C17 Infernal.
 export const superC17Liberado = p => p.sagaAndroides?.venceuInfernal === true;
 
 // Chefe pessoal que o personagem deve encontrar agora nesta saga (ou null). O Super C17 depende do relógio, que é do Game.
 export function chefeInfernalPendente(p) {
   const s = p.sagaAndroides;
-  return s?.aceita && !s.venceuInfernal && metasCumpridas(s) ? CHEFE_INFERNAL : null;
+  return s?.aceita && !aguardandoResgate(s) && metasCumpridas(s) ? CHEFE_INFERNAL : null;
 }
 // Abate feito pelo personagem. Devolve um texto de aviso quando algo da saga mudou.
 export function registrarAbateAndroides(p, mob) {
   const s = p.sagaAndroides; if (!s || p.godmode) return null;
   if (mob.dono === p.id && mob.type === CHEFE_INFERNAL.type && chefeInfernalPendente(p)) {
+    s.infernalVencidos++;
+    if (s.venceuInfernal) {   // repetição: a task volta a ficar disponível, sem recompensa
+      s.aceita = s.repetindo = false; zerarContagens(s);
+      return 'C17 Infernal derrotado de novo! Aceite a task outra vez no painel de Missões para enfrentá-lo de novo.';
+    }
     s.venceuInfernal = true;
     return 'C17 Infernal derrotado! Task concluída: resgate a recompensa. O Super C17 agora pode aparecer para você nas Montanhas Nevadas.';
   }
-  if (mob.chefeRaroDeHunt && !mob.invocacaoDeTeste && mob.instancia === p.id && mob.type === 'superC17' && superC17Liberado(p)) {
+  // Super C17: o lendário da hunt (depois do C17 Infernal) e o da Passagem Infernal (Sala Infernal, chefe pessoal).
+  if (mob.type === 'superC17' && ((mob.chefeRaroDeHunt && !mob.invocacaoDeTeste && mob.instancia === p.id && superC17Liberado(p))
+    || (mob.infernal && mob.dono === p.id))) {
     s.superVencidos++; return null;
   }
-  if (!s.aceita || s.venceuInfernal || mob.dono || mob.area !== AREA_NEVE || !TIPOS_ANDROIDES.includes(mob.type) || metasCumpridas(s)) return null;
+  if (!s.aceita || aguardandoResgate(s) || mob.dono || mob.area !== AREA_NEVE || !TIPOS_ANDROIDES.includes(mob.type) || metasCumpridas(s)) return null;
   s.contagens[mob.type]++;
   return metasCumpridas(s) ? 'Metas cumpridas! O C17 Infernal está vindo atrás de você nas Montanhas Nevadas.' : null;
 }
 function progresso(s) {
-  const atual = s.venceuInfernal ? META_ANDROIDES : Math.min(META_ANDROIDES, abates(s));
-  return { atual: atual + Number(s.venceuInfernal), meta: META_ANDROIDES + 1,
-    objetivos: [{ nome: 'Androides (C16, C17 e C18)', atual, meta: META_ANDROIDES }, { nome: 'C17 Infernal', atual: Number(s.venceuInfernal), meta: 1 }],
-    texto: 'Androides ' + atual.toLocaleString('pt-BR') + '/5.000 · C17 Infernal ' + Number(s.venceuInfernal) + '/1' };
+  const venceu = Number(aguardandoResgate(s));
+  const atual = venceu ? META_ANDROIDES : Math.min(META_ANDROIDES, abates(s));
+  return { atual: atual + venceu, meta: META_ANDROIDES + 1,
+    objetivos: [{ nome: 'Androides (C16, C17 e C18)', atual, meta: META_ANDROIDES }, { nome: 'C17 Infernal', atual: venceu, meta: 1 }],
+    texto: 'Androides ' + atual.toLocaleString('pt-BR') + '/5.000 · C17 Infernal ' + venceu + '/1' };
 }
 // Entrada no formato do painel de Missões (missoes.mjs).
 export function listarSagaAndroides(p) {
   const s = p.sagaAndroides, pr = progresso(s);
-  const estado = s.resgatada ? 'resgatada' : s.venceuInfernal ? 'concluida' : s.aceita ? 'andamento' : 'disponivel';
-  const extra = s.venceuInfernal ? ' Super C17 liberado no sorteio lendário das Montanhas Nevadas.' : '';
-  return [{ ...MISSAO_ANDROIDES, aceita: s.aceita, descricao: MISSAO_ANDROIDES.descricao + extra,
+  // Depois do resgate a task é repetível: volta a ficar disponível (ou em andamento), sem recompensa.
+  const estado = aguardandoResgate(s) ? 'concluida' : s.aceita ? 'andamento' : 'disponivel';
+  const extra = s.resgatada ? ' Task repetível: o C17 Infernal deixa cair o Fragmento do Inferno (50%); a recompensa foi só da primeira vez.'
+    + (s.infernalVencidos ? ' C17 Infernal vencido ' + s.infernalVencidos.toLocaleString('pt-BR') + (s.infernalVencidos === 1 ? ' vez.' : ' vezes.') : '')
+    : s.venceuInfernal ? ' Super C17 liberado no sorteio lendário das Montanhas Nevadas.' : '';
+  return [{ ...MISSAO_ANDROIDES, ...(s.resgatada ? { recompensa: {}, repetivel: true } : {}), aceita: s.aceita,
+    descricao: MISSAO_ANDROIDES.descricao + extra,
     objetivos: s.aceita ? pr.objetivos : undefined, progresso: Math.min(pr.atual, pr.meta), meta: pr.meta, estado }];
 }
 export function aceitarTaskAndroides(p) {
   const s = p.sagaAndroides; if (s.aceita) return { ok: false, reason: 'Task já aceita.' };
+  if (aguardandoResgate(s)) return { ok: false, reason: 'Resgate a recompensa da task antes de repeti-la.' };
+  // Repetição: os 5.000 androides contam do zero de novo.
+  if (s.resgatada) { zerarContagens(s); s.repetindo = true; }
   s.aceita = true; return { ok: true, aviso: 'Task aceita: derrote C16, C17 e C18 nas Montanhas Nevadas.' };
 }
 export function entregarTaskAndroides(p) {
   const s = p.sagaAndroides;
   if (!s.venceuInfernal || s.resgatada) return { ok: false, reason: 'Missão indisponível para resgate.' };
-  s.resgatada = true; return { ok: true };
+  // A task fica livre para ser aceita de novo (repetível).
+  s.resgatada = true; s.aceita = s.repetindo = false; zerarContagens(s); return { ok: true };
 }
 // Golpes especiais (Pedro, 26/11/2026, folhas enviadas): os dois são TARGET (perseguem o alvo e acertam), o padrão do jogo.
 // C17 Infernal: rajadas brancas das mãos. Super C17: Shocking Death Ball, a bola vermelha carregada na mão.

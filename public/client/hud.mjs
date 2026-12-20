@@ -24,6 +24,7 @@ import {atualizarRetratoVocacao} from '../render/hud/vocacao-retrato.mjs';
 // A HUD está em troca (ramo hud-nova): qualquer elemento pode sumir da página sem derrubar o jogo.
 // `$` devolve um elemento vazio que aceita tudo e não faz nada, e avisa no console uma vez por id.
 import { CONFIG, PLANETS, PORTAIS, SALA_TREINO, ZONES, zonasDe, areaPorId, lugar } from '../shared/index.mjs';
+import { areaDaSalaSelo, areaDaSalaInfernal } from '../shared/nucleo/config.mjs';
 import { instalarSalaTreinoHud } from '../render/hud/sala-treino-hud.mjs';
 import { instalarLoja } from '../render/hud/loja.mjs';
 import { instalarForja } from '../render/hud/forja-hud.mjs';
@@ -31,6 +32,7 @@ import { instalarTroca, CURSOR_MIRA } from '../render/hud/troca-hud.mjs';
 import { instalarProficiencia } from '../render/hud/proficiencia-hud.mjs';
 import { arvoreArma } from '../shared/sistemas/proficiencia.mjs';
 import { JARRA_SELADA } from '../shared/sistemas/jarra-selada-config.mjs';
+import { PASSAGEM_INFERNAL } from '../shared/sistemas/passagem-infernal-config.mjs';
 import { instalarRestauracao } from '../render/hud/restauracao-hud.mjs';
 import { instalarBestiario } from '../render/hud/bestiario.mjs';
 import { instalarNovidadesHud } from '../render/hud/novidades-hud.mjs';
@@ -287,9 +289,10 @@ export function abrirPortal(portal) {
   const nivel = ctx?.snapshot()?.self?.level || 1;
   const interplanetario = portal.destinos.some(id => lugar(id).planet !== portal.planet);
   const treino = portal.destinos.includes(SALA_TREINO.id), voltaTreino = portal.planet === SALA_TREINO.planet;
-  // Sala do Selo (Jarra Selada): sair é desistir da luta.
-  const voltaSelo = voltaTreino && String(portal.area).startsWith('sala-selo:');
-  $('portalTitulo').textContent = voltaSelo ? 'DESISTIR — SALA DO SELO' : treino ? 'PORTAL — SALA DE TREINO' : voltaTreino ? 'SAÍDA — SALA DE TREINO' : interplanetario ? 'PORTAL — ESCOLHA O PLANETA' : portal.destinos.length > 1 ? 'SAÍDA — ESCOLHA O DESTINO' : 'PORTAL';
+  // Sala do Selo (Jarra Selada) e Sala Infernal (Passagem Infernal): sair é desistir da luta.
+  const voltaInfernal = voltaTreino && areaDaSalaInfernal(portal.area);
+  const voltaSelo = voltaTreino && areaDaSalaSelo(portal.area);
+  $('portalTitulo').textContent = voltaInfernal ? 'DESISTIR — SALA INFERNAL' : voltaSelo ? 'DESISTIR — SALA DO SELO' : treino ? 'PORTAL — SALA DE TREINO' : voltaTreino ? 'SAÍDA — SALA DE TREINO' : interplanetario ? 'PORTAL — ESCOLHA O PLANETA' : portal.destinos.length > 1 ? 'SAÍDA — ESCOLHA O DESTINO' : 'PORTAL';
   $('portalDestinos').replaceChildren(...portal.destinos.map(id => {
     const d = lugar(id), botao = document.createElement('button');
     botao.type = 'button'; botao.className = 'world-card';
@@ -297,7 +300,7 @@ export function abrirPortal(portal) {
     orbe.style.backgroundImage = 'url(' + imagemDoDestino(id) + ')'; orbe.style.borderColor = COR_DESTINO[id];
     const nome = document.createElement('strong'); nome.textContent = treino || voltaTreino || d.planet === ctx?.snapshot()?.planet || d.planet === 'terra' ? d.name : PLANETS[d.planet].name + ' — ' + d.name;
     const info = document.createElement('small');
-    info.textContent = voltaSelo ? 'O Rei Piccolo BOSS foge e a jarra se perde' : treino ? 'Prática individual · sem recompensas' : d.nivel ? 'Nível ' + d.nivel[0] + '–' + d.nivel[1] + (nivel < d.nivel[0] ? ' · mais dano recebido' : '') : 'Área segura';
+    info.textContent = voltaInfernal ? 'O Super C17 foge e a passagem se perde' : voltaSelo ? 'O Rei Piccolo BOSS foge e a jarra se perde' : treino ? 'Prática individual · sem recompensas' : d.nivel ? 'Nível ' + d.nivel[0] + '–' + d.nivel[1] + (nivel < d.nivel[0] ? ' · mais dano recebido' : '') : 'Área segura';
     if ((d.nivel && nivel < d.nivel[0]) || voltaSelo) info.classList.add('perigo');
     botao.append(orbe, nome, info);
     botao.onclick = () => { $('portalDialog').close(); action({ type: 'portal', destino: id }); };
@@ -555,6 +558,12 @@ function abrirMenuItem(e, n, item, qtd) {
     const abrir = document.createElement('button'); abrir.type = 'button'; abrir.textContent = 'Abrir jarra';
     abrir.onclick = () => { fecharMenuItem(); action({ type: 'abrirJarra' }); };
     menu.append(abrir);
+  }
+  // Passagem Infernal (20/12/2026): usar numa zona segura leva à Sala Infernal do Super C17 (o servidor confere onde pode).
+  if (item.key === PASSAGEM_INFERNAL.passagem) {
+    const usarPassagem = document.createElement('button'); usarPassagem.type = 'button'; usarPassagem.textContent = 'Usar passagem';
+    usarPassagem.onclick = () => { fecharMenuItem(); action({ type: 'usarPassagem' }); };
+    menu.append(usarPassagem);
   }
   if (qtd >= 2) {
     const dividir = document.createElement('button'); dividir.type = 'button'; dividir.textContent = 'Dividir';

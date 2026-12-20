@@ -133,8 +133,14 @@ export const areaDaSalaTreino = id => typeof id === 'string' && (id === SALA_TRE
 // BOSS sai da jarra. Não tem os bonecos nem as regras da Sala de Treino (poções valem, a vida não volta ao sair).
 export const SALA_SELO = Object.freeze({ ...SALA_TREINO, id:'sala-selo', name:'Sala do Selo', cor:'#5dff8a', chefe:Object.freeze({x:540,y:250}) });
 export const idSalaSelo = jogador => SALA_SELO.id + ':' + jogador;
-export const areaDaSalaSelo = id => typeof id === 'string' && id.startsWith(SALA_SELO.id + ':');
-export const areaPorId = id => areaDaSalaTreino(id) ? { ...SALA_TREINO, id } : areaDaSalaSelo(id) ? { ...SALA_SELO, id } : ZONES.find(z => z.id === id) || null;
+// Sala Infernal (Passagem Infernal, 20/12/2026): a mesma sala, com outro nome e outra cor, onde o Super C17 enfrenta quem
+// usou a passagem. Segue as regras da Sala do Selo (areaDaSalaSelo vale para as duas).
+export const SALA_INFERNAL = Object.freeze({ ...SALA_SELO, id:'sala-infernal', name:'Sala Infernal', cor:'#ff6a3d' });
+export const idSalaInfernal = jogador => SALA_INFERNAL.id + ':' + jogador;
+export const areaDaSalaInfernal = id => typeof id === 'string' && id.startsWith(SALA_INFERNAL.id + ':');
+export const areaDaSalaSelo = id => typeof id === 'string' && (id.startsWith(SALA_SELO.id + ':') || areaDaSalaInfernal(id));
+export const areaPorId = id => areaDaSalaTreino(id) ? { ...SALA_TREINO, id } : areaDaSalaInfernal(id) ? { ...SALA_INFERNAL, id }
+  : areaDaSalaSelo(id) ? { ...SALA_SELO, id } : ZONES.find(z => z.id === id) || null;
 // Safe zone na chegada de cada hunt (pedido de 07/11/2026); lado provisório de 180 unidades.
 export function zonaSeguraDaHunt(area) {
   const z = areaPorId(area);
