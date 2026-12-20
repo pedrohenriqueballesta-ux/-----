@@ -1,10 +1,22 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Núcleo da Forja 3% em todos os chefes e fendas no Hunt Analyzer — 20/12/2026
+
+- **Núcleo da Forja**: decisão do usuário, 3% padrão para todos os chefes. O Rei Piccolo BOSS (era 25%) e o Super C17
+  (era 25% desde o PR #223) voltaram para `FORJA.chanceNucleoChefe`; `JARRA_SELADA.chanceNucleo` e
+  `PASSAGEM_INFERNAL.chanceNucleo` saíram. A Poção de XP +10% (2%) do Super C17 continua.
+- **Hunt Analyzer**: conta as Fendas Dimensionais que o personagem entrou na sessão (ver docs/sistemas/FENDA_DIMENSIONAL.md).
+  Linha "Fendas" no painel pequeno (index.html, `data-hunt="fendas"`) e "Fendas Dimensionais" no Resumo, com a divisão
+  por tipo. Conferido no navegador (4 fendas: 2 normais, 1 influenciada, 1 com Guardião).
+- **Correção do Fragmento do Inferno**: o C17 Infernal invocado pelo God Mode (`teste`) não derrubava o fragmento (0%),
+  embora derrubasse os outros itens. Agora derruba como o da task (medido: ~50% em 2.000 abates de cada jeito). Nenhum
+  dos outros 51 tipos de monstro derruba o fragmento (teste com todo drop forçado).
+
 ## Drops do Super C17 e Prey Card fora do Rei Piccolo — 20/12/2026
 
 Revisão pedida depois da saga do Super C17 (a Passagem custa ~7 dias de caça e a luta devolvia pouco). Decisões do
 usuário: o **Prey Card sai do Rei Piccolo BOSS** (só recompensa diária e Store); o **Núcleo da Forja** do Super C17
-sobe para **25%** (como o Rei Piccolo; todo chefe derruba o núcleo); entra a **Poção de XP +10% com 2%** no Super C17.
+sobe para **25%** (voltou a 3% no mesmo dia, ver acima); entra a **Poção de XP +10% com 2%** no Super C17.
 Valem para todo Super C17 (o da passagem e o lendário da hunt) e passam pelos bônus de loot, como os outros drops.
 
 - Config em `PASSAGEM_INFERNAL.chanceNucleo` e `PASSAGEM_INFERNAL.pocaoXp`; a poção entra em `DROPS_EM_QUANTIDADE`
@@ -17,7 +29,7 @@ Pedido de 20/12/2026, no estilo da Jarra Selada do Rei Piccolo. Decisões do usu
 lugares** (sorteio lendário da hunt e Passagem); a task repete com **recompensa só na 1ª vez**; a passagem é forjada
 no **Dr. Brief com zeni**; o Super C17 da passagem tem **a força dele** (a da hunt das Montanhas Nevadas, Nv. 830).
 
-- **Drop**: o C17 Infernal pessoal (não o de teste do God Mode) derruba Fragmento do Inferno em **50% exatos**, sem
+- **Drop**: o C17 Infernal pessoal (também o de teste do God Mode, desde a correção de 20/12/2026) derruba Fragmento do Inferno em **50% exatos**, sem
   bônus de loot (game.mjs, no abate, logo depois do Fragmento de Selo). O Bestiário do C17 Infernal mostra o drop.
 - **Forja**: `forjarPassagem` (shared/sistemas/passagem-infernal.mjs), espelho do `selarJarra`: 5 fragmentos +
   10.000 Z (PROVISÓRIO) por passagem, 1 a 10 por vez; rota `aba: 'passagem'` no server.mjs. Na tela do Dr. Brief a

@@ -12,7 +12,7 @@ import { aplicarCabeca, chanceEfeito, EFEITOS_FORJA } from '../sistemas/forja-ef
 import {bonusBoss, lootElegivelBoss, spawnElegivelBoss} from '../sistemas/bosstiario.mjs';
 import { CONSUMIVEIS_LOOT, RECUPERACAO_POCAO } from '../tecnicas/consumiveis-loot.mjs';
 import {consumivelValido,acaoConsumivel,escolherComidaAutomatica,comidaValida} from '../tecnicas/consumiveis-hotkeys.mjs';
-import {registrar as analisar, resumo as resumoHunt, novaSessao, registrarEncontro} from '../sistemas/hunt-analyzer.mjs';
+import {registrar as analisar, resumo as resumoHunt, novaSessao, registrarEncontro, registrarFenda} from '../sistemas/hunt-analyzer.mjs';
 import {preferenciasValidas} from '../sistemas/preferencias.mjs';
 import {perfilPersonagem} from '../sistemas/perfil.mjs';
 import {listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
@@ -357,6 +357,7 @@ export class Game {
       this.somarAmeaca(m, p, 1); inst.mobs.add(m.id); ids.add(m.id); guardiao = m.id;
     }
     f.invasao = { area: fenda.area, expira: this.time + FENDA.duracao, mobs: ids, influenciado, guardiao };
+    registrarFenda(p, tipo);   // Hunt Analyzer: fendas que o personagem entrou nesta sessão
     if (guardiao) return this.notify(p, 'A Fenda Dimensional se rompeu e o Guardião da Fenda (' + fenda.name + ') veio com ' + (ids.size - 1) +
       ' invasores! Perto dele, os invasores batem ' + Math.round((G.fortalece - 1) * 100) + '% mais forte. Guardião: drop triplo e ' + G.abatesBestiario + ' abates no Bestiário.');
     this.notify(p, 'A Fenda Dimensional se rompeu: ' + ids.size + (influenciado ? ' invasores influenciados (' + fenda.name + ', ' + I.vida + '× vida e ' + I.ataque + '× ataque)' : ' invasores (' + fenda.name + ')') +
@@ -1652,8 +1653,8 @@ export class Game {
             this.entregarDrop(attacker, JARRA_SELADA.fragmento, target.x + 24, target.y, perdidos);
           }
           // Passagem Infernal (decisão de 20/12/2026): o C17 Infernal da task deixa cair o Fragmento do Inferno em 50%
-          // dos abates, sem bônus de loot (só o chefe pessoal de quem tem a task, não o invocado pelo God Mode).
-          if (target.type === CHEFE_INFERNAL.type && target.dono === attacker.id && !target.teste &&
+          // dos abates, sem bônus de loot. Vale também para o invocado pelo God Mode (teste), como os outros drops dele.
+          if (target.type === CHEFE_INFERNAL.type && target.dono === attacker.id &&
               this.random() < PASSAGEM_INFERNAL.chanceFragmento) {
             this.entregarDrop(attacker, PASSAGEM_INFERNAL.fragmento, target.x + 24, target.y, perdidos);
           }

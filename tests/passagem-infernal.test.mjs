@@ -236,9 +236,9 @@ test('save de quem já resgatou antes do repetível: a task fica disponível e o
   assert.equal(q.sagaAndroides.contagens.androide16, 0, 'a repetição começa do zero');
 });
 
-test('drops do Super C17: Núcleo da Forja 25% e Poção de XP +10% 2%, que entra na mochila', () => {
+test('drops do Super C17: Núcleo da Forja 3% e Poção de XP +10% 2%, que entra na mochila', () => {
   const drops = Object.fromEntries(dropsEspecificos('superC17').map(d => [d.item, d]));
-  assert.equal(drops['nucleo-forja'].chance, 0.25);
+  assert.equal(drops['nucleo-forja'].chance, 0.03);
   assert.equal(drops['pocao-xp-10'].chance, 0.02);
   assert.equal(drops['pocao-xp-10'].nome, 'Poção de XP · +10%');
   assert.equal(drops['luvas-super-c17'].chance, 0.05);
@@ -249,4 +249,28 @@ test('drops do Super C17: Núcleo da Forja 25% e Poção de XP +10% 2%, que entr
   game.hit(p, chefe(), 1e12, { ignorarEsquiva: true });
   assert.equal(p.inventory['pocao-xp-10'], 1);
   assert.equal(p.inventory['nucleo-forja'], 1);
+});
+
+test('Fragmento do Inferno: o C17 Infernal invocado pelo God Mode também derruba, e nenhum outro monstro derruba', async () => {
+  const { spawnPoints, CHEFES_TESTE } = await import('../public/shared/nucleo/enemies.mjs');
+  const g = new Game({ now: 1000 }), p = g.addPlayer('p', 'Goku', { level: 900 }); p.connected = true;
+  g.levar(p, lugar('terra-neve'));
+  g.action(p.id, { type: 'godmode', enabled: true });
+  assert.equal(g.action(p.id, { type: 'godmodeSpawnBoss', boss: 'c17Infernal' }).ok, true);
+  const inf = [...g.mobs.values()].find(m => m.dono === p.id && m.type === 'c17Infernal');
+  assert.equal(inf.teste, true);
+  g.random = () => 0; p.x = inf.x; p.y = inf.y;
+  g.hit(p, inf, 1e14, { ignorarEsquiva: true });
+  assert.equal(p.inventory[P.fragmento], 1, 'o chefe de teste também derruba');
+  // Com a sorte toda a favor (todo drop sai), só o C17 Infernal derruba o fragmento.
+  const tipos = new Set([...spawnPoints(() => .5)].map(s => s.type));
+  for (const b of CHEFES_TESTE) tipos.add(b.type);
+  tipos.delete('c17Infernal');
+  for (const tipo of tipos) {
+    const g2 = new Game({ populate: false }), q = g2.addPlayer('q', 'Goku', { level: 900 }); q.connected = true;
+    g2.levar(q, lugar('terra-neve')); q.seguroAte = 0; q.x += 400; g2.random = () => 0;
+    const m = g2.addMob(tipo, q.x + 30, q.y, 'terra-neve'); m.instancia = q.id; m.dono = q.id;
+    g2.hit(q, m, 1e14, { ignorarEsquiva: true });
+    assert.equal(q.inventory[P.fragmento], undefined, tipo + ' não derruba o fragmento');
+  }
 });

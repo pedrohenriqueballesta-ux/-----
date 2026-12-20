@@ -18,7 +18,7 @@ const recursos = [
   // Núcleo da Forja (16/12/2026): o Exalted Core do Tibia. Cai de todos os chefes (3% exatos) e vem na Store.
   // Épico para não ter venda ao NPC nem cair no Vender Tudo; negociável no market. Ícone: arte do Pedro, fundo preto
   // tirado pela luminosidade e centralizado em 144×144. Peso e preço PROVISÓRIOS.
-  [FORJA.nucleo,"Núcleo da Forja",0.01,500,"epico",Object.fromEntries([...TIPOS_CHEFE].map(tipo => [tipo, tipo === JARRA_SELADA.chefe ? JARRA_SELADA.chanceNucleo : tipo === PASSAGEM_INFERNAL.chefe ? PASSAGEM_INFERNAL.chanceNucleo : FORJA.chanceNucleoChefe]))],
+  [FORJA.nucleo,"Núcleo da Forja",0.01,500,"epico",Object.fromEntries([...TIPOS_CHEFE].map(tipo => [tipo, FORJA.chanceNucleoChefe]))],
   // Jarra Selada (19/12/2026): o Fragmento de Selo cai de todo mob comum de hunt (game.mjs, como o Cristal Azul); 20 viram
   // uma Jarra Selada no Dr. Brief. A jarra é épica (sem venda ao NPC nem Vender Tudo) e negociável. Ícones, peso e preço PROVISÓRIOS.
   [JARRA_SELADA.fragmento,"Fragmento de Selo",0.01,30,"incomum","!jarra-selada"],
