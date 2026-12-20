@@ -39,7 +39,7 @@ test('itens: fragmento e jarra no catálogo, negociáveis, a jarra sem venda ao 
   assert.equal(NOVOS_ITENS[J.jarra].precoNpc, null);
   assert.ok(ITENS_NEGOCIAVEIS[J.fragmento] && ITENS_NEGOCIAVEIS[J.jarra]);
   const drops = Object.fromEntries(dropsEspecificos(J.chefe).map(d => [d.item, d.chance]));
-  assert.equal(drops['nucleo-forja'], J.chanceNucleo);
+  assert.equal(drops['nucleo-forja'], 0.03, 'Núcleo da Forja: 3% como todo chefe (20/12/2026)');
   assert.equal(drops['prey-card'], undefined, 'o Prey Card só vem da recompensa diária e da Store (20/12/2026)');
 });
 

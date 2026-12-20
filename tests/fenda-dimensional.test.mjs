@@ -512,3 +512,26 @@ test('Auto Hunt com a fenda em outra hunt (ou morto): não sai andando atrás de
   p.hp = 0;
   assert.equal(game.fendaDoAutoHunt(p), null);
 });
+
+test('Hunt Analyzer: conta as fendas que o jogador entrou na sessão, por tipo, com e sem Auto Hunt', async () => {
+  const { resumo } = await import('../public/shared/sistemas/hunt-analyzer.mjs');
+  const { game, p, abrir: abrirUma, pisar } = cacando();
+  // Depois de cada invasão o relógio sorteia outro alvo: põe no alvo de novo para abrir a próxima já.
+  const abrir = () => { p.fenda.alvo = 100; p.ultimoAbate = game.time; return abrirUma(); };
+  assert.equal(resumo(p).totalFendas, 0);
+  // Sorte do sorteio: faixas na ordem de FENDA.chances (normal, influenciado, guardiao).
+  const [cNormal, cInfluenciado] = [FENDA.chances.normal, FENDA.chances.influenciado];
+  for (const sorte of [0, cNormal + 0.001, cNormal + cInfluenciado + 0.001]) {
+    abrir(); pisar(sorte);
+    assert.ok(p.fenda.invasao, 'a invasão começou');
+    game.encerrarInvasao(p);
+  }
+  // Com o Auto Hunt e a opção "Entrar na Fenda Dimensional" também conta.
+  p.autoHunt = true; p.autoFenda = true; abrir(); pisar(0);
+  const a = resumo(p);
+  assert.equal(a.totalFendas, 4);
+  assert.deepEqual(a.fendas, { normal: 2, influenciado: 1, guardiao: 1 });
+  // Zerar a sessão zera a contagem.
+  assert.equal(game.action(p.id, { type: 'huntAnalyzerReset' }).ok, true);
+  assert.equal(resumo(p).totalFendas, 0);
+});

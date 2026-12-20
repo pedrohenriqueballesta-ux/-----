@@ -3,13 +3,22 @@ import {ITENS_NEGOCIAVEIS} from './itens-negociaveis.mjs';
 import {itemElegivelVendaNpc} from './venda-npc.mjs';
 // Sessão de execução: não conta tempo offline nem altera o save do personagem.
 export const ativo = p => Boolean(p?.connected && p.autoHunt && p.hp>0 && areaPorId(p.area) && !areaPorId(p.area).segura);
-export const novaSessao = () => ({segundos:0,xp:0,danoCausado:0,danoRecebido:0,cura:0,zeni:0,loot:{},drops:{},supplies:{},abates:{},mortes:{},teste:false});
+export const novaSessao = () => ({segundos:0,xp:0,danoCausado:0,danoRecebido:0,cura:0,zeni:0,loot:{},drops:{},supplies:{},abates:{},mortes:{},fendas:novasFendas(),teste:false});
+// Fendas Dimensionais da sessão (pedido de 20/12/2026): quem fica AFK vê quantas fendas o personagem entrou, por tipo.
+const novasFendas = () => ({normal:0,influenciado:0,guardiao:0});
 export const agruparLootPorRaridade = itens => Object.groupBy(itens||[],i=>i.raridade||'Não definida');
 export function registrar(p,campo,valor=1,item=null){
  if(!ativo(p)||!Number.isFinite(valor)||valor<=0)return;
  const a=p.huntAnalyzer ||= novaSessao();a.teste ||= Boolean(p.godmode);
  if(campo==='loot'||campo==='drops'||campo==='supplies'){if(!Object.hasOwn(ITENS_NEGOCIAVEIS,item))return;a[campo] ||= {};a[campo][item]=(a[campo][item]||0)+valor;}
  else if(['segundos','xp','danoCausado','danoRecebido','cura','zeni'].includes(campo))a[campo]+=valor;
+}
+// Conta ao romper a fenda (game.mjs, romperFenda), com o Auto Hunt (opção "Entrar na Fenda Dimensional") ou pisando
+// nela à mão: a entrada na fenda é sempre numa hunt, então conta mesmo com o Auto Hunt desligado.
+export function registrarFenda(p,tipo){
+ if(!p?.connected||!areaPorId(p.area)||areaPorId(p.area).segura)return;
+ const a=p.huntAnalyzer ||= novaSessao();a.teste ||= Boolean(p.godmode);
+ const f=a.fendas ||= novasFendas(),chave=Object.hasOwn(f,tipo)?tipo:'normal';f[chave]++;
 }
 // Raridade de catálogo ainda não definida pelo balanceamento: não inventar raridades.
 export function resumo(p){
@@ -27,7 +36,8 @@ export function resumo(p){
  const valorLoot = valorMateriais + valorEquipamentos;
  const gastos=supplies.reduce((n,i)=>n+i.quantidade*(CONFIG.prices[i.id] ?? ITENS_NEGOCIAVEIS[i.id].precoNpc),0);
  const saldoSemEquipamentos = a.zeni + valorMateriais - gastos;
- return {...a,abates:Object.values(a.abates||{}),mortes:Object.values(a.mortes||{}),totalAbates:Object.values(a.abates||{}).reduce((n,i)=>n+i.quantidade,0),totalMortes:Object.values(a.mortes||{}).reduce((n,i)=>n+i.quantidade,0),loot,drops,supplies,ativo:ativo(p),xpHora:a.segundos>0?a.xp*3600/a.segundos:0,valorLoot,valorMateriais,valorEquipamentos,valorVendaNpc,saldoNpc:a.zeni+valorVendaNpc-gastos,gastos,receita:a.zeni+valorLoot,saldoSemEquipamentos,saldo:saldoSemEquipamentos+valorEquipamentos};
+ const fendas={...novasFendas(),...a.fendas};
+ return {...a,fendas,totalFendas:fendas.normal+fendas.influenciado+fendas.guardiao,abates:Object.values(a.abates||{}),mortes:Object.values(a.mortes||{}),totalAbates:Object.values(a.abates||{}).reduce((n,i)=>n+i.quantidade,0),totalMortes:Object.values(a.mortes||{}).reduce((n,i)=>n+i.quantidade,0),loot,drops,supplies,ativo:ativo(p),xpHora:a.segundos>0?a.xp*3600/a.segundos:0,valorLoot,valorMateriais,valorEquipamentos,valorVendaNpc,saldoNpc:a.zeni+valorVendaNpc-gastos,gastos,receita:a.zeni+valorLoot,saldoSemEquipamentos,saldo:saldoSemEquipamentos+valorEquipamentos};
 }
 
 // Executado antes do golpe fatal reduzir HP ou desligar o Auto Hunt.

@@ -11,7 +11,6 @@ export const JARRA_SELADA = Object.freeze({
   zeniPorJarra: 10000,        // PROVISÓRIO
   duracao: 10 * 60,           // segundos para vencer o chefe; depois a jarra se perde
   voltaAposVitoria: 4,        // segundos na Sala do Selo depois de vencer, antes de voltar
-  chanceNucleo: 0.25,         // PROVISÓRIO: Núcleo da Forja (os outros chefes têm 3%)
   // Selo de volta na jarra (Mafuba): aviso em volta do chefe; quem ficar dentro é paralisado.
   selo: Object.freeze({
     alcance: 260,   // só usa com o alvo até esta distância

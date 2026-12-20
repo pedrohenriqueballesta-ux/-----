@@ -15,6 +15,13 @@
 - **Recompensa:** cada invasor tem drop dobrado e conta **3 abates** no Bestiário.
 - **Arte:** é nossa, sem copiar a sprite do Tibia.
 
+## Hunt Analyzer: fendas da sessão (pedido de 20/12/2026, IMPLEMENTADO)
+
+Para quem fica AFK saber quantas fendas o personagem entrou: `registrarFenda` (shared/sistemas/hunt-analyzer.mjs),
+chamado em `romperFenda` (game.mjs), soma em `huntAnalyzer.fendas` por tipo (`normal`, `influenciado`, `guardiao`).
+Conta com o Auto Hunt (opção "Entrar na Fenda Dimensional") e pisando à mão, desde que numa hunt. O painel pequeno mostra
+"Fendas" (total) e o Resumo do Auto Hunt mostra "Fendas Dimensionais" com o total e a divisão por tipo. Zera com a sessão.
+
 ## Etapa 1: fenda e invasão de mobs normais (IMPLEMENTADA)
 
 1. **Relógio de caça:** anda enquanto o jogador está conectado numa hunt e matou algum mob nos últimos 10 minutos.

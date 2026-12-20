@@ -14,6 +14,6 @@ export const PASSAGEM_INFERNAL = Object.freeze({
   duracao: 10 * 60,            // segundos para vencer o chefe; depois a passagem se perde
   voltaAposVitoria: 4,         // segundos na Sala Infernal depois de vencer, antes de voltar
   // Drops do Super C17 (decisão de 20/12/2026; valem para todo Super C17, o da passagem e o lendário da hunt):
-  chanceNucleo: 0.25,          // Núcleo da Forja, como o Rei Piccolo BOSS (os outros chefes têm 3%)
+  // Núcleo da Forja: 3% como todo chefe (decisão de 20/12/2026; FORJA.chanceNucleoChefe).
   pocaoXp: Object.freeze({ item: 'pocao-xp-10', chance: 0.02 })   // Poção de XP +10% (item da Store), 1 unidade
 });
