@@ -59,6 +59,18 @@ export function montarMissoes(container,{acao,avisar}){
  }
  // Uma saga inteira num só cartão (Pedro, 18/12/2026): separadas em cartões, as etapas pareciam coisas diferentes.
  // Etapas já resgatadas ficam resumidas, a atual mostra uma barra por monstro ou chefe e as seguintes aparecem bloqueadas.
+ // Saga dos Androides (20/12/2026): passos até o Super C17 na Sala Infernal, com os fragmentos e as passagens.
+ function caminho(c){
+  const caixa=el('div',null,'saga-caminho');
+  const passos=el('ol');for(const p of c.passos)passos.append(el('li',p));
+  const linha=el('div',null,'saga-objetivo');
+  linha.append(el('span','Fragmentos do Inferno'),el('span',numero(Math.min(c.fragmentos,c.meta))+' / '+numero(c.meta)),barra(Math.min(c.fragmentos,c.meta),c.meta));
+  if(c.fragmentos>=c.meta)linha.dataset.feito='';
+  caixa.append(el('strong',c.titulo),passos,linha,
+   el('small',(c.fragmentos>c.meta?'Fragmentos na mochila: '+numero(c.fragmentos)+' · ':'')+'Passagens Infernais na mochila: '+numero(c.passagens)),
+   el('p',c.nota,'saga-caminho-nota'));
+  return caixa;
+ }
  function cartaoSaga(nome,etapas){
   const a=el('article',null,'hud-card saga-cartao');
   const feitas=etapas.filter(m=>m.estado==='resgatada').length;
@@ -73,6 +85,7 @@ export function montarMissoes(container,{acao,avisar}){
     li.append(el('p',m.descricao));
     const area=areaPorId(m.area);
     if(area?.nivel)li.append(el('small',`${area.name} · Níveis ${area.nivel.join('–')}`));
+    if(m.caminho)li.append(caminho(m.caminho));
    }
    if(['disponivel','andamento','concluida'].includes(m.estado)){
     for(const o of m.objetivos??[]){

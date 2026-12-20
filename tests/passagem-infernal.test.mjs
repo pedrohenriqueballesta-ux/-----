@@ -274,3 +274,21 @@ test('Fragmento do Inferno: o C17 Infernal invocado pelo God Mode também derrub
     assert.equal(q.inventory[P.fragmento], undefined, tipo + ' não derruba o fragmento');
   }
 });
+
+test('painel de Missões: a task mostra o caminho até o Super C17, com os fragmentos e as passagens da mochila', () => {
+  const g = new Game({ now: 1000 }), p = g.addPlayer('p', 'Goku', { level: 700 }); p.connected = true;
+  let c = missao(g, p).caminho;
+  assert.equal(c.titulo, 'Como enfrentar o Super C17');
+  assert.equal(c.passos.length, 4);
+  assert.match(c.passos[1], /Fragmento do Inferno \(50%\)/);
+  assert.match(c.passos[2], /5 fragmentos.*Dr\. Brief \(10\.000 Z\)/);
+  assert.match(c.passos[3], /Sala Infernal/);
+  assert.deepEqual([c.fragmentos, c.meta, c.passagens], [0, 5, 0]);
+  assert.match(c.nota, /só da primeira vez/);
+  p.inventory[P.fragmento] = 3; p.inventory[P.passagem] = 2;
+  c = missao(g, p).caminho;
+  assert.deepEqual([c.fragmentos, c.passagens], [3, 2]);
+  // Depois do resgate: a nota fala da repetição e de quantas vezes venceu o C17 Infernal.
+  Object.assign(p.sagaAndroides, { venceuInfernal: true, resgatada: true, aceita: false, infernalVencidos: 3 });
+  assert.match(missao(g, p).caminho.nota, /Task repetível.*vencido 3 vezes/);
+});
