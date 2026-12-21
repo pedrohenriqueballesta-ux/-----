@@ -916,6 +916,10 @@ Atualizar: salvar → parar servidor → copiar pasta `data` real para backup �
   máscara (sem a suavização de `assar_pintura_mapa.mjs`, que mexeria no mapa todo). Rejeitado: grade fina de reserva
   (resolvia sem mexer no mapa, mas a rota até a tripa ia de ~1 ms para ~40 ms e a montagem da hunt de 0,8 s para
   1,7 s). O teste da zona segura voltou a usar leste↔oeste na Lava e ganhou um teste do bolsão.
+  **Cânions, mesmo caso (21/12/2026):** varredura de todas as hunts (pontos alcançáveis a pé sem rota do Auto Hunt)
+  achou o bolsão ao sul da chegada dos Cânions e o cânion sem saída que desce dele (18 de 462 pontos amostrados): a
+  entrada leste era uma fresta diagonal no canto sudeste da zona segura e a oeste um corredor de 35–45 unidades sob um
+  bloco de pedra. Chegada subiu 10 px (`chegada.y` 755 → 745). As outras hunts só têm cantinhos soltos (0–4 pontos).
 
 **Verificado nesta passagem:** `npm run check` e19testes passaram em Node24.22.1. Há testes de cura/recarga, XP, peso, PvP, transformação, caça, duas conexões HTTP, diagonais, sincronização de mobs, zoom e manifestos. Documentação histórica registra testes visuais no navegador e recuperação de save0.3→0.4 com sessão, nível, XP e itens preservados. Não foi feita nova sessão visual nesta passagem documental.
 
