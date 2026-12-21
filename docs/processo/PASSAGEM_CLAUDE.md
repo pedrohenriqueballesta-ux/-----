@@ -1330,3 +1330,19 @@ Plano em 4 etapas: 1) fonte única; 2) camada que mostra o contato no jogo (dev)
 - Removidos os scripts que escreviam o código direto (`gerar_mascara*.py`, `converter_mascara.py`,
   `gerar_modulo_vegeta.py`, `assar_pintura_mapa.mjs`) e a imagem antiga `public/assets/namek/passagem.png`.
 - Fora da imagem continuam: a planta da Cidade do Oeste (`terra.mjs`), a pegada das casas e a elipse da decoração.
+
+## Contato dos mapas: camada no jogo (etapa 2 de 4) — 21/12/2026
+
+- Aba **Contato** no painel dos criadores, só com o jogo rodando local (`permissoes.contato = devLocal` em
+  `server.mjs`; no alpha o God Mode é de todos, então a camada não aparece lá). Caixas: mostrar o contato, grade do Auto
+  Hunt, pés do personagem.
+- Desenho em `public/render/mapa/contato-dev.mjs`, chamado no fim do desenho do mundo em `client/game.mjs`. Pinta cada
+  célula visível pelo motivo do bloqueio: vermelho = imagem de contato (ou planta da Cidade do Oeste), laranja = casa,
+  amarelo = árvore/pedra da decoração, azul = fora da área, ciano = obstáculo redondo. Zona segura com as margens de 15
+  e 24 que o Auto Hunt evita; grade de rota com pontos verde (folga), amarelo (justo) e vermelho (a rota não usa);
+  círculo e 9 pontos do pé. No topo da tela, a posição, a célula e o motivo sob o mouse.
+- `passagem.mjs` ganhou `motivoBloqueio` (mesmas regras de `podeAndar`, dizendo quem bloqueia), `celulaDeContato`,
+  `celulaDeRota` e `celulaDeRotaLivre` (mesma fórmula da grade de busca, `centroDeRotaLivre`). Teste
+  `tests/contato-camada.test.mjs`: em 4.000 pontos sorteados por planeta, "anda" na camada = "anda" no movimento.
+- Primeiros achados na prévia: no Descampado do Oeste as pedras brancas não bloqueiam; nos Campos de Lava os rios de
+  lava são andáveis.

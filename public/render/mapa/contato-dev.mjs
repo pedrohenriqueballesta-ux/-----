@@ -4,11 +4,11 @@ import { motivoBloqueio, celulaDeContato, celulaDeRota, celulaDeRotaLivre, pesLi
 import { zonaSeguraDaHunt } from '../../shared/nucleo/config.mjs';
 
 export const CORES_CONTATO = {
-  mascara: ['rgba(255,40,40,.42)', 'Parede da imagem de contato'],
+  mascara: ['rgba(255,20,20,.48)', 'Parede da imagem de contato'],
   casa: ['rgba(255,150,30,.5)', 'Casa / construção'],
   decoracao: ['rgba(255,230,40,.5)', 'Árvore / pedra (decoração)'],
-  area: ['rgba(150,60,255,.38)', 'Fora da área (outra hunt)'],
-  cidade: ['rgba(255,40,40,.42)', 'Planta da Cidade do Oeste'],
+  area: ['rgba(30,70,210,.42)', 'Fora da área (outra hunt)'],
+  cidade: ['rgba(255,20,20,.48)', 'Planta da Cidade do Oeste'],
   obstaculo: ['rgba(40,220,255,.5)', 'Obstáculo redondo'],
   mundo: ['rgba(90,90,90,.5)', 'Fora do mapa'],
 };
