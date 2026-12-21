@@ -1,7 +1,7 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
-import { CONFIG, ZONES, PORTAIS, RAIO_PORTAL, zonaSeguraDaHunt, lugar, naZonaSegura, pontoNaZonaSegura } from '../public/shared/nucleo/config.mjs';
+import { CONFIG, ZONES, PORTAIS, RAIO_PORTAL, zonaSeguraDaHunt, lugar, naZonaSegura, pontoNaZonaSegura, areaPorId } from '../public/shared/nucleo/config.mjs';
 import { caminhoPorTerra, pesLivres, deslocar } from '../public/shared/mundo/passagem.mjs';
 import { pontoNoCirculo, spawnPoints } from '../public/shared/nucleo/enemies.mjs';
 import { statsFor } from '../public/shared/nucleo/characters.mjs';
@@ -24,10 +24,9 @@ test('saídas de todas as hunts ficam dentro da safe zone e permitem viajar prot
 });
 for (const z of ZONES.filter(z => !z.segura)) {
   test(z.id + ': auto caça contorna o quadrado para alcançar um mob do outro lado, sem entrar nem travar', () => {
-    // Campos de Lava: um poço de lava encosta no sul da zona segura e o corredor que liga o bolsão a oeste ao resto fica
-    // mais estreito que a célula da grade de busca (~43 unidades), então o contorno leste↔oeste não aparece. Testa-se o
-    // norte↔sul; o corredor ficou registrado como pendência no PASSAGEM (01/12/2026).
-    const a = z.id === 'inicial' ? Math.PI * 3 / 8 : z.id === 'vegeta-lava' ? Math.PI / 2 : 0;
+    // Campos de Lava: o contorno leste↔oeste passou a existir em 21/12/2026 (chegada 10 px acima e a tripa sem saída
+    // fechada na máscara); antes o teste usava norte↔sul nessa hunt.
+    const a = z.id === 'inicial' ? Math.PI * 3 / 8 : 0;
     const de = { x: z.chegada.x + Math.cos(a) * 150, y: z.chegada.y + Math.sin(a) * 150 };
     const ate = { x: z.chegada.x - Math.cos(a) * 150, y: z.chegada.y - Math.sin(a) * 150 };
     const rota = caminhoPorTerra(z.planet, de, ate, z.id, 0, true);
@@ -109,4 +108,12 @@ test('projéteis em voo não ferem jogador protegido nem causam dano a partir da
       x, y: p.y, dx, dy: 0, speed: 100, damage: 1000, ttl: 1, kind: ownerType === 'player' ? 'genki' : 'deathbeam' });
   }
   passar(g, .2); assert.equal(p.hp, hp); assert.equal(m.hp, mhp);
+});
+
+// Campos de Lava (21/12/2026): o bolsão a oeste da chegada (fim da estrada) era alcançável a pé, mas não pelo Auto Hunt,
+// que evita a zona segura: a fresta entre a ponta do poço de lava e o canto da zona era mais fina que a grade de rota.
+test('vegeta-lava: o Auto Hunt entra e sai do bolsão a oeste da chegada sem passar pela zona segura', () => {
+  const z = areaPorId('vegeta-lava'), oeste = { x: 5300, y: 2790 }, sul = { x: 5480, y: 3000 }, leste = { x: 5700, y: 2760 };
+  for (const [de, ate] of [[leste, oeste], [oeste, leste], [sul, oeste], [oeste, sul]])
+    assert.ok(caminhoPorTerra(z.planet, de, ate, z.id, 0, true)?.length, JSON.stringify([de, ate]));
 });

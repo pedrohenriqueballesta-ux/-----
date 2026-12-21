@@ -101,7 +101,7 @@ export const ZONES = [
     { id: 'vegeta-planicies', name: 'Planícies Vermelhas', nivel: [70, 100], cor: '#46e646', x: 54, y: 780, w: 1590, h: 1584, chegada: { x: 1340, y: 1340 } },
     { id: 'vegeta-canions', name: 'Cânions', nivel: [140, 180], cor: '#d6e632', x: 636, y: 12, w: 1674, h: 1026, chegada: { x: 1715, y: 755 } },
     { id: 'vegeta-floresta', name: 'Floresta Seca', nivel: [300, 380], cor: '#ffa51e', x: 2436, y: 30, w: 2118, h: 1176, chegada: { x: 2935, y: 800 } },
-    { id: 'vegeta-lava', name: 'Campos de Lava', nivel: [470, 570], cor: '#eb2d2d', x: 2772, y: 1116, w: 1788, h: 1380, chegada: { x: 3040, y: 1540 } },
+    { id: 'vegeta-lava', name: 'Campos de Lava', nivel: [470, 570], cor: '#eb2d2d', x: 2772, y: 1116, w: 1788, h: 1380, chegada: { x: 3040, y: 1530 } }, // chegada subiu 10 px em 21/12/2026: abre a fresta do bolsão oeste para o Auto Hunt
     { id: 'vegeta-cratera', name: 'Grande Cratera', nivel: [830, 1000], cor: '#b44dff', x: 1278, y: 2070, w: 1644, h: 798, chegada: { x: 2205, y: 2260 } }
   ]),
   // Terra das hunts (Pedro, 22/11/2026): planeta à parte da Cidade do Oeste, feito do mapa-múndi da Terra. Cada hunt tem

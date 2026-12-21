@@ -910,6 +910,12 @@ Atualizar: salvar → parar servidor → copiar pasta `data` real para backup �
   único corredor entre o bolsão a oeste e o resto da hunt tem ~30–45 unidades, menos que a célula da grade de busca (~43,
   `PASSO_GRADE` 4). O Auto Hunt não acha rota leste→oeste em volta da chegada. O teste passou a usar norte↔sul nessa hunt.
   Corrigir pede grade mais fina (custo de CPU) ou repintar a máscara; decisão do Pedro.
+  **RESOLVIDO em 21/12/2026 (Pedro):** a fresta era diagonal, entre a ponta do poço de lava e o canto da zona segura
+  (~50 unidades); subir a chegada 10 px (18 unidades; `chegada.y` 1540 → 1530) abriu a passagem na grade. A borda de
+  pedra estreita e sem saída abaixo do bolsão (x 5119–5260, y 2894–3067 no mundo; 73 células) virou bloqueio direto na
+  máscara (sem a suavização de `assar_pintura_mapa.mjs`, que mexeria no mapa todo). Rejeitado: grade fina de reserva
+  (resolvia sem mexer no mapa, mas a rota até a tripa ia de ~1 ms para ~40 ms e a montagem da hunt de 0,8 s para
+  1,7 s). O teste da zona segura voltou a usar leste↔oeste na Lava e ganhou um teste do bolsão.
 
 **Verificado nesta passagem:** `npm run check` e19testes passaram em Node24.22.1. Há testes de cura/recarga, XP, peso, PvP, transformação, caça, duas conexões HTTP, diagonais, sincronização de mobs, zoom e manifestos. Documentação histórica registra testes visuais no navegador e recuperação de save0.3→0.4 com sessão, nível, XP e itens preservados. Não foi feita nova sessão visual nesta passagem documental.
 
