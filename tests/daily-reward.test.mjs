@@ -148,7 +148,7 @@ test('ciclo novo: 50 poções divididas, Prey Card, Poções de XP, 100 sementes
  assert.ok(resgatarDaily(p,inicio,gravar,{'pocao-energia':50,ki:0}).ok);
  assert.deepEqual([qtd('pocao-energia'),qtd('ki')],[50,0]);
  const dias=[[1,'prey-card',1],[2,'pocao-xp-10',1],[3,'seed15',100],[4,'prey-card',2]];
- for(const [i,id,total] of dias){assert.ok(resgatarDaily(p,inicio+i*dia,gravar,escolha).ok);assert.equal(qtd(id),total);}
+ for(const [i,id,total] of dias){assert.ok(resgatarDaily(p,inicio+i*dia,gravar,escolha).ok);assert.equal(id==='prey-card'?p.prey.cards:qtd(id),total);}
  assert.ok(resgatarDaily(p,inicio+5*dia,gravar,escolha).ok);
  assert.equal(p.creditoTreinoDaily,1);assert.equal(disponiveis(),pontosAntes+1,'dia 6 dá um ponto de treino livre');
  assert.ok(resgatarDaily(p,inicio+6*dia,gravar,escolha).ok);
@@ -170,6 +170,19 @@ test('falha ao gravar devolve o ponto de treino do dia 6',()=>{
  assert.equal(p.creditoTreinoDaily,1);
 });
 
+test('Prey Card diário dispensa espaço e o saldo volta se a gravação falhar',()=>{
+ const {p}=cena();
+ assert.ok(resgatarDaily(p,inicio,gravar,escolha).ok);
+ p.stats.capacity=0;
+ const antes={...p.inventory};
+ const falhar=()=>{throw new Error('falha simulada');};
+ assert.equal(resgatarDaily(p,inicio+dia,falhar).codigo,'persistencia');
+ assert.equal(p.prey.cards,0);
+ assert.ok(resgatarDaily(p,inicio+dia,gravar).ok);
+ assert.equal(p.prey.cards,1);
+ assert.deepEqual(p.inventory,antes);
+});
+
 test('faltar um dia zera a sequência e os bônus, mas a trilha continua de onde parou (modelo do Tibia)',()=>{
  const {p}=cena(),quarta=inicio,sexta=inicio+2*dia;
  assert.ok(resgatarDaily(p,quarta,gravar,escolha).ok);          // dia 1
@@ -179,10 +192,10 @@ test('faltar um dia zera a sequência e os bônus, mas a trilha continua de onde
  const sabado=quarta+3*dia,antes=resumoDaily(p,sabado);
  assert.deepEqual([antes.sequencia,antes.proximo],[0,3],'sequência zerou, próxima entrega é o dia 3');
  assert.equal(bonusDaily(p,sabado).hp,0,'bônus de frequência caem com a falta');
- const prey=p.inventory['prey-card']??0,xp=p.inventory['pocao-xp-10']??0;
+ const prey=p.prey.cards??0,xp=p.inventory['pocao-xp-10']??0;
  assert.ok(resgatarDaily(p,sabado,gravar,escolha).ok);
  assert.equal(p.inventory['pocao-xp-10'],xp+1,'entregou o dia 3, não voltou ao dia 1');
- assert.equal(p.inventory['prey-card'],prey);
+ assert.equal(p.prey.cards,prey);
  const r=resumoDaily(p,sabado);
  assert.deepEqual([r.sequencia,r.diaCiclo,r.recorde],[1,3,2]);
  // Exemplo do Pedro: resgata o dia 1 na quarta, falta na quinta, pega o dia 2 na sexta.
@@ -190,5 +203,5 @@ test('faltar um dia zera a sequência e os bônus, mas a trilha continua de onde
  assert.ok(resgatarDaily(q,quarta,gravar,escolha).ok);
  assert.equal(resumoDaily(q,sexta).proximo,2);
  assert.ok(resgatarDaily(q,sexta,gravar,escolha).ok);
- assert.equal(q.inventory['prey-card'],1);
+ assert.equal(q.prey.cards,1);
 });

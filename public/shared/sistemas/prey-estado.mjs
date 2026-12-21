@@ -3,13 +3,15 @@
 //   acompanhar: mostra o tempo das preys no painel de acompanhamento da tela (junto da task e do Bestiário).
 import { PREY, TIPOS_BONUS_PREY } from './prey-config.mjs';
 
-export const novoSlotPrey = () => ({ lista: [], ativa: null, proximoGratis: 0, girosPagos: 0 });
-export function novaPrey() { return { slots: Array.from({ length: PREY.slots }, novoSlotPrey), segundoSlot: false, acompanhar: false }; }
+export const novoSlotPrey = () => ({ lista: [], listaAnterior: [], ativa: null, proximoGratis: 0, girosPagos: 0 });
+export function novaPrey() { return { slots: Array.from({ length: PREY.slots }, novoSlotPrey), segundoSlot: false, acompanhar: false, cards: 0 }; }
 
 function restaurarSlot(salvo) {
   const slot = novoSlotPrey();
   if (!salvo || typeof salvo !== 'object') return slot;
-  if (Array.isArray(salvo.lista)) slot.lista = salvo.lista.filter(t => typeof t === 'string').slice(0, PREY.tamanhoLista);
+  const tiposSalvos = lista => Array.isArray(lista) ? [...new Set(lista.filter(t => typeof t === 'string'))].slice(0, PREY.tamanhoLista) : [];
+  slot.lista = tiposSalvos(salvo.lista);
+  slot.listaAnterior = tiposSalvos(salvo.listaAnterior);
   const a = salvo.ativa;
   if (a && typeof a.tipo === 'string' && TIPOS_BONUS_PREY.includes(a.bonus) && Number.isInteger(a.estrelas)
     && a.estrelas >= 1 && a.estrelas <= PREY.estrelasMaximas && Number.isFinite(a.restante) && a.restante > 0)
@@ -19,8 +21,10 @@ function restaurarSlot(salvo) {
   if (Number.isSafeInteger(salvo.girosPagos) && salvo.girosPagos > 0) slot.girosPagos = Math.min(salvo.girosPagos, PREY.maxDobras);
   return slot;
 }
-export function restaurarPrey(salvo) {
+export function restaurarPrey(salvo, cardsDaMochila) {
   const prey = novaPrey();
+  const saldo = n => Number.isSafeInteger(n) && n > 0 ? n : 0;
+  prey.cards = Math.min(Number.MAX_SAFE_INTEGER, saldo(salvo?.cards) + saldo(cardsDaMochila));
   if (!salvo || typeof salvo !== 'object') return prey;
   // Saves da primeira versão (1 slot, sem `slots`) viram o 1º slot.
   const salvos = Array.isArray(salvo.slots) ? salvo.slots : [salvo];

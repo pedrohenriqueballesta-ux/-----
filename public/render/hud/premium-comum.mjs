@@ -19,6 +19,7 @@ export function criarPainelPremium(id,titulo,ctx){
  const executar=async dados=>{if(ocupado)return{ok:false};ocupado=true;try{const r=await request(dados);status.textContent = r.transacao?.entrega === 'parcial' ? numero(r.transacao.mochila) + ' na mochila · ' + numero(r.transacao.pendentes) + ' em entrega pendente.'
   : r.transacao?.entrega === 'pendente' ? 'Compra guardada em Entrega pendente. Recolha quando houver espaço na mochila.'
   : r.transacao?.entrega === 'mochila' ? 'Item entregue na mochila.'
+  : r.transacao?.entrega === 'saldoPrey' ? numero(r.transacao.cardsPrey) + ' Prey Cards creditados no personagem.'
   : dados.operacao === 'recolherEntrega' ? numero(r.quantidade) + ' item(ns) recolhido(s) na mochila.' : 'Concluído com sucesso.';await atualizar();return r;}catch(e){status.textContent=e.message;return{ok:false,reason:e.message};}finally{ocupado=false;}};
  const comprar=async (produto,quantidade=1)=>{if(ocupado)return;ocupado=true;try{
   const d=await request({operacao:'prepararCompra',produto,quantidade}),c=d.cotacao;

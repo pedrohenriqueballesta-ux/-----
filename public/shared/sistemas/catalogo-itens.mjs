@@ -14,7 +14,6 @@ const recursos = [
   ["bilhete-laboratorio","Bilhete de Ouro do Dr. Gero",0.01,5,"raro",{"c20":0.5}],
   // Prey Card (16/12/2026): vem da recompensa diária e fica guardado até o sistema de prey existir. Ícone provisório.
   // Épico para não ter venda ao NPC nem cair no Vender Tudo.
-  ["prey-card","Prey Card",0.01,5,"epico","!recompensa-diaria"],
   // Núcleo da Forja (16/12/2026): o Exalted Core do Tibia. Cai de todos os chefes (3% exatos) e vem na Store.
   // Épico para não ter venda ao NPC nem cair no Vender Tudo; negociável no market. Ícone: arte do Pedro, fundo preto
   // tirado pela luminosidade e centralizado em 144×144. Peso e preço PROVISÓRIOS.

@@ -32,7 +32,7 @@ const nomesItens={
  'pocao-energia':['Energy Potion','Poción de energía'],ki:['Ki Potion','Poción de Ki'],
  seed30:['Senzu Bean 30%','Semilla del ermitaño 30%'],minerio:['Ore Cluster','Aglomerado de mineral'],
  'cristal-vermelho':['Red Crystal','Cristal rojo'],food:['Ham','Jamón'],
- seed15:['Senzu Bean 15%','Semilla del ermitaño 15%'],'prey-card':['Prey Card','Prey Card'],
+ seed15:['Senzu Bean 15%','Semilla del ermitaño 15%'],
  'pocao-xp-10':['XP Potion · +10%','Poción de EXP · +10%'],'pocao-xp-15':['XP Potion · +15%','Poción de EXP · +15%']
 };
 const nomeItem=id=>nomesItens[id]?.[{en:0,es:1}[idiomaAtividades()]]??ITENS_NEGOCIAVEIS[id].nome;
@@ -102,7 +102,7 @@ export function montarDaily(container,acao){
   ciclo.replaceChildren(...premio.ciclo.map((r,i)=>{
    const n=i+1,e=n===dia?(premio.resgatada?'resgatada':'disponivel'):n<dia?'resgatada':'bloqueado';
    const itens=Object.entries(r.itens??{}).map(([id,q])=>q+' × '+nomeItem(id));
-   const valor=r.escolha?r.escolha.total+' × '+tDaily('pocoes'):r.pontoTreino?tDaily('pontoTreino'):r.zeni?r.zeni+' Z':r.xp?'+'+r.xp.percentual+'% XP · '+r.xp.duracaoMs/60000+' min':itens.length>1
+   const valor=r.escolha?r.escolha.total+' × '+tDaily('pocoes'):r.cardsPrey?r.cardsPrey+' × Prey Card':r.pontoTreino?tDaily('pontoTreino'):r.zeni?r.zeni+' Z':r.xp?'+'+r.xp.percentual+'% XP · '+r.xp.duracaoMs/60000+' min':itens.length>1
     ?tDaily('suprimentos')+' · '+Object.values(r.itens).reduce((a,b)=>a+b,0)+' '+tDaily('itens'):itens[0];
    const descricao=r.escolha?valor+' ('+r.escolha.itens.map(nomeItem).join(' / ')+')':itens.join(' · ')||valor;
    return cartao(tDaily('dia')+' '+n,r.icone,valor,e,descricao+' · '+tDaily(e));

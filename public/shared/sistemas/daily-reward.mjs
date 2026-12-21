@@ -97,11 +97,15 @@ export function resgatarDaily(p,agora,gravar,escolha){
  const itens=r.escolha?itensDaEscolha(r.escolha,escolha):r.itens??{};
  if(!itens)return {ok:false,codigo:'escolha'};
  if((r.requisitoNivel??1)>p.level)return {ok:false,codigo:'nivel'};
- if(saldoReal(p)+(r.zeni??0)>MAX_ZENI_NORMAL||!mochilaComporta(p,itens))return {ok:false,codigo:'espaco'};
+ const temItens=Object.keys(itens).length>0;
+ const cardsAntes=p.prey.cards;
+ if(saldoReal(p)+(r.zeni??0)>MAX_ZENI_NORMAL||(temItens&&!mochilaComporta(p,itens))||
+  !Number.isSafeInteger(cardsAntes+(r.cardsPrey??0)))return {ok:false,codigo:'espaco'};
  const inventario={...p.inventory},slots=p.slots,zeni=p.zeni,anterior={...dados},creditoTreino=p.creditoTreinoDaily;
  try{
   for(const [id,q] of Object.entries(itens))p.inventory[id]=(p.inventory[id]??0)+q;
-  p.slots=reconciliarSlots(p);
+  if(temItens)p.slots=reconciliarSlots(p);
+  if(r.cardsPrey)p.prey.cards+=r.cardsPrey;
   if(r.zeni)creditarZeni(p,r.zeni);
   if(r.pontoTreino)p.creditoTreinoDaily=inteiro(p.creditoTreinoDaily)+r.pontoTreino;
   const sequencia=estado.sequencia+1;
@@ -110,7 +114,7 @@ export function resgatarDaily(p,agora,gravar,escolha){
   if(r.xp){dados.xpAte=agora+r.xp.duracaoMs;dados.xpPercentual=r.xp.percentual;}
   gravar();
  }catch(e){
-  p.inventory=inventario;p.slots=slots;p.zeni=zeni;p.creditoTreinoDaily=creditoTreino;Object.assign(dados,anterior);
+  p.inventory=inventario;p.slots=slots;p.zeni=zeni;p.creditoTreinoDaily=creditoTreino;p.prey.cards=cardsAntes;Object.assign(dados,anterior);
   return {ok:false,codigo:'persistencia'};
  }
  return {ok:true};

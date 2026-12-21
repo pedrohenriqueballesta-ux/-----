@@ -145,6 +145,7 @@ export class Game {
   }
   addPlayer(id, name = 'Guerreiro', saved = null) {
     const p = createPlayer(id, name, saved, this.time);
+    this.mercado.devolverCardsPrey(p);
     garantirPrey(p, this.random);
     this.players.set(id, p); return p;
   }
