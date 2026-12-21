@@ -4,6 +4,7 @@ import {Game} from '../public/shared/nucleo/game.mjs';
 import {CONFIG,lugar} from '../public/shared/nucleo/config.mjs';
 import {ESTAGIOS_KAME,KAME,SUPER_KAME,estagioKame} from '../public/shared/tecnicas/kamehameha.mjs';
 import {RYUKEN,danoRyuken} from '../public/shared/tecnicas/ryuken.mjs';
+import {tecnicaDisponivel} from '../public/shared/tecnicas/barra-tecnicas.mjs';
 import {multiplicadorDaForma} from '../public/shared/tecnicas/formas.mjs';
 import {FOLHAS_GOKU_SSJ4} from '../public/art/personagens/goku/goku-ssj4.mjs';
 import {FOLHAS_GOKU_SSJ3} from '../public/art/personagens/goku/goku-ssj3.mjs';
@@ -31,10 +32,10 @@ test('no SSJ4 o Kamehameha da tecla 2 continua azul e no nível do personagem',(
   const {g,p}=cena();g.cast(p,'transform');assert.equal(p.forma,'ssj4');
   assert.ok(g.cast(p,'kame').ok);assert.equal(p.charge.cor,undefined);assert.equal(p.charge.nivel,estagioKame(p.level).nivel);
 });
-test('Super Kamehameha: só no SSJ4, carmesim, último nível, custo/recarga/dano próprios e recarga separada do Kamehameha',()=>{
+test('Super Kamehameha no SSJ4: carmesim, último nível, custo/recarga/dano próprios e recarga separada do Kamehameha',()=>{
   // Hunt instanciada (10/12/2026): outro jogador na mesma hunt está em outra cópia e não vê; o efeito vai no snapshot do próprio jogador.
   const {g,p,m}=cena(),obs=g.addPlayer('o');g.levar(obs,lugar('inicial'));
-  assert.equal(g.cast(p,'superKamehameha').ok,false,'fora do SSJ4 não sai');
+  assert.equal(g.cast(p,'superKamehameha').ok,false,'na forma base não sai');
   g.cast(p,'transform');assert.equal(p.forma,'ssj4');
   const ki=p.ki;assert.ok(g.cast(p,'superKamehameha').ok);assert.equal(p.ki,ki-SUPER_KAME.custo);
   assert.equal(p.charge.cor,'carmesim');assert.equal(p.charge.nivel,ultimo);
@@ -56,7 +57,29 @@ test('o SSJ4 também solta o Ryuken, um degrau mais forte que no SSJ3',()=>{
   let t=0;while(m.hp===m.maxHp&&t<4){g.tick(.05);t+=.05;}
   const def=100/(100+(m.defesa??1)*3);assert.equal(m.maxHp-m.hp,Math.round(p.stats.attack*danoRyuken('ssj4')*def));
 });
-test('Auto Hunt no SSJ4 começa pelo Super Kamehameha',()=>{
-  const {g,p}=cena();g.cast(p,'transform');p.autoHunt=true;p.autoSkills=true;p.autoAttack=false;g.tick(.05);
-  assert.ok(p.charge?.superKame,'carregando o Super Kamehameha');
+test('o Super Kamehameha continua bloqueado no SSJ3 mesmo acima do nível 500',()=>{
+  const {g,p}=cena(CONFIG.skills.vegito);
+  assert.ok(g.action(p.id,{type:'transform',forma:'ssj3'}).ok);
+  assert.equal(p.barraTecnicas[1],'skill:kame');
+  assert.equal(tecnicaDisponivel('skill:superKamehameha',g.snapshot(p.id).self),false);
+  assert.equal(g.cast(p,'superKamehameha').ok,false);
 });
+for (const forma of ['gogeta','vegito']) {
+  test(`o Super Kamehameha fica disponível na barra e no combate em ${forma}`,()=>{
+    const {g,p}=cena(CONFIG.skills[forma]);
+    assert.ok(g.action(p.id,{type:'transform',forma}).ok);
+    const {self}=g.snapshot(p.id);
+    assert.equal(self.barraTecnicas[1],'skill:superKamehameha');
+    assert.ok(tecnicaDisponivel('skill:superKamehameha',self));
+    assert.ok(g.cast(p,'superKamehameha').ok);
+    assert.equal(p.charge.cor,'carmesim');
+  });
+}
+for (const forma of ['ssj4','gogeta','vegito']) {
+  test(`Auto Hunt em ${forma} começa pelo Super Kamehameha`,()=>{
+    const {g,p}=cena(CONFIG.skills[forma]);
+    assert.ok(g.action(p.id,{type:'transform',forma}).ok);
+    p.autoHunt=true;p.autoSkills=true;p.autoAttack=false;g.tick(.05);
+    assert.ok(p.charge?.superKame,'carregando o Super Kamehameha');
+  });
+}
