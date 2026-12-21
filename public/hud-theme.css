@@ -217,6 +217,29 @@ body:has(#battlePassDialog[open]) .hud-menus [data-menu="battlepass"] {
 :is(.hud-funcional:not([data-hud-view="missoes"]) .hud-funcional-corpo, .premium-corpo, #shopDialog .shop-scroll-content, .criadores-godmode .godmode-panel, .auto-hunt-body) button:not(.condecoracao-arte):hover:not(:disabled):not(.passe-ver):not(.auto) { background: var(--db-hud-button-hover); border-color: var(--db-hud-gold); }
 :is(.hud-funcional:not([data-hud-view="missoes"]) .hud-funcional-corpo, .premium-corpo, #shopDialog .shop-scroll-content, .criadores-godmode .godmode-panel, .auto-hunt-body) button:not(.condecoracao-arte):disabled { background: linear-gradient(#647486, #3c4d60); border-color: #344b5e; color: #d5e0e8; opacity: .58; }
 .premium-corpo .passe-ver, .premium-corpo .passe-recompensa .passe-ver { background: transparent; border: 0; }
+.prey-painel button, .hud-godmode-toggle {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid #427da9;
+  border-radius: 7px;
+  background: #123958;
+  color: var(--db-hud-text);
+}
+.prey-painel button:hover:not(:disabled), .hud-godmode-toggle:hover:not(:disabled) {
+  border-color: var(--db-hud-gold);
+  background: #195480;
+}
+.prey-painel button:focus-visible, .hud-godmode-toggle:focus-visible {
+  outline: 2px solid var(--db-hud-gold-soft);
+  outline-offset: 2px;
+}
+.prey-painel button:disabled, .hud-godmode-toggle:disabled {
+  border-color: #3b5872;
+  background: #14283a;
+  color: #a9bfd4;
+  cursor: not-allowed;
+}
+.hud-godmode-toggle { color: var(--ouro-claro); }
 progress { accent-color: #05bfed; }
 :is(.premium-janela, .auto-hunt-panel, .worlds-dialog) progress { height: 13px; border: 1px solid #092237; border-radius: 999px; overflow: hidden; background: #22262d; }
 :is(.premium-janela, .auto-hunt-panel, .worlds-dialog) progress::-webkit-progress-bar { background: #22262d; border-radius: 999px; }

@@ -76,7 +76,7 @@ button{cursor:pointer}
 
 /* Botão de teste GOD MODE, embaixo do cartão do personagem. Liga/desliga ao vivo. */
 .hud-godmode{position:absolute;top:calc(192 * var(--u));left:calc(12 * var(--u));display:flex;align-items:center;gap:calc(4 * var(--u));padding:calc(3 * var(--u));color:#ffd36a;white-space:nowrap}
-.hud-godmode-toggle{padding:calc(4 * var(--u)) calc(8 * var(--u))}
+.hud-godmode-toggle{min-block-size:32px;padding:calc(4 * var(--u)) calc(8 * var(--u))}
 .godmode-tabs{display:flex;gap:8px;margin:4px 0 14px}.godmode-tabs button{flex:1;padding:9px;border:1px solid #4d6985;border-radius:7px;background:#12283f;color:#e8f1fc;font-weight:800}.godmode-tabs button.ativa{border-color:var(--ouro);background:#3d3420;color:#ffdc83}
 .godmode-panel[hidden]{display:none}.godmode-mode-status,.godmode-status{margin:8px 0;padding:9px 11px;border-radius:7px;background:#102944;color:#c5d8eb}.godmode-master-toggle{width:100%;margin:0 0 14px;padding:10px;font-weight:800}
 .godmode-level-setting{display:grid;gap:8px;padding:12px;border:1px solid #344c67;border-radius:8px;background:#09192bbd}.criadores-godmode .godmode-level-setting>label{display:flex;justify-content:space-between;font-weight:800}.godmode-level-setting output{color:#ffda79;font-size:18px}.godmode-level-inputs{display:grid;grid-template-columns:minmax(0,1fr) 88px;align-items:center;gap:12px}.godmode-level-inputs input[type=range]{width:100%;accent-color:#eeb13a}.godmode-level-inputs input[type=number]{width:100%;padding:7px;border:1px solid #49617a;border-radius:6px;background:#071322;color:#fff}
@@ -1105,7 +1105,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 @container (max-width:470px) { .daily-grade { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @container (max-width:300px) { .daily-grade { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 /* Aba Prey da Enciclopédia: janela vertical no formato da do Tibia (pedido do Pedro, 16/12/2026). */
-.prey-painel { display:grid;gap:8px;justify-items:start;align-content:start; }
+.prey-painel { display:grid;gap:8px;justify-items:start;align-content:start;overflow-y:auto; }
 .prey-janela { display:grid;gap:8px;inline-size:min(100%,360px);padding:10px;border:1px solid #c99a3b;border-radius:8px;
   background:linear-gradient(#17304d,#0f2238);color:#dce8f5;box-shadow:inset 0 0 0 1px #0a1626; }
 .prey-titulo { margin:0;padding:4px 0 6px;text-align:center;font-size:16px;color:#fff2c9;border-bottom:1px solid #2e4c6c; }
@@ -1134,7 +1134,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .prey-opcao + .prey-opcao { border-top:1px solid #1d3550; }
 .prey-custo { display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border:1px solid #2e4c6c;border-radius:4px;background:#07111d;font-weight:700;color:#fff2c9; }
 .prey-custo img { inline-size:16px;block-size:16px; }
-.prey-botoes { display:grid;grid-template-columns:repeat(3,1fr);gap:6px; }
+.prey-botoes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
 .prey-botao { display:grid;gap:4px;justify-items:center;padding:6px 4px;min-block-size:92px;align-content:space-between; }
 .prey-botao-icone { font-size:26px;line-height:1.1;color:#ffd474; }
 img.prey-botao-icone { inline-size:32px;block-size:32px; }
@@ -1149,7 +1149,7 @@ img.prey-botao-icone { inline-size:32px;block-size:32px; }
 .prey-linha.prey-chefe { border-color:#c99a3b; }
 .prey-retrato-mini { inline-size:52px;block-size:52px; }
 .prey-info { display:grid;gap:2px;min-inline-size:0; }
-.prey-info strong { color:#fff2c9; }
+.prey-info strong { color:#fff2c9;overflow-wrap:anywhere; }
 .prey-info small { color:#a9bfd4;font-size:11px; }
 .prey-status:empty { display:none; }
 /* Dois slots lado a lado (o 2º trancado até a compra na Store); em tela estreita, um embaixo do outro. */
@@ -1159,6 +1159,9 @@ img.prey-botao-icone { inline-size:32px;block-size:32px; }
 .prey-cadeado { font-size:56px;line-height:1;filter:drop-shadow(0 2px 3px #000); }
 .prey-trancado strong { color:#ffd474;font-size:15px; }
 .prey-trancado p { margin:0;color:#a9bfd4;font-size:13px; }
+.prey-linha > button, .prey-escolha > button, .prey-trancado > button {
+  min-block-size:34px;max-inline-size:100%;padding:4px 8px;overflow-wrap:anywhere;
+}
 .prey-rodape { display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;inline-size:min(100%,732px); }
 .prey-rodape .prey-opcao { padding:0; }
 .prey-saldos { display:flex;gap:8px; }
