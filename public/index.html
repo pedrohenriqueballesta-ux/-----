@@ -97,7 +97,15 @@
     <nav id="criadoresAbas" class="criadores-abas" aria-label="Ferramentas dos criadores" hidden>
       <button type="button" id="criadoresAbaModeracao" aria-controls="criadoresConteudo" aria-pressed="true">Moderação</button>
       <button type="button" id="criadoresAbaGodmode" aria-controls="criadoresGodmode" aria-pressed="false">God Mode</button>
+      <button type="button" id="criadoresAbaContato" aria-controls="criadoresContato" aria-pressed="false" hidden>Contato</button>
     </nav>
+    <section id="criadoresContato" class="criadores-contato" aria-label="Contato do mapa" hidden>
+      <p>Mostra por cima do mapa onde se anda e quem bloqueia cada ponto, com as mesmas regras do movimento. Passe o mouse para ver a posição exata (canto de baixo da tela).</p>
+      <label><input type="checkbox" id="contatoLigado"> Mostrar o contato</label>
+      <label><input type="checkbox" id="contatoRota"> Grade do Auto Hunt (verde = passa com folga · amarelo = só justo · vermelho = a rota não usa)</label>
+      <label><input type="checkbox" id="contatoPes" checked> Pés do personagem (círculo do corpo e os 9 pontos conferidos)</label>
+      <ul id="contatoLegenda" class="contato-legenda"></ul>
+    </section>
     <div id="criadoresConteudo" class="criadores-conteudo" hidden>
       <section aria-label="Diagnóstico">
         <p id="criadoresMetricas"></p>
