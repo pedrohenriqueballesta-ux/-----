@@ -82,7 +82,8 @@ export function legendaContato(ctx, { planet, area, mouse, largura }) {
   const motivo = motivoBloqueio(planet, mouse.x, mouse.y, area);
   const texto = `Contato · ${planet}${area ? ' / ' + area : ''} · x ${Math.round(mouse.x)} y ${Math.round(mouse.y)} · célula ${Math.floor(mouse.x / cel.cellW)}, ${Math.floor(mouse.y / cel.cellH)} · ${motivo ? CORES_CONTATO[motivo][1] : 'anda'}`;
   ctx.save();
-  ctx.font = 'bold 13px system-ui'; const w = ctx.measureText(texto).width + 16;
+  ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const w = ctx.measureText(texto).width + 16;
   const x = Math.max(10, (largura - w) / 2), y = 202;   // no topo, abaixo do cartão do personagem e do aviso de zona segura
   ctx.fillStyle = 'rgba(8,12,20,.85)'; ctx.fillRect(x, y, w, 24);
   ctx.fillStyle = motivo ? '#ffb3b3' : '#b9ffcb'; ctx.fillText(texto, x + 8, y + 17);
