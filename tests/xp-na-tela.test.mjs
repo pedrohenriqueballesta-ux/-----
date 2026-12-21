@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, lugar } from '../public/shared/index.mjs';
-import { statsFor } from '../public/shared/nucleo/characters.mjs';
+import { exportPlayer, statsFor } from '../public/shared/nucleo/characters.mjs';
+import { xpForLevel } from '../public/shared/sistemas/progressao.mjs';
 import { CONFIG } from '../public/shared/nucleo/config.mjs';
 
 // XP do abate na tela e no chat (pedido do Pedro, 16/12/2026): o servidor manda, só para quem matou, o XP já com bônus.
@@ -51,16 +52,45 @@ test('o XP do abate só vai para quem matou', () => {
   assert.ok(!game.snapshot(outro.id).events.some(e => e.id === ev.id), 'quem está perto não vê');
 });
 
-test('God Mode mostra o XP com bônus sem creditar; nível máximo não mostra', () => {
+test('God Mode credita XP de abate e sobe do nível de teste 800 sem mexer no save real', () => {
+  const { game, novo, abater } = cena();
+  const p = novo('p', 300), xpReal = p.xp;
+  p.prey.slots[0].ativa = { tipo: 'oozaru', bonus: 'xp', estrelas: 10, restante: 100, lock: false, autoBonus: false };
+  assert.ok(game.action(p.id, { type:'godmodeConfig', options:{
+    ...p.godmodeOptions, level:800, hpInfinite:false, kiInfinite:false, cooldownNormal:true,
+  } }).ok);
+  assert.ok(game.action(p.id, { type:'godmode' }).ok);
+  p.hp = 500;
+  p.ki = 100;
+  p.bonusPremium.restoXp = 37;
+  const primeiro = abater(p);
+  assert.ok(primeiro.ganho > 0);
+  assert.equal(primeiro.ev.amount, primeiro.ganho);
+  assert.equal(p.bonusPremium.restoXp, 37, 'frações de XP real continuam intactas');
+  let nivelRealConfirmado = false;
+  game.nivelConfirmado = () => { nivelRealConfirmado = true; };
+  const meta = xpForLevel(800);
+  p.xp = meta - 1;
+  const { ev } = abater(p);
+  assert.deepEqual([p.level, p.xp], [801, ev.amount - 1]);
+  assert.ok(p.hp < p.stats.hp && p.ki < p.stats.ki);
+  assert.equal(game.recarga(p, 12), 12);
+  assert.equal(nivelRealConfirmado, false);
+  assert.deepEqual([exportPlayer(p).level, exportPlayer(p).xp], [300, xpReal]);
+  assert.ok(game.action(p.id, { type:'godmodeConfig', options:{ ...p.godmodeOptions, kiInfinite:true } }).ok);
+  assert.deepEqual([p.level, p.xp], [801, ev.amount - 1], 'alterar Ki mantém a progressão de teste');
+  assert.ok(game.action(p.id, { type:'godmode' }).ok);
+  assert.deepEqual([p.level, p.xp], [300, xpReal]);
+});
+
+test('God Mode sobe até 1000 e o nível máximo encerra o XP de combate', () => {
   const { game, novo, abater } = cena();
   const p = novo('p', 300);
-  p.prey.slots[0].ativa = { tipo: 'oozaru', bonus: 'xp', estrelas: 10, restante: 100, lock: false, autoBonus: false };
-  const base = abater(p).ev.amount;
-  p.godmode = true;
-  const xpAntes = p.xp, { ev } = abater(p);
-  assert.equal(ev.amount, base, 'mesmo número, com o bônus da Prey');
-  assert.equal(p.xp, xpAntes, 'não credita');
-  p.godmode = false; p.level = CONFIG.progression.nivelMaximo;
+  assert.ok(game.action(p.id, { type:'godmodeConfig', options:{ ...p.godmodeOptions, level:999 } }).ok);
+  assert.ok(game.action(p.id, { type:'godmode' }).ok);
+  p.xp = xpForLevel(999) - 1;
+  abater(p);
+  assert.deepEqual([p.level, p.xp], [CONFIG.progression.nivelMaximo, 0]);
   const contar = () => game.events.filter(e => e.type === 'xp').length, eventos = contar();
   abater(p);
   assert.equal(contar(), eventos, 'no nível máximo não sobe XP na tela');

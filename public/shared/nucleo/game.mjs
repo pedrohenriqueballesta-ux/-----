@@ -1715,16 +1715,17 @@ export class Game {
     const agora=this.agora(), daily=deAbate?bonusDaily(p,agora):null;
     const bonus = comBonus ? bonusXpPremium(p, agora)+(daily?daily.xp+daily.xpTemporario:0)
       +(deAbate ? Math.round(100*bonusBoss(p,'xp')) + bonusPrey(p,tipoAbatido,'xp') + bonusProficiencia(p).xpExtra : 0) : 0;
-    // No God Mode, o Analyzer continua registrando XP de combate sem alterar o progresso real. O valor com bônus volta
-    // só para aparecer na tela (para testar os bônus); no nível máximo não há XP a ganhar.
-    if (p.godmode || p.level >= CONFIG.progression.nivelMaximo) {
+    // No God Mode, somente o XP de combate entra na progressão temporária de teste.
+    if ((p.godmode && !deAbate) || p.level >= CONFIG.progression.nivelMaximo) {
       if (deAbate) analisar(p, 'xp', amount);
-      return p.godmode && p.level < CONFIG.progression.nivelMaximo ? amount + Math.floor(amount * bonus / 100) : 0;
+      return 0;
     }
     // Acumula os centésimos para que abates que rendem pouco XP respeitem o percentual.
-    const centesimos = amount * bonus + p.bonusPremium.restoXp;
+    const resto = p.godmode ? (p.restoXpGodmode ?? 0) : p.bonusPremium.restoXp;
+    const centesimos = amount * bonus + resto;
     const xp = amount + Math.floor(centesimos / 100);
-    p.bonusPremium.restoXp = centesimos % 100;
+    if (p.godmode) p.restoXpGodmode = centesimos % 100;
+    else p.bonusPremium.restoXp = centesimos % 100;
     if (deAbate) analisar(p, 'xp', xp);
     p.xp += xp;
     const nivelAnterior=p.level;
@@ -1734,7 +1735,7 @@ export class Game {
       if(p.level===CONFIG.skills.superKamehameha || (p.vocacao==='piccolo' && p.level===LIGHT_GRENADE.nivel)) atualizarBarraPadrao(p);
       p.hp = Math.min(p.stats.hp, p.hp + p.stats.hp - old.hp); p.ki = Math.min(p.stats.ki, p.ki + p.stats.ki - old.ki);
       this.emit('level', { playerId: p.id, x: p.x, y: p.y, level: p.level });
-      this.telemetria?.('nivel_up', { personagem: p.personagemId ?? p.id, nivel: p.level, vocacao: p.vocacao });
+      if (!p.godmode) this.telemetria?.('nivel_up', { personagem: p.personagemId ?? p.id, nivel: p.level, vocacao: p.vocacao });
       const skillsUnlock = [
         ['ki', 'Rajada de Ki'], ['dash', 'Imagem Residual'], ['kame', 'Kamehameha'],
         ['barrier', 'Barreira de Ki'], ['genki', 'Genki Dama'], ['ryuken', 'Ryuken'], ['superKamehameha', 'Super Kamehameha']
@@ -1746,7 +1747,8 @@ export class Game {
       const unlock = desbloqueios.length ? ' Desbloqueado: ' + desbloqueios.join(' e ') + '!' : '';
       this.notify(p, 'Nível ' + p.level + '! Todos os atributos aumentaram.' + unlock);
     }
-    if(p.level>nivelAnterior)this.nivelConfirmado?.(p,nivelAnterior);
+    if (p.godmode && p.level === CONFIG.progression.nivelMaximo) p.xp = 0;
+    if (!p.godmode && p.level > nivelAnterior) this.nivelConfirmado?.(p,nivelAnterior);
     return xp;
   }
   move(entity, dx, dy, dt, speed, radius = 15) {
