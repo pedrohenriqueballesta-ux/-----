@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createGameServer } from '../server.mjs';
+import { criarSessaoTeste, postTeste, reentrarSessaoTeste } from './auth-helper.mjs';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { lugar } from '../public/shared/nucleo/config.mjs';
 import { createPlayer, exportPlayer } from '../public/shared/nucleo/characters.mjs';
@@ -236,6 +238,59 @@ test('God Mode: definir o nível de teste da arma e, ao desligar, voltar a profi
   assert.equal(exportPlayer(p).proficiencia.armas['espada-z'].xp, 5, 'o save guarda a real');
   game.action(p.id, { type: 'godmode' });
   assert.deepEqual(p.proficiencia.armas['espada-z'], { xp: 5, escolhas: Array(7).fill(null) });
+});
+
+test('relogar mantém a configuração de teste por arma e Resetar restaura o progresso real', async () => {
+  const app = await createGameServer({ port: 0, dataDir: null, ambiente: 'development' });
+  try {
+    const base = 'http://127.0.0.1:' + app.port;
+    const sessao = await criarSessaoTeste(base, 'Proficiência Teste');
+    const acao = async dados => {
+      const r = await postTeste(base, 'action', dados, sessao.token);
+      assert.ok(r.dados.ok, JSON.stringify(r.dados));
+    };
+    const arma = 'luvas-super-c17', segunda = 'espada-yamcha';
+    const xp = metasProficiencia(arma)[0], xpSegunda = metasProficiencia(segunda)[0];
+    const vazias = Array(NIVEIS_PROFICIENCIA).fill(null);
+    const primeiroBonus = [0, ...vazias.slice(1)];
+    const escolhasTeste = [0, 0, 1, 0, 0, 1, 0];
+    const p = app.game.players.get(sessao.playerId);
+    p.proficiencia.armas[arma] = { xp, escolhas: [...vazias] };
+    p.proficiencia.armas[segunda] = { xp: xpSegunda, escolhas: [...vazias] };
+    await acao({ type: 'proficiencia', arma, escolhas: primeiroBonus });
+    await acao({ type: 'godmode' });
+    await acao({ type: 'godmodeProficiencia', arma, nivel: 7 });
+    await acao({ type: 'proficiencia', arma, escolhas: escolhasTeste });
+    await acao({ type: 'proficiencia', arma: segunda, escolhas: primeiroBonus });
+
+    const relogar = async () => {
+      const entrou = await reentrarSessaoTeste(base, sessao.token);
+      return app.game.players.get(entrou.playerId);
+    };
+    let jogador = await relogar();
+    assert.equal(progressoArma(jogador, arma).nivel, 7);
+    assert.deepEqual(progressoArma(jogador, arma).escolhas, escolhasTeste);
+    assert.deepEqual(app.game.snapshot(jogador.id).self.armasProficienciaTeste, [arma]);
+    await acao({ type: 'godmode' });
+    assert.equal(progressoArma(jogador, arma).xp, xp);
+    assert.deepEqual(progressoArma(jogador, arma).escolhas, primeiroBonus);
+    assert.deepEqual(progressoArma(jogador, segunda).escolhas, primeiroBonus);
+    await acao({ type: 'godmode' });
+    assert.equal(progressoArma(jogador, arma).nivel, 7);
+
+    await acao({ type: 'proficiencia', arma, operacao: 'resetar' });
+    jogador = await relogar();
+    assert.equal(progressoArma(jogador, arma).xp, xp);
+    assert.deepEqual(progressoArma(jogador, arma).escolhas, primeiroBonus);
+    assert.deepEqual(app.game.snapshot(jogador.id).self.armasProficienciaTeste, []);
+    await acao({ type: 'godmode' });
+    await acao({ type: 'proficiencia', arma, operacao: 'resetar' });
+    jogador = await relogar();
+    assert.equal(progressoArma(jogador, arma).xp, xp);
+    assert.deepEqual(progressoArma(jogador, arma).escolhas, vazias);
+  } finally {
+    await app.close();
+  }
 });
 
 test('roubo de vida e de Ki mostram o número próprio (marcado como roubo) só para o que entrou', () => {

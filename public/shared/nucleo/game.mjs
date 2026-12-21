@@ -59,7 +59,7 @@ import { LIMITE_ESTOQUE_LOJA, avaliarCarrinho } from '../sistemas/loja.mjs';
 import { CURA, curaPorNivel } from '../tecnicas/cura.mjs';
 import { NOVOS_ITENS, dropsEspecificos, sortearQuantidade } from '../sistemas/catalogo-itens.mjs';
 import { Trocas } from '../sistemas/troca.mjs';
-import { registrarAbateProficiencia, aplicarEscolhasProficiencia, definirNivelProficiencia, bonusProficiencia, CRITICO_BASE } from '../sistemas/proficiencia.mjs';
+import { registrarAbateProficiencia, aplicarEscolhasProficiencia, definirNivelProficiencia, resetarProficiencia, bonusProficiencia, CRITICO_BASE } from '../sistemas/proficiencia.mjs';
 import { JARRA_SELADA, motivoSemJarra, huntDaForca } from '../sistemas/jarra-selada.mjs';
 import { PASSAGEM_INFERNAL, motivoSemPassagem } from '../sistemas/passagem-infernal.mjs';
 import { FENDA, novoEstadoFenda, sortearIntervalo, alvoDoRelogio, podeVirarFenda, pontosDaInvasao, sortearInvasao } from '../sistemas/fenda-dimensional.mjs';
@@ -778,10 +778,11 @@ export class Game {
     }
     if (kind === 'proficiencia') {
       // Proficiência de Armas (18/12/2026): escolhas da janela; trocar é livre e de graça.
-      const r = aplicarEscolhasProficiencia(p, data.arma, data.escolhas);
+      const resetar = data.operacao === 'resetar';
+      const r = resetar ? resetarProficiencia(p, data.arma) : aplicarEscolhasProficiencia(p, data.arma, data.escolhas);
       if (!r.ok) return this.reject(p, r.reason);
       atualizarAtributosEquipamento(p);   // vida, Ki, defesa, regenerações, recarga e velocidade da arma
-      this.notify(p, 'Proficiência de ' + NOVOS_ITENS[data.arma].nome + ': bônus aplicados.');
+      this.notify(p, 'Proficiência de ' + NOVOS_ITENS[data.arma].nome + (resetar ? ': configuração resetada.' : ': bônus aplicados.'));
       return r;
     }
     if(kind==='descartarSlot') return descartarSlotMochila(p,Math.floor(Number(data.de)))?{ok:true}:{ok:false};
@@ -3327,7 +3328,7 @@ export class Game {
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
-        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorAtivo: self.bonusPremium.extensor ? { ...self.bonusPremium.extensor } : null, pocaoXpAtiva: self.bonusPremium.xp ? { ...self.bonusPremium.xp, pausada: !pocaoXpEmUso(self) } : null,
+        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,armasProficienciaTeste:self.godmode ? Object.keys(self.proficienciaTeste.armas) : [],troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorAtivo: self.bonusPremium.extensor ? { ...self.bonusPremium.extensor } : null, pocaoXpAtiva: self.bonusPremium.xp ? { ...self.bonusPremium.xp, pausada: !pocaoXpEmUso(self) } : null,
         autoAttack: self.autoAttack, autoSkills: self.autoSkills, autoHunt: self.autoHunt, autoFenda: self.autoFenda, comboAutoHunt: self.comboAutoHunt,
         autoHeal: self.autoHeal, healThreshold: self.healThreshold,
         autoHealExtra: self.autoHealExtra, healExtraThreshold: self.healExtraThreshold,

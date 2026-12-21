@@ -64,14 +64,11 @@ export function instalarProficiencia({ janela, obterEstado, acao }) {
   function testeGodmode(nivelAtual) {
     const caixa = criar('div', null, 'prof-teste'), escolha = criar('select'), definir = criar('button', 'Definir');
     for (let n = 0; n <= NIVEIS_PROFICIENCIA; n++) { const o = criar('option', 'Nível ' + n); o.value = String(n); o.selected = n === nivelAtual; escolha.append(o); }
-    definir.type = 'button'; definir.disabled = aplicando;
-    definir.onclick = async () => {
-      const r = await acao({ type: 'godmodeProficiencia', arma, nivel: Number(escolha.value) });
-      status.textContent = r?.ok ? 'Teste: nível ' + escolha.value + ' definido.' : r?.reason || 'Não foi possível definir.';
-      status.className = 'prof-status ' + (r?.ok ? 'sucesso' : 'falha');
-    };
+    definir.type = 'button'; definir.disabled = escolha.disabled = aplicando;
+    escolha.setAttribute('aria-label', 'Nível de proficiência no God Mode');
+    definir.onclick = () => enviar({ type: 'godmodeProficiencia', nivel: Number(escolha.value) }, 'Nível de teste salvo.');
     caixa.append(criar('strong', 'Teste (God Mode)'), escolha, definir,
-      criar('small', 'O nível e os bônus de teste somem ao desligar o God Mode.', 'prof-nota'));
+      criar('small', 'O nível e os bônus de teste ficam salvos e só valem no God Mode.', 'prof-nota'));
     return caixa;
   }
 
@@ -109,9 +106,18 @@ export function instalarProficiencia({ janela, obterEstado, acao }) {
     const botoes = criar('div', null, 'prof-botoes');
     const aplicar = criar('button', aplicando ? 'Aplicando…' : 'Aplicar', 'primary'), resetar = criar('button', 'Resetar'), fechar = criar('button', 'Fechar');
     aplicar.type = resetar.type = fechar.type = 'button';
-    aplicar.disabled = aplicando || !mudou; resetar.disabled = aplicando || !mudou;
-    aplicar.onclick = aplicarEscolhas;
-    resetar.onclick = () => { rascunho = JSON.parse(salvas); status.textContent = ''; desenhar(obterEstado(), true); };
+    const testeSalvo = s?.armasProficienciaTeste?.includes(arma);
+    const temConfiguracao = testeSalvo || pr.escolhas.some(e => e !== null);
+    aplicar.disabled = aplicando || !mudou;
+    resetar.disabled = aplicando || (!mudou && !temConfiguracao);
+    aplicar.onclick = () => enviar({ type: 'proficiencia', escolhas: rascunho }, 'Bônus aplicados.');
+    resetar.title = testeSalvo ? 'Remover a configuração de teste desta arma' : 'Limpar escolhas de bônus e manter o XP da arma';
+    resetar.onclick = () => {
+      if (temConfiguracao) return enviar({ type: 'proficiencia', operacao: 'resetar' }, 'Configuração resetada.');
+      rascunho = JSON.parse(salvas);
+      status.textContent = '';
+      desenhar(obterEstado(), true);
+    };
     fechar.onclick = () => janela.close();
     botoes.append(aplicar, resetar, fechar);
     centro.append(colunas, criar('small', 'Bônus escolhidos', 'prof-legenda'), escolhidas, info,
@@ -137,7 +143,7 @@ export function instalarProficiencia({ janela, obterEstado, acao }) {
     if (!arma) return;
     const agora = salvasDe(s);
     if (agora !== salvas) { salvas = agora; rascunho = JSON.parse(agora); }
-    const chave = JSON.stringify([arma, s?.proficiencia, s?.equipamentos?.arma, s?.godmode, rascunho, aplicando]);
+    const chave = JSON.stringify([arma, s?.proficiencia, s?.equipamentos?.arma, s?.godmode, s?.armasProficienciaTeste, rascunho, aplicando]);
     if (!forcar && chave === assinatura) return;
     assinatura = chave;
     desenharLado(s); desenharCentro(s);
@@ -148,12 +154,13 @@ export function instalarProficiencia({ janela, obterEstado, acao }) {
     desenhar(obterEstado(), true);
   }
 
-  async function aplicarEscolhas() {
+  async function enviar(dados, confirmacao) {
     if (aplicando) return;
     aplicando = true; desenhar(obterEstado(), true);
     try {
-      const r = await acao({ type: 'proficiencia', arma, escolhas: rascunho });
-      status.textContent = r?.ok ? 'Bônus aplicados.' : r?.reason || 'Não foi possível aplicar.';
+      const r = await acao({ ...dados, arma });
+      if (r?.ok && dados.operacao === 'resetar') salvas = '';
+      status.textContent = r?.ok ? confirmacao : r?.reason || 'Não foi possível salvar a proficiência.';
       status.className = 'prof-status ' + (r?.ok ? 'sucesso' : 'falha');
     } catch (erro) { status.textContent = erro.message; status.className = 'prof-status falha'; }
     finally { aplicando = false; desenhar(obterEstado(), true); }

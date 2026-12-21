@@ -127,7 +127,7 @@ export function aplicarEscolhasProficiencia(p, id, escolhas) {
   const base = armaBase(id), arvore = arvoreArma(id);
   if (!base || !arvore) return { ok: false, reason: 'Essa arma não tem proficiência.' };
   if (!Array.isArray(escolhas) || escolhas.length !== NIVEIS_PROFICIENCIA) return { ok: false, reason: 'Escolhas inválidas.' };
-  const arma = p.proficiencia.armas[base] ??= novaArma(), nivel = nivelProficiencia(base, arma.xp);
+  const arma = p.proficiencia.armas[base] ?? novaArma(), nivel = nivelProficiencia(base, arma.xp);
   const novas = [];
   for (let i = 0; i < NIVEIS_PROFICIENCIA; i++) {
     const e = escolhas[i];
@@ -137,6 +137,8 @@ export function aplicarEscolhasProficiencia(p, id, escolhas) {
     novas.push(e);
   }
   arma.escolhas = novas;
+  p.proficiencia.armas[base] = arma;
+  if (p.proficienciaReal && !Object.hasOwn(p.proficienciaTeste.armas, base)) p.proficienciaReal.armas[base] = arma;
   return { ok: true };
 }
 
@@ -170,8 +172,23 @@ export function definirNivelProficiencia(p, id, nivel) {
   const base = armaBase(id);
   if (!base || !arvoreArma(id)) return { ok: false, reason: 'Essa arma não tem proficiência.' };
   if (!Number.isInteger(nivel) || nivel < 0 || nivel > NIVEIS_PROFICIENCIA) return { ok: false, reason: 'Nível inválido.' };
-  const arma = p.proficiencia.armas[base] ??= novaArma();
-  arma.xp = nivel ? metasProficiencia(base)[nivel - 1] : 0;
-  arma.escolhas = arma.escolhas.map((e, i) => i < nivel ? e : null);
+  const anterior = p.proficiencia.armas[base] ?? novaArma();
+  const arma = {
+    xp: nivel ? metasProficiencia(base)[nivel - 1] : 0,
+    escolhas: anterior.escolhas.map((e, i) => i < nivel ? e : null)
+  };
+  p.proficiencia.armas[base] = p.proficienciaTeste.armas[base] = arma;
   return { ok: true };
+}
+
+export function resetarProficiencia(p, id) {
+  const base = armaBase(id);
+  if (p.godmode && base && Object.hasOwn(p.proficienciaTeste.armas, base)) {
+    delete p.proficienciaTeste.armas[base];
+    const real = p.proficienciaReal.armas[base];
+    if (real) p.proficiencia.armas[base] = real;
+    else delete p.proficiencia.armas[base];
+    return { ok: true };
+  }
+  return aplicarEscolhasProficiencia(p, id, novaArma().escolhas);
 }

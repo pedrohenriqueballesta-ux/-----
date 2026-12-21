@@ -134,4 +134,6 @@ prompts do ChatGPT, como os ícones do Prey.
 - **Depois do teste do Pedro (19/12/2026):** roubo de vida mostra o número em amarelo e o de Ki em azul-escuro (a
   poção é verde); com o God Mode ligado, a janela tem um controle de teste para pôr a arma em qualquer nível (0 a 7), e a
   proficiência real volta ao desligar. Pedro aprovou os valores para subir, com a ressalva de reajustar se ficarem fortes demais.
+- O nível e as escolhas de teste são salvos por arma e voltam ao relogar ou religar o God Mode. Resetar remove a
+  configuração de teste da arma. No progresso normal, Resetar limpa as escolhas e mantém o XP.
 - **Etapa 4 — arte e equilíbrio:** ícones definitivos dos bônus e ajuste dos números com o Pedro.
