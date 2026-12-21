@@ -79,28 +79,38 @@ const CANAIS = {
   sistema: { nome: 'Sistema',  intro: 'Avisos do jogo.' }
 };
 const chatMsgs = [];
+const conversasPrivadas = new Map();
+const privadasNaoLidas = new Set();
+let avisoPrivadoTimer;
+const canalDe = id => Object.hasOwn(CANAIS, id) ? CANAIS[id] : conversasPrivadas.get(id);
 let canaisAbertos = ['global'], canalChat = 'global';
-try { const s = JSON.parse(localStorage.getItem('dbi-chat-abas')); if (Array.isArray(s) && s.length && s.every(c => CANAIS[c])) { canaisAbertos = s; canalChat = s[0]; } } catch {}
-const salvarAbas = () => { try { localStorage.setItem('dbi-chat-abas', JSON.stringify(canaisAbertos)); } catch {} };
+try { const s = JSON.parse(localStorage.getItem('dbi-chat-abas')); if (Array.isArray(s) && s.length && s.every(c => Object.hasOwn(CANAIS, c))) { canaisAbertos = s; canalChat = s[0]; } } catch {}
+const salvarAbas = () => { try { localStorage.setItem('dbi-chat-abas', JSON.stringify(canaisAbertos.filter(c => Object.hasOwn(CANAIS, c)))); } catch {} };
 
 function linhaChat(msg) {
   const linha = document.createElement('p'), tag = document.createElement('b');
+  if (conversasPrivadas.has(msg.canal)) linha.className = 'chat-linha-privada';
   if (msg.canal === 'sistema') { tag.className = 'chat-sistema'; tag.textContent = '• '; }
   else {
     tag.className = 'chat-nome'; tag.textContent = msg.nome + ': ';
     // Nome de outro jogador: clicar abre o pedido de encontro (cidades em instâncias, 10/12/2026).
     if (msg.nome && msg.nome !== 'Sistema' && msg.nome !== ctx?.snapshot()?.self?.name) {
-      tag.classList.add('chat-nome-clicavel'); tag.title = 'Pedir encontro com ' + msg.nome;
-      tag.onclick = () => menuEncontro(msg.nome);
+      tag.classList.add('chat-nome-clicavel'); tag.title = 'Opções para ' + msg.nome;
+      tag.setAttribute('role', 'button'); tag.tabIndex = 0;
+      tag.onclick = () => menuJogadorChat(msg.nome);
+      tag.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tag.click(); } };
     }
   }
   linha.append(tag, msg.texto); return linha;
 }
-function menuEncontro(nome) {
+function menuJogadorChat(nome) {
   const menu = document.getElementById('chatMenu'); if (!menu) return;
   const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Pedir encontro com ' + nome;
   b.onclick = () => { menu.classList.add('hidden'); action({ type: 'pedirEncontro', nome }); };
-  menu.replaceChildren(b); menu.classList.remove('hidden');
+  const privado = document.createElement('button');
+  privado.type = 'button'; privado.textContent = 'Mensagem privada';
+  privado.onclick = () => abrirChatPrivado(nome);
+  menu.replaceChildren(privado, b); menu.classList.remove('hidden');
 }
 // Pedidos de encontro recebidos: aviso com Aceitar / Recusar enquanto o prazo corre.
 let assinaturaPedidos = '';
@@ -133,20 +143,22 @@ function pushChat(msg) {
 }
 function renderChat() {
   const linhas = document.getElementById('chatLinhas'); if (linhas) { linhas.replaceChildren(...chatMsgs.filter(m => m.canal === canalChat).map(linhaChat)); linhas.scrollTop = linhas.scrollHeight; }
-  const intro = document.getElementById('chatIntro'); if (intro) intro.textContent = CANAIS[canalChat]?.intro || '';
+  const intro = document.getElementById('chatIntro'); if (intro) intro.textContent = canalDe(canalChat)?.intro || '';
   const input = document.getElementById('chatInput');
-  if (input) { const sis = canalChat === 'sistema'; input.disabled = sis; input.placeholder = sis ? 'Sistema — somente leitura' : (CANAIS[canalChat]?.nome || '') + ' — Enter para conversar…'; }
+  if (input) { const sis = canalChat === 'sistema'; input.disabled = sis; input.placeholder = sis ? 'Sistema — somente leitura' : (canalDe(canalChat)?.nome || '') + ' — Enter para conversar…'; }
 }
 function renderAbas() {
   const nav = document.getElementById('chatAbas'); if (!nav) return;
   nav.replaceChildren();
   for (const c of canaisAbertos) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chat-aba' + (c === canalChat ? ' ativa' : ''); b.dataset.canal = c;
-    const nome = document.createElement('span'); nome.textContent = CANAIS[c].nome; b.append(nome);
+    const nome = document.createElement('span'); nome.textContent = canalDe(c).nome; b.title = nome.textContent; b.append(nome);
+    b.classList.toggle('chat-nao-lida', privadasNaoLidas.has(c));
+    if (privadasNaoLidas.has(c)) b.setAttribute('aria-label', nome.textContent + ', mensagem nova');
     if (canaisAbertos.length > 1) { const x = document.createElement('i'); x.className = 'chat-aba-x'; x.textContent = '×'; x.title = 'Fechar aba'; b.append(x); }
     b.onclick = e => {
       if (e.target.classList.contains('chat-aba-x')) { canaisAbertos = canaisAbertos.filter(k => k !== c); if (canalChat === c) canalChat = canaisAbertos[0]; salvarAbas(); renderAbas(); renderChat(); return; }
-      canalChat = c; renderAbas(); renderChat();
+      canalChat = c; privadasNaoLidas.delete(c); renderAbas(); renderChat();
     };
     nav.append(b);
   }
@@ -161,7 +173,67 @@ function alternarMenuCanais() {
   menu.replaceChildren(...faltam.length
     ? faltam.map(c => { const b = document.createElement('button'); b.type = 'button'; b.textContent = CANAIS[c].nome; b.onclick = () => { canaisAbertos.push(c); canalChat = c; salvarAbas(); menu.classList.add('hidden'); renderAbas(); renderChat(); }; return b; })
     : [Object.assign(document.createElement('span'), { className: 'chat-menu-vazio', textContent: 'Todos os canais já estão abertos.' })]);
+  const form = document.createElement('form'), input = document.createElement('input'), abrir = document.createElement('button');
+  form.className = 'chat-menu-privado';
+  input.type = 'text'; input.maxLength = 18; input.required = true; input.placeholder = 'Nome do personagem';
+  input.setAttribute('aria-label', 'Destinatário da mensagem privada');
+  abrir.type = 'submit'; abrir.textContent = 'Abrir conversa privada';
+  form.append(input, abrir);
+  form.onsubmit = e => { e.preventDefault(); abrirChatPrivado(input.value); };
+  menu.append(form);
   menu.classList.remove('hidden');
+}
+
+function canalPrivado(nome) {
+  const id = 'privado:' + nome.toLocaleLowerCase('pt-BR');
+  conversasPrivadas.set(id, { nome, intro:'Conversa privada com ' + nome });
+  if (!canaisAbertos.includes(id)) canaisAbertos.push(id);
+  return id;
+}
+
+function abrirChatPrivado(nome) {
+  nome = nome.normalize('NFKC').trim();
+  if (!nome) return;
+  canalChat = canalPrivado(nome);
+  privadasNaoLidas.delete(canalChat);
+  $('chatMenu').classList.add('hidden');
+  renderAbas();
+  renderChat();
+  $('chatInput').focus();
+}
+
+export function mensagemChatPrivada(evento, meuId) {
+  const recebida = evento.destinatarioId === meuId;
+  const canal = canalPrivado(recebida ? evento.nome : evento.destinatario);
+  pushChat({ canal, nome:evento.nome, texto:evento.texto });
+  if (recebida) {
+    if (canal !== canalChat) privadasNaoLidas.add(canal);
+    const aviso = $('avisoChatPrivado');
+    aviso.textContent = evento.nome + ': ' + evento.texto;
+    aviso.hidden = false;
+    clearTimeout(avisoPrivadoTimer);
+    avisoPrivadoTimer = setTimeout(() => { aviso.hidden = true; aviso.textContent = ''; }, 6500);
+  }
+  renderAbas();
+}
+
+export function limparChatPrivado() {
+  for (let i = chatMsgs.length - 1; i >= 0; i--) {
+    if (conversasPrivadas.has(chatMsgs[i].canal)) chatMsgs.splice(i, 1);
+  }
+  canaisAbertos = canaisAbertos.filter(c => Object.hasOwn(CANAIS, c));
+  if (!canaisAbertos.length) canaisAbertos.push('global');
+  if (!canaisAbertos.includes(canalChat)) canalChat = canaisAbertos[0];
+  $('chatInput').value = '';
+  conversasPrivadas.clear();
+  privadasNaoLidas.clear();
+  clearTimeout(avisoPrivadoTimer);
+  const aviso = $('avisoChatPrivado');
+  aviso.hidden = true;
+  aviso.textContent = '';
+  $('chatMenu').classList.add('hidden');
+  renderAbas();
+  renderChat();
 }
 
 export function notify(text) {
@@ -802,7 +874,16 @@ export function ligarHud(contexto) {
   renderAbas(); renderChat();
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#chatMenu, .chat-mais, .chat-nome-clicavel')) $('chatMenu').classList.add('hidden'); });
   // Chat: Enter envia no canal ativo; Escape devolve o foco ao jogo. Teclas no campo não acionam o jogo.
-  $('chatForm').addEventListener('submit', e => { e.preventDefault(); const txt = $('chatInput').value.trim(); const encontro = /^\/encontrar\s+(.+)$/i.exec(txt); if (encontro) action({ type: 'pedirEncontro', nome: encontro[1].trim() }); else if (txt && canalChat !== 'sistema') action({ type: 'chat', texto: txt.slice(0, 120), canal: canalChat }); $('chatInput').value = ''; });
+  $('chatForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = $('chatInput'), texto = input.value.trim();
+    if (!texto || canalChat === 'sistema') return;
+    const conversa = conversasPrivadas.get(canalChat);
+    const encontro = !conversa && /^\/encontrar\s+(.+)$/i.exec(texto);
+    if (encontro) action({ type:'pedirEncontro', nome:encontro[1].trim() });
+    else action({ type:'chat', texto, canal:conversa ? 'privado' : canalChat, ...(conversa && { destinatario:conversa.nome }) });
+    input.value = '';
+  });
   $('chatInput').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') $('chatInput').blur(); });
   // Ataque e técnicas automáticos (a caça automática é o botão quickHunt).
   for (const btn of document.querySelectorAll('[data-toggle]')) btn.onclick = () => action({ type: 'toggle', key: btn.dataset.toggle, value: !ctx.snapshot()?.self?.[btn.dataset.toggle] });
