@@ -77,22 +77,22 @@ export function progressoArma(p, id) {
 // Etapa 2: bônus e árvores (docs/sistemas/PROFICIENCIA.md). Valores por grau da arma (I até o nível 99, II do 100 ao
 // 499, III do 500 em diante); o nível 7 vale o dobro. Tudo PROVISÓRIO. Os efeitos em combate vêm na etapa 3.
 export const BONUS_PROFICIENCIA = Object.freeze({
-  chanceCritico: { nome: 'Chance de crítico', graus: [3, 4, 5], formato: v => '+' + v + '% de chance de crítico', icone: '✦', cor: '#ff9a3c' },
-  danoCritico: { nome: 'Dano crítico', graus: [15, 25, 35], formato: v => '+' + v + ' pts de dano crítico', icone: '✸', cor: '#ff6a2c' },
-  danoFisico: { nome: 'Dano físico', graus: [4, 6, 8], formato: v => '+' + v + '% de dano do soco', icone: '✊', cor: '#e8574a' },
-  danoKi: { nome: 'Dano de Ki', graus: [4, 6, 8], formato: v => '+' + v + '% de dano das técnicas de Ki', icone: '✺', cor: '#4fb4ff' },
-  danoChefes: { nome: 'Dano contra chefes', graus: [5, 8, 12], formato: v => '+' + v + '% de dano contra chefes', icone: '♛', cor: '#c46bff' },
-  rouboVida: { nome: 'Roubo de vida', graus: [1.5, 2, 3], formato: v => fmt(v) + '% do dano do soco vira vida', icone: '♥', cor: '#ff4d6d' },
-  rouboKi: { nome: 'Roubo de Ki', graus: [1, 1.5, 2], formato: v => fmt(v) + '% do dano do soco vira Ki', icone: '◈', cor: '#3fd0ff' },
-  regenVida: { nome: 'Regeneração de vida', graus: [2, 5, 10], formato: v => '+' + fmt(v) + ' de vida por segundo', icone: '✚', cor: '#5ad16b' },
-  regenKi: { nome: 'Regeneração de Ki', graus: [0.5, 1.5, 3], formato: v => '+' + fmt(v) + ' de Ki por segundo', icone: '❖', cor: '#6fa8ff' },
-  esquiva: { nome: 'Esquiva', graus: [0.5, 0.8, 1.2], formato: v => '+' + fmt(v) + '% de chance de esquivar', icone: '➶', cor: '#9fe0d0' },
-  vidaMaxima: { nome: 'Vida máxima', graus: [200, 600, 1500], formato: v => '+' + fmt(v) + ' de vida máxima', icone: '❤', cor: '#ff7b8f' },
-  kiMaximo: { nome: 'Ki máximo', graus: [100, 300, 800], formato: v => '+' + fmt(v) + ' de Ki máximo', icone: '◆', cor: '#7cc4ff' },
-  defesa: { nome: 'Defesa', graus: [3, 8, 20], formato: v => '+' + v + ' de defesa', icone: '⛨', cor: '#c9b38a' },
-  recarga: { nome: 'Recarga', graus: [1, 1.5, 2], formato: v => '−' + fmt(v) + '% na recarga das técnicas', icone: '↻', cor: '#ffd45a' },
-  velocidade: { nome: 'Velocidade', graus: [10, 15, 20], formato: v => '+' + v + ' de velocidade a pé', icone: '»', cor: '#a8f06a' },
-  xpExtra: { nome: 'XP extra', graus: [2, 3, 5], formato: v => '+' + v + '% de XP dos abates', icone: '★', cor: '#ffe27a' }
+  chanceCritico: { nome: 'Chance de crítico', graus: [3, 4, 5], formato: v => '+' + v + '% de chance de crítico', icone: '/assets/proficiencia-de-armas/chance-critico.png' },
+  danoCritico: { nome: 'Dano crítico', graus: [15, 25, 35], formato: v => '+' + v + ' pts de dano crítico', icone: '/assets/proficiencia-de-armas/dano-critico.png' },
+  danoFisico: { nome: 'Dano físico', graus: [4, 6, 8], formato: v => '+' + v + '% de dano do soco', icone: '/assets/proficiencia-de-armas/dano-fisico.png' },
+  danoKi: { nome: 'Dano de Ki', graus: [4, 6, 8], formato: v => '+' + v + '% de dano das técnicas de Ki', icone: '/assets/proficiencia-de-armas/dano-ki.png' },
+  danoChefes: { nome: 'Dano contra chefes', graus: [5, 8, 12], formato: v => '+' + v + '% de dano contra chefes', icone: '/assets/proficiencia-de-armas/dano-chefes.png' },
+  rouboVida: { nome: 'Roubo de vida', graus: [1.5, 2, 3], formato: v => fmt(v) + '% do dano do soco vira vida', icone: '/assets/proficiencia-de-armas/roubo-vida.png' },
+  rouboKi: { nome: 'Roubo de Ki', graus: [1, 1.5, 2], formato: v => fmt(v) + '% do dano do soco vira Ki', icone: '/assets/proficiencia-de-armas/roubo-ki.png' },
+  regenVida: { nome: 'Regeneração de vida', graus: [2, 5, 10], formato: v => '+' + fmt(v) + ' de vida por segundo', icone: '/assets/proficiencia-de-armas/regeneracao-vida.png' },
+  regenKi: { nome: 'Regeneração de Ki', graus: [0.5, 1.5, 3], formato: v => '+' + fmt(v) + ' de Ki por segundo', icone: '/assets/proficiencia-de-armas/regeneracao-ki.png' },
+  esquiva: { nome: 'Esquiva', graus: [0.5, 0.8, 1.2], formato: v => '+' + fmt(v) + '% de chance de esquivar', icone: '/assets/proficiencia-de-armas/esquiva.png' },
+  vidaMaxima: { nome: 'Vida máxima', graus: [200, 600, 1500], formato: v => '+' + fmt(v) + ' de vida máxima', icone: '/assets/proficiencia-de-armas/vida-maxima.png' },
+  kiMaximo: { nome: 'Ki máximo', graus: [100, 300, 800], formato: v => '+' + fmt(v) + ' de Ki máximo', icone: '/assets/proficiencia-de-armas/ki-maximo.png' },
+  defesa: { nome: 'Defesa', graus: [3, 8, 20], formato: v => '+' + v + ' de defesa', icone: '/assets/proficiencia-de-armas/defesa.png' },
+  recarga: { nome: 'Recarga', graus: [1, 1.5, 2], formato: v => '−' + fmt(v) + '% na recarga das técnicas', icone: '/assets/proficiencia-de-armas/reducao-recarga.png' },
+  velocidade: { nome: 'Velocidade', graus: [10, 15, 20], formato: v => '+' + v + ' de velocidade a pé', icone: '/assets/proficiencia-de-armas/velocidade-pe.png' },
+  xpExtra: { nome: 'XP extra', graus: [2, 3, 5], formato: v => '+' + v + '% de XP dos abates', icone: '/assets/proficiencia-de-armas/xp-extra-abates.png' }
 });
 function fmt(v) { return Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 }); }
 

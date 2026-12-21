@@ -1232,20 +1232,20 @@ img.prey-botao-icone { inline-size:32px;block-size:32px; }
 .prof-bonus:hover:not(:disabled){border-color:#8fb0e0}
 .prof-bonus.escolhida{border-color:var(--ouro);box-shadow:0 0 8px #f2c94caa;background:#1a2a14}
 .prof-bonus:disabled{cursor:default}.prof-coluna.bloqueada .prof-bonus{filter:grayscale(1) brightness(.45)}
-.prof-bonus-icone{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--cor) 55%,#fff),var(--cor) 60%,#000 140%);color:#fff;font:800 18px/1 system-ui;text-shadow:0 0 3px #000}
+.prof-bonus-icone{display:block;flex:none;width:34px;height:34px;object-fit:contain;image-rendering:pixelated}
 .prof-cadeado{position:absolute;right:-4px;bottom:-4px;font-size:14px;filter:none}
 .prof-legenda{display:block;margin:12px 0 4px;color:#9fb3d9;font-size:12px}
 .prof-escolhida{position:relative;display:grid;place-items:center;height:44px;border:1px solid #2c4a7a;border-radius:9px;background:#0a1730}
 .prof-escolhida.bloqueada{background:#050a16;border-color:#1b2b48}.prof-escolhida .prof-cadeado{position:static}.prof-vazio{color:#55678a}
 .prof-info{display:flex;align-items:center;gap:6px;min-height:36px;margin:10px 0 0;font-size:13px;color:#dfe8fa}.prof-info strong{color:#ffda80}
-.prof-info .prof-bonus-icone{width:26px;height:26px;font-size:14px}
+.prof-info .prof-bonus-icone{width:26px;height:26px}
 .prof-teste{display:grid;grid-template-columns:1fr auto;gap:6px;margin:10px 0 0;padding:8px;border:1px dashed #c98a1e;border-radius:8px;background:#1a1408}
 .prof-teste strong{grid-column:1/-1;color:#ffd45a;font-size:12px}.prof-teste small{grid-column:1/-1;margin:0}
 .prof-teste select{min-width:0;background:#06112a;color:#fff;border:1px solid #2c4a7a;border-radius:6px;padding:3px}
 .prof-ativos{margin:8px 0 0;color:#8be38f;font-size:12px;line-height:1.4}
 .prof-botoes{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 .prof-status{min-height:1.2em;margin:10px 0 0;font-weight:700}.prof-status.sucesso{color:#8be38f}.prof-status.falha{color:#ff9b8a}
-@media (max-width:720px){.prof-corpo{grid-template-columns:1fr}.prof-colunas,.prof-escolhidas{gap:4px}.prof-bonus{width:38px;height:38px}.prof-bonus-icone{width:28px;height:28px;font-size:15px}}
+@media (max-width:720px){.prof-corpo{grid-template-columns:1fr}.prof-colunas,.prof-escolhidas{gap:4px}.prof-bonus{width:38px;height:38px}.prof-bonus-icone{width:28px;height:28px}}
 /* Safe Trade (19/12/2026): mira do cursor e janela pequena e móvel, como a do Tibia. */
 body.mira-troca,body.mira-troca *{cursor:var(--cursor-mira)!important}
 .troca-janela{position:fixed;right:calc(240px + 2vw);top:120px;z-index:40;width:250px;border:1.5px solid var(--ouro);border-radius:10px;background:linear-gradient(180deg,#132245,#0a142c);box-shadow:0 8px 22px #000a;color:#fff;font:13px system-ui;overflow:hidden}
