@@ -133,7 +133,7 @@
         <section id="godmodeConfigPanel" class="godmode-panel">
           <p id="godmodeModeStatus" class="godmode-mode-status">Desligado · configure as opções e ative para testar.</p>
           <button type="button" id="godmodePanelToggle" class="primary godmode-master-toggle">Ligar God Mode</button>
-          <div class="godmode-level-setting"><label for="godmodeLevel">Nível do personagem <output id="godmodeLevelValue">1000</output></label><div class="godmode-level-inputs"><input id="godmodeLevel" type="range" min="1" max="1000" step="1" value="1000" aria-label="Nível do personagem"><input id="godmodeLevelInput" type="number" min="1" max="1000" step="1" value="1000" aria-label="Digitar nível do personagem"></div><button type="button" id="godmodeApply" class="primary godmode-apply" disabled>Aplicar</button></div>
+          <div class="godmode-level-setting"><label for="godmodeLevel">Nível inicial de teste <output id="godmodeLevelValue">1000</output></label><div class="godmode-level-inputs"><input id="godmodeLevel" type="range" min="1" max="1000" step="1" value="1000" aria-label="Nível inicial de teste"><input id="godmodeLevelInput" type="number" min="1" max="1000" step="1" value="1000" aria-label="Digitar nível inicial de teste"></div><button type="button" id="godmodeApply" class="primary godmode-apply" disabled>Aplicar</button></div>
           <fieldset class="godmode-options"><legend>Recursos de teste</legend>
             <label><input id="hpInfinite" type="checkbox" checked> HP infinito</label>
             <label><input id="kiInfinite" type="checkbox" checked> Ki infinito</label>
@@ -143,7 +143,7 @@
             <label><input id="cooldownNormal" type="checkbox"> Manter recarga normal</label>
           </fieldset>
           <button type="button" id="godmodeLimparEfeitos" hidden disabled>Limpar efeitos e VIP</button>
-          <p id="godmodeStatus" class="godmode-status" aria-live="polite">As opções do God Mode não alteram o progresso real do personagem.</p>
+          <p id="godmodeStatus" class="godmode-status" aria-live="polite">O XP de combate avança o nível de teste. Ao desligar o God Mode, o personagem volta ao nível e ao XP reais.</p>
         </section>
         <section id="godmodeItemsPanel" class="godmode-panel" hidden>
           <p id="godmodeItemHint" class="godmode-mode-status">Ative o God Mode para conceder itens.</p>
