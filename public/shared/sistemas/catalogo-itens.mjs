@@ -19,13 +19,12 @@ const recursos = [
   // tirado pela luminosidade e centralizado em 144×144. Peso e preço PROVISÓRIOS.
   [FORJA.nucleo,"Núcleo da Forja",0.01,500,"epico",Object.fromEntries([...TIPOS_CHEFE].map(tipo => [tipo, FORJA.chanceNucleoChefe]))],
   // Jarra Selada (19/12/2026): o Fragmento de Selo cai de todo mob comum de hunt (game.mjs, como o Cristal Azul); 20 viram
-  // uma Jarra Selada no Dr. Brief. A jarra é épica (sem venda ao NPC nem Vender Tudo) e negociável. Ícones, peso e preço PROVISÓRIOS.
+  // uma Jarra Selada no Dr. Brief. A jarra é épica (sem venda ao NPC nem Vender Tudo) e negociável. Peso e preço PROVISÓRIOS.
   [JARRA_SELADA.fragmento,"Fragmento de Selo",0.01,30,"incomum","!jarra-selada"],
   [JARRA_SELADA.jarra,"Jarra Selada",0.5,5000,"epico","!jarra-selada"],
   // Passagem Infernal (20/12/2026): o Fragmento do Inferno cai do C17 Infernal da task (50%, game.mjs); 5 viram uma
   // Passagem Infernal no Dr. Brief, que leva à Sala Infernal do Super C17. Os dois são épicos (sem venda ao NPC nem
-  // Vender Tudo) e negociáveis, como os da Jarra Selada. Peso e preço PROVISÓRIOS. Ícones PROVISÓRIOS (recolor do
-  // Fragmento de Selo e do Bilhete de Ouro) até a arte do Pedro.
+  // Vender Tudo) e negociáveis, como os da Jarra Selada. Peso e preço PROVISÓRIOS.
   [PASSAGEM_INFERNAL.fragmento,"Fragmento do Inferno",0.01,600,"epico","!passagem-infernal"],
   [PASSAGEM_INFERNAL.passagem,"Passagem Infernal",0.05,5000,"epico","!passagem-infernal"],
   ["antenas-namek","Antenas Namekuseijins",0.05,13,"comum",{"guerreiro":0.33,"veterano":0.34,"nail":0.42,"piccoloDaimaoh":0.38}],
