@@ -12,7 +12,7 @@ import {CONFIG} from '../nucleo/config.mjs';
 import {FORMAS_BOO,FORMAS_PICCOLO,FORMAS,formaDisponivel,formasDaVocacao,formaValidaPiccolo} from './formas.mjs';
 import {consumivelValido,acaoConsumivel} from './consumiveis-hotkeys.mjs';
 import {RYUKEN,usaRyuken} from './ryuken.mjs';
-import {SUPER_KAME} from './kamehameha.mjs';
+import {SUPER_KAME,usaSuperKame} from './kamehameha.mjs';
 import {PURIFICADOR} from './purificador.mjs';
 import {BIG_BANG_KAME} from './bigbang-kame.mjs';
 import {GALICK} from './galick-gun.mjs';
@@ -96,7 +96,7 @@ export function barraPadrao(hotkeys={},semente=15,nivel=1,forma='base',vocacao='
  if(vocacao==='vegeta')return ['skill:heal','skill:galick','skill:bigBangAttack',null,'form:auto','skill:finalFlash','item:food','item:ki'];
  const item=n=>consumivelValido(hotkeys[n])?'item:'+hotkeys[n]:hotkeys[n]===null?null:n===7?'item:seed'+(CONFIG.seedPotencies.includes(semente)?semente:15):'item:ki';
  if(vocacao==='piccolo')return ['skill:heal','skill:makankosappo',tecnicaAlternadaPiccolo(nivel),'skill:'+HELLZONE.id,'form:auto','skill:regeneracaoNamekuseijin',item(7),item(8)];
- return ['skill:heal',nivel>=CONFIG.skills.superKamehameha&&forma==='ssj4'?'skill:superKamehameha':'skill:kame','skill:ryuken','skill:barrier','form:auto','skill:genki',item(7),item(8)];
+ return ['skill:heal',nivel>=CONFIG.skills.superKamehameha&&usaSuperKame({vocacao,forma})?'skill:superKamehameha':'skill:kame','skill:ryuken','skill:barrier','form:auto','skill:genki',item(7),item(8)];
 }
 export function atualizarBarraPadrao(p){
  if(p.vocacao==='piccolo'){
@@ -136,7 +136,7 @@ export function tecnicaDisponivel(id,estado){
    (id!=='skill:finalFlash'||(formaFinalFlash(estado.forma)&&temKi(FINAL_FLASH.custo)&&!(estado.finalFlashRemaining>0)))&&
    (id!=='skill:bigBangAttack'||(formaBigBangAttack(estado.forma)&&temKi(BIG_BANG_ATTACK.custo)&&!(estado.bigBangAttackRemaining>0)))&&
    (id!=='skill:ryuken'||usaRyuken(estado))&&
-   (id!=='skill:superKamehameha'||estado.forma===SUPER_KAME.forma)&&
+   (id!=='skill:superKamehameha'||usaSuperKame(estado))&&
    (id!=='skill:purificador'||(estado.forma===PURIFICADOR.forma&&temKi(PURIFICADOR.custo)&&!(estado.purificadorRemaining>0)))&&
    (id!=='skill:bigBangKame'||(estado.forma===BIG_BANG_KAME.forma&&temKi(BIG_BANG_KAME.custo)&&!(estado.bigBangKameRemaining>0))));
 }

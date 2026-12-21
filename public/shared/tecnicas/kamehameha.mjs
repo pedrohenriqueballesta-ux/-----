@@ -1,6 +1,7 @@
 import { SILHUETA_IMPACTO_KAME } from './kamehameha-impacto-dados.mjs';
 import { QUADROS_KAME } from './kamehameha-dados.mjs';
-import { multiplicadorDaForma } from './formas.mjs';
+import { CONFIG } from '../nucleo/config.mjs';
+import { formasDaVocacao, multiplicadorDaForma } from './formas.mjs';
 
 // Tiles dos pacotes = 32 unidades do mundo; a escala da imagem do mapa não altera técnicas.
 export const KAME = Object.freeze({ tile: 32, quadro: .08, quadros: 16, carga: .65, primeiroFeixe: 4, mao: 20, alturaMao: 28, escalaVisual: .5 });
@@ -11,14 +12,15 @@ export const ESTAGIOS_KAME = NIVEIS_ESTAGIO_KAME.map((nivel, i) => {
   return Object.freeze({ nivel, alcance, quadros, escala: alcance / Math.max(...quadros.slice(4).map(q => q.ponta - q.origemX)),
     pacote, imagem: '/assets/skills/kamehameha/nivel-' + pacote + '/spritesheet.png' });
 });
-// Super Kamehameha (Pedro, 16/11/2026): técnica própria do Super Saiyajin 4, atribuível à barra, vermelho-carmesim e sempre
+// Super Kamehameha (Pedro, 16/11/2026): técnica do Goku a partir do Super Saiyajin 4, atribuível à barra, vermelho-carmesim e sempre
 // no visual e no alcance do último nível; o Kamehameha azul continua disponível. Mesma mecânica do Kamehameha
 // (carga, feixe, dano completo no alvo e área no impacto). Mesmo desenho da folha azul do nivel-150, só a cor muda.
 // O “10×” é temático. O dano fica 25% acima do Kamehameha normal no SSJ4.
-export const SUPER_KAME = Object.freeze({ forma: 'ssj4', custo: 50, recarga: 12, dano: multiplicadorDaForma('ssj4', 'kame') * 1.25, cor: 'carmesim',
+export const SUPER_KAME = Object.freeze({ custo: 50, recarga: 12, dano: multiplicadorDaForma('ssj4', 'kame') * 1.25, cor: 'carmesim',
   imagem: '/assets/skills/kamehameha/carmesim/spritesheet.png', impacto: '/assets/skills/kamehameha/impacto-carmesim/spritesheet.png',
   icone: '/assets/skills/kamehameha/carmesim/icone.png' });
-export const usaSuperKame = p => p?.forma === SUPER_KAME.forma;
+const formasSuperKame = formasDaVocacao('goku').filter(f => f.nivel >= CONFIG.skills.ssj4).map(f => f.forma);
+export const usaSuperKame = p => p?.vocacao === 'goku' && formasSuperKame.includes(p.forma);
 export const estagioKame = nivel => ESTAGIOS_KAME.findLast(e => Number(nivel) >= e.nivel) || ESTAGIOS_KAME[0];
 export function quadroKame(idade) {
   return idade < 0 || idade >= KAME.quadros * KAME.quadro ? -1 : Math.min(15, Math.floor(idade / KAME.quadro + 1e-8));

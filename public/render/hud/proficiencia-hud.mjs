@@ -1,6 +1,6 @@
 // Janela da Proficiência de Armas (18/12/2026; docs/sistemas/PROFICIENCIA.md), como a Weapon Proficiency do Tibia.
 // Abre pelo botão direito numa arma da mochila. O cliente só mostra e pede; o servidor (shared/sistemas/proficiencia.mjs)
-// confere as escolhas. Ícones dos bônus provisórios, desenhados por código.
+// confere as escolhas.
 import { NOVOS_ITENS } from '../../shared/sistemas/catalogo-itens.mjs';
 import {
   ARMAS_PROFICIENCIA, BONUS_PROFICIENCIA, NIVEIS_PROFICIENCIA, armaBase, arvoreArma, descricaoBonus, grauArma, progressoArma,
@@ -17,9 +17,10 @@ function iconeArma(id) {
   return caixa;
 }
 function iconeBonus(bonus) {
-  const def = BONUS_PROFICIENCIA[bonus], e = criar('span', def.icone, 'prof-bonus-icone');
-  e.style.setProperty('--cor', def.cor); e.setAttribute('aria-hidden', 'true');
-  return e;
+  const img = criar('img', null, 'prof-bonus-icone');
+  img.src = BONUS_PROFICIENCIA[bonus].icone;
+  img.alt = '';
+  return img;
 }
 
 export function instalarProficiencia({ janela, obterEstado, acao }) {

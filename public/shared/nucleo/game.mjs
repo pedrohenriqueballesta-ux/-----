@@ -1246,7 +1246,7 @@ export class Game {
     if (skill === 'kame' || skill === 'superKamehameha') {
       const superKame = skill === 'superKamehameha', nome = superKame ? 'Super Kamehameha' : 'Kamehameha';
       if (p.level < CONFIG.skills[skill]) return automated ? { ok: false } : this.reject(p, nome + ' libera no nível ' + CONFIG.skills[skill] + '.');
-      if (superKame && !usaSuperKame(p)) return automated ? { ok: false } : this.reject(p, 'O Super Kamehameha só sai no Super Saiyajin 4.');
+      if (superKame && !usaSuperKame(p)) return automated ? { ok: false } : this.reject(p, 'O Super Kamehameha requer Super Saiyajin 4 ou uma forma superior do Goku.');
       const custo = custoTreinado(p, skill, superKame ? SUPER_KAME.custo : CONFIG.skillCosts.kame), pronto = superKame ? p.superKameReady || 0 : p.kameReady;
       if (p.charge || p.ryuken || this.time < pronto || p.ki < custo) return automated ? { ok: false } : this.reject(p, nome + ' em recarga ou Ki insuficiente.');
       const alvoKame = this.mobs.get(p.targetId);

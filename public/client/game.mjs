@@ -295,7 +295,7 @@ function aplicarSnapshot(texto){
       carregarFinalFlash();
       carregarBigBangAttack();
     }
-    // No SSJ4 pré-carrega também o Super Kamehameha (folhas carmesim).
+    // A partir do SSJ4 pré-carrega também o Super Kamehameha (folhas carmesim).
     if (usaSuperKame(snapshot.players?.find(j => j.id === snapshot.selfId))) { carregarKame(ESTAGIOS_KAME.at(-1).nivel, SUPER_KAME.cor); carregarImpactoKame(SUPER_KAME.cor); }
     carregarBarreira(); carregarRaiosSsj2('frente');
     carregarCura();
