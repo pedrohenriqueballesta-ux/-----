@@ -1282,3 +1282,25 @@ medidos em caça). Mesmos pontos do Bestiário, custo (1 ponto por rank) e limit
   e o valor real calculado pelo servidor; filtro "Atributos do personagem" no Tipo de melhoria. Perfil: linha
   "Treinamento: …" e a linha "Equipamentos" continua só com a defesa dos itens.
 - Testes: `tests/treinamento-atributos.test.mjs`.
+
+## Cidades em instâncias de até 150 (etapa 3 de 3) — 10/12/2026
+
+Decisão do Pedro. Terra, Vila Namekiana, Cidade dos Saiyajins e Clareira do Centro viram instâncias compartilhadas de
+até 150 jogadores (`INSTANCIA_CIDADE` e `cidadeInstanciada` em `public/shared/mundo/instancias.mjs`: a Terra e as áreas
+seguras do mapa; as salas individuais — Treino, Selo, Infernal — ficam de fora).
+
+- Cada chegada (`levar`) vai para a instância mais cheia com vaga; se nenhuma tem, abre uma nova. Não guarda a de antes.
+  O número da instância não aparece para o jogador.
+- `Game.cidades` (lugar → id → jogadores); `p.instanciaCidade` = `cidade:<planeta>|<área>#n`. `sincronizarCidades()`
+  (no tick) dá instância a quem está conectado na cidade e libera a vaga de quem saiu ou desconectou; instância vazia some.
+- `instanciaDe` devolve a instância da cidade para jogador (e projétil/efeito dele) na cidade, então `mesmoLugar`,
+  eventos e snapshot separam as instâncias como as cópias de hunt. Chat Local leva `instancia` (só a mesma instância);
+  Global e Comércio seguem para todos.
+- **Pedido de encontro** (`pedirEncontro` / `responderEncontro`): os dois na mesma cidade; o outro tem 1 min para aceitar
+  (`self.pedidosEncontro` no snapshot; aviso com Aceitar/Recusar). Aceito: vai para a instância de quem pediu se couber,
+  senão a de quem aceitou, senão a mais cheia com 2 vagas. Pedido por: clicar no nome no chat, botão Encontrar na lista
+  da guilda, ou `/encontrar Nome` no chat.
+- Safe Trade: na cidade, a troca também exige a mesma instância (`mesmoLugar` de `sistemas/troca.mjs` compara
+  `instanciaCidade`); mudar de instância por um encontro cancela a troca. Nas hunts nada muda.
+- Tolerância de reconexão (3 min): durante ela o jogador segue conectado e não perde a vaga na instância.
+- Testes: `tests/cidades-instanciadas.test.mjs`.

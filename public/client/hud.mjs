@@ -74,7 +74,7 @@ const clock = seconds => { const n = Math.max(0, Math.ceil(seconds)); return Mat
 // Cada canal tem sua própria conversa e uma introdução curta; Sistema é um canal à parte.
 const CANAIS = {
   global:  { nome: 'Global',   intro: 'Todos os jogadores, em qualquer lugar.' },
-  local:   { nome: 'Local',    intro: 'Quem está na sua área agora.' },
+  local:   { nome: 'Local',    intro: 'Quem está com você aqui agora. Para se juntar a alguém na cidade: /encontrar Nome.' },
   trade:   { nome: 'Comércio', intro: 'Compra, venda e troca de itens.' },
   sistema: { nome: 'Sistema',  intro: 'Avisos do jogo.' }
 };
@@ -86,8 +86,41 @@ const salvarAbas = () => { try { localStorage.setItem('dbi-chat-abas', JSON.stri
 function linhaChat(msg) {
   const linha = document.createElement('p'), tag = document.createElement('b');
   if (msg.canal === 'sistema') { tag.className = 'chat-sistema'; tag.textContent = '• '; }
-  else { tag.className = 'chat-nome'; tag.textContent = msg.nome + ': '; }
+  else {
+    tag.className = 'chat-nome'; tag.textContent = msg.nome + ': ';
+    // Nome de outro jogador: clicar abre o pedido de encontro (cidades em instâncias, 10/12/2026).
+    if (msg.nome && msg.nome !== 'Sistema' && msg.nome !== ctx?.snapshot()?.self?.name) {
+      tag.classList.add('chat-nome-clicavel'); tag.title = 'Pedir encontro com ' + msg.nome;
+      tag.onclick = () => menuEncontro(msg.nome);
+    }
+  }
   linha.append(tag, msg.texto); return linha;
+}
+function menuEncontro(nome) {
+  const menu = document.getElementById('chatMenu'); if (!menu) return;
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Pedir encontro com ' + nome;
+  b.onclick = () => { menu.classList.add('hidden'); action({ type: 'pedirEncontro', nome }); };
+  menu.replaceChildren(b); menu.classList.remove('hidden');
+}
+// Pedidos de encontro recebidos: aviso com Aceitar / Recusar enquanto o prazo corre.
+let assinaturaPedidos = '';
+function renderPedidosEncontro(pedidos = []) {
+  let caixa = document.getElementById('pedidosEncontro');
+  if (!caixa) { caixa = document.createElement('div'); caixa.id = 'pedidosEncontro'; caixa.className = 'pedidos-encontro'; document.body.append(caixa); }
+  const assinatura = pedidos.map(p => p.de).join(',');
+  if (assinatura !== assinaturaPedidos) {
+    assinaturaPedidos = assinatura;
+    caixa.replaceChildren(...pedidos.map(p => {
+      const linha = document.createElement('div'); linha.className = 'pedido-encontro'; linha.dataset.de = p.de;
+      const texto = document.createElement('span'), sim = document.createElement('button'), nao = document.createElement('button');
+      sim.type = nao.type = 'button'; sim.textContent = 'Aceitar'; nao.textContent = 'Recusar'; sim.className = 'aceitar';
+      sim.onclick = () => action({ type: 'responderEncontro', de: p.de, aceitar: true });
+      nao.onclick = () => action({ type: 'responderEncontro', de: p.de, aceitar: false });
+      linha.append(texto, sim, nao); return linha;
+    }));
+  }
+  for (const p of pedidos) { const t = caixa.querySelector('[data-de="' + CSS.escape(p.de) + '"] span'); if (t) t.textContent = p.nome + ' quer se encontrar com você (' + p.restante + ' s)'; }
+  caixa.classList.toggle('hidden', !pedidos.length);
 }
 function pushChat(msg) {
   chatMsgs.push(msg); if (chatMsgs.length > 300) chatMsgs.shift();
@@ -158,6 +191,7 @@ ajustarEscala(); addEventListener('resize', ajustarEscala);
 
 export function atualizarHud(snapshot, playerId) {
   const s = snapshot?.self, p = snapshot?.players.find(v => v.id === playerId); if (!s || !p) return;
+  renderPedidosEncontro(s.pedidosEncontro);
   atualizarHuntAnalyzer(s.huntAnalyzer,playerId,s.lootIgnorado);
   bestiarioHud?.atualizar();
   forjaHud?.atualizar(s);
@@ -766,9 +800,9 @@ export function ligarHud(contexto) {
   $('chatBaixo').onclick = () => $('chatLinhas').scrollBy({ top: 40, behavior: 'smooth' });
   // Abas do chat: monta as abas escolhidas + o botão "+"; fecha o menu "+" ao clicar fora.
   renderAbas(); renderChat();
-  document.addEventListener('pointerdown', e => { if (!e.target.closest('#chatMenu, .chat-mais')) $('chatMenu').classList.add('hidden'); });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#chatMenu, .chat-mais, .chat-nome-clicavel')) $('chatMenu').classList.add('hidden'); });
   // Chat: Enter envia no canal ativo; Escape devolve o foco ao jogo. Teclas no campo não acionam o jogo.
-  $('chatForm').addEventListener('submit', e => { e.preventDefault(); const txt = $('chatInput').value.trim(); if (txt && canalChat !== 'sistema') action({ type: 'chat', texto: txt.slice(0, 120), canal: canalChat }); $('chatInput').value = ''; });
+  $('chatForm').addEventListener('submit', e => { e.preventDefault(); const txt = $('chatInput').value.trim(); const encontro = /^\/encontrar\s+(.+)$/i.exec(txt); if (encontro) action({ type: 'pedirEncontro', nome: encontro[1].trim() }); else if (txt && canalChat !== 'sistema') action({ type: 'chat', texto: txt.slice(0, 120), canal: canalChat }); $('chatInput').value = ''; });
   $('chatInput').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') $('chatInput').blur(); });
   // Ataque e técnicas automáticos (a caça automática é o botão quickHunt).
   for (const btn of document.querySelectorAll('[data-toggle]')) btn.onclick = () => action({ type: 'toggle', key: btn.dataset.toggle, value: !ctx.snapshot()?.self?.[btn.dataset.toggle] });
