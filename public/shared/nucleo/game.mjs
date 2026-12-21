@@ -129,7 +129,7 @@ export class Game {
     const local = jogador?.salaTreino && !data.planet ? { planet:jogador.planet, area:jogador.area } : {};
     const e = { id: this.uid('e'), type, at: this.time, ...local, ...data };
     // Efeito numa hunt instanciada só aparece na cópia de quem o causou (mensagem e chat seguem as próprias regras).
-    if (e.instancia === undefined && type !== 'message' && type !== 'chat') {
+    if (e.instancia === undefined && type !== 'message' && type !== 'chat' && type !== 'chatPrivado') {
       const ref = this.players.get(e.playerId) || this.mobs.get(e.mobId) || this.mobs.get(e.targetId) || this.players.get(e.targetId)
         || this.players.get(e.alvoId) || this.mobs.get(e.alvoId);
       const instancia = ref && this.instanciaDe(ref);
@@ -796,12 +796,19 @@ export class Game {
     if (kind === 'chat') {
       const texto = String(data.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
       if (!texto) return { ok: false };
-      const canal = ['global', 'local', 'trade'].includes(data.canal) ? data.canal : 'local';
-      // Local: só a mesma área (o evento leva planet+area → o filtro do snapshot restringe).
-      // Global e Comércio: todo mundo (sem planet no evento → o filtro deixa passar para todos).
-      // Local: só a mesma área e a mesma instância (cópia da hunt ou instância da cidade).
-      const lugar = canal === 'local' ? { planet: p.planet, area: p.area || null, instancia: this.instanciaDe(p) ?? undefined } : {};
-      this.emit('chat', { nome: p.name, texto, canal, ...lugar });
+      if (data.canal === 'privado') {
+        const nome = typeof data.destinatario === 'string' ? data.destinatario.normalize('NFKC').trim().toLocaleLowerCase('pt-BR') : '';
+        if (!nome) return { ok:false, reason:'Informe o nome do destinatário.' };
+        const alvo = [...this.players.values()].find(j => j.connected && !j.observacaoCriador && j.name.toLocaleLowerCase('pt-BR') === nome);
+        if (!alvo) return { ok:false, reason:'Ninguém com esse nome está online.' };
+        if (alvo === p) return { ok:false, reason:'Escolha outro personagem para conversar.' };
+        this.emit('chatPrivado', { remetenteId:p.id, destinatarioId:alvo.id, nome:p.name, destinatario:alvo.name, texto });
+        return { ok: true };
+      }
+      const canal = data.canal ?? 'local';
+      if (!['global', 'local', 'trade'].includes(canal)) return { ok: false, reason:'Canal de chat inválido.' };
+      const lugar = canal === 'local' ? { planet:p.planet, area:p.area || null, instancia:this.instanciaDe(p), playerId:p.id } : {};
+      this.emit('chat', { nome:p.name, texto, canal, ...lugar });
       return { ok: true };
     }
     if(kind==='preferencias'){p.preferencias=preferenciasValidas(data.valor);return{ok:true};}
@@ -3285,6 +3292,7 @@ export class Game {
     // Cada jogador só recebe o lugar onde está (planeta + área): os outros lugares não existem para ele.
     const alvoObservado = self && this.alvoDaObservacao(self);
     const here = alvoObservado || { id:self?.id, planet:self?.planet ?? 'terra', area:self?.area ?? null };
+    const instanciaAqui = this.instanciaDe(here);
     const aqui = e => this.mesmoLugar(here, e);
     const jogadoresVisiveis = [];
     for (const jogador of this.players.values()) {
@@ -3302,7 +3310,7 @@ export class Game {
         invisivel:observacao.invisivel, forma:'base', montaria:null, charge:null,
       });
     }
-    return { time: this.time, selfId: id, planet: here.planet, area: here.area || null,
+    return { time: this.time, selfId: id, planet: here.planet, area: here.area || null, instancia: instanciaAqui,
       ...this.combateBoo.snapshot(here),
       players: jogadoresVisiveis.map(p => ({
         ...(p.observador ? { observador:true, invisivel:p.invisivel } : {}),
@@ -3368,8 +3376,10 @@ export class Game {
       genkiExplosions: this.genkiExplosions.filter(aqui),
       ryukenExplosoes: this.ryukenExplosoes.filter(aqui),
       projectiles: this.projectiles.filter(aqui), loot: this.loot.filter(aqui), events: this.events.filter(e => {
+        if (e.type === 'chatPrivado') return Boolean(self?.connected && (id === e.remetenteId || id === e.destinatarioId));
+        if (e.type === 'chat' && e.canal === 'local') return Boolean(self?.connected && !self.observacaoCriador && e.instancia === instanciaAqui && aqui(e));
         if ((e.type === 'message' || e.type === 'xp' || e.type === 'forja') && e.playerId && e.playerId !== id) return false;
-        if (e.instancia && e.instancia !== this.instanciaDe(here)) return false;
+        if (e.instancia && e.instancia !== instanciaAqui) return false;
         if (e.planet) return aqui(e);
         return here.planet !== SALA_TREINO.planet || e.playerId === id || e.type === 'chat';
       }) };

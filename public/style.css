@@ -119,14 +119,15 @@ button{cursor:pointer}
 
 /* Chat (por enquanto só os avisos do sistema) */
 .hud-chat{position:absolute;left:calc(12 * var(--u));bottom:calc(12 * var(--u));display:grid;grid-template-rows:auto auto 1fr auto;width:calc(330 * var(--u));height:calc(176 * var(--u));padding:calc(6 * var(--u)) calc(8 * var(--u))}
-.hud-chat nav{display:flex;gap:calc(4 * var(--u));padding-right:calc(22 * var(--u))}
+.hud-chat nav{display:flex;gap:calc(4 * var(--u));margin-right:calc(22 * var(--u));overflow-x:auto;scrollbar-width:thin}
 .hud-chat-setas{position:absolute;top:calc(8 * var(--u));right:calc(8 * var(--u));bottom:calc(38 * var(--u));display:flex;flex-direction:column;justify-content:space-between}
 .hud-chat-setas button{padding:0;border:0;background:none;color:#fff;font-size:calc(14 * var(--u))}
 .hud-chat-linhas{padding-right:calc(20 * var(--u))}
 .hud-chat nav button{flex:1;min-width:0;padding:calc(3 * var(--u)) calc(4 * var(--u));border:0;border-radius:calc(6 * var(--u));background:#ffffff12;font-size:calc(12 * var(--u));white-space:nowrap}
 .hud-chat nav button.ativa{background:#1f3c7a;box-shadow:inset 0 calc(-2 * var(--u)) 0 var(--ouro)}
 .hud-chat nav button:disabled{opacity:.45;cursor:default}
-.chat-aba{display:inline-flex;align-items:center;justify-content:center;gap:calc(3 * var(--u))}
+.hud-chat nav .chat-aba{display:inline-flex;align-items:center;justify-content:center;gap:calc(3 * var(--u));min-width:max-content}
+.hud-chat nav .chat-nao-lida{color:#79caff;box-shadow:inset 0 -2px #55adff}
 .chat-aba-x{font-style:normal;opacity:.55;font-size:calc(13 * var(--u))}.chat-aba-x:hover{opacity:1;color:#ff8a7a}
 .chat-mais{flex:0 0 auto;min-width:calc(22 * var(--u));font-weight:900}
 .hud-chat-intro{margin:calc(3 * var(--u)) 0 0;font-size:calc(10 * var(--u));line-height:1.2;color:#8aa3c0}
@@ -135,6 +136,12 @@ button{cursor:pointer}
 .chat-menu{position:absolute;top:calc(30 * var(--u));right:calc(8 * var(--u));z-index:7;display:grid;gap:calc(2 * var(--u));padding:calc(4 * var(--u));border-radius:calc(8 * var(--u));background:#07122ef5;border:calc(1 * var(--u)) solid var(--borda-azul);box-shadow:0 calc(6 * var(--u)) calc(16 * var(--u)) #0009}
 .chat-menu button{padding:calc(4 * var(--u)) calc(14 * var(--u));border:0;border-radius:calc(5 * var(--u));background:#ffffff10;color:#fff;font-size:calc(12 * var(--u));text-align:left;white-space:nowrap}
 .chat-menu button:hover{background:#1f3c7a}
+.chat-menu-privado{display:grid;gap:4px;padding-top:4px;border-top:1px solid #365378}
+.chat-menu-privado input{min-width:0;padding:6px;border:1px solid #427da9;border-radius:5px;background:#102641;color:#eef6ff}
+.chat-linha-privada{color:#acd9ff;overflow-wrap:anywhere}
+.chat-privado-aviso{position:absolute;top:max(108px,calc(168 * var(--u)));left:50%;transform:translateX(-50%);z-index:35;width:max-content;max-width:min(460px,calc(100% - 32px));padding:8px 13px;border:1px solid #3e83bb;border-radius:6px;background:#0b1c36f2;color:#7fcaff;font:700 15px/1.4 system-ui;overflow-wrap:anywhere;pointer-events:none}
+.hud-safe-zone.visivel~.hud-alvo:not(.hidden)~.chat-privado-aviso{top:calc(max(108px,168 * var(--u)) + var(--altura-safe-zone,70px))}
+.chat-privado-aviso[hidden]{display:none}
 .chat-menu-vazio{padding:calc(4 * var(--u)) calc(8 * var(--u));font-size:calc(11 * var(--u));color:#8aa3c0}
 .hud-chat-linhas{overflow:auto;margin-top:calc(4 * var(--u));font-size:calc(13 * var(--u))}
 .hud-chat-linhas p{margin:0 0 calc(2 * var(--u))}

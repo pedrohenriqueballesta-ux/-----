@@ -453,7 +453,7 @@ export async function createGameServer({
           return json(res,400,{ok:false,reason:'Aba inválida.'});
         }
         if (url.pathname === '/api/input') { game.setInput(p.id, data); return json(res, 200, { ok: true }); }
-        const comando = data.type === 'chat' && comandoObservacao(data.texto);
+        const comando = data.type === 'chat' && data.canal !== 'privado' && comandoObservacao(data.texto);
         if (comando) return json(res, 200, executarObservacao(acesso, comando));
         if (p.observacaoCriador)
           return json(res, 200, {ok:false, reason:'Encerre a observação para jogar.'});
