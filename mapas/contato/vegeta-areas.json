@@ -1,0 +1,18 @@
+{
+  "ids": [
+    "vegeta-cidade",
+    "vegeta-planicies",
+    "vegeta-canions",
+    "vegeta-floresta",
+    "vegeta-lava",
+    "vegeta-cratera"
+  ],
+  "cores": {
+    "vegeta-cidade": "#e6194b",
+    "vegeta-planicies": "#3cb44b",
+    "vegeta-canions": "#ffe119",
+    "vegeta-floresta": "#4363d8",
+    "vegeta-lava": "#f58231",
+    "vegeta-cratera": "#911eb4"
+  }
+}

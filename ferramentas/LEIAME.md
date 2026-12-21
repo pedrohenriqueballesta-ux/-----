@@ -28,11 +28,23 @@ repositório; o processo completo está em `docs/processo/COMO_TRABALHAMOS.md`.
 | `ajustar_campus_terra.py` | Refaz a metade de baixo do círculo da Corporação Cápsula espelhando a de cima (a parte_3_1 sai com outro raio). |
 | `cortar_blocos.py` | Corta o solo em blocos (teste; não usado hoje). |
 
-## Passagem e cenário
+## Contato dos mapas (onde se anda)
+A **fonte** é a imagem em `mapas/contato/` (1 pixel = 1 célula de 6 px da arte; claro = anda, escuro = bloqueia; nos
+planetas com várias áreas, `<planeta>-areas.png` + legenda `.json`). O código `public/shared/mundo/*-passagem.mjs` é
+**gerado** dela e não se edita à mão — o `npm test` falha se os dois divergirem. Ver `mapas/contato/LEIAME.md`.
+
 | Script | Para quê |
 |---|---|
-| `gerar_mascara.py` / `converter_mascara.py` | Máscara de passagem de Namekusei e conversão para `public/shared/namek-passagem.mjs`. |
-| `gerar_mascara_vegeta.py` / `gerar_modulo_vegeta.py` | Máscara do Planeta Vegeta (abismo, paredão, bloqueios à mão, vulcões) e o módulo `public/shared/vegeta-passagem.mjs` com a área de cada ilha. |
+| `contato/gerar.mjs` | `node ferramentas/contato/gerar.mjs` gera o código de todos os planetas a partir das imagens; `conferir` só confere; `extrair` recria as imagens a partir do código (usado uma vez, 21/12/2026, porque as fontes antigas de Vegeta e da Terra Selvagem tinham se perdido). |
+| `contato/png.mjs` | Lê e escreve PNG só com o Node (sem dependências). |
+
+Substituídos em 21/12/2026 (e removidos; estão no histórico do git): `gerar_mascara.py`, `converter_mascara.py`,
+`gerar_mascara_vegeta.py`, `gerar_modulo_vegeta.py` e `assar_pintura_mapa.mjs` — escreviam o código direto, sem uma
+fonte que ficasse no repositório.
+
+## Cenário
+| Script | Para quê |
+|---|---|
 | `gerar_pegadas.py` | Pegada das casas (curva da base) a partir dos PNGs. |
 | `assentar_casas.py` | Pinta o terreiro das casas no solo. |
 | `gerar_decoracao.mjs` | Posiciona as árvores de Namekusei. |

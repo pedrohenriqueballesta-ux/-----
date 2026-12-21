@@ -1314,3 +1314,19 @@ seguras do mapa; as salas individuais — Treino, Selo, Infernal — ficam de fo
   `instanciaCidade`); mudar de instância por um encontro cancela a troca. Nas hunts nada muda.
 - Tolerância de reconexão (3 min): durante ela o jogador segue conectado e não perde a vaga na instância.
 - Testes: `tests/cidades-instanciadas.test.mjs`.
+
+## Contato dos mapas: fonte única por planeta (etapa 1 de 4) — 21/12/2026
+
+Decisão do Pedro: o contato estava ruim em vários mapas (pior na Terra Selvagem) e sem como corrigir com segurança.
+Plano em 4 etapas: 1) fonte única; 2) camada que mostra o contato no jogo (dev); 3) editor de pincel no jogo (dev);
+4) verificador nos testes. No dia a dia quem corrige é o Pedro ou o Eduardo pintando no editor.
+
+- **Fonte:** `mapas/contato/<planeta>.png` (1 px = 1 célula de 6 px da arte; claro = anda) e, em Vegeta e na Terra
+  Selvagem, `<planeta>-areas.png` + `.json` (área de cada célula). Recriadas sem perda a partir do código em 21/12 — as
+  fontes antigas (`~/idle-dbz/referencias/`) tinham sido apagadas em 09/12. Conferido célula a célula contra a main.
+- **Código gerado:** `npm run contato` (`ferramentas/contato/gerar.mjs`) escreve `public/shared/mundo/*-passagem.mjs`;
+  `tests/contato-fonte.test.mjs` falha se o código divergir da imagem. PNG lido/escrito só com o Node
+  (`ferramentas/contato/png.mjs`), para rodar igual no Mac e no Windows.
+- Removidos os scripts que escreviam o código direto (`gerar_mascara*.py`, `converter_mascara.py`,
+  `gerar_modulo_vegeta.py`, `assar_pintura_mapa.mjs`) e a imagem antiga `public/assets/namek/passagem.png`.
+- Fora da imagem continuam: a planta da Cidade do Oeste (`terra.mjs`), a pegada das casas e a elipse da decoração.
