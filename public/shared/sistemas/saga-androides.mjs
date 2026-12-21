@@ -52,7 +52,7 @@ export function chefeInfernalPendente(p) {
 }
 // Abate feito pelo personagem. Devolve um texto de aviso quando algo da saga mudou.
 export function registrarAbateAndroides(p, mob) {
-  const s = p.sagaAndroides; if (!s || p.godmode) return null;
+  const s = p.sagaAndroides; if (!s || (p.godmode && !p.beneficiosDeTeste)) return null;
   if (mob.dono === p.id && mob.type === CHEFE_INFERNAL.type && chefeInfernalPendente(p)) {
     s.infernalVencidos++;
     if (s.venceuInfernal) {   // repetição: a task volta a ficar disponível, sem recompensa

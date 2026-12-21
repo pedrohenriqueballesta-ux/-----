@@ -82,7 +82,7 @@ export function chefePendente(p) {
 }
 // Abate feito pelo personagem. Devolve um texto de aviso quando algo da saga mudou.
 export function registrarAbateSaga(p, mob) {
-  const s = p.sagaCell; if (!s || p.godmode) return null;
+  const s = p.sagaCell; if (!s || (p.godmode && !p.beneficiosDeTeste)) return null;
   if (mob.dono === p.id) {
     const pendente = chefePendente(p);
     if (pendente && pendente.type === mob.type && pendente.area === mob.area) { s.venceu = true; return mob.name + ' derrotado! Abra a aba Tasks para resgatar a etapa da Saga do Cell.'; }

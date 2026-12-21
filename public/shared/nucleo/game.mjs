@@ -145,6 +145,7 @@ export class Game {
   }
   addPlayer(id, name = 'Guerreiro', saved = null) {
     const p = createPlayer(id, name, saved, this.time);
+    p.beneficiosDeTeste = this.beneficiosDeTeste;
     this.mercado.devolverCardsPrey(p);
     garantirPrey(p, this.random);
     this.players.set(id, p); return p;
@@ -1634,9 +1635,10 @@ export class Game {
           if(!target.raro&&CHEFES.has(target.type))registrarAtividadePasse(attacker,'bosses',1,this.agora());
           if (target.raro) { attacker.bossKills++;registrarAtividadePasse(attacker,'bosses',1,this.agora()); this.notify(attacker, target.name + ' derrotado! +' + (attacker.zeni - zeniAntes).toLocaleString('pt-BR') + ' Zeni e experiência.'); }
           // Chefe invocado pelo God Mode (teste) não conta para as sagas.
-          const avisoSaga = !target.teste && registrarAbateSaga(attacker, target); if (avisoSaga) this.notify(attacker, avisoSaga);
-          const avisoAndroides = !target.teste && registrarAbateAndroides(attacker, target); if (avisoAndroides) this.notify(attacker, avisoAndroides);
-          const avisoFloresta = !target.teste && target.area === AREA_FLORESTA &&
+          const abateDeTeste = target.teste || target.invocacaoDeTeste;
+          const avisoSaga = !abateDeTeste && registrarAbateSaga(attacker, target); if (avisoSaga) this.notify(attacker, avisoSaga);
+          const avisoAndroides = !abateDeTeste && registrarAbateAndroides(attacker, target); if (avisoAndroides) this.notify(attacker, avisoAndroides);
+          const avisoFloresta = !abateDeTeste && target.area === AREA_FLORESTA &&
             registrarAbateFloresta(attacker, target, objetivoTaskCumprido(attacker, AREA_FLORESTA));
           if (avisoFloresta) this.notify(attacker, avisoFloresta);
           registrarChefeDaTask(attacker, target);

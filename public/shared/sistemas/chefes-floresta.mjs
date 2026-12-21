@@ -40,7 +40,7 @@ const faltaTsuru = s => s.cyborg && s.tenshinhan ? ' O Mestre Tsuru veio atrás 
 
 // Abate feito pelo personagem (o chefe invocado pelo God Mode não chega aqui). Devolve um aviso quando algo mudou.
 export function registrarAbateFloresta(p, mob, objetivoCumprido) {
-  const s = p.chefesFloresta; if (!s || p.godmode || mob.area !== AREA_FLORESTA) return null;
+  const s = p.chefesFloresta; if (!s || (p.godmode && !p.beneficiosDeTeste) || mob.area !== AREA_FLORESTA) return null;
   if (mob.dono === p.id && mob.type === CHEFE_CYBORG.type && cyborgPendente(s, objetivoCumprido)) {
     s.taos = 0; s.cyborg = s.cyborgVencido = true;
     return 'Tao Pai Pai Cyborg derrotado!' + faltaTsuru(s);

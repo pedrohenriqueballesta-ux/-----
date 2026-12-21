@@ -164,6 +164,9 @@ export function instalarGodmodeHud(acao) {
       }
       $('godmodePanelToggle').textContent = estado.godmode ? 'Desligar God Mode' : 'Ligar God Mode';
       $('godmodeModeStatus').textContent = estado.godmode ? 'Ativo · alterações só afetam este personagem em modo de teste.' : 'Desligado · configure as opções e ative para testar.';
+      $('godmodeStatus').textContent = estado.beneficiosDeTeste
+        ? 'Abates da hunt contam para o Bestiário, o Bosstiário e as tasks. O XP avança o nível de teste. Desligue o God Mode para resgatar recompensas.'
+        : 'O XP de combate avança o nível de teste. Ao desligar o God Mode, o personagem volta ao nível e ao XP reais.';
       const options = { ...GODMODE_PADRAO, ...estado.godmodeOptions };
       $('godmodeLevel').max = String(estado.godmodeLevelMax || CONFIG.progression.nivelMaximo);
       $('godmodeLevelInput').max = $('godmodeLevel').max;
