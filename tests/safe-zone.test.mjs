@@ -117,3 +117,11 @@ test('vegeta-lava: o Auto Hunt entra e sai do bolsão a oeste da chegada sem pas
   for (const [de, ate] of [[leste, oeste], [oeste, leste], [sul, oeste], [oeste, sul]])
     assert.ok(caminhoPorTerra(z.planet, de, ate, z.id, 0, true)?.length, JSON.stringify([de, ate]));
 });
+
+// Cânions (21/12/2026): mesmo caso do Campos de Lava — o bolsão ao sul da chegada (e o cânion sem saída que desce dele)
+// só se ligava ao resto por uma fresta diagonal no canto sudeste da zona segura e por um corredor estreito a oeste.
+test('vegeta-canions: o Auto Hunt entra no bolsão ao sul da chegada sem passar pela zona segura', () => {
+  const z = areaPorId('vegeta-canions'), leste = { x: 3300, y: 1300 }, oeste = { x: 2700, y: 1300 };
+  for (const [de, ate] of [[leste, { x: 3083, y: 1564 }], [oeste, { x: 3083, y: 1564 }], [leste, { x: 3335, y: 1828 }], [{ x: 3083, y: 1564 }, leste]])
+    assert.ok(caminhoPorTerra(z.planet, de, ate, z.id, 0, true)?.length, JSON.stringify([de, ate]));
+});
