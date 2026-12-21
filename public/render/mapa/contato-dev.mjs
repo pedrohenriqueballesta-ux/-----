@@ -75,15 +75,16 @@ export function desenharContato(ctx, { planet, area, camera, largura, altura, eu
   ctx.restore();
 }
 
-// Texto no canto da tela (sem câmera): posição do mouse, célula e quem bloqueia — para relatar um lugar exato.
-export function legendaContato(ctx, { planet, area, mouse, altura }) {
+// Texto no topo da tela (sem câmera): posição do mouse, célula e quem bloqueia — para relatar um lugar exato.
+export function legendaContato(ctx, { planet, area, mouse, largura }) {
   if (!opcoesContato.ligado || !mouse) return;
   const cel = celulaDeContato(planet) ?? { cellW: 20, cellH: 20 };
   const motivo = motivoBloqueio(planet, mouse.x, mouse.y, area);
   const texto = `Contato · ${planet}${area ? ' / ' + area : ''} · x ${Math.round(mouse.x)} y ${Math.round(mouse.y)} · célula ${Math.floor(mouse.x / cel.cellW)}, ${Math.floor(mouse.y / cel.cellH)} · ${motivo ? CORES_CONTATO[motivo][1] : 'anda'}`;
   ctx.save();
   ctx.font = 'bold 13px system-ui'; const w = ctx.measureText(texto).width + 16;
-  ctx.fillStyle = 'rgba(8,12,20,.82)'; ctx.fillRect(10, altura - 150, w, 24);
-  ctx.fillStyle = motivo ? '#ffb3b3' : '#b9ffcb'; ctx.fillText(texto, 18, altura - 133);
+  const x = Math.max(10, (largura - w) / 2), y = 142;   // no topo, abaixo do aviso de zona segura
+  ctx.fillStyle = 'rgba(8,12,20,.85)'; ctx.fillRect(x, y, w, 24);
+  ctx.fillStyle = motivo ? '#ffb3b3' : '#b9ffcb'; ctx.fillText(texto, x + 8, y + 17);
   ctx.restore();
 }
