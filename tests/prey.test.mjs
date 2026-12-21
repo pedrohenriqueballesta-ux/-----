@@ -4,9 +4,9 @@ import { Game, lugar } from '../public/shared/index.mjs';
 import { statsFor, createPlayer, exportPlayer } from '../public/shared/nucleo/characters.mjs';
 import { PREY, percentualPrey } from '../public/shared/sistemas/prey-config.mjs';
 import { naZonaSegura } from '../public/shared/nucleo/config.mjs';
-import { acaoPrey, bonusPrey, catalogoPrey, especiesPrey, estadoPrey, garantirPrey, liberarSegundoSlotPrey, passarTempoPrey, sortearBonus } from '../public/shared/sistemas/prey.mjs';
+import { acaoPrey, bonusPrey, catalogoPrey, especiesPrey, estadoPrey, garantirPrey, liberarSegundoSlotPrey, passarTempoPrey, sortearBonus, sortearLista } from '../public/shared/sistemas/prey.mjs';
 import { EconomiaPremium } from '../server/premium.mjs';
-import { spawnPoints } from '../public/shared/nucleo/enemies.mjs';
+import { spawnPoints, TIPOS_CHEFE } from '../public/shared/nucleo/enemies.mjs';
 import { CHEFES_PESSOAIS_BESTIARIO } from '../public/shared/sistemas/progresso-bestiario.mjs';
 
 // Sequência pseudoaleatória fixa, para os sorteios serem reproduzíveis.
@@ -19,14 +19,31 @@ function cena(nivel = 100) {
   return { game, p, ctx: { random: game.random, agora } };
 }
 
-test('o sorteio usa todos os mobs e chefes do jogo, sem repetir espécie', () => {
-  const tipos = new Set([...spawnPoints(() => .5), ...CHEFES_PESSOAIS_BESTIARIO].map(m => m.type));
+test('o catálogo da Prey inclui monstros comuns e chefes sem duplicar espécies', () => {
+  const tipos = new Set(spawnPoints(() => .5).filter(m => !m.raro && !TIPOS_CHEFE.has(m.type)).map(m => m.type));
   const mapa = especiesPrey();
   for (const tipo of tipos) assert.ok(mapa.has(tipo), tipo);
-  assert.ok([...mapa.values()].some(e => e.chefe) && [...mapa.values()].some(e => !e.chefe));
+  for (const chefe of CHEFES_PESSOAIS_BESTIARIO) assert.equal(mapa.get(chefe.type)?.chefe, true);
+  assert.equal(mapa.get('subboss')?.chefe, true);
   assert.equal(catalogoPrey().length, mapa.size);
   // Mesma espécie em duas hunts: uma entrada, com as duas áreas.
   assert.deepEqual([...mapa.get('cellImperfeito').areas].sort(), ['terra-deserto', 'terra-ilha']);
+});
+
+test('o sorteio permite zero ou um chefe, inclusive quando o primeiro resultado é um chefe', () => {
+  const especies = [...especiesPrey().values()];
+  const indice = especies.findIndex(e => e.chefe);
+  const comChefe = sortearLista(() => (indice + .5) / especies.length);
+  assert.equal(comChefe[0], especies[indice].tipo);
+  assert.equal(comChefe.length, 3);
+  assert.ok(comChefe.slice(1).every(tipo => !especiesPrey().get(tipo).chefe));
+  const quantidades = new Set();
+  for (let s = 1; s <= 100; s++) {
+    const lista = sortearLista(semente(s * 1009));
+    assert.equal(new Set(lista).size, 3);
+    quantidades.add(lista.filter(tipo => especiesPrey().get(tipo).chefe).length);
+  }
+  assert.deepEqual([...quantidades].sort(), [0, 1]);
 });
 
 test('lista de 3 criaturas diferentes; escolhe 1 e a lista some até a prey acabar', () => {
@@ -47,21 +64,22 @@ test('Prey Card: 1 troca o bônus sem baixar estrelas; 5 escolhem a criatura dir
   const { p, ctx } = cena();
   acaoPrey(p, { operacao: 'escolher', indice: 0 }, ctx);
   assert.match(acaoPrey(p, { operacao: 'trocarBonus' }, ctx).reason, /Prey Card/);
-  p.inventory['prey-card'] = 30;
+  p.prey.cards = 30;
   for (let i = 0; i < 20; i++) {
     const { estrelas: antes, bonus } = p.prey.slots[0].ativa;
     assert.ok(acaoPrey(p, { operacao: 'trocarBonus' }, ctx).ok);
     assert.ok(p.prey.slots[0].ativa.estrelas >= antes, 'estrelas nunca caem');
     assert.notEqual(p.prey.slots[0].ativa.bonus, bonus, 'o card sempre troca o tipo de bônus');
   }
-  assert.equal(p.inventory['prey-card'], 10);
+  assert.equal(p.prey.cards, 10);
   assert.equal(acaoPrey(p, { operacao: 'escolherDireto', tipo: 'naoExiste' }, ctx).ok, false);
-  assert.ok(acaoPrey(p, { operacao: 'escolherDireto', tipo: 'freezaBoss' }, ctx).ok);
-  assert.equal(p.prey.slots[0].ativa.tipo, 'freezaBoss');
-  assert.equal(p.inventory['prey-card'], 5);
-  assert.equal(acaoPrey(p, { operacao: 'escolherDireto', tipo: 'freezaBoss' }, ctx).ok, false, 'já é a prey');
+  const chefe = p.prey.slots[0].ativa.tipo === 'freezaBoss' ? 'superC17' : 'freezaBoss';
+  assert.ok(acaoPrey(p, { operacao: 'escolherDireto', tipo: chefe }, ctx).ok);
+  assert.equal(p.prey.slots[0].ativa.tipo, chefe);
+  assert.equal(p.prey.cards, 5);
+  assert.equal(acaoPrey(p, { operacao: 'escolherDireto', tipo: chefe }, ctx).ok, false, 'já é a prey');
   assert.ok(acaoPrey(p, { operacao: 'escolherDireto', tipo: 'oozaru' }, ctx).ok);
-  assert.equal(p.inventory['prey-card'] ?? 0, 0);
+  assert.equal(p.prey.cards, 0);
   assert.match(acaoPrey(p, { operacao: 'escolherDireto', tipo: 'nail' }, ctx).reason, /5 Prey Cards/);
 });
 
@@ -79,6 +97,37 @@ test('trocar bônus sorteia estrelas entre as atuais e 10', () => {
   }
 });
 
+test('rerrolar troca os três monstros, inclusive depois de escolher e relogar', () => {
+  const { game, p, ctx } = cena();
+  ctx.random = () => 0;
+  const original = [...p.prey.slots[0].lista];
+  assert.ok(acaoPrey(p, { operacao:'escolher', indice:0 }, ctx).ok);
+  const volta = game.addPlayer('volta', 'V', exportPlayer(p));
+  assert.ok(acaoPrey(volta, { operacao:'novaLista' }, ctx).ok);
+  let anterior = original;
+  for (let i = 0; i < 5; i++) {
+    const lista = volta.prey.slots[0].lista;
+    assert.equal(new Set(lista).size, 3);
+    assert.ok(lista.every(tipo => !anterior.includes(tipo)));
+    assert.ok(lista.filter(tipo => especiesPrey().get(tipo).chefe).length <= 1);
+    anterior = [...lista];
+    assert.ok(acaoPrey(volta, { operacao:'novaLista' }, { ...ctx, agora:ctx.agora+(i+1)*PREY.intervaloGratis }).ok);
+  }
+});
+
+test('saves com mais de um chefe na lista recebem três alternativas sem pagar', () => {
+  const game = new Game({ populate:false, random:() => 0 });
+  const p = game.addPlayer('p', 'P', { zeni:300, prey:{ cards:9, slots:[{
+    lista:['freezaBoss','superC17','broly'],
+  }] } });
+  assert.equal(p.prey.slots[0].ativa, null);
+  assert.equal(new Set(p.prey.slots[0].lista).size, 3);
+  assert.ok(p.prey.slots[0].lista.every(tipo => !['freezaBoss','superC17','broly'].includes(tipo)));
+  assert.ok(p.prey.slots[0].lista.filter(tipo => especiesPrey().get(tipo).chefe).length <= 1);
+  assert.equal(p.prey.cards, 9);
+  assert.equal(p.zeni, 300);
+});
+
 test('nova lista: grátis a cada 20 h; o giro pago dobra a cada vez e volta ao base no grátis; descarta a prey ativa', () => {
   const { p, ctx } = cena(64);
   acaoPrey(p, { operacao: 'escolher', indice: 0 }, ctx);
@@ -88,7 +137,12 @@ test('nova lista: grátis a cada 20 h; o giro pago dobra a cada vez e volta ao b
   assert.equal(p.prey.slots[0].ativa, null);
   assert.equal(p.prey.slots[0].lista.length, 3);
   const pagos = [];
-  for (let i = 0; i < 3; i++) { const antes = p.zeni; assert.ok(acaoPrey(p, { operacao: 'novaLista' }, ctx).ok); pagos.push(antes - p.zeni); }
+  for (let i = 0; i < 3; i++) {
+    const antes = p.zeni, listaAnterior = [...p.prey.slots[0].lista];
+    assert.ok(acaoPrey(p, { operacao: 'novaLista' }, ctx).ok);
+    assert.ok(p.prey.slots[0].lista.every(tipo => !listaAnterior.includes(tipo)));
+    pagos.push(antes - p.zeni);
+  }
   assert.deepEqual(pagos, [640, 1280, 2560], 'nível 64: 640 Z e dobrando');
   assert.equal(estadoPrey(p, agora).slots[0].custoLista, 5120);
   p.zeni = 5000;
@@ -112,7 +166,7 @@ function naHunt(game, p, area = 'vegeta-lava') {
 
 test('o tempo desce matando qualquer monstro em qualquer hunt; para na zona segura, na cidade e sem abates (como no Tibia)', () => {
   const { game, p, ctx } = cena();
-  p.inventory['prey-card'] = 5; acaoPrey(p, { operacao: 'escolherDireto', tipo: 'oozaru' }, ctx);
+  p.prey.cards = 5; acaoPrey(p, { operacao: 'escolherDireto', tipo: 'oozaru' }, ctx);
   const t = 5000, passar = s => passarTempoPrey(p, s, game.random, t);
   naHunt(game, p, 'media');                       // Campo de Batalha: não tem Oozaru
   passar(60);
@@ -136,14 +190,14 @@ test('o tempo desce matando qualquer monstro em qualquer hunt; para na zona segu
 
 test('fim do tempo: sem lock a prey acaba e sai lista nova; com lock e 5 cards renova', () => {
   const { game, p, ctx } = cena(), t = 100;
-  p.inventory['prey-card'] = 10;
+  p.prey.cards = 10;
   acaoPrey(p, { operacao: 'escolherDireto', tipo: 'oozaru' }, ctx);
   naHunt(game, p); p.ultimoAbate = t;
   acaoPrey(p, { operacao: 'lock', ligado: true }, ctx);
   const { bonus, estrelas } = p.prey.slots[0].ativa;
   assert.deepEqual(passarTempoPrey(p, PREY.duracao, game.random, t), [{ slot: 0, renovou: true, tipo: 'oozaru' }]);
   assert.deepEqual([p.prey.slots[0].ativa.tipo, p.prey.slots[0].ativa.bonus, p.prey.slots[0].ativa.estrelas, p.prey.slots[0].ativa.restante], ['oozaru', bonus, estrelas, PREY.duracao]);
-  assert.equal(p.inventory['prey-card'] ?? 0, 0);
+  assert.equal(p.prey.cards ?? 0, 0);
   // Lock ligado, mas sem cards: termina.
   assert.equal(passarTempoPrey(p, PREY.duracao, game.random, t)[0].semCards, true);
   assert.equal(p.prey.slots[0].ativa, null);
@@ -180,7 +234,7 @@ test('bônus valem só contra a espécie da prey: dano, dano recebido, XP e loot
 
 test('prey fica salva no personagem e chega ao cliente no snapshot', () => {
   const { game, p, ctx } = cena();
-  p.inventory['prey-card'] = 5;
+  p.prey.cards = 5;
   acaoPrey(p, { operacao: 'escolherDireto', tipo: 'broly' }, ctx);
   acaoPrey(p, { operacao: 'lock', ligado: true }, ctx);
   p.prey.slots[0].ativa.restante = 1234.5;
@@ -216,7 +270,7 @@ test('God Mode: com Zeni infinito o giro usa o saldo de teste; sem infinito cobr
 test('no jogo: matar um Guerreiro de Namek faz descer o tempo de uma prey de Oozaru', () => {
   const game = new Game({ populate: false, random: semente() });
   const p = game.addPlayer('p', 'P', { level: 100 }); p.stats = statsFor(100); p.hp = p.stats.hp; p.connected = true;
-  p.inventory['prey-card'] = 5; acaoPrey(p, { operacao: 'escolherDireto', tipo: 'oozaru' }, { random: game.random, agora });
+  p.prey.cards = 5; acaoPrey(p, { operacao: 'escolherDireto', tipo: 'oozaru' }, { random: game.random, agora });
   naHunt(game, p, 'media');
   for (let i = 0; i < 10; i++) game.tick(0.1);
   assert.equal(p.prey.slots[0].ativa.restante, PREY.duracao, 'antes de matar, pausado');
@@ -229,7 +283,7 @@ test('no jogo: matar um Guerreiro de Namek faz descer o tempo de uma prey de Ooz
 
 test('trocar o bônus volta o tempo a 2 h; renovar com bônus novo gasta 1 card; só uma caixa de renovação por vez', () => {
   const { game, p, ctx } = cena(), t = 100;
-  p.inventory['prey-card'] = 3;
+  p.prey.cards = 3;
   acaoPrey(p, { operacao: 'escolher', indice: 0 }, ctx);
   p.prey.slots[0].ativa.restante = 1000;
   assert.ok(acaoPrey(p, { operacao: 'trocarBonus' }, ctx).ok);
@@ -250,12 +304,12 @@ test('trocar o bônus volta o tempo a 2 h; renovar com bônus novo gasta 1 card;
   assert.ok(p.prey.slots[0].ativa.estrelas >= estrelas);
   assert.notEqual(p.prey.slots[0].ativa.bonus, bonusAntes, 'renovar com bônus novo também troca o tipo');
   assert.equal(p.prey.slots[0].ativa.restante, PREY.duracao);
-  assert.equal(p.inventory['prey-card'], 1);
+  assert.equal(p.prey.cards, 1);
   assert.equal(estadoPrey(p, agora, t).slots[0].ativa.autoBonus, true);
   // A escolha fica salva.
   assert.equal(createPlayer('v', 'V', JSON.parse(JSON.stringify(exportPlayer(p)))).prey.slots[0].ativa.autoBonus, true);
   // Sem cards: a prey termina.
-  p.inventory['prey-card'] = 0;
+  p.prey.cards = 0;
   assert.equal(passarTempoPrey(p, PREY.duracao, game.random, t)[0].semCards, true);
   assert.equal(p.prey.slots[0].ativa, null);
 });
@@ -275,10 +329,10 @@ test('2º slot: trancado até liberar; depois tem lista, giro grátis e preço p
   assert.equal(s1.lista.length, 3);
   assert.equal(s0.lista.filter(t => s1.lista.includes(t)).length, 0, 'listas sem criatura em comum');
   // Escolhe nos dois; a mesma criatura não entra nos dois slots.
-  p.inventory['prey-card'] = 10;
+  p.prey.cards = 10;
   assert.ok(acaoPrey(p, { slot: 0, operacao: 'escolherDireto', tipo: 'oozaru' }, ctx).ok);
   assert.match(acaoPrey(p, { slot: 1, operacao: 'escolherDireto', tipo: 'oozaru' }, ctx).reason, /outro slot/);
-  assert.equal(p.inventory['prey-card'], 5, 'recusa não gasta card');
+  assert.equal(p.prey.cards, 5, 'recusa não gasta card');
   assert.ok(!p.prey.slots[1].lista.includes('oozaru'), 'a lista do 2º slot não oferece a prey do 1º');
   assert.ok(acaoPrey(p, { slot: 1, operacao: 'escolher', indice: 0 }, ctx).ok);
   const tipo2 = p.prey.slots[1].ativa.tipo;
@@ -394,22 +448,47 @@ test('acompanhar o tempo na tela: liga e desliga para a prey toda, fica salvo e 
   assert.equal(p.prey.acompanhar, false);
 });
 
-test('Store: pacote de 10 Prey Cards por 100 moedas vai para a mochila; sem espaço não cobra', () => {
+test('Store: pacote credita o personagem mesmo com a mochila cheia', () => {
   const { p } = cena();
   p.personagemId = 'c1';
   const conta = { id: 'a1', premium: { saldo: 450 } }, loja = new EconomiaPremium({ ambiente: 'development', agora: () => agora });
   const produto = loja.estado(conta, p).produtos.find(x => x.id === 'prey-cards-10');
-  assert.deepEqual([produto.preco, produto.pacote.quantidade, produto.categoria], [100, 10, 'beneficios']);
+  assert.deepEqual([produto.preco, produto.cardsPrey, produto.categoria], [100, 10, 'beneficios']);
   assert.equal(produto.maxQuantidade, 4, 'com 450 moedas cabem 4 pacotes');
   const comprar = qtd => { const q = loja.preparar(conta, p, 'prey-cards-10', qtd); if (!q.ok) return q; return loja.confirmar(conta, p, q.cotacao.id); };
   assert.ok(comprar(1).ok);
-  assert.deepEqual([p.inventory['prey-card'], loja.carteira(conta).saldo], [10, 350]);
-  assert.ok(p.slots.some(s => s?.item === 'prey-card'), 'aparece na mochila');
+  assert.deepEqual([p.prey.cards, loja.carteira(conta).saldo], [10, 350]);
+  assert.ok(p.slots.every(s => s?.item !== 'prey-card'));
+  assert.equal(p.inventory['prey-card'], undefined);
   assert.ok(comprar(3).ok, 'vários pacotes de uma vez');
-  assert.deepEqual([p.inventory['prey-card'], loja.carteira(conta).saldo], [40, 50]);
+  assert.deepEqual([p.prey.cards, loja.carteira(conta).saldo], [40, 50]);
   assert.match(comprar(1).reason, /Saldo premium insuficiente/);
-  // Mochila sem peso livre: recusa antes de cobrar.
-  conta.premium.saldo = 1000; p.stats.capacity = 0;
-  assert.match(comprar(1).reason, /mochila/);
-  assert.deepEqual([p.inventory['prey-card'], loja.carteira(conta).saldo], [40, 1000]);
+  conta.premium.saldo = 1000;
+  p.stats.capacity = 0;
+  p.slots.fill({ item:'food', quantidade:1 });
+  const inventario = { ...p.inventory }, slots = p.slots.slice();
+  const proposta = loja.preparar(conta, p, 'prey-cards-10', 2);
+  assert.ok(proposta.ok);
+  assert.ok(loja.confirmar(conta, p, proposta.cotacao.id).ok);
+  assert.equal(loja.confirmar(conta, p, proposta.cotacao.id).repetida, true);
+  assert.deepEqual([p.prey.cards, loja.carteira(conta).saldo], [60, 800]);
+  assert.deepEqual(p.inventory, inventario);
+  assert.deepEqual(p.slots, slots);
+});
+
+test('Prey Cards antigos da mochila e do Mercado viram saldo uma única vez', () => {
+  const game = new Game({ populate:false });
+  game.mercado.restaurar({ ofertas:[{
+    id:'oferta-1', vendedorId:'personagem-antigo', vendedor:'P', item:PREY.card, quantidade:7, preco:20, criadoEm:1,
+  }] });
+  assert.deepEqual(game.mercado.publico().ofertas, []);
+  const p = game.addPlayer('p', 'P', {
+    mercadoId:'personagem-antigo', inventory:{ [PREY.card]:4 }, slots:[{ item:PREY.card, quantidade:4 }],
+  });
+  assert.equal(p.prey.cards, 11);
+  assert.equal(p.inventory[PREY.card], undefined);
+  assert.ok(p.slots.every(s => s?.item !== PREY.card));
+  assert.deepEqual(game.mercado.exportar().ofertas, []);
+  const volta = game.addPlayer('volta', 'P', exportPlayer(p));
+  assert.equal(volta.prey.cards, 11);
 });

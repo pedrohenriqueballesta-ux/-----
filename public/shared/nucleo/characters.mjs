@@ -31,6 +31,7 @@ import { REGENERACAO_NAMEKUSEIJIN } from '../tecnicas/regeneracao-namekuseijin.m
 import { CURA } from '../tecnicas/cura.mjs';
 import { xpForLevel } from '../sistemas/progressao.mjs';
 import { restaurarPrey } from '../sistemas/prey-estado.mjs';
+import { PREY } from '../sistemas/prey-config.mjs';
 export { xpForLevel } from '../sistemas/progressao.mjs';
 
 // Arma estilo Tibia (Pedro, 02/12/2026): o Atk da arma MULTIPLICA o ataque físico, em vez de somar. Como ainda não
@@ -481,7 +482,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     creditoTreinoChefes: restaurarCreditoTreinoChefes(saved?.creditoTreinoChefes, bestiarioAbates),
     // Pontos de treino da recompensa diária (dia 6), deste personagem.
     creditoTreinoDaily: Number.isSafeInteger(saved?.creditoTreinoDaily) && saved.creditoTreinoDaily > 0 ? saved.creditoTreinoDaily : 0,
-    prey: restaurarPrey(saved?.prey),
+    prey: restaurarPrey(saved?.prey, saved?.inventory?.[PREY.card]),
     bosstiario: restaurarBosstiario(saved?.bosstiario),
     bestiarioAcompanhado: idDeFichaBestiarioValido(saved?.bestiarioAcompanhado) ? saved.bestiarioAcompanhado : null,
     treinamento,

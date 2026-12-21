@@ -3,6 +3,7 @@ import {bagWeight,mochilaComporta,ITENS_RENOMEADOS} from '../nucleo/characters.m
 import {ITENS_NEGOCIAVEIS,MAX_ZENI_NORMAL,saldoReal,creditarZeni} from './itens-negociaveis.mjs';
 import {MAX_PREMIUM} from './premium-config.mjs';
 import {LIMITE_ESTOQUE_LOJA} from './loja.mjs';
+import {PREY} from './prey-config.mjs';
 export const ZENI_DOURADO_MARKET = 'zeni-dourado';
 export const MOEDA_MARKET = Object.freeze({
  id: ZENI_DOURADO_MARKET, nome: 'Zeni Dourado', icone: '/assets/premium/catalogo/moedas_50_limpo.png'
@@ -29,7 +30,17 @@ const perto=p=>p?.connected&&p.hp>0&&mercadorPerto(p);
 export class Mercado {
  constructor(){this.ofertas=new Map();this.creditos=new Map();this.revisao=0;this.serial=0;}
  resumo(p){return{revisao:this.revisao,conta:p.mercadoId,saldo:this.creditos.get(p.mercadoId)||0,carteiraReal:saldoReal(p),limiteCarteira:MAX_ZENI_NORMAL};}
- publico(){return{revisao:this.revisao,ofertas:[...this.ofertas.values()].map(({contaVendedora, ...o})=>o).sort((a,b)=>b.criadoEm-a.criadoEm)};}
+ publico(){return{revisao:this.revisao,ofertas:[...this.ofertas.values()].filter(o=>o.item!==PREY.card).map(({contaVendedora, ...o})=>o).sort((a,b)=>b.criadoEm-a.criadoEm)};}
+ devolverCardsPrey(p){
+  for(const [id,o] of this.ofertas){
+   if(o.item!==PREY.card||o.vendedorId!==p.mercadoId)continue;
+   const saldo=p.prey.cards+o.quantidade;
+   if(!Number.isSafeInteger(saldo))continue;
+   p.prey.cards=saldo;
+   this.ofertas.delete(id);
+   this.revisao++;
+  }
+ }
  anunciar(p, {item, quantidade, preco, origem = 'mochila'}, tempo, carteira) {
   if (!p?.connected || p.hp <= 0) return falha('Personagem indisponível.');
   const moeda = item === ZENI_DOURADO_MARKET;
@@ -56,7 +67,7 @@ export class Mercado {
  }
  comprar(p,{id,quantidade},carteira){
   if(!perto(p))return falha('Aproxime-se do mercador para comprar no mercado.');
-  const o=this.ofertas.get(id);if(!o)return falha('Esse anúncio não está mais disponível.');
+  const o=this.ofertas.get(id);if(!o||o.item===PREY.card)return falha('Esse anúncio não está mais disponível.');
   const moeda = o.item === ZENI_DOURADO_MARKET;
   if(o.vendedorId===p.mercadoId || (moeda && o.contaVendedora === (p.contaId ?? p.mercadoId)))return falha('Você não pode comprar seu próprio anúncio.');
   if(!inteiro(quantidade,moeda ? MAX_PREMIUM : LIMITE_ESTOQUE_LOJA)||quantidade>o.quantidade)return falha('A quantidade disponível mudou.');
@@ -80,7 +91,7 @@ export class Mercado {
  }
  cancelar(p,{id},carteira){
   if(!perto(p))return falha('Aproxime-se do mercador para cancelar.');
-  const o=this.ofertas.get(id);if(!o||o.vendedorId!==p.mercadoId)return falha('Anúncio não encontrado ou pertence a outro jogador.');
+  const o=this.ofertas.get(id);if(!o||o.item===PREY.card||o.vendedorId!==p.mercadoId)return falha('Anúncio não encontrado ou pertence a outro jogador.');
   if (o.item === ZENI_DOURADO_MARKET) {
    if (!carteira || carteira.saldo + o.quantidade > MAX_PREMIUM) return falha('Libere espaço na carteira de Zeni Dourado.');
    carteira.saldo += o.quantidade;
@@ -107,7 +118,7 @@ export class Mercado {
   this.ofertas.clear();this.creditos.clear();this.revisao=Number.isSafeInteger(estado?.revisao)?Math.max(0,estado.revisao):0;this.serial=0;
   for(const o of (Array.isArray(estado?.ofertas)?estado.ofertas:[]).slice(0,1000)){
    const item = o?.item === 'crystal' ? 'cristal-azul' : ITENS_RENOMEADOS[o?.item] ?? o?.item;
-   if(!o||typeof o.id!=='string'||!/^oferta-\d+$/.test(o.id)||!Number.isSafeInteger(Number(o.id.slice(7)))||!conta(o.vendedorId)||!produtoMarket(item)||!inteiro(o.quantidade,item === ZENI_DOURADO_MARKET ? MAX_PREMIUM : LIMITE_ESTOQUE_LOJA)||!inteiro(o.preco,MAX_ZENI_NORMAL)||!Number.isFinite(o.criadoEm)||this.ofertas.has(o.id))continue;
+   if(!o||typeof o.id!=='string'||!/^oferta-\d+$/.test(o.id)||!Number.isSafeInteger(Number(o.id.slice(7)))||!conta(o.vendedorId)||(item!==PREY.card&&!produtoMarket(item))||!inteiro(o.quantidade,item === ZENI_DOURADO_MARKET ? MAX_PREMIUM : LIMITE_ESTOQUE_LOJA)||!inteiro(o.preco,MAX_ZENI_NORMAL)||!Number.isFinite(o.criadoEm)||this.ofertas.has(o.id))continue;
    this.ofertas.set(o.id,{id:o.id,vendedorId:o.vendedorId,vendedor:String(o.vendedor||'Guerreiro').slice(0,18),item,quantidade:o.quantidade,preco:o.preco,criadoEm:o.criadoEm,
     ...(item === ZENI_DOURADO_MARKET && conta(o.contaVendedora) ? {contaVendedora:o.contaVendedora} : {}),
     ...(o.origem === 'entrega' ? {origem:o.origem} : {})});

@@ -35,3 +35,24 @@ test('API de produção mantém recargas simuladas bloqueadas mesmo com parâmet
  const app=await createGameServer({port:0,dataDir:null,ambiente:'production'});
  try{const base='http://127.0.0.1:'+app.port,a=await criarSessaoTeste(base,'QA Producao');const r=await postTeste(base,'premium',{operacao:'prepararCompra',produto:'moedas-2500',ambiente:'development',simulacao:true,moedas:10000000},a.token);assert.equal(r.dados.ok,false);assert.equal((await get(base,a.token)).saldo,0);}finally{await app.close();}
 });
+
+test('a Store credita Prey Cards no personagem com a mochila cheia e persiste após relogar', async () => {
+ const app=await createGameServer({port:0,dataDir:null,ambiente:'development'});
+ try{
+  const base='http://127.0.0.1:'+app.port, sessao=await criarSessaoTeste(base,'Prey Store QA');
+  const p=app.game.players.get(sessao.playerId);
+  p.stats.capacity=0;
+  const premium=async dados=>(await postTeste(base,'premium',dados,sessao.token)).dados;
+  const recarga=await premium({operacao:'prepararCompra',produto:'moedas-500'});
+  assert.ok((await premium({operacao:'confirmarCompra',cotacao:recarga.cotacao.id})).ok);
+  const compra=await premium({operacao:'prepararCompra',produto:'prey-cards-10',quantidade:2});
+  assert.ok(compra.ok);
+  const entrega=await premium({operacao:'confirmarCompra',cotacao:compra.cotacao.id});
+  assert.deepEqual([entrega.transacao.entrega,entrega.transacao.cardsPrey],['saldoPrey',20]);
+  assert.equal((await get(base,sessao.token)).saldo,300);
+  const nova=await reentrarSessaoTeste(base,sessao.token);
+  const salvo=app.game.players.get(nova.playerId);
+  assert.equal(salvo.prey.cards,20);
+  assert.equal(salvo.inventory['prey-card'],undefined);
+ }finally{await app.close();}
+});

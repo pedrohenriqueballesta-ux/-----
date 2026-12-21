@@ -15,7 +15,7 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
   const slots = criar('div', null, 'prey-slots');
   const rodape = criar('div', null, 'prey-rodape');
   const status = criar('p', '', 'prey-status'); status.setAttribute('role', 'status');
-  painel.append(slots, rodape, status);
+  painel.append(slots, rodape);
   let estado = null, assinatura = '', assinaturaCatalogo = '', catalogo = [], ocupado = false;
   const semConfirmacao = () => { try { return localStorage.getItem(CHAVE_SEM_CONFIRMACAO) === '1'; } catch { return false; } };
   const confirmar = texto => semConfirmacao() || confirm(texto);
@@ -78,10 +78,9 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
       s.lista.forEach((c, i) => {
         const linha = criar('div', null, 'prey-linha' + (c.chefe ? ' prey-chefe' : ''));
         const r = retrato(c.tipo); r.classList.add('prey-retrato-mini');
-        const info = criar('div', null, 'prey-info');
-        info.append(criar('strong', c.nome), criar('small', 'Nv. ' + numero(c.nivel) + (c.chefe ? ' · Chefe' : '') + ' · ' + c.locais.join(', ')));
+        const nome = criar('strong', c.nome, 'prey-nome');
         const b = criar('button', 'Escolher'); b.type = 'button'; b.onclick = () => fazer({ operacao: 'escolher', indice: i });
-        linha.append(r, info, b); lista.append(linha);
+        linha.append(r, nome, b); lista.append(linha);
       });
       return lista;
     }
@@ -127,7 +126,7 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
       if (escolhaAberta && cards >= custos.escolher) {
         const painelEscolha = criar('div', null, 'prey-escolha');
         const sel = criar('select'); sel.setAttribute('aria-label', 'Criatura para escolher direto no slot ' + (indice + 1));
-        for (const c of catalogo) { const o = criar('option', c.nome + ' · Nv. ' + numero(c.nivel)); o.value = c.tipo; sel.append(o); }
+        for (const c of catalogo) { const o = criar('option', c.nome); o.value = c.tipo; sel.append(o); }
         const ok = criar('button', 'Confirmar'); ok.type = 'button';
         ok.onclick = () => {
           const nome = sel.selectedOptions[0]?.textContent ?? '';
@@ -157,8 +156,7 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
   const janelas = Array.from({ length: PREY.slots }, (_, i) => criarSlot(i));
   slots.append(...janelas.map(j => j.janela));
 
-  // Rodapé comum aos slots: a caixa de confirmação, o saldo de Zeni que paga o giro e os Prey Cards (os mesmos para os
-  // dois slots), em caixinhas como as do Tibia (pedido do Pedro, 16/12/2026).
+  // Preferências, saldos e retorno das ações são compartilhados pelos dois slots.
   const saldo = (icone, rotulo) => {
     const caixaSaldo = criar('span', null, 'prey-saldo'), valor = criar('b'), img = criar('img');
     img.src = icone; img.alt = ''; caixaSaldo.title = rotulo; caixaSaldo.setAttribute('aria-label', rotulo);
@@ -169,9 +167,11 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
   const saldos = criar('div', null, 'prey-saldos'); saldos.append(zeni.caixaSaldo, cardsRodape.caixaSaldo);
   // Acompanhar: mostra o tempo das preys no painel de acompanhamento da tela, embaixo da task e do Bestiário.
   const acompanhar = caixa('Acompanhar o tempo na tela', false, v => executar({ operacao: 'acompanhar', ligado: v }));
-  acompanhar.classList.add('prey-acompanhar');
-  const direita = criar('div', null, 'prey-rodape-direita'); direita.append(saldos, acompanhar);
-  rodape.append(caixa('Usar as cartas sem confirmação', semConfirmacao(), v => { try { localStorage.setItem(CHAVE_SEM_CONFIRMACAO, v ? '1' : '0'); } catch {} }), direita);
+  const preferencias = criar('div', null, 'prey-preferencias');
+  preferencias.append(caixa('Usar as cartas sem confirmação', semConfirmacao(), v => {
+    try { localStorage.setItem(CHAVE_SEM_CONFIRMACAO, v ? '1' : '0'); } catch {}
+  }), acompanhar);
+  rodape.append(preferencias, saldos, status);
   function atualizarCards() {
     zeni.valor.textContent = numero(estado.zeni ?? 0);
     cardsRodape.valor.textContent = numero(estado.cards);

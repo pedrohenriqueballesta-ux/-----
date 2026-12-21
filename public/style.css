@@ -814,8 +814,8 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .venda-selecao footer .venda-status{flex-basis:100%;margin:0}
 .venda-selecao footer .venda-status:empty{display:none}
 
-.enciclopedia-abas{display:flex;flex-shrink:0;gap:8px;margin-top:10px}
-.enciclopedia-abas button{padding:7px 14px;border:1px solid var(--borda-azul);border-radius:8px;background:#10243c;color:var(--texto);font-weight:700}
+.enciclopedia-abas{display:flex;flex-wrap:wrap;flex-shrink:0;align-self:center;inline-size:min(100%,856px);gap:8px;margin-block:12px}
+.enciclopedia-abas button{flex:1 1 0;min-inline-size:min-content;min-block-size:36px;padding:7px 8px;border:1px solid var(--borda-azul);border-radius:8px;background:#10243c;color:var(--texto);font-weight:700;overflow-wrap:anywhere}
 .enciclopedia-abas button[aria-pressed="true"]{border-color:var(--ouro);background:#183858;color:var(--ouro-claro)}
 .enciclopedia-painel{display:flex;flex:1;flex-direction:column;min-height:0}
 .enciclopedia-painel[hidden]{display:none}
@@ -850,13 +850,16 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .bosstiario-cartao button:disabled{opacity:.65;cursor:default}
 .bosstiario-marcos{display:flex;flex-wrap:wrap;gap:4px 8px;margin:6px 0 0;padding:0;list-style:none;font-size:11px}
 .bosstiario-marcos .concluido{color:#9be5aa}
-@media(max-width:420px){.enciclopedia-abas{flex-wrap:wrap}.enciclopedia-abas button{flex:1 1 40%}}
 .treinamento-status{margin:0;color:var(--ouro-claro)}
 .hud-sala-treino{position:fixed;z-index:8;top:calc(92 * var(--u));left:50%;transform:translateX(-50%);display:grid;gap:4px;width:max-content;max-width:min(390px,72vw);padding:8px 12px;border:1px solid var(--borda-azul);border-radius:8px;background:#091d33ed;color:var(--texto);font:12px system-ui}
 .hud-sala-treino[hidden]{display:none}.hud-sala-treino strong{color:var(--ouro-claro)}
 .sala-treino-acoes{display:flex;flex-wrap:wrap;gap:4px}
 .sala-treino-acoes button{border:1px solid var(--borda-azul);border-radius:5px;background:#173857;color:var(--texto);padding:4px 7px;font:inherit;cursor:pointer}
-@media(max-width:480px){.enciclopedia-abas{gap:4px}.enciclopedia-abas button{padding:6px 8px}.treinamento-rodape{flex-wrap:wrap}}
+@media(max-width:480px){
+  .enciclopedia-abas{gap:6px;margin-block:10px}
+  .enciclopedia-abas button{flex-basis:28%;padding-inline:4px;font-size:clamp(11px,3.5vw,14px)}
+  .treinamento-rodape{flex-wrap:wrap}
+}
 .catalogo-item-filtros{display:grid;grid-template-columns:1.3fr 1fr 1.2fr 1.2fr;gap:7px;margin:12px 0 0}
 .catalogo-item-filtros :is(input,select){width:100%;min-width:0;padding:7px;border:1px solid #466486;border-radius:7px;background:#10243c;color:var(--texto)}
 .catalogo-item-resumo{color:#b7c6d9;margin:8px 0;font-size:12px}
@@ -1105,14 +1108,15 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 @container (max-width:470px) { .daily-grade { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @container (max-width:300px) { .daily-grade { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 /* Aba Prey da Enciclopédia: janela vertical no formato da do Tibia (pedido do Pedro, 16/12/2026). */
-.prey-painel { display:grid;gap:8px;justify-items:start;align-content:start;overflow-y:auto; }
-.prey-janela { display:grid;gap:8px;inline-size:min(100%,360px);padding:10px;border:1px solid #c99a3b;border-radius:8px;
+.prey-painel { display:grid;gap:14px;align-content:start;overflow-y:auto; }
+.prey-painel > * { inline-size:min(100%,820px);min-inline-size:0;justify-self:center; }
+.prey-janela { display:flex;flex-direction:column;gap:10px;min-inline-size:0;padding:clamp(10px,2vw,16px);border:1px solid #c99a3b;border-radius:8px;
   background:linear-gradient(#17304d,#0f2238);color:#dce8f5;box-shadow:inset 0 0 0 1px #0a1626; }
-.prey-titulo { margin:0;padding:4px 0 6px;text-align:center;font-size:16px;color:#fff2c9;border-bottom:1px solid #2e4c6c; }
+.prey-titulo { margin:0;padding:0 0 9px;text-align:center;font-size:16px;color:#fff2c9;border-bottom:1px solid #2e4c6c; }
 .prey-moldura { display:grid;place-items:center;border:1px solid #436481;border-radius:6px;background:#0c1d30; }
-.prey-topo { display:grid;grid-template-columns:110px 1fr;gap:8px; }
+.prey-topo { display:grid;grid-template-columns:clamp(68px,30%,110px) minmax(0,1fr);gap:8px; }
 .prey-topo > .prey-moldura:first-child { block-size:110px; }
-.prey-retrato { inline-size:96px;block-size:96px; }
+.prey-retrato { inline-size:min(100%,96px);block-size:auto;aspect-ratio:1; }
 .prey-bonus-caixa { grid-template-columns:34px 1fr;gap:8px;padding:6px 8px;justify-items:stretch; }
 .prey-flamula { display:grid;place-items:center;inline-size:34px;block-size:78px;font-weight:700;font-size:15px;color:#fff;
   clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);border-top:3px solid #ffd474; }
@@ -1134,7 +1138,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .prey-opcao + .prey-opcao { border-top:1px solid #1d3550; }
 .prey-custo { display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border:1px solid #2e4c6c;border-radius:4px;background:#07111d;font-weight:700;color:#fff2c9; }
 .prey-custo img { inline-size:16px;block-size:16px; }
-.prey-botoes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
+.prey-botoes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-block-start:auto; }
 .prey-botao { display:grid;gap:4px;justify-items:center;padding:6px 4px;min-block-size:92px;align-content:space-between; }
 .prey-botao-icone { font-size:26px;line-height:1.1;color:#ffd474; }
 img.prey-botao-icone { inline-size:32px;block-size:32px; }
@@ -1145,30 +1149,28 @@ img.prey-botao-icone { inline-size:32px;block-size:32px; }
 .prey-escolha select { flex:1;min-inline-size:0; }
 .prey-lista { display:grid;gap:6px; }
 .prey-dica { margin:0;color:#ffd474;font-size:13px; }
-.prey-linha { display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px;border:1px solid #436481;border-radius:6px;background:#0c1d30; }
+.prey-linha { display:grid;grid-template-columns:clamp(36px,14%,52px) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border:1px solid #436481;border-radius:6px;background:#0c1d30; }
 .prey-linha.prey-chefe { border-color:#c99a3b; }
-.prey-retrato-mini { inline-size:52px;block-size:52px; }
-.prey-info { display:grid;gap:2px;min-inline-size:0; }
-.prey-info strong { color:#fff2c9;overflow-wrap:anywhere; }
-.prey-info small { color:#a9bfd4;font-size:11px; }
-.prey-status:empty { display:none; }
+.prey-retrato-mini { inline-size:100%;block-size:auto;aspect-ratio:1; }
+.prey-nome { min-inline-size:0;color:#fff2c9;overflow-wrap:anywhere; }
 /* Dois slots lado a lado (o 2º trancado até a compra na Store); em tela estreita, um embaixo do outro. */
-.prey-slots { display:flex;flex-wrap:wrap;gap:12px;align-items:start;justify-self:stretch; }
-.prey-janela-trancada { opacity:.92; }
-.prey-trancado { display:grid;gap:10px;justify-items:center;text-align:center;padding:24px 8px; }
+.prey-slots { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px; }
+.prey-trancado { display:grid;flex:1;align-content:center;gap:10px;justify-items:center;text-align:center;padding:18px 6px; }
 .prey-cadeado { font-size:56px;line-height:1;filter:drop-shadow(0 2px 3px #000); }
 .prey-trancado strong { color:#ffd474;font-size:15px; }
-.prey-trancado p { margin:0;color:#a9bfd4;font-size:13px; }
+.prey-trancado p { max-inline-size:33ch;margin:0;color:#a9bfd4;font-size:13px; }
 .prey-linha > button, .prey-escolha > button, .prey-trancado > button {
   min-block-size:34px;max-inline-size:100%;padding:4px 8px;overflow-wrap:anywhere;
 }
-.prey-rodape { display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;inline-size:min(100%,732px); }
-.prey-rodape .prey-opcao { padding:0; }
-.prey-saldos { display:flex;gap:8px; }
-.prey-rodape { align-items:start; }
-.prey-rodape-direita { display:grid;gap:6px;justify-items:end; }
-.prey-saldo { display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;min-inline-size:110px;padding:3px 8px;
+.prey-rodape { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px 14px;
+  align-items:center;padding:12px 14px;border:1px solid #2e4c6c;border-radius:8px;background:#0c1d30; }
+.prey-preferencias { display:grid;gap:4px; }
+.prey-rodape .prey-opcao { grid-template-columns:auto minmax(0,1fr);padding:3px 0; }
+.prey-saldos { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.prey-saldo { display:flex;align-items:center;justify-content:center;gap:6px;min-inline-size:0;padding:5px 8px;
   border:1px solid #2e4c6c;border-radius:4px;background:#07111d;font-variant-numeric:tabular-nums; }
+.prey-status { grid-column:1/-1;margin:0;padding-top:8px;border-top:1px solid #2e4c6c;color:#dce8f5; }
+.prey-status:empty { display:none; }
 .prey-saldo b { color:#fff2c9;font-size:13px; }
 .prey-saldo img { inline-size:18px;block-size:18px;object-fit:contain; }
 

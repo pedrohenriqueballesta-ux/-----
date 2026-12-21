@@ -3,18 +3,16 @@
 //   slots[i].lista: as 3 criaturas sorteadas que esperam a escolha (vazia enquanto há prey ativa no slot);
 //   slots[i].ativa: { tipo, bonus, estrelas, restante (s de caça), lock, autoBonus } ou null;
 //   slots[i].proximoGratis: quando (ms, tempo real) a próxima lista do slot sai de graça; girosPagos: giros pagos desde então.
-// O sorteio e o tempo usam a lista de espécies do mundo (mobs das hunts e chefes), identificadas pelo tipo.
+// Cada lista sorteia três espécies diferentes e pode incluir até um chefe.
 import { areaPorId, naZonaSegura } from '../nucleo/config.mjs';
 import { spawnPoints, mobStats, TIPOS_CHEFE } from '../nucleo/enemies.mjs';
-import { reconciliarSlots } from '../nucleo/characters.mjs';
 import { CHEFES_PESSOAIS_BESTIARIO } from './progresso-bestiario.mjs';
 import { PREY, TIPOS_BONUS_PREY, percentualPrey } from './prey-config.mjs';
 import { novaPrey, novoSlotPrey } from './prey-estado.mjs';
 export { novaPrey, restaurarPrey } from './prey-estado.mjs';
 
 let especies = null;
-// Todas as espécies que existem no jogo: mobs das hunts, chefes por tempo e chefes de saga/task. A mesma espécie em
-// várias hunts vira uma entrada só, com todas as áreas (o tempo desce em qualquer uma delas).
+// A mesma espécie em várias hunts vira uma entrada só, com todas as áreas.
 export function especiesPrey() {
   if (especies) return especies;
   especies = new Map();
@@ -32,11 +30,15 @@ export function especiesPrey() {
 }
 
 const aleatorioEntre = (random, a, b) => a + Math.floor(random() * (b - a + 1));
-// `excluir`: espécies que não podem sair (as que já estão no outro slot).
+// `excluir`: espécies da seleção anterior e do outro slot.
 export function sortearLista(random, excluir = []) {
-  const fora = new Set(excluir), candidatos = [...especiesPrey().keys()].filter(t => !fora.has(t)), lista = [];
-  while (lista.length < PREY.tamanhoLista && candidatos.length)
-    lista.push(candidatos.splice(Math.floor(random() * candidatos.length), 1)[0]);
+  const fora = new Set(excluir), lista = [];
+  let candidatos = [...especiesPrey().values()].filter(e => !fora.has(e.tipo));
+  while (lista.length < PREY.tamanhoLista && candidatos.length) {
+    const [escolhida] = candidatos.splice(Math.floor(random() * candidatos.length), 1);
+    lista.push(escolhida.tipo);
+    if (escolhida.chefe) candidatos = candidatos.filter(e => !e.chefe);
+  }
   return lista;
 }
 // Bônus novo: tipo sorteado; estrelas entre as iniciais. Na troca com card, as estrelas nunca caem (como no Tibia) e o
@@ -61,6 +63,12 @@ function emOutrosSlots(p, indice) {
   return usados;
 }
 
+function proximaLista(p, indice, random) {
+  const s = p.prey.slots[indice];
+  const anteriores = s.lista.length ? s.lista : s.listaAnterior;
+  return sortearLista(random, [...emOutrosSlots(p, indice), ...anteriores, s.ativa?.tipo]);
+}
+
 // Remove do estado espécies que não existem mais (ou repetidas entre slots) e garante uma lista em cada slot liberado
 // sem prey ativa.
 export function garantirPrey(p, random) {
@@ -73,8 +81,9 @@ export function garantirPrey(p, random) {
   p.prey.slots.slice(0, slotsLiberados(p)).forEach((s, i) => {
     if (s.ativa) { s.lista = []; return; }
     const outros = emOutrosSlots(p, i);
-    s.lista = s.lista.filter(t => mapa.has(t) && !outros.has(t));
-    if (s.lista.length < PREY.tamanhoLista) s.lista = sortearLista(random, outros);
+    const listaValida = [...new Set(s.lista)].filter(t => mapa.has(t) && !outros.has(t));
+    const quantidadeChefes = listaValida.filter(t => mapa.get(t).chefe).length;
+    s.lista = listaValida.length === PREY.tamanhoLista && quantidadeChefes <= 1 ? listaValida : proximaLista(p, i, random);
   });
   return p.prey;
 }
@@ -89,12 +98,10 @@ export function liberarSegundoSlotPrey(p, random) {
   return true;
 }
 
-export const cardsPrey = p => p.inventory?.[PREY.card] ?? 0;
+export const cardsPrey = p => p.prey?.cards ?? 0;
 function gastarCards(p, n) {
   if (cardsPrey(p) < n) return false;
-  p.inventory[PREY.card] -= n;
-  if (!p.inventory[PREY.card]) delete p.inventory[PREY.card];
-  p.slots = reconciliarSlots(p);
+  p.prey.cards -= n;
   return true;
 }
 // Mesma regra da loja (buy em game.mjs): no God Mode com Zeni infinito usa o saldo de teste e não toca no real;
@@ -113,6 +120,11 @@ function debitarZeni(p, valor) {
 export const custoListaPrey = (p, slot = 0) => Math.max(1, (p.levelReal ?? p.level) * PREY.zeniPorNivel)
   * 2 ** Math.min(p.prey?.slots?.[slot]?.girosPagos ?? 0, PREY.maxDobras);
 const novaAtiva = (tipo, random) => ({ tipo, ...sortearBonus(random), restante: PREY.duracao, lock: false, autoBonus: false });
+function ativarPrey(prey, tipo, random) {
+  if (prey.lista.length) prey.listaAnterior = prey.lista;
+  prey.lista = [];
+  prey.ativa = novaAtiva(tipo, random);
+}
 const falha = reason => ({ ok: false, reason });
 
 // Ações da aba Prey. Tudo é validado aqui; o cliente só manda a operação, o slot e o índice/tipo.
@@ -133,7 +145,7 @@ function executarAcao(p, prey, indice, op, dados, random, agora) {
     const tipo = prey.lista[dados.indice];
     if (prey.ativa) return falha('Você já tem uma prey ativa neste slot.');
     if (!Number.isInteger(dados.indice) || !tipo) return falha('Criatura inválida.');
-    prey.ativa = novaAtiva(tipo, random); prey.lista = [];
+    ativarPrey(prey, tipo, random);
     return { ok: true };
   }
   if (op === 'trocarBonus') {
@@ -149,15 +161,17 @@ function executarAcao(p, prey, indice, op, dados, random, agora) {
     if (p.prey.slots.slice(0, slotsLiberados(p)).some((s, i) => i !== indice && s.ativa?.tipo === dados.tipo))
       return falha('Essa criatura já está no outro slot.');
     if (!gastarCards(p, PREY.cards.escolher)) return falha('Precisa de ' + PREY.cards.escolher + ' Prey Cards.');
-    prey.ativa = novaAtiva(dados.tipo, random); prey.lista = [];
+    ativarPrey(prey, dados.tipo, random);
     return { ok: true };
   }
   if (op === 'novaLista') {
     // Como no Tibia, a lista nova descarta a prey ativa do slot.
+    const lista = proximaLista(p, indice, random);
+    if (lista.length < PREY.tamanhoLista) return falha('Não há três criaturas diferentes disponíveis para uma nova lista.');
     if (agora >= prey.proximoGratis) { prey.proximoGratis = agora + PREY.intervaloGratis; prey.girosPagos = 0; }
     else if (!debitarZeni(p, custoListaPrey(p, indice))) return falha('Zeni insuficiente para uma nova lista.');
     else prey.girosPagos = Math.min((prey.girosPagos ?? 0) + 1, PREY.maxDobras);
-    prey.ativa = null; prey.lista = sortearLista(random, emOutrosSlots(p, indice));
+    prey.ativa = null; prey.lista = lista;
     return { ok: true };
   }
   // Caixas de renovação automática: só uma ligada por vez (ligar uma desliga a outra).
@@ -188,7 +202,8 @@ export function passarTempoPrey(p, dt, random, tempo) {
       Object.assign(ativa, sortearBonus(random, ativa.estrelas, ativa.bonus)); ativa.restante += PREY.duracao;
       eventos.push({ slot, renovou: true, bonusNovo: true, tipo: ativa.tipo }); return;
     }
-    prey.ativa = null; prey.lista = sortearLista(random, emOutrosSlots(p, slot));
+    prey.lista = proximaLista(p, slot, random);
+    prey.ativa = null;
     eventos.push({ slot, acabou: true, tipo: ativa.tipo, semCards: ativa.lock || ativa.autoBonus });
   });
   return eventos;
@@ -200,7 +215,7 @@ export const cacandoPrey = (p, tempo) => temPreyAtiva(p) && Boolean(p.connected 
 // Percentual do bônus das preys contra esta espécie (0 se nenhuma prey ativa for dela ou se o bônus for de outro tipo).
 // A mesma espécie não fica em dois slots, então no máximo uma prey conta.
 export function bonusPrey(p, tipo, bonus) {
-  if (!p?.prey?.slots) return 0;
+  if (!p?.prey?.slots || !especiesPrey().has(tipo)) return 0;
   let total = 0;
   for (const s of p.prey.slots.slice(0, slotsLiberados(p))) {
     const a = s.ativa;
