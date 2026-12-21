@@ -31,7 +31,8 @@ test('Botas Saiyajins: 1% no Cell Imperfeito; as outras fontes não mudam', () =
   assert.equal(chance('cellImperfeito', 'botas-saiyajin'), 0.01);
   assert.equal(chance('cellJr', 'botas-saiyajin'), undefined);
   assert.equal(chance('reiVegeta', 'botas-saiyajin'), 0.01012);
-  assert.equal(chance('nappa', 'botas-saiyajin'), 0.00583);
+  // 21/12/2026: saiu do Nappa, do Raditz e do Bardock (Floresta Seca).
+  assert.equal(chance('nappa', 'botas-saiyajin'), undefined);
 });
 
 test('Fragmento de Armadura Saiyajin: 11% no Cell Imperfeito; as outras fontes não mudam', () => {
