@@ -37,12 +37,19 @@ export function textoAcompanhamentoBestiario(ficha, idioma) {
 }
 
 export function retrato(tipo) {
-  if(retratos.has(tipo)){
-    const original=retratos.get(tipo),copia=original.cloneNode();
-    const copiar=()=>{copia.getContext('2d').drawImage(original,0,0);copia.dataset.carregado=original.dataset.carregado||'false';};
-    if(original.dataset.carregado==='true')copiar();else original.addEventListener('retrato-pronto',copiar,{once:true});
-    return copia;
-  }
+  const original = retratos.get(tipo) ?? prepararRetrato(tipo);
+  const copia = original.cloneNode();
+  const copiar = () => {
+    copia.getContext('2d').drawImage(original, 0, 0);
+    copia.dataset.carregado = 'true';
+  };
+  if (original.dataset.carregado === 'true') copiar();
+  else original.addEventListener('retrato-pronto', copiar, { once:true });
+  return copia;
+}
+
+function prepararRetrato(tipo) {
+  // A tela pode escurecer a cópia da ficha sem alterar o retrato que a Prey reutiliza.
   const canvas=criar('canvas',null,'bestiario-retrato');canvas.width=150;canvas.height=150;retratos.set(tipo,canvas);
   canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Retrato do inimigo');
   const desenhar=async()=>{

@@ -173,6 +173,7 @@ export function aplicarGodmode(p, on, opcoes = p.godmodeOptions) {
     if (p.proficienciaReal == null) p.proficienciaReal = structuredClone(p.proficiencia);
     p.godmodeOptions = opcoesGodmodeValidas(opcoes);
     p.godmode = true; p.level = p.godmodeOptions.level; p.xp = 0;
+    p.restoXpGodmode = 0;
     p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
     atualizarCapacidade(p);
     atualizarBarraPadrao(p);
@@ -190,15 +191,21 @@ export function aplicarGodmode(p, on, opcoes = p.godmodeOptions) {
     p.hp = Math.min(p.hpReal != null ? p.hpReal : p.hp, p.stats.hp);
     p.ki = Math.min(p.kiReal != null ? p.kiReal : p.ki, p.stats.ki);
     p.levelReal = null; p.xpReal = null; p.zeniReal = null; p.hpReal = null; p.kiReal = null;
+    p.restoXpGodmode = 0;
   }
 }
 
 export function configurarGodmode(p, opcoes) {
+  const nivelInicial = p.godmodeOptions.level;
   p.godmodeOptions = opcoesGodmodeValidas(opcoes);
   if (!p.godmode) return;
   const hpRatio = p.stats.hp > 0 ? p.hp / p.stats.hp : 1;
   const kiRatio = p.stats.ki > 0 ? p.ki / p.stats.ki : 1;
-  p.level = p.godmodeOptions.level; p.xp = 0;
+  if (p.godmodeOptions.level !== nivelInicial) {
+    p.level = p.godmodeOptions.level;
+    p.xp = 0;
+    p.restoXpGodmode = 0;
+  }
   p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
   atualizarCapacidade(p);
   atualizarBarraPadrao(p);

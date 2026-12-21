@@ -3,9 +3,10 @@
 //   slots[i].lista: as 3 criaturas sorteadas que esperam a escolha (vazia enquanto há prey ativa no slot);
 //   slots[i].ativa: { tipo, bonus, estrelas, restante (s de caça), lock, autoBonus } ou null;
 //   slots[i].proximoGratis: quando (ms, tempo real) a próxima lista do slot sai de graça; girosPagos: giros pagos desde então.
-// Só monstros comuns das hunts são elegíveis para Prey.
+// Cada lista sorteia três espécies diferentes e pode incluir até um chefe.
 import { areaPorId, naZonaSegura } from '../nucleo/config.mjs';
 import { spawnPoints, mobStats, TIPOS_CHEFE } from '../nucleo/enemies.mjs';
+import { CHEFES_PESSOAIS_BESTIARIO } from './progresso-bestiario.mjs';
 import { PREY, TIPOS_BONUS_PREY, percentualPrey } from './prey-config.mjs';
 import { novaPrey, novoSlotPrey } from './prey-estado.mjs';
 export { novaPrey, restaurarPrey } from './prey-estado.mjs';
@@ -15,12 +16,12 @@ let especies = null;
 export function especiesPrey() {
   if (especies) return especies;
   especies = new Map();
-  for (const m of spawnPoints(() => 0.5)) {
+  for (const m of [...spawnPoints(() => 0.5), ...CHEFES_PESSOAIS_BESTIARIO]) {
     const area = areaPorId(m.area);
-    if (!area || area.segura || m.raro || TIPOS_CHEFE.has(m.type)) continue;
+    if (!area || area.segura) continue;
     if (!especies.has(m.type)) {
       const s = mobStats(m.type, m.area);
-      especies.set(m.type, { tipo: m.type, nome: s.name, nivel: s.level, areas: new Set(), locais: [] });
+      especies.set(m.type, { tipo: m.type, nome: s.name, nivel: s.level, chefe: Boolean(m.raro) || TIPOS_CHEFE.has(m.type), areas: new Set(), locais: [] });
     }
     const e = especies.get(m.type);
     if (!e.areas.has(m.area)) { e.areas.add(m.area); e.locais.push(area.name); }
@@ -31,9 +32,13 @@ export function especiesPrey() {
 const aleatorioEntre = (random, a, b) => a + Math.floor(random() * (b - a + 1));
 // `excluir`: espécies da seleção anterior e do outro slot.
 export function sortearLista(random, excluir = []) {
-  const fora = new Set(excluir), candidatos = [...especiesPrey().keys()].filter(t => !fora.has(t)), lista = [];
-  while (lista.length < PREY.tamanhoLista && candidatos.length)
-    lista.push(candidatos.splice(Math.floor(random() * candidatos.length), 1)[0]);
+  const fora = new Set(excluir), lista = [];
+  let candidatos = [...especiesPrey().values()].filter(e => !fora.has(e.tipo));
+  while (lista.length < PREY.tamanhoLista && candidatos.length) {
+    const [escolhida] = candidatos.splice(Math.floor(random() * candidatos.length), 1);
+    lista.push(escolhida.tipo);
+    if (escolhida.chefe) candidatos = candidatos.filter(e => !e.chefe);
+  }
   return lista;
 }
 // Bônus novo: tipo sorteado; estrelas entre as iniciais. Na troca com card, as estrelas nunca caem (como no Tibia) e o
@@ -77,7 +82,8 @@ export function garantirPrey(p, random) {
     if (s.ativa) { s.lista = []; return; }
     const outros = emOutrosSlots(p, i);
     const listaValida = [...new Set(s.lista)].filter(t => mapa.has(t) && !outros.has(t));
-    s.lista = listaValida.length === PREY.tamanhoLista ? listaValida : proximaLista(p, i, random);
+    const quantidadeChefes = listaValida.filter(t => mapa.get(t).chefe).length;
+    s.lista = listaValida.length === PREY.tamanhoLista && quantidadeChefes <= 1 ? listaValida : proximaLista(p, i, random);
   });
   return p.prey;
 }
@@ -218,7 +224,7 @@ export function bonusPrey(p, tipo, bonus) {
   return total;
 }
 
-const resumoEspecie = tipo => { const e = especiesPrey().get(tipo); return e && { tipo, nome: e.nome, nivel: e.nivel, locais: e.locais }; };
+const resumoEspecie = tipo => { const e = especiesPrey().get(tipo); return e && { tipo, nome: e.nome, nivel: e.nivel, chefe: e.chefe, locais: e.locais }; };
 export function estadoPrey(p, agora, tempo) {
   const prey = p.prey ?? novaPrey(), liberados = slotsLiberados(p), cacando = cacandoPrey(p, tempo);
   return {

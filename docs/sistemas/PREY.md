@@ -6,7 +6,7 @@ Pedido do Pedro em 16/12/2026: Prey como o do Tibia, com as diferenças abaixo. 
 
 - **1 slot de prey** por personagem (o Tibia tem 3 slots).
 - **2º slot pago na Store (pedido do Pedro, 16/12/2026):** 200 moedas premium, permanente e do personagem que comprou, como o slot permanente do Tibia. Antes da compra o slot aparece trancado na aba Prey, com o botão que abre a Store em "Itens especiais". Com os dois slots, o jogador escolhe 2 criaturas.
-- A lista sorteia **3 monstros comuns** das hunts e o jogador escolhe 1. Cada nova lista exclui as três espécies da lista imediatamente anterior.
+- A lista sorteia **3 criaturas** e o jogador escolhe 1. Pode sair **até um chefe**. Se um chefe for sorteado, as vagas restantes ficam para monstros comuns. Cada giro exclui as três espécies da lista imediatamente anterior.
 - **Prey Card = Prey Wildcard do Tibia:** 1 card troca o bônus (as estrelas nunca caem), 5 cards escolhem a criatura direto, 5 cards renovam a prey com o lock quando o tempo acaba.
 - **Prey Cards na Store** ficam em "Bônus e extensores". Cada pacote de 10 custa 100 moedas premium da conta. As compras em lote e as recompensas diárias creditam o saldo do personagem exibido na aba Prey.
 - **Trocar o bônus volta o tempo a 2 h** (pedido do Pedro, 16/12/2026).
@@ -24,7 +24,7 @@ Pedido do Pedro em 16/12/2026: Prey como o do Tibia, com as diferenças abaixo. 
 - Sem nenhuma caixa ligada, a prey termina e sai uma lista nova de 3.
 - Com 2 slots: cada slot tem lista, giro grátis de 20 h e preço dobrado próprios; os Prey Cards e a caixa de confirmação são os mesmos. A mesma criatura não fica nos dois slots (como no Tibia): a lista de um não oferece o que está no outro, e escolher direto a prey do outro slot é recusado. O tempo desce nos dois juntos, com a mesma regra de caça.
 - Os bônus valem só contra a espécie da prey (pelo tipo; a mesma espécie em duas hunts conta nas duas).
-- Saves com Prey de chefe recebem uma nova lista de monstros comuns sem cobrança.
+- Saves com mais de um chefe na mesma lista recebem um novo sorteio sem cobrança. Preys de chefe que já estavam ativas permanecem disponíveis.
 
 ## Valores PROVISÓRIOS (para medir em jogo)
 

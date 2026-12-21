@@ -76,12 +76,11 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
       const lista = criar('div', null, 'prey-lista');
       lista.append(criar('p', 'Escolha 1 das 3 criaturas', 'prey-dica'));
       s.lista.forEach((c, i) => {
-        const linha = criar('div', null, 'prey-linha');
+        const linha = criar('div', null, 'prey-linha' + (c.chefe ? ' prey-chefe' : ''));
         const r = retrato(c.tipo); r.classList.add('prey-retrato-mini');
-        const info = criar('div', null, 'prey-info');
-        info.append(criar('strong', c.nome), criar('small', 'Nv. ' + numero(c.nivel) + ' · ' + c.locais.join(', ')));
+        const nome = criar('strong', c.nome, 'prey-nome');
         const b = criar('button', 'Escolher'); b.type = 'button'; b.onclick = () => fazer({ operacao: 'escolher', indice: i });
-        linha.append(r, info, b); lista.append(linha);
+        linha.append(r, nome, b); lista.append(linha);
       });
       return lista;
     }
@@ -127,7 +126,7 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
       if (escolhaAberta && cards >= custos.escolher) {
         const painelEscolha = criar('div', null, 'prey-escolha');
         const sel = criar('select'); sel.setAttribute('aria-label', 'Criatura para escolher direto no slot ' + (indice + 1));
-        for (const c of catalogo) { const o = criar('option', c.nome + ' · Nv. ' + numero(c.nivel)); o.value = c.tipo; sel.append(o); }
+        for (const c of catalogo) { const o = criar('option', c.nome); o.value = c.tipo; sel.append(o); }
         const ok = criar('button', 'Confirmar'); ok.type = 'button';
         ok.onclick = () => {
           const nome = sel.selectedOptions[0]?.textContent ?? '';

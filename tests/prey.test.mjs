@@ -4,7 +4,7 @@ import { Game, lugar } from '../public/shared/index.mjs';
 import { statsFor, createPlayer, exportPlayer } from '../public/shared/nucleo/characters.mjs';
 import { PREY, percentualPrey } from '../public/shared/sistemas/prey-config.mjs';
 import { naZonaSegura } from '../public/shared/nucleo/config.mjs';
-import { acaoPrey, bonusPrey, catalogoPrey, especiesPrey, estadoPrey, garantirPrey, liberarSegundoSlotPrey, passarTempoPrey, sortearBonus } from '../public/shared/sistemas/prey.mjs';
+import { acaoPrey, bonusPrey, catalogoPrey, especiesPrey, estadoPrey, garantirPrey, liberarSegundoSlotPrey, passarTempoPrey, sortearBonus, sortearLista } from '../public/shared/sistemas/prey.mjs';
 import { EconomiaPremium } from '../server/premium.mjs';
 import { spawnPoints, TIPOS_CHEFE } from '../public/shared/nucleo/enemies.mjs';
 import { CHEFES_PESSOAIS_BESTIARIO } from '../public/shared/sistemas/progresso-bestiario.mjs';
@@ -19,15 +19,31 @@ function cena(nivel = 100) {
   return { game, p, ctx: { random: game.random, agora } };
 }
 
-test('o catálogo de Prey usa só monstros comuns, sem repetir espécies', () => {
+test('o catálogo da Prey inclui monstros comuns e chefes sem duplicar espécies', () => {
   const tipos = new Set(spawnPoints(() => .5).filter(m => !m.raro && !TIPOS_CHEFE.has(m.type)).map(m => m.type));
   const mapa = especiesPrey();
   for (const tipo of tipos) assert.ok(mapa.has(tipo), tipo);
-  for (const chefe of CHEFES_PESSOAIS_BESTIARIO) assert.equal(mapa.has(chefe.type), false);
-  assert.equal(mapa.has('subboss'), false);
+  for (const chefe of CHEFES_PESSOAIS_BESTIARIO) assert.equal(mapa.get(chefe.type)?.chefe, true);
+  assert.equal(mapa.get('subboss')?.chefe, true);
   assert.equal(catalogoPrey().length, mapa.size);
   // Mesma espécie em duas hunts: uma entrada, com as duas áreas.
   assert.deepEqual([...mapa.get('cellImperfeito').areas].sort(), ['terra-deserto', 'terra-ilha']);
+});
+
+test('o sorteio permite zero ou um chefe, inclusive quando o primeiro resultado é um chefe', () => {
+  const especies = [...especiesPrey().values()];
+  const indice = especies.findIndex(e => e.chefe);
+  const comChefe = sortearLista(() => (indice + .5) / especies.length);
+  assert.equal(comChefe[0], especies[indice].tipo);
+  assert.equal(comChefe.length, 3);
+  assert.ok(comChefe.slice(1).every(tipo => !especiesPrey().get(tipo).chefe));
+  const quantidades = new Set();
+  for (let s = 1; s <= 100; s++) {
+    const lista = sortearLista(semente(s * 1009));
+    assert.equal(new Set(lista).size, 3);
+    quantidades.add(lista.filter(tipo => especiesPrey().get(tipo).chefe).length);
+  }
+  assert.deepEqual([...quantidades].sort(), [0, 1]);
 });
 
 test('lista de 3 criaturas diferentes; escolhe 1 e a lista some até a prey acabar', () => {
@@ -57,13 +73,11 @@ test('Prey Card: 1 troca o bônus sem baixar estrelas; 5 escolhem a criatura dir
   }
   assert.equal(p.prey.cards, 10);
   assert.equal(acaoPrey(p, { operacao: 'escolherDireto', tipo: 'naoExiste' }, ctx).ok, false);
-  assert.equal(acaoPrey(p, { operacao: 'escolherDireto', tipo: 'freezaBoss' }, ctx).ok, false);
-  assert.equal(p.prey.cards, 10, 'recusar chefe não gasta cartas');
-  const comum = p.prey.slots[0].ativa.tipo === 'nail' ? 'broly' : 'nail';
-  assert.ok(acaoPrey(p, { operacao: 'escolherDireto', tipo: comum }, ctx).ok);
-  assert.equal(p.prey.slots[0].ativa.tipo, comum);
+  const chefe = p.prey.slots[0].ativa.tipo === 'freezaBoss' ? 'superC17' : 'freezaBoss';
+  assert.ok(acaoPrey(p, { operacao: 'escolherDireto', tipo: chefe }, ctx).ok);
+  assert.equal(p.prey.slots[0].ativa.tipo, chefe);
   assert.equal(p.prey.cards, 5);
-  assert.equal(acaoPrey(p, { operacao: 'escolherDireto', tipo: comum }, ctx).ok, false, 'já é a prey');
+  assert.equal(acaoPrey(p, { operacao: 'escolherDireto', tipo: chefe }, ctx).ok, false, 'já é a prey');
   assert.ok(acaoPrey(p, { operacao: 'escolherDireto', tipo: 'oozaru' }, ctx).ok);
   assert.equal(p.prey.cards, 0);
   assert.match(acaoPrey(p, { operacao: 'escolherDireto', tipo: 'nail' }, ctx).reason, /5 Prey Cards/);
@@ -95,19 +109,21 @@ test('rerrolar troca os três monstros, inclusive depois de escolher e relogar',
     const lista = volta.prey.slots[0].lista;
     assert.equal(new Set(lista).size, 3);
     assert.ok(lista.every(tipo => !anterior.includes(tipo)));
+    assert.ok(lista.filter(tipo => especiesPrey().get(tipo).chefe).length <= 1);
     anterior = [...lista];
     assert.ok(acaoPrey(volta, { operacao:'novaLista' }, { ...ctx, agora:ctx.agora+(i+1)*PREY.intervaloGratis }).ok);
   }
 });
 
-test('saves com Prey de chefe recebem alternativas comuns sem gastar cartas ou Zeni', () => {
+test('saves com mais de um chefe na lista recebem três alternativas sem pagar', () => {
   const game = new Game({ populate:false, random:() => 0 });
   const p = game.addPlayer('p', 'P', { zeni:300, prey:{ cards:9, slots:[{
-    lista:['freezaBoss','nail','broly'], ativa:{ tipo:'freezaBoss',bonus:'xp',estrelas:8,restante:100 },
+    lista:['freezaBoss','superC17','broly'],
   }] } });
   assert.equal(p.prey.slots[0].ativa, null);
   assert.equal(new Set(p.prey.slots[0].lista).size, 3);
-  assert.ok(p.prey.slots[0].lista.every(tipo => !['freezaBoss','nail','broly'].includes(tipo)));
+  assert.ok(p.prey.slots[0].lista.every(tipo => !['freezaBoss','superC17','broly'].includes(tipo)));
+  assert.ok(p.prey.slots[0].lista.filter(tipo => especiesPrey().get(tipo).chefe).length <= 1);
   assert.equal(p.prey.cards, 9);
   assert.equal(p.zeni, 300);
 });
