@@ -104,7 +104,9 @@ test('API oculta atributos e chances até os abates exigidos e separa personagen
       assert.equal(resposta.headers.get('cache-control'), 'no-store');
       const { inimigos, chefes, revisao } = await resposta.json();
       assert.deepEqual(inimigos.map(m => m.id), catalogo.filter(m => !m.chefe).map(m => m.id));
-      assert.deepEqual(chefes.map(m => m.id), catalogo.filter(m => m.chefe).map(m => m.id));
+      // O Rei Piccolo da Jarra Selada entra à parte, com a força do nível de quem consulta (tests/bosstiario.test.mjs).
+      assert.deepEqual(chefes.map(m => m.id).filter(id => id !== 'jarra-selada:reiPiccolo'), catalogo.filter(m => m.chefe).map(m => m.id));
+      assert.equal(chefes.filter(m => m.id === 'jarra-selada:reiPiccolo').length, 1);
       for (const m of inimigos) {
         assert.ok(!('x' in m) && !('y' in m) && !('inventory' in m));
       }

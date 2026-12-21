@@ -296,6 +296,8 @@ for (const item of Object.values(NOVOS_ITENS)) {
   }
 }
 // Drops que caem em quantidade: cada linha é um sorteio independente e, se sair, entrega de min a max unidades.
+// Quinto valor opcional (`queda`): cada unidade a mais tem essa fração da chance da anterior, então o máximo é o mais
+// raro (sem ele, todas as quantidades têm a mesma chance).
 // Chefe Yamcha (pedido de 15/12/2026): 20% para cada poção, de 2 a 10 de cada uma (PROVISÓRIO).
 // Máquina do Pilaf (16/12/2026): um pouco mais generosa, porque a luta gasta poções: 25%, de 3 a 12 (PROVISÓRIO).
 const DROPS_EM_QUANTIDADE = {
@@ -303,17 +305,34 @@ const DROPS_EM_QUANTIDADE = {
   maquinaPilaf: [['pocao-energia', .25, 3, 12], ['ki', .25, 3, 12]],
   // O Prey Card saiu do Rei Piccolo BOSS em 20/12/2026: só vem da recompensa diária e da Store.
   // Super C17 (20/12/2026): Poção de XP +10% (item da Store), 1 unidade.
-  [PASSAGEM_INFERNAL.chefe]: [[PASSAGEM_INFERNAL.pocaoXp.item, PASSAGEM_INFERNAL.pocaoXp.chance, 1, 1]]
+  [PASSAGEM_INFERNAL.chefe]: [[PASSAGEM_INFERNAL.pocaoXp.item, PASSAGEM_INFERNAL.pocaoXp.chance, 1, 1]],
+  // Rei Piccolo BOSS da Jarra Selada (pedido de 21/12/2026): Semente dos Deuses 15% em 35% dos abates, de 2 a 12, e
+  // Semente dos Deuses 30% em 20%, de 2 a 6; quanto mais sementes, mais raro (queda 0,6). Ele não tem a semente de 15%
+  // comum dos mobs (0,8%, 1 unidade): esta a substitui. PROVISÓRIO.
+  [JARRA_SELADA.chefe]: [['seed15', .35, 2, 12, .6], ['seed30', .2, 2, 6, .6]]
 };
-const NOMES_FORA_DO_CATALOGO = { ki: 'Poção de Ki' };
+const NOMES_FORA_DO_CATALOGO = { ki: 'Poção de Ki', seed15: 'Semente dos Deuses 15%', seed30: 'Semente dos Deuses 30%' };
 for (const [mob, linhas] of Object.entries(DROPS_EM_QUANTIDADE)) {
   if (!porMob.has(mob)) porMob.set(mob, []);
-  for (const [item, chance, minimo, maximo] of linhas)
-    porMob.get(mob).push(Object.freeze({ item, nome: NOVOS_ITENS[item]?.nome ?? ITENS_PREMIUM[item]?.nome ?? NOMES_FORA_DO_CATALOGO[item], chance, quantidade: Object.freeze([minimo, maximo]) }));
+  for (const [item, chance, minimo, maximo, queda] of linhas)
+    porMob.get(mob).push(Object.freeze({ item, nome: NOVOS_ITENS[item]?.nome ?? ITENS_PREMIUM[item]?.nome ?? NOMES_FORA_DO_CATALOGO[item], chance,
+      quantidade: Object.freeze([minimo, maximo]), ...(queda ? { queda } : {}) }));
 }
 for (const drops of porMob.values()) Object.freeze(drops);
 const semDrops = Object.freeze([]);
 export const dropsEspecificos = mob => porMob.get(mob) ?? semDrops;
+// Chance de cada quantidade de um drop em quantidade (lista de [unidades, chance], somando 1).
+export function chancesQuantidade({ quantidade: [minimo, maximo], queda = 1 }) {
+  const pesos = Array.from({ length: maximo - minimo + 1 }, (_, i) => [minimo + i, queda ** i]);
+  const total = pesos.reduce((soma, [, peso]) => soma + peso, 0);
+  return pesos.map(([unidades, peso]) => [unidades, peso / total]);
+}
+export function sortearQuantidade(drop, random) {
+  if (!drop.quantidade) return 1;
+  let sorteio = random();
+  for (const [unidades, chance] of chancesQuantidade(drop)) if ((sorteio -= chance) < 0) return unidades;
+  return drop.quantidade[1];
+}
 
 const numero = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 export const RARIDADES_ITENS = Object.freeze({ store: 'Store', comum: 'Comum', incomum: 'Incomum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' });

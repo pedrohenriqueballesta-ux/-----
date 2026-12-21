@@ -23,7 +23,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { resolve, dirname, basename, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { acompanhamentoBestiario, bestiarioDoPersonagem, criarBestiario, fichaBestiario } from './public/shared/sistemas/bestiario.mjs';
+import { acompanhamentoBestiario, bestiarioDoPersonagem, criarBestiario, fichaBestiario, fichaDaJarra } from './public/shared/sistemas/bestiario.mjs';
 import { CHEFES_PESSOAIS_BESTIARIO } from './public/shared/sistemas/progresso-bestiario.mjs';
 import { abatesBoss, comprarMelhoriaBoss, estadoBosstiario, idBossColetivo, progressoBoss, restaurarBosstiario } from './public/shared/sistemas/bosstiario.mjs';
 import { alterarTreinamento, estadoTreinamento, progressoPorEspecie } from './public/shared/tecnicas/treinamento.mjs';
@@ -138,7 +138,9 @@ export async function createGameServer({
     }
   }
   function catalogoBosstiario(p) {
-    const chefes = fichasChefes.map(ficha => {
+    // O Rei Piccolo da Jarra Selada entra com a força do nível do personagem, na ordem da faixa (sort estável).
+    const fichas = [...fichasChefes, fichaDaJarra(p.level)].sort((a, b) => a.recomendado[0] - b.recomendado[0]);
+    const chefes = fichas.map(ficha => {
       const abates = abatesBoss(p, ficha.id);
       return fichaBestiario(ficha, abates, progressoBoss(ficha.id, abates));
     });

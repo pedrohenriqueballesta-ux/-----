@@ -238,3 +238,26 @@ test('Manto de Piccolo Daimaoh soma com o treino de Vida e de Defesa (com e sem 
     }
   }
 });
+
+test('Rei Piccolo: sementes de 15% (35%, 2 a 12) e de 30% (20%, 2 a 6), o máximo é o mais raro', async () => {
+  const { chancesQuantidade, sortearQuantidade } = await import('../public/shared/sistemas/catalogo-itens.mjs');
+  const drops = Object.fromEntries(dropsEspecificos(J.chefe).filter(d => d.item.startsWith('seed')).map(d => [d.item, d]));
+  assert.deepEqual([drops.seed15.chance, drops.seed15.quantidade], [.35, [2, 12]]);
+  assert.deepEqual([drops.seed30.chance, drops.seed30.quantidade], [.2, [2, 6]]);
+  for (const d of Object.values(drops)) {
+    const c = chancesQuantidade(d);
+    assert.ok(Math.abs(c.reduce((s, [, p]) => s + p, 0) - 1) < 1e-9);
+    for (let i = 1; i < c.length; i++) assert.ok(c[i][1] < c[i - 1][1], 'cada unidade a mais é mais rara');
+    assert.equal(sortearQuantidade(d, () => 0), d.quantidade[0]);
+    assert.equal(sortearQuantidade(d, () => 0.999999), d.quantidade[1]);
+  }
+  assert.ok(chancesQuantidade(drops.seed15).at(-1)[1] < .005, '12 sementes: menos de 0,5% dos drops');
+  // Sem a semente de 15% comum dos mobs: a do abate vem só da linha em quantidade.
+  const { game, p, chefe, abrir } = pronto('media');
+  abrir();
+  game.random = () => 0;
+  const antes = p.inventory.seed15 ?? 0, antes30 = p.inventory.seed30 ?? 0;
+  game.hit(p, chefe(), 1e12, { ignorarEsquiva: true });
+  assert.equal((p.inventory.seed15 ?? 0) - antes, 2);
+  assert.equal((p.inventory.seed30 ?? 0) - antes30, 2);
+});
