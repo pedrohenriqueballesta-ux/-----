@@ -116,6 +116,10 @@ const PASSO_GRADE = 4;   // células da máscara por célula de busca (24 px da 
 // e travava (quina de casa na Vila, recorte de penhasco no Planalto). Sem caminho com folga, usa o raio do pé.
 const FOLGA_CAMINHO = 24;
 const cacheGrade = new Map();
+// Centro de uma célula da grade de rota: livre se os pés cabem ali (e fora da zona segura + margem, se a rota a evita).
+function centroDeRotaLivre(planet, area, x, y, raio, evitarZonaSegura) {
+  return pesLivres(planet, x, y, raio, area) && !(evitarZonaSegura && pontoNaZonaSegura(planet, area, x, y, raio));
+}
 function gradeBusca(planet, area, raio = 15, evitarZonaSegura = false) {
   const chave = planet + ':' + area + ':' + raio + ':' + evitarZonaSegura;
   if (cacheGrade.has(chave)) return cacheGrade.get(chave);
@@ -123,8 +127,7 @@ function gradeBusca(planet, area, raio = 15, evitarZonaSegura = false) {
   const cols = Math.floor(m.cols / PASSO_GRADE), rows = Math.floor(m.rows / PASSO_GRADE);
   const livre = new Uint8Array(cols * rows), cw = m.cellW * PASSO_GRADE, ch = m.cellH * PASSO_GRADE;
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++)
-    livre[y * cols + x] = pesLivres(planet, (x + 0.5) * cw, (y + 0.5) * ch, raio, area)
-      && !(evitarZonaSegura && pontoNaZonaSegura(planet, area, (x + .5) * cw, (y + .5) * ch, raio)) ? 1 : 0;
+    livre[y * cols + x] = centroDeRotaLivre(planet, area, (x + 0.5) * cw, (y + 0.5) * ch, raio, evitarZonaSegura) ? 1 : 0;
   const g = { planet, area, raio, evitarZonaSegura, cols, rows, cw, ch, livre, arestas: new Map() };
   cacheGrade.set(chave, g); return g;
 }
@@ -312,4 +315,40 @@ export function pontoAlcancavelDesde(planet, origem, ponto, area, alcance = 49) 
     if (Math.hypot(c.x - ponto.x, c.y - ponto.y) <= alcance) return true;
   }
   return false;
+}
+
+// ---- Diagnóstico de contato (camada do modo dev, 21/12/2026) ----
+// As mesmas regras de podeAndar, mas dizendo QUEM bloqueia: 'area' (fora da caixa ou da área da célula), 'mascara'
+// (imagem de mapas/contato), 'casa', 'decoracao' (árvore/pedra), 'cidade' (planta da Cidade do Oeste), 'obstaculo'
+// ou 'mundo' (fora do mapa). null = anda.
+export function motivoBloqueio(planet, x, y, area = null) {
+  if (!naArea(area, x, y)) return 'area';
+  if (OBSTACLES.some(o => o.planet === planet && Math.hypot(o.x - x, o.y - y) < o.r)) return 'obstaculo';
+  if (planet === 'terra') return andavelNaTerra(x, y) ? null : 'cidade';
+  const m = MASCARAS[planet];
+  if (!m) return null;
+  const cx = Math.floor(x / m.cellW), cy = Math.floor(y / m.cellH);
+  if (cx < 0 || cy < 0 || cx >= m.cols || cy >= m.rows) return 'mundo';
+  if (m.grade[cy * m.cols + cx] !== 1) return 'mascara';
+  if (casaBloqueia(planet, x, y)) return 'casa';
+  if (decoracaoBloqueia(planet, x, y)) return 'decoracao';
+  return null;
+}
+// Tamanho da célula de contato do planeta (a da imagem; na Cidade do Oeste, a da planta).
+export function celulaDeContato(planet) {
+  const m = MASCARAS[planet];
+  return m ? { cellW: m.cellW, cellH: m.cellH, cols: m.cols, rows: m.rows } : null;
+}
+// Grade de rota do Auto Hunt/clique: tamanho da célula e se o centro (cx, cy) dela está livre.
+export function celulaDeRota(planet) {
+  const m = MASCARAS[planet];
+  return m ? { cw: m.cellW * PASSO_GRADE, ch: m.cellH * PASSO_GRADE } : null;
+}
+export function celulaDeRotaLivre(planet, area, cx, cy, evitarZonaSegura = true) {
+  const c = celulaDeRota(planet);
+  if (!c) return true;
+  const x = (cx + 0.5) * c.cw, y = (cy + 0.5) * c.ch;
+  // Livre com folga (raio 24) ou só com o raio do pé (15): a busca tenta as duas, nessa ordem.
+  return centroDeRotaLivre(planet, area, x, y, FOLGA_CAMINHO, evitarZonaSegura) ? 'folga'
+    : centroDeRotaLivre(planet, area, x, y, 15, evitarZonaSegura) ? 'justa' : null;
 }

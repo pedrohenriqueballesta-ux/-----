@@ -68,6 +68,7 @@ import { instalarStatusPopout } from './stats-popout.mjs';
 import { DURACAO_FALA_LOCAL, desenharFalaLocal } from '../render/hud/fala-local.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
+import { desenharContato, legendaContato } from '../render/mapa/contato-dev.mjs';
 import { CAMERA, clampZoom, zoomFromWheel, cameraView, retanguloDoDesenho, worldFromPointer, advancePose, mobStrikeProgress, spriteFacing } from '../render/mapa/camera.mjs';
 // Especiais dos chefes da Floresta do Sudeste: folha 'Especial' durante o golpe e cor de cada projétil.
 const GOLPES_ESPECIAIS_FLORESTA = new Set(Object.values(ESPECIAIS_FLORESTA).map(e => e.golpe));
@@ -544,7 +545,9 @@ ajustarHudMinimapa();
 $('zoomOut').onclick = () => setZoom(zoom / 1.2);
 $('zoomIn').onclick = () => setZoom(zoom * 1.2);
 const toWorld = event => worldFromPointer(event.clientX, event.clientY, canvas.getBoundingClientRect(), camera);
-canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') pointerAim = toWorld(e); });
+let mouseMundo = null;   // camada de contato (dev): posição do mouse no mundo
+canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') pointerAim = mouseMundo = toWorld(e); });
+canvas.addEventListener('pointerleave', () => { mouseMundo = null; });
 canvas.addEventListener('pointerdown', e => {
   if (transicaoTeleport.ativa) return;
   if (!snapshot) return; canvas.focus(); const point = toWorld(e);
@@ -1460,6 +1463,8 @@ function frame(now) {
   for (const m of snapshot.mobs) if (m.telegraph?.supernovaTerceira) cargaSupernovaTerceira(m, m.telegraph, time);
   for (const m of snapshot.mobs) if (m.telegraph?.kind === 'bolaNegra') bolaNegra(m, m.telegraph, time);
   effects(time);
+  const contato = { planet: world.id, area: snapshot.area ?? null, camera, largura: width, altura: height, eu: self && position, mouse: mouseMundo };
+  desenharContato(ctx, contato);
   const guia = tutorial?.alvoMapa();
   ctx.restore();
   for (const [id, fala] of falasLocais) {
@@ -1474,6 +1479,7 @@ function frame(now) {
     const x = (pe.x - camera.x) * camera.scale, y = (pe.y - 120 - camera.y) * camera.scale;
     if (idade >= 0 && x >= 0 && x <= width && y >= 0 && y <= height) desenharFalaLocal(ctx, fala, x, y, width);
   }
+  legendaContato(ctx, contato);
   if (guia) {
     const x = (guia.x - camera.x) * camera.scale, y = (guia.y - camera.y) * camera.scale;
     const sx = Math.max(27, Math.min(width - 27, x)), sy = Math.max(90, Math.min(height - 135, y - 48));

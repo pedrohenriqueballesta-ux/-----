@@ -956,6 +956,12 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .criadores-abas button { flex: 1; }
 .criadores-abas button[aria-pressed="true"] { border-color: var(--ouro); color: #ffdc83; background: #3d3420; }
 .criadores-godmode { padding: 8px 20px 32px; overflow: auto; }
+.criadores-contato { display: grid; gap: 10px; padding: 8px 20px 24px; }
+.criadores-contato[hidden] { display: none; }
+.criadores-contato label { display: flex; align-items: center; gap: 8px; }
+.contato-legenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.contato-legenda li { display: flex; align-items: center; gap: 8px; }
+.contato-legenda i { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #ffffff55; }
 .criadores-conteudo:not([hidden]) { display: grid; gap: 12px; padding: 16px 20px 30px; overflow: auto; }
 .criadores-conteudo p, #criadoresModeracao h3, #criadoresObservacao h3 { margin: 0 0 8px; }
 #criadoresModeracao, #criadoresObservacao, .criadores-acoes { display: flex; gap: 8px; }

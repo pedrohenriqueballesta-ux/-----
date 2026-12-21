@@ -74,13 +74,13 @@ test('alpha libera God Mode para todos e mantém a moderação restrita aos cria
     const painel = (token, op = {}) => postTeste(url(app), 'hud', {aba:'criadores', ...op}, token);
     assert.equal((await painel(jogador.token)).res.status, 403);
     assert.equal((await painel(criador.token)).dados.ambiente, 'production');
-    assert.deepEqual(await permissoes(app, criador.token), {criador:true, ferramentasDev:true});
+    assert.deepEqual(await permissoes(app, criador.token), {criador:true, ferramentasDev:true, contato:false});
     await entrar(app, criador.token);
     assert.equal((await painel(criador.token, {operacao:'silenciar', personagem:'Jogador QA'})).dados.ok, true);
     for (const canal of ['local', 'global', 'trade']) {
       assert.equal((await postTeste(url(app), 'action', {type:'chat', texto:'Teste', canal}, jogador.token)).dados.ok, false);
     }
-    assert.deepEqual(await permissoes(app, jogador.token), {criador:false, ferramentasDev:true});
+    assert.deepEqual(await permissoes(app, jogador.token), {criador:false, ferramentasDev:true, contato:false});
     await app.close();
 
     app = await createGameServer(config);
@@ -95,7 +95,7 @@ test('alpha libera God Mode para todos e mantém a moderação restrita aos cria
     app = await createGameServer({ ...config, idsCriadores:'' });
     await entrar(app, criador.token);
     assert.equal((await painel(criador.token)).res.status, 403);
-    assert.deepEqual(await permissoes(app, criador.token), {criador:false, ferramentasDev:true});
+    assert.deepEqual(await permissoes(app, criador.token), {criador:false, ferramentasDev:true, contato:false});
     await app.close();
     app = null;
 
@@ -129,7 +129,7 @@ test('staging libera ferramentas só para os UUIDs autorizados e revoga ao reini
     assert.equal((await postTeste(url(app), 'action', {type:'godmode'}, criador.token)).dados.ok, true);
     assert.equal((await postTeste(url(app), 'action', {type:'godmodeLimparEfeitos'}, criador.token)).dados.ok, true);
     assert.equal(app.economiaPremium.pagamentos.habilitado, false);
-    assert.deepEqual(await permissoes(app, criador.token), {criador:true, ferramentasDev:true});
+    assert.deepEqual(await permissoes(app, criador.token), {criador:true, ferramentasDev:true, contato:false});
     await app.close();
 
     app = await createGameServer({ ...config, idsCriadores:'' });

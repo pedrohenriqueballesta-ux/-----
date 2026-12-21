@@ -111,7 +111,8 @@ export async function createGameServer({
   const snapshotJogador = (p, conta) => {
     sincronizarBosstiario(p);
     const estado = game.snapshot(p.id, economiaPremium.carteira(conta).saldo);
-    estado.permissoes = { criador: criador(conta.id), ferramentasDev: ferramentasDev(conta.id) };
+    // contato: camada e editor de contato dos mapas, só no jogo rodando local (o editor grava em mapas/contato).
+    estado.permissoes = { criador: criador(conta.id), ferramentasDev: ferramentasDev(conta.id), contato: devLocal };
     estado.bestiarioAcompanhado = fichaAcompanhada(p);
     if (p.observacaoCriador) estado.observacao = observacaoPublica(p, game);
     estado.eventos = {
