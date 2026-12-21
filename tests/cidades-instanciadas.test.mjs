@@ -104,3 +104,27 @@ test('encontro com as duas instâncias lotadas: os dois acabam juntos mesmo se a
   assert.equal(a.instanciaCidade, b.instanciaCidade); assert.equal(a.instanciaCidade, g.players.get('e0').instanciaCidade, 'a mais cheia com 2 vagas');
   assert.ok(tamanhos(g, 'namek|vila').every(n => n <= 150));
 });
+
+test('as salas individuais (Treino, Selo) não viram instância de cidade', async () => {
+  const { cidadeInstanciada } = await import('../public/shared/mundo/instancias.mjs');
+  const { idSalaTreino, idSalaSelo } = await import('../public/shared/nucleo/config.mjs');
+  assert.equal(cidadeInstanciada({ planet: 'sala-treino', area: idSalaTreino('p') }), false);
+  assert.equal(cidadeInstanciada({ planet: 'sala-treino', area: idSalaSelo('p') }), false);
+  assert.equal(cidadeInstanciada({ planet: 'namek', area: 'inicial' }), false, 'hunt');
+  for (const onde of ['terra', 'vila', 'vegeta-cidade', 'terra-hub']) { const l = lugar(onde); assert.equal(cidadeInstanciada({ planet: l.planet, area: l.area }), true, onde); }
+});
+
+test('Safe Trade na cidade: só com quem está na mesma instância; o encontro que muda de instância cancela a troca', () => {
+  const g = mundo();
+  for (let i = 0; i < 149; i++) jogador(g, 'c' + i);
+  const a = jogador(g, 'a'), b = jogador(g, 'b');                 // a fecha a instância 1; b abre a 2
+  assert.notEqual(a.instanciaCidade, b.instanciaCidade);
+  a.x = b.x = 500; a.y = b.y = 500; a.inventory['espada-z'] = 1;
+  assert.equal(g.action(a.id, { type: 'trocaOferecer', alvo: b.id, item: 'espada-z', quantidade: 1 }).ok, false, 'outra instância');
+  const c = g.players.get('c0'); c.x = a.x; c.y = a.y;
+  assert.equal(g.action(a.id, { type: 'trocaOferecer', alvo: c.id, item: 'espada-z', quantidade: 1 }).ok, true, 'mesma instância');
+  g.action(c.id, { type: 'pedirEncontro', nome: b.name }); g.action(b.id, { type: 'responderEncontro', de: c.id, aceitar: true });
+  assert.notEqual(c.instanciaCidade, a.instanciaCidade, 'c foi para a instância de b');
+  g.tick(0.05);
+  assert.equal(g.trocas.de(a), null, 'troca cancelada'); assert.equal(a.inventory['espada-z'], 1, 'nada saiu da mochila');
+});

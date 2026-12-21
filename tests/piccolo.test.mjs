@@ -15,7 +15,7 @@ test('Piccolo Base tem ataques comuns no nível 1, sem golpes de outras vocaçõ
   assert.equal(p.character, 'Piccolo');
   assert.equal(p.level, 1);
   assert.equal(p.forma, 'base');
-  assert.deepEqual(tecnicasDoPerfil(p.vocacao).filter(t=>!t.planejada).map(t=>t.id).sort(), ['skill:ki','skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin','skill:hellzoneGrenade','skill:lightGrenade','skill:heal','form:fusaoNail','form:fusaoKami','form:'+POTENCIAL_PICCOLO,'form:'+ORANGE_PICCOLO].sort());
+  assert.deepEqual(tecnicasDoPerfil(p.vocacao).filter(t=>!t.planejada).map(t=>t.id).sort(), ['skill:basic','skill:ki','skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin','skill:hellzoneGrenade','skill:lightGrenade','skill:heal','form:fusaoNail','form:fusaoKami','form:'+POTENCIAL_PICCOLO,'form:'+ORANGE_PICCOLO].sort());
   assert.equal(nivelDaTecnica(tecnicaPorId('skill:ki'),p.vocacao),1);
   assert.deepEqual(formasDaVocacao(p.vocacao).map(f=>[f.forma,f.nivel]), [['fusaoNail',100],['fusaoKami',300],[POTENCIAL_PICCOLO,500],[ORANGE_PICCOLO,900]]);
   assert.equal(p.barraTecnicas[4],'form:auto');

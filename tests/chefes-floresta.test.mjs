@@ -9,7 +9,7 @@ import { CHEFES_TESTE, TIPOS_CHEFE, TEMPO_CHEFE_RARO, CHEFE_RARO } from '../publ
 import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
 import { abrirHunts } from './_instancias.mjs';
 
-// Floresta do Sudeste (Pedro, 04/12/2026): Cyborg a cada 300 Tao Pai Pai (pessoal), Tenshinhan BOSS raro do mundo e
+// Floresta do Sudeste (Pedro, 04/12/2026): Cyborg a cada 2.500 Tao Pai Pai (pessoal), Tenshinhan BOSS raro do mundo e
 // Mestre Tsuru pessoal só depois de vencer os dois; vencido o Tsuru, é preciso vencer os dois de novo.
 const AREA = 'terra-floresta';
 const sincronizar = g => { g.proximaSincroniaSaga = 0; g.tick(.01); };
@@ -26,7 +26,7 @@ function abaterTaos(g, p, n) {
 }
 function vencer(g, p, m) { p.x = m.x; p.y = m.y; m.hp = Math.min(m.hp, m.maxHp); assert.equal(g.hit(p, m, 1e12), true); }
 
-test('a task da Floresta pede 300 Tao Pai Pai; os três chefes estão no God Mode e na lista de chefes', () => {
+test('a task da Floresta pede 2.500 Tao Pai Pai; os três chefes estão no God Mode e na lista de chefes', () => {
   const task = tasksHunt().find(t => t.area === AREA);
   assert.deepEqual([task.tipo, task.meta], ['taoPaiPai', TAOS_POR_CYBORG]);
   for (const tipo of ['taoCyborg', 'tenshinhanBoss', 'mestreTsuru']) {
@@ -39,21 +39,23 @@ test('a task da Floresta pede 300 Tao Pai Pai; os três chefes estão no God Mod
   assert.ok(t?.raro && t.area === AREA, 'Tenshinhan BOSS é o chefe raro da Floresta');
 });
 
-test('Tao Pai Pai Cyborg BOSS: aparece só para quem derrotou 300 Tao Pai Pai e volta a cada 300', () => {
+test('Tao Pai Pai Cyborg BOSS: aparece só para quem derrotou 2.500 Tao Pai Pai e volta a cada 2.500', () => {
   const { g, p, q } = cena();
+  assert.ok(g.action(p.id, { type:'aceitarTask', id:'task-terra-floresta' }).ok);
   abaterTaos(g, p, TAOS_POR_CYBORG - 1); sincronizar(g);
-  assert.equal(pessoal(g, p, 'taoCyborg'), undefined, 'antes dos 300 não aparece');
+  assert.equal(pessoal(g, p, 'taoCyborg'), undefined, 'antes dos 2.500 não aparece');
   abaterTaos(g, p, 1); sincronizar(g);
   const c = pessoal(g, p, 'taoCyborg'); assert.ok(c, 'apareceu'); assert.equal(c.name, 'Tao Pai Pai Cyborg BOSS');
   assert.ok(!g.snapshot(q.id).mobs.some(m => m.id === c.id), 'o outro jogador não vê');
-  abaterTaos(g, p, 5); assert.equal(p.chefesFloresta.taos, TAOS_POR_CYBORG, 'com o Cyborg esperando, não acumula');
+  abaterTaos(g, p, 5); assert.equal(p.missoes.tasksAtivas['task-terra-floresta'], TAOS_POR_CYBORG, 'com o Cyborg esperando, não acumula');
   vencer(g, p, c); assert.equal(p.chefesFloresta.cyborg, true); assert.equal(p.chefesFloresta.taos, 0);
   sincronizar(g); assert.equal(pessoal(g, p, 'taoCyborg'), undefined, 'some depois de vencido');
-  abaterTaos(g, p, TAOS_POR_CYBORG); sincronizar(g); assert.ok(pessoal(g, p, 'taoCyborg'), 'volta a cada 300');
+  abaterTaos(g, p, TAOS_POR_CYBORG); sincronizar(g); assert.ok(pessoal(g, p, 'taoCyborg'), 'volta a cada 2.500');
 });
 
 test('Mestre Tsuru BOSS: só depois de vencer o Cyborg e o Tenshinhan; vencido, os dois zeram', () => {
   const { g, p, q } = cena();
+  assert.ok(g.action(p.id, { type:'aceitarTask', id:'task-terra-floresta' }).ok);
   const tenshinhan = () => { const t = [...g.mobs.values()].find(m => m.type === 'tenshinhanBoss'); t.hp = t.maxHp; t.deadUntil = 0; return t; };
   vencer(g, p, tenshinhan()); assert.equal(p.chefesFloresta.tenshinhan, true);
   sincronizar(g); assert.equal(pessoal(g, p, 'mestreTsuru'), undefined, 'só o Tenshinhan não basta');
@@ -80,7 +82,8 @@ test('folhas próprias de toda a Floresta (5×4, no tamanho do PNG): 4 por mob c
   }
   globalThis.Image ??= class { complete = true; naturalWidth = 1024; };
   const { ARTE_PROVISORIA, GOLPE } = await import('../public/art/atlas.mjs');
-  assert.deepEqual(ARTE_PROVISORIA, {}, 'sem arte emprestada');
+  // Só o Rei Piccolo BOSS da Jarra Selada (19/12/2026) usa arte emprestada, até a folha dele chegar.
+  assert.deepEqual(ARTE_PROVISORIA, { reiPiccolo: 'piccoloDaimaoh' }, 'sem arte emprestada na Floresta');
   for (const tipo of ['taoCyborg', 'tenshinhanBoss', 'mestreTsuru']) assert.ok(GOLPE[tipo] && GOLPE[tipo + 'Ki'] && GOLPE[tipo + 'Especial'], tipo);
 });
 

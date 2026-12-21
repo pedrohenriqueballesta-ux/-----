@@ -176,8 +176,8 @@ body:has(#battlePassDialog[open]) .hud-menus [data-menu="battlepass"] {
   border-radius: 16px 16px 0 0;
 }
 .mochila.hud-tema > .mochila-topo { padding-left: calc(40 * var(--um)); padding-right: calc(8 * var(--um)); }
-.mochila.hud-tema .mochila-grade .slot, .mochila.hud-tema .slot-equip { background: #04172ed9; border-color: #2f78aa; }
-.mochila.hud-tema .slot[data-raridade-item]:not(.slot-destino) { border-color: var(--raridade-item); }
+.mochila.hud-tema .slot:not(.slot-destino) { background-color: #04172ed9; }
+.mochila.hud-tema .slot:not(.slot-destino):not(:hover) { border-color: #2f78aa; }
 .mochila.hud-tema .mochila-abas button.ativa { border-color: var(--db-hud-gold); background: var(--db-hud-button); }
 .auto-hunt-panel.hud-tema[open] { overflow: visible; }
 .auto-hunt-panel.hud-tema > .auto-hunt-head { padding-left: 42px; padding-right: 8px; }
@@ -217,6 +217,29 @@ body:has(#battlePassDialog[open]) .hud-menus [data-menu="battlepass"] {
 :is(.hud-funcional:not([data-hud-view="missoes"]) .hud-funcional-corpo, .premium-corpo, #shopDialog .shop-scroll-content, .criadores-godmode .godmode-panel, .auto-hunt-body) button:not(.condecoracao-arte):hover:not(:disabled):not(.passe-ver):not(.auto) { background: var(--db-hud-button-hover); border-color: var(--db-hud-gold); }
 :is(.hud-funcional:not([data-hud-view="missoes"]) .hud-funcional-corpo, .premium-corpo, #shopDialog .shop-scroll-content, .criadores-godmode .godmode-panel, .auto-hunt-body) button:not(.condecoracao-arte):disabled { background: linear-gradient(#647486, #3c4d60); border-color: #344b5e; color: #d5e0e8; opacity: .58; }
 .premium-corpo .passe-ver, .premium-corpo .passe-recompensa .passe-ver { background: transparent; border: 0; }
+.prey-painel button, .hud-godmode-toggle {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid #427da9;
+  border-radius: 7px;
+  background: #123958;
+  color: var(--db-hud-text);
+}
+.prey-painel button:hover:not(:disabled), .hud-godmode-toggle:hover:not(:disabled) {
+  border-color: var(--db-hud-gold);
+  background: #195480;
+}
+.prey-painel button:focus-visible, .hud-godmode-toggle:focus-visible {
+  outline: 2px solid var(--db-hud-gold-soft);
+  outline-offset: 2px;
+}
+.prey-painel button:disabled, .hud-godmode-toggle:disabled {
+  border-color: #3b5872;
+  background: #14283a;
+  color: #a9bfd4;
+  cursor: not-allowed;
+}
+.hud-godmode-toggle { color: var(--ouro-claro); }
 progress { accent-color: #05bfed; }
 :is(.premium-janela, .auto-hunt-panel, .worlds-dialog) progress { height: 13px; border: 1px solid #092237; border-radius: 999px; overflow: hidden; background: #22262d; }
 :is(.premium-janela, .auto-hunt-panel, .worlds-dialog) progress::-webkit-progress-bar { background: #22262d; border-radius: 999px; }
@@ -307,6 +330,8 @@ progress { accent-color: #05bfed; }
 .perfil-tecnicas-acoes > .hud-nota { margin: 0; }
 .perfil-painel[hidden]{display:none!important}.perfil-tecnicas-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:10px}
 .perfil-tecnica{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:4px 10px;padding:10px;border:1px solid #286f9d;border-radius:10px;background:var(--db-hud-card)}
+.perfil-tecnica-treinar{grid-column:1/-1;justify-self:start}
+.perfil-tecnica-treinar[hidden]{display:none}
 .perfil-tecnica>.tecnica-icone,.perfil-tecnica>.perfil-tecnica-icone{width:54px;height:54px;box-sizing:border-box;border:1px solid #48c7ff;border-radius:7px}.perfil-tecnica>.perfil-tecnica-icone{display:block;object-fit:contain;background:#061a33}.perfil-tecnica>div{min-width:0;display:grid;gap:3px}.perfil-tecnica strong{color:#fff}.perfil-tecnica small{color:var(--db-hud-muted);line-height:1.3}.perfil-tecnica select{grid-column:1/-1;width:100%;min-width:0}.perfil-tecnica.bloqueada{opacity:.65}.perfil-tecnica:not(.bloqueada){cursor:grab}.perfil-tecnica:not(.bloqueada):active{cursor:grabbing}
 
 /* Mantém o estado selecionado visível também durante o hover. */

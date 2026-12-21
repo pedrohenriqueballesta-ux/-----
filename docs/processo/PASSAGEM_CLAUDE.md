@@ -1,5 +1,118 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Saga do Cell repetível e loot do Cell 10 pontos menor — 20/12/2026
+
+Pedido de 20/12/2026: a Saga do Cell só podia ser feita uma vez. Agora repete "como a dos Androides", mas pedindo outro
+Bilhete de Ouro e refazendo tudo do começo. Decisões do usuário: recompensas das etapas **só na primeira vez**; Ilha da
+Arena **liberada para sempre** depois da primeira vez que o jogador chega nela; loot do Cell **10 pontos menor** em cada
+peça, nos dois chefes.
+
+- saga-cell.mjs: ao resgatar a etapa 5, `concluidas++` e `etapa = 0` (volta a pedir o bilhete). `ilhaLiberada` grava
+  `s.ilhaLiberada` ao chegar na etapa 3 e a função exportada `ilhaLiberada(p)` olha a etapa ou a marca (portal da Ilha
+  em game.mjs e task de hunt usam ela). Com `concluidas > 0`, `listarSagaCell` manda `recompensa: {}` e `repetivel`,
+  e a etapa 1 explica a repetição. Save antigo com a saga fechada (etapa 5) vira etapa 0, `concluidas: 1` e Ilha liberada.
+- missoes.mjs: sem recompensa, o aviso é "Etapa concluída: …" em vez de "Recompensa recebida: …".
+- missoes-hud.mjs: sem recompensa, o botão é "Concluir etapa" ("Concluir" fora de saga) e a etapa feita mostra
+  "Concluída" em vez de "Recompensa resgatada" (vale também para a task repetida do C17 Infernal). Conferido no navegador.
+- progresso-bestiario.mjs: `abatesDeChefeUnico` soma `concluidas` nos abates dos Cell (Bosstiário).
+- catalogo-itens.mjs (provisório, −10 pontos): Semiperfeito Botas 17 → 7%, Calça 22 → 12%; Perfeito Armadura 29 → 19%,
+  Botas 26 → 16%, Calça 32 → 22%, Capacete 30 → 20%.
+- Contas (simulador, equipado): uma saga ~54 h (Goku), ~57 h (Vegeta), ~59 h (Boo); ~40 h são o bilhete (C20 incomum
+  5%/h × 50%). Por saga: Botas 27,3%, Calça 39,6%, Capacete 20%, Armadura 19%. Conjunto completo: média ~8,3 sagas
+  (~19 dias a 24 h/dia), mediana 7 (~16 dias), 90% em até 15 (~34 dias). Antes: média ~5,2 sagas (~12 dias).
+- Meta de Cell Jr. da etapa 2: 1.000 → 2.000 (pedido de 20/12/2026; provisório). O tempo da saga quase não muda: os
+  abates saem juntos e o gargalo segue o Cell Imperfeito (1.200 em ~7,7 h Goku, ~10 h Vegeta, ~10,5 h Boo); 2.000 Cell Jr.
+  levam ~5 h, ~5,4 h e ~7,8 h.
+- Testes em tests/saga-cell.test.mjs (repetição sem recompensa, save antigo, tabela de loot).
+
+## Cartão da Saga dos Androides: caminho até o Super C17 — 20/12/2026
+
+Pedido de 20/12/2026: o cartão da task só explicava o C17 Infernal. Agora `listarSagaAndroides` manda `caminho`
+(saga-androides.mjs, `caminhoSuperC17`) e o painel de Missões (missoes-hud.mjs, `caminho`) mostra o bloco "Como enfrentar
+o Super C17": os 4 passos (androides, C17 Infernal com o fragmento, forja no Dr. Brief, Sala Infernal), a barra
+"Fragmentos do Inferno X / 5" com o que está na mochila, as Passagens na mochila e uma nota (recompensa só na 1ª vez,
+task repetível, Super C17 no sorteio lendário; depois do resgate, quantas vezes venceu o C17 Infernal). Os números
+vêm de `PASSAGEM_INFERNAL`. A descrição da task voltou a ser só a base (o texto extra foi para a nota).
+
+## Núcleo da Forja 3% em todos os chefes e fendas no Hunt Analyzer — 20/12/2026
+
+- **Núcleo da Forja**: decisão do usuário, 3% padrão para todos os chefes. O Rei Piccolo BOSS (era 25%) e o Super C17
+  (era 25% desde o PR #223) voltaram para `FORJA.chanceNucleoChefe`; `JARRA_SELADA.chanceNucleo` e
+  `PASSAGEM_INFERNAL.chanceNucleo` saíram. A Poção de XP +10% (2%) do Super C17 continua.
+- **Hunt Analyzer**: conta as Fendas Dimensionais que o personagem entrou na sessão (ver docs/sistemas/FENDA_DIMENSIONAL.md).
+  Linha "Fendas" no painel pequeno (index.html, `data-hunt="fendas"`) e "Fendas Dimensionais" no Resumo, com a divisão
+  por tipo. Conferido no navegador (4 fendas: 2 normais, 1 influenciada, 1 com Guardião).
+- **Correção do Fragmento do Inferno**: o C17 Infernal invocado pelo God Mode (`teste`) não derrubava o fragmento (0%),
+  embora derrubasse os outros itens. Agora derruba como o da task (medido: ~50% em 2.000 abates de cada jeito). Nenhum
+  dos outros 51 tipos de monstro derruba o fragmento (teste com todo drop forçado).
+
+## Drops do Super C17 e Prey Card fora do Rei Piccolo — 20/12/2026
+
+Revisão pedida depois da saga do Super C17 (a Passagem custa ~7 dias de caça e a luta devolvia pouco). Decisões do
+usuário: o **Prey Card sai do Rei Piccolo BOSS** (só recompensa diária e Store); o **Núcleo da Forja** do Super C17
+sobe para **25%** (voltou a 3% no mesmo dia, ver acima); entra a **Poção de XP +10% com 2%** no Super C17.
+Valem para todo Super C17 (o da passagem e o lendário da hunt) e passam pelos bônus de loot, como os outros drops.
+
+- Config em `PASSAGEM_INFERNAL.chanceNucleo` e `PASSAGEM_INFERNAL.pocaoXp`; a poção entra em `DROPS_EM_QUANTIDADE`
+  (catalogo-itens.mjs), que agora acha o nome também em `ITENS_PREMIUM`. `JARRA_SELADA.chancePreyCard` saiu.
+- Sem mudança: Luvas do Super C17 5%, Armadura do Androide 17 5,4% e Cristal Vermelho 100%.
+
+## Saga do Super C17: Passagem Infernal e task do C17 Infernal repetível — 20/12/2026
+
+Pedido de 20/12/2026, no estilo da Jarra Selada do Rei Piccolo. Decisões do usuário: o Super C17 fica **nos dois
+lugares** (sorteio lendário da hunt e Passagem); a task repete com **recompensa só na 1ª vez**; a passagem é forjada
+no **Dr. Brief com zeni**; o Super C17 da passagem tem **a força dele** (a da hunt das Montanhas Nevadas, Nv. 830).
+
+- **Drop**: o C17 Infernal pessoal (também o de teste do God Mode, desde a correção de 20/12/2026) derruba Fragmento do Inferno em **50% exatos**, sem
+  bônus de loot (game.mjs, no abate, logo depois do Fragmento de Selo). O Bestiário do C17 Infernal mostra o drop.
+- **Forja**: `forjarPassagem` (shared/sistemas/passagem-infernal.mjs), espelho do `selarJarra`: 5 fragmentos +
+  10.000 Z (PROVISÓRIO) por passagem, 1 a 10 por vez; rota `aba: 'passagem'` no server.mjs. Na tela do Dr. Brief a
+  seção fica embaixo da Jarra Selada, na aba Selos.
+- **Sala Infernal**: `SALA_INFERNAL`/`idSalaInfernal` em config.mjs, cópia da Sala do Selo com outro nome e cor.
+  `areaDaSalaSelo` vale para as duas salas, então portal, instâncias e zona segura seguem iguais. Em game.mjs a sala
+  é genérica: `p.salaSelo.tipo` (`jarra` | `infernal`) escolhe textos e tempos (`SALAS_DE_CHEFE`); o mob tem
+  `infernal: true` (o do Rei Piccolo segue com `jarra: true`; `mobDeSalaDeChefe` cobre os dois). Ação nova
+  `usarPassagem` ("Usar passagem" no menu da mochila, clique direito), bloqueada na Sala de Treino; salva o
+  personagem, como `abrirJarra`.
+- **Contagem**: o Super C17 da sala conta em `superVencidos` e na ficha `terra-neve:superC17` (`chaveBestiario`
+  manda todo Super C17 para essa ficha).
+- **Task repetível** (saga-androides.mjs): campos novos `repetindo` e `infernalVencidos`. Depois do resgate a task
+  fica `disponivel` com `recompensa: {}`; aceitar zera as contagens; vencer o C17 Infernal numa repetição soma
+  `infernalVencidos`, desfaz o aceite e zera as contagens (nunca fica `concluida`, então não há 2ª recompensa).
+  Saves de quem já tinha resgatado (aceita para sempre) voltam com a task disponível, sem C17 Infernal sozinho.
+- **Balanceamento aprovado em 20/12/2026** (o usuário achou bons os números; mantidos 50% de fragmento, 5% da
+  Armadura do C17 Infernal e 5% das Luvas do Super C17). Referência com `ferramentas/simular_economia_hunts.mjs`
+  (Auto Hunt, nível 760, equipamento de referência, caça 24 h por dia): 222 a 294 androides por hora, ou seja,
+  17 a 22,5 h por repetição de 5.000. Médias: 1ª Passagem ~7 a 9,4 dias (10 repetições; só 62% a têm na 10ª);
+  Armadura do C17 Infernal ~14 a 18,7 dias (20 repetições); Luvas do Super C17 ~94 a 112 dias somando a Passagem
+  (1 Super C17 a cada 10 repetições) e o sorteio lendário da hunt (0,3% por hora). Antes só pelo sorteio: ~278 dias.
+  Bônus de loot e equipamento melhor encurtam esses tempos.
+- **Arte**: ícones PROVISÓRIOS gerados por recolor (fragmento-selo → fragmento-inferno, bilhete-laboratorio →
+  passagem-infernal). Falta a arte do Pedro.
+- Testes: tests/passagem-infernal.test.mjs; conferido no navegador (forja, menu da mochila, Sala Infernal, portal
+  de desistir, volta após vencer e cartão da task repetível).
+
+## Extensor de mochila consumível e aba Consumíveis do Auto Hunt — 20/12/2026
+
+Pedido de 20/12/2026. O **extensor de mochila** (+10% e +20%) deixou de ser equipamento: agora é usado pela mochila
+(clique ou atalho), some e dá o bônus de capacidade por **8 horas online** (valores iguais aos de antes). Um extensor
+ativo por vez (decisão: igual à poção de XP, o segundo é recusado). Ao expirar, a capacidade que ele dava fica retida
+até o jogador liberar peso (`capacidadeRetida`, regra antiga). Estado novo: `bonusPremium.extensor = {id, segundos}`.
+
+- **Conversão de saves**: o extensor equipado vira efeito ativo com o tempo que restava; o formato mais antigo
+  (`bonusPremium.capacidade`) vira efeito inteiro. A conversão lê o save original, porque o filtro de encaixes
+  descartaria o item. Extensores guardados na mochila seguem como itens (os parcialmente usados voltam inteiros).
+- **Aba Consumíveis** no Auto Hunt, ao lado de Combo e Buff: poção de XP e extensor automáticos (o jogador escolhe
+  qual; a lista mostra só o que há na mochila) e a comida automática, que saiu de Recuperação. O Auto Hunt renova o
+  item escolhido quando o efeito acaba, e só gasta conectado, vivo, dentro de uma hunt, fora do God Mode e com a
+  opção marcada (começa desligada). Verificar, descontar 1 e ativar acontecem no mesmo passo do servidor.
+- **Comida escolhida**: a janela lista as comidas da mochila e "Automática". A escolhida é comida com 90% de HP ou
+  70% de Ki (ou menos), como antes; se acabar, a ordem automática assume e o jogo avisa uma vez (decisão).
+- Ações: `toggle` aceita `autoPocaoXp`/`autoExtensor`; `escolherConsumivelAuto` {campo: pocaoXp|extensor|comida,
+  item|null}. Persistem no save. Snapshot: `extensorAtivo`, `pocaoXpAtiva` (com `pausada`) e as escolhas.
+- Testes: `tests/consumiveis-auto-hunt.test.mjs` (uso único, um por vez, nenhum gasto fora das condições, manual +
+  automático no mesmo instante, validação, save, comida) e `tests/bonus-premium.test.mjs` (conversão de saves).
+
 ## Floresta do Sudeste: Tao Pai Pai, Tenshinhan, Chaos e três chefes — 04/12/2026
 
 Decisão do Pedro. A Floresta do Sudeste (Terra) passa a ter só **Tao Pai Pai, Chaos e Tenshinhan** (5 / 4 / 3, nessa
@@ -350,7 +463,7 @@ Não há versão posterior conhecida desta implementação. Trabalho externo nã
 
 **Primeiro dia:** conteúdo/endgame, ritmo, metas, sessões diárias, eventos, recompensas de login e retenção diária **não definidos**.
 
-**Offline:** não há ganho offline implementado. Ao perder a última conexão SSE, a caça é desligada e a entrada de movimento zerada; `connected=false` impede atualização do jogador. No save os timers são timestamps absolutos: comida e recargas podem ter expirado ao voltar. Portanto não há simulação de caça offline nem crédito retroativo de XP, mas duração de buff não é uma reserva de 300 segundos de tempo conectado. Comportamento definitivo desses timers offline **não definido**.
+**Offline:** não há ganho offline implementado. Ao perder a última conexão (WebSocket ou SSE), a entrada de movimento é zerada na hora, mas o personagem continua no mundo, com a caça automática ligada, por `TOLERANCIA_RECONEXAO_MS` (`server.mjs`; **3 minutos, valor provisório**, pedido de 20/12/2026). Se o cliente reconectar nesse prazo, nada muda; se não, a sessão congela: a caça é desligada e `connected=false` impede atualização do jogador. Sair, voltar à seleção, trocar de personagem e entrar em outro lugar congelam na hora, sem tolerância. Antes a queda congelava imediatamente e a reconexão automática do cliente (1,2 s depois) era recusada. No save os timers são timestamps absolutos: comida e recargas podem ter expirado ao voltar. Portanto não há simulação de caça offline nem crédito retroativo de XP, mas duração de buff não é uma reserva de 300 segundos de tempo conectado. Comportamento definitivo desses timers offline **não definido**.
 
 ## 6. Sistemas
 
@@ -816,7 +929,17 @@ Atualizar: salvar → parar servidor → copiar pasta `data` real para backup �
 
 Não foi relatado outro bug de gameplay reproduzido após o reenvio. Ausência de falha nos testes não significa inexistência de bugs.
 
-### Kamehameha do Cell com a arte do Goku — 01/12/2026
+### Kamehameha do Cell com a arte do Galick Gun — 18/12/2026
+
+- **DECIDIDO (Pedro):** substitui a decisão de 01/12/2026 abaixo. A folha do Kamehameha do Goku "quebrava" no Cell
+  (o raio encolhido e a explosão saindo depois do raio). O Kamehameha do Cell Perfeito passa a usar a arte do **Galick Gun
+  do Vegeta**: carga no aviso, raio das mãos até o alvo (cresce em 0,4 s, segura e se desfaz) e o impacto (explosão e
+  fumaça), tudo com a versão 5 da folha e os mesmos tempos do Vegeta (`desenharGalick` / `desenharImpactoGalick`).
+  Continua se chamando Kamehameha; o servidor não mudou. As mãos medidas (`MAOS_CELL`) continuam valendo.
+- O tiro de Ki comum do Cell Perfeito sai da mão na direção do disparo (`desvioTiroMob`, `MAO_TIRO_MOB`) e vai até o alvo.
+- **VERIFICADO:** luta real no navegador (cópia separada, God Mode) com o raio roxo saindo das mãos e o impacto no Dev.
+
+### Kamehameha do Cell com a arte do Goku — 01/12/2026 (substituída em 18/12/2026)
 
 - Ramo `fix/kamehameha-do-cell`, a partir da main #155.
 - **DECIDIDO (Pedro):** o Kamehameha do Cell Perfeito usa **a mesma folha e a mesma animação do Kamehameha do Goku**,
@@ -1115,8 +1238,8 @@ sorteio por hora de caça; 3) cidades em instâncias de até 150 com aba de chat
 Decisão do Pedro. O chefe de task (sagas) não muda. Código em `public/shared/sistemas/sorteio-chefes.mjs` e
 `Game.sorteioDeChefes(dt)` (chamado no tick, depois de `sincronizarInstancias`).
 
-- Categorias e chances por sorteio: Comum 15% (Neva, Porunga BOSS, Máquina do Pilaf) · Incomum 5% (nenhum hoje) ·
-  Raro 1,5% (C20, Tenshinhan BOSS, Oozaru Dourado) · Lendário 0,3% (Freeza 3ª Forma, Freeza BOSS).
+- Categorias e chances por sorteio: Frequente 30% (Máquina do Pilaf) · Comum 15% (Tenshinhan BOSS, desde 17/12/2026; Neva e Porunga BOSS viraram chefes de task em 15/12/2026) ·
+  Incomum 5% (C20, desde 17/12/2026) · Raro 1,5% (Oozaru Dourado) · Lendário 0,3% (Freeza 3ª Forma, Freeza BOSS).
 - Relógio de caça (`p.relogioCaca`, salvo no personagem): total do jogador; anda em hunt com chefe por tempo ou na
   cidade, só até 10 min depois do último mob morto (`p.ultimoAbate`, não salvo). Em hunt sem chefe por tempo não anda.
 - Cada hora fechada vira um sorteio (`pendentes`). Ele é usado na hunt com chefe livre em que o jogador está; na
@@ -1130,10 +1253,41 @@ Decisão do Pedro. O chefe de task (sagas) não muda. Código em `public/shared/
 - `TEMPO_CHEFE_RARO` / `renasceEm` não valem mais para os chefes das hunts (ficam para chefe raro fora de hunt).
 - Testes: `tests/sorteio-chefes.test.mjs`.
 
+## Treino de atributos na aba Treinamento — 15/12/2026
+
+Pedido de 15/12/2026, com os valores aprovados no mesmo pedido. Os **números são PROVISÓRIOS** de equilíbrio (ainda não
+medidos em caça). Mesmos pontos do Bestiário, custo (1 ponto por rank) e limite (5) das melhorias de técnicas.
+
+| Atributo | Por rank | 5/5 | Aplica sobre |
+|---|---|---|---|
+| Vida máxima | +2% | +10% | vida da vocação (arredondada) |
+| Ki máximo | +2% | +10% | Ki da vocação (arredondado) |
+| Defesa | +2% | +10% | defesa da vocação; a dos equipamentos soma depois, sem bônus |
+| Capacidade de carga | +2% | +10% | soma ao % do extensor (extensor 20% + treino 10% = +30%), não multiplica |
+| Velocidade a pé | +5 | +25 unidades | só a pé; Nimbus 440, Nimbus VIP 550 e God Mode seguem fixos |
+
+- Valores: `TREINAMENTO.atributos` em `public/shared/tecnicas/treinamento-config.mjs`; `bonusAtributosTreino(treino)`.
+- Cálculo: `statsFor(level, vocacao, equipamentos, bonusCapacidade, treinamento)` sempre recalcula do zero (nunca soma
+  sobre `p.stats`), então não acumula. Todo recálculo do personagem passa `p.treinamento`: criação/restauração, subir
+  de nível, morte com perda de nível, equipamento (`atualizarAtributosEquipamento`), capacidade (`atualizarCapacidade`
+  e extensor), God Mode. `statsFor` sem treino (Poder de Combate público, previews) não muda.
+- Save: ranks em `treinamento.ranks` com chave `atributo:<id>` (`vida`, `kiMaximo`, `defesa`, `capacidade`,
+  `velocidade`); `restaurarTreinamento` descarta rank fora de 1–5 e id desconhecido. Saves antigos: rank 0, atributos
+  iguais.
+- Servidor: `alterarTreinamento` aceita `tecnica:'atributos'` em `comprar` e `resetarTecnica` (este e o reset geral só
+  na zona segura, como nas técnicas) e chama `recalcularAtributos(p)` depois de qualquer mudança. Comprar não cura
+  (vida/Ki atuais ficam; decidido no pedido); redistribuir limita ao novo máximo. Devolver ranks de capacidade com a
+  mochila acima do novo limite retém o limite atual, como quando o extensor expira.
+- HUD: grupo "Atributos do personagem" no topo da aba, com bônus atual → próximo, efeito por rank, total em 5/5, custo
+  e o valor real calculado pelo servidor; filtro "Atributos do personagem" no Tipo de melhoria. Perfil: linha
+  "Treinamento: …" e a linha "Equipamentos" continua só com a defesa dos itens.
+- Testes: `tests/treinamento-atributos.test.mjs`.
+
 ## Cidades em instâncias de até 150 (etapa 3 de 3) — 10/12/2026
 
-Decisão do Pedro. Terra, Vila Namekiana, Cidade dos Saiyajins e Clareira do Centro (todo lugar que não é hunt) viram
-instâncias compartilhadas de até 150 jogadores (`INSTANCIA_CIDADE` em `public/shared/mundo/instancias.mjs`).
+Decisão do Pedro. Terra, Vila Namekiana, Cidade dos Saiyajins e Clareira do Centro viram instâncias compartilhadas de
+até 150 jogadores (`INSTANCIA_CIDADE` e `cidadeInstanciada` em `public/shared/mundo/instancias.mjs`: a Terra e as áreas
+seguras do mapa; as salas individuais — Treino, Selo, Infernal — ficam de fora).
 
 - Cada chegada (`levar`) vai para a instância mais cheia com vaga; se nenhuma tem, abre uma nova. Não guarda a de antes.
   O número da instância não aparece para o jogador.
@@ -1146,4 +1300,7 @@ instâncias compartilhadas de até 150 jogadores (`INSTANCIA_CIDADE` em `public/
   (`self.pedidosEncontro` no snapshot; aviso com Aceitar/Recusar). Aceito: vai para a instância de quem pediu se couber,
   senão a de quem aceitou, senão a mais cheia com 2 vagas. Pedido por: clicar no nome no chat, botão Encontrar na lista
   da guilda, ou `/encontrar Nome` no chat.
+- Safe Trade: na cidade, a troca também exige a mesma instância (`mesmoLugar` de `sistemas/troca.mjs` compara
+  `instanciaCidade`); mudar de instância por um encontro cancela a troca. Nas hunts nada muda.
+- Tolerância de reconexão (3 min): durante ela o jogador segue conectado e não perde a vaga na instância.
 - Testes: `tests/cidades-instanciadas.test.mjs`.

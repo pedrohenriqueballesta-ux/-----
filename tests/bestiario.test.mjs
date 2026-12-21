@@ -1,14 +1,17 @@
-import {criarSessaoTeste} from './auth-helper.mjs';
+import {criarSessaoTeste, postTeste, reentrarSessaoTeste} from './auth-helper.mjs';
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
-import { CHEFES_PESSOAIS_BESTIARIO } from '../public/shared/sistemas/progresso-bestiario.mjs';
+import { CHEFES_PESSOAIS_BESTIARIO, registrarAbateBestiario } from '../public/shared/sistemas/progresso-bestiario.mjs';
 import { bestiarioDoPersonagem, criarBestiario } from '../public/shared/sistemas/bestiario.mjs';
 import { mobStats, janelaRenascimento } from '../public/shared/nucleo/enemies.mjs';
 import { areaPorId, lugar } from '../public/shared/nucleo/config.mjs';
-import { RECOMPENSAS_MOBS, faixaZeniMob, fracaoCristalAzul } from '../public/shared/sistemas/recompensas-mobs.mjs';
+import { RECOMPENSAS_MOBS, TIPOS_CHEFE, faixaZeniMob, fracaoCristalAzul } from '../public/shared/sistemas/recompensas-mobs.mjs';
+import { huntInstanciada } from '../public/shared/mundo/instancias.mjs';
 import { createGameServer } from '../server.mjs';
+import { fichasMaisPertoDoPonto, textoAcompanhamentoBestiario } from '../public/render/hud/bestiario.mjs';
+import { marcosDaEspecie } from '../public/shared/tecnicas/treinamento.mjs';
 import { CATEGORIA_DO_CHEFE, CATEGORIAS_CHEFE } from '../public/shared/sistemas/sorteio-chefes.mjs';
 import { abrirHunts } from './_instancias.mjs';
 
@@ -16,7 +19,9 @@ test('catálogo cobre todas as espécies/locais do mundo, inclusive chefes ainda
   const g=abrirHunts(new Game()),catalogo=criarBestiario(g.mobs.values());
   const especies=new Set([...g.mobs.values()].map(m=>m.area+':'+m.type));
   assert.deepEqual(new Set(catalogo.map(m=>m.id)),especies);
-  assert.equal(catalogo.length,47); // Freeza 3ª Forma na Cratera de Nail (09/12/2026). Floresta do Sudeste (04/12/2026): Zarbon sai; Chaos, Tenshinhan e Tenshinhan BOSS entram. Três fichas novas da Cratera de Nail (Pedro, 09/11); Pássaro e Inseto provisórios no Descampado da Terra (22/11).
+  // 47: o Yamcha comum saiu do Vale da Cachoeira; a ficha do chefe de task (yamchaBoss) vem de CHEFES_PESSOAIS_BESTIARIO.
+  assert.equal(catalogo.length,47);
+  assert.ok(!catalogo.some(m=>m.tipo==='yamcha'),'Yamcha só como chefe de task');
   assert.ok(!catalogo.some(m=>m.tipo==='oozaruSuper'),'espécie reservada não aparece como encontrada no mundo');
   for(const m of catalogo){
     const stats=mobStats(m.tipo,m.area);assert.equal(m.hp,stats.hp);assert.equal(m.ataque,stats.attack);assert.equal(m.defesa,stats.defesa);assert.equal(m.xp,stats.xp);
@@ -25,6 +30,7 @@ test('catálogo cobre todas as espécies/locais do mundo, inclusive chefes ainda
     const respawn = janelaRenascimento(m.tipo, m.area);
     // Chefe por tempo: aparece por sorteio da hora de caça, sem tempo de renascimento.
     if (CATEGORIA_DO_CHEFE[m.tipo]) { assert.equal(m.renascimento,null); assert.equal(m.aparecimento.chance,CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[m.tipo]].chance); }
+    else if (m.chefeDeTask) assert.equal(m.renascimento,null);
     else assert.deepEqual(m.renascimento,[respawn.minimo,respawn.maximo]);
   }
   const freeza=catalogo.find(m=>m.tipo==='freezaBoss');assert.ok(freeza.raro);assert.match(freeza.observacoes.join(' '),/40%/);
@@ -41,7 +47,11 @@ test('drops e Zeni do catálogo mostram recompensas e chances do servidor', () =
   for(const m of catalogo){
     assert.deepEqual(m.zeni,faixaZeniMob(m.nivel,m.raro));
     assert.deepEqual(m.drops.slice(0,2).map(d=>d.item),['cristal-azul','seed15']);
-    assert.deepEqual(m.drops.slice(2),dropsEspecificos(m.tipo));
+    // Jarra Selada (19/12/2026): o Fragmento de Selo vem logo depois, em todo mob comum de hunt.
+    const fragmento = m.drops[2]?.item === 'fragmento-selo' ? 1 : 0;
+    assert.equal(fragmento, Number(!m.raro && !TIPOS_CHEFE.has(m.tipo) && huntInstanciada(m.area)), m.id);
+    if (fragmento) assert.equal(m.drops[2].chance, .01);
+    assert.deepEqual(m.drops.slice(2 + fragmento),dropsEspecificos(m.tipo));
     assert.equal(m.drops[0].fracaoLoot,fracaoCristalAzul(m.tipo));
     assert.equal(m.drops.filter(d => d.item === 'cristal-azul').length,1);
     assert.equal(m.drops[1].chance,.008);
@@ -92,8 +102,11 @@ test('API oculta atributos e chances até os abates exigidos e separa personagen
       const resposta = await fetch(base + '/api/bestiario', { headers: headers(token) });
       assert.equal(resposta.status, 200);
       assert.equal(resposta.headers.get('cache-control'), 'no-store');
-      const { inimigos, revisao } = await resposta.json();
-      assert.equal(inimigos.length, catalogo.length);
+      const { inimigos, chefes, revisao } = await resposta.json();
+      assert.deepEqual(inimigos.map(m => m.id), catalogo.filter(m => !m.chefe).map(m => m.id));
+      // O Rei Piccolo da Jarra Selada entra à parte, com a força do nível de quem consulta (tests/bosstiario.test.mjs).
+      assert.deepEqual(chefes.map(m => m.id).filter(id => id !== 'jarra-selada:reiPiccolo'), catalogo.filter(m => m.chefe).map(m => m.id));
+      assert.equal(chefes.filter(m => m.id === 'jarra-selada:reiPiccolo').length, 1);
       for (const m of inimigos) {
         assert.ok(!('x' in m) && !('y' in m) && !('inventory' in m));
       }
@@ -101,7 +114,7 @@ test('API oculta atributos e chances até os abates exigidos e separa personagen
     }
     const { ficha: bloqueada } = await carregar();
     assert.deepEqual(Object.keys(bloqueada).sort(), [
-      'abates', 'abatesParaDrops', 'id', 'local', 'nome', 'nomePlaneta', 'planeta', 'recomendado', 'tipo'
+      'abates', 'abatesParaDrops', 'id', 'local', 'nome', 'nomePlaneta', 'planeta', 'progresso', 'recomendado', 'tipo'
     ]);
     assert.equal(bloqueada.abates, 0);
     assert.equal(bloqueada.abatesParaDrops, 50);
@@ -175,4 +188,55 @@ test('subchefes revelam a ficha completa no primeiro abate', () => {
   assert.equal(revelada.abates, 1);
   assert.equal(revelada.hp, mob.maxHp);
   assert.deepEqual(revelada.drops, catalogo[0].drops);
+});
+
+test('filtro ordena por abates restantes, reúne a espécie e exclui fichas concluídas', () => {
+  const ficha = (id,tipo,abates) => ({ id, tipo, progresso:marcosDaEspecie(abates) });
+  const fichas = [ficha('a:alien','alien',4900),ficha('b:inseto','inseto',995),ficha('c:inseto','inseto',995),
+    ficha('d:passaro','passaro',10000),ficha('a:saibaman','saibaman',1001),ficha('b:robo','robo',0)];
+  assert.deepEqual(fichasMaisPertoDoPonto(fichas).map(f=>f.id),['b:inseto','a:alien','b:robo','a:saibaman']);
+  assert.equal(fichas.length,6);
+});
+
+test('acompanha uma espécie por personagem com atualização na HUD e restauração no save', async () => {
+  const app = await createGameServer({port:0,dataDir:null});
+  try {
+    const base = 'http://127.0.0.1:' + app.port;
+    const { token, playerId } = await criarSessaoTeste(base,'Rastreio QA');
+    const outro = await criarSessaoTeste(base,'Outro Rastreio');
+    const p = app.game.players.get(playerId);
+    const headers = {Authorization:'Bearer '+token};
+    const acompanhar = async id => (await postTeste(base,'hud',{aba:'bestiario',operacao:'acompanhar',id},token)).dados;
+    const painel = async (valor=token) => (await fetch(base+'/api/bestiario',{headers:{Authorization:'Bearer '+valor}})).json();
+    p.bestiarioAbates['inicial:inseto'] = 4779;
+    assert.equal((await acompanhar('inicial:especie-inexistente')).ok,false);
+    const seguido = (await acompanhar('inicial:inseto')).acompanhado;
+    assert.deepEqual(seguido.progresso,marcosDaEspecie(4779));
+    assert.equal((await painel(outro.token)).acompanhado,null);
+    registrarAbateBestiario(p,{area:'media',type:'inseto'});
+    const controle = new AbortController();
+    try {
+      const stream = await fetch(base+'/api/events',{headers,signal:controle.signal});
+      const reader = stream.body.getReader(), decoder = new TextDecoder();
+      let buffer = '';
+      do {
+        const bloco = await reader.read();
+        assert.equal(bloco.done,false);
+        buffer += decoder.decode(bloco.value,{stream:true});
+      } while (!buffer.includes('data: ') || !buffer.slice(buffer.indexOf('data: ')).includes('\n\n'));
+      const snapshot = JSON.parse(buffer.split('data: ')[1].split('\n\n')[0]);
+      assert.deepEqual(snapshot.bestiarioAcompanhado.progresso,marcosDaEspecie(4780));
+      assert.match(textoAcompanhamentoBestiario(snapshot.bestiarioAcompanhado,'pt-BR'),/4\.780\/5\.000.*faltam 220/);
+    } finally {
+      controle.abort();
+    }
+    await reentrarSessaoTeste(base,token);
+    assert.equal((await painel()).acompanhado.id,'inicial:inseto');
+    assert.equal((await acompanhar('inicial:passaro')).acompanhado.id,'inicial:passaro');
+    assert.equal((await acompanhar(null)).acompanhado,null);
+    await reentrarSessaoTeste(base,token);
+    assert.equal((await painel()).acompanhado,null);
+  } finally {
+    await app.close();
+  }
 });

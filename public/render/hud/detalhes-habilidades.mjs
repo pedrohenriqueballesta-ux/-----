@@ -10,6 +10,7 @@ import { fatorArma } from '../../shared/nucleo/characters.mjs';
 import { recargaConsumivel } from './recargas-hud.mjs';
 import { CONSUMIVEIS_LOOT } from '../../shared/tecnicas/consumiveis-loot.mjs';
 import { aplicarRaridadeItem } from './hud-elementos.mjs';
+import { RECUPERACAO_POCAO } from '../../shared/tecnicas/consumiveis-loot.mjs';
 import { COLECIONAVEIS } from '../../shared/sistemas/premium-config.mjs';
 import { RARIDADES_ITENS } from '../../shared/sistemas/catalogo-itens.mjs';
 import { ITENS_PREMIUM } from '../../shared/sistemas/itens-premium.mjs';
@@ -17,6 +18,9 @@ import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
 import { CURA, curaPorNivel } from '../../shared/tecnicas/cura.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, nomeDaForma, danoDaFormaPiccolo } from '../../shared/tecnicas/formas.mjs';
 import { duracaoBarreira } from '../../shared/tecnicas/barreira-ki.mjs';
+import { EFEITOS_FORJA, tierMaximo } from '../../shared/sistemas/forja-config.mjs';
+import { amplificacao } from '../../shared/sistemas/forja-efeitos.mjs';
+import { restauracaoDoDanificado } from '../../shared/sistemas/restauracao.mjs';
 import { RYUKEN, danoRyuken, usaRyuken } from '../../shared/tecnicas/ryuken.mjs';
 import { KAME, SUPER_KAME } from '../../shared/tecnicas/kamehameha.mjs';
 import { ESTAGIOS_GALICK, estagioGalick } from '../../shared/tecnicas/galick-gun.mjs';
@@ -205,13 +209,30 @@ export function detalhesHabilidade(chave, estado) {
   return { nome, linhas: [
     ['Desbloqueia', 'Nível 1'], ['Custo', '1 unidade · 0 Ki'],
     ['Cooldown', semente ? segundos(CONFIG.seedCooldown) + ' · compartilhado entre sementes' : chave === 'ki' ? segundos(CONFIG.kiCooldown) : 'Renovação ao fim do efeito'],
-    ['Efeito', semente ? 'Recupera ' + semente[1] + '% do HP máximo' : chave === 'ki' ? 'Recupera 45% do Ki máximo' : 'Regenera HP durante ' + CONFIG.foodDuration / 60 + ' minutos'],
+    ['Efeito', semente ? 'Recupera ' + semente[1] + '% do HP e do Ki máximos' : chave === 'ki' ? 'Recupera ' + RECUPERACAO_POCAO.ki + ' Ki' : 'Regenera HP durante ' + CONFIG.foodDuration / 60 + ' minutos'],
     ['Estoque', quantidade + (quantidade === 1 ? ' unidade' : ' unidades')],
     ['Estado', comidaAtiva ? 'Efeito ativo · ' + segundos(estado.foodRemaining) : quantidade === 0 ? 'Sem estoque' : restante > 0 ? 'Em recarga · ' + segundos(restante) : 'Disponível']
   ] };
 }
 
 const numeroItem = valor => valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const pctForja = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
+// Forja (17/12/2026): o tooltip da peça mostra o tier, o efeito com a % e a chance já somada às botas equipadas.
+function linhasForja(item, estado) {
+  const maximo = tierMaximo(item);
+  if (!maximo) return [];
+  const tier = item.tier ?? 0;
+  if (!tier) return [['Forja', 'Pode chegar ao tier ' + maximo + ' com o Dr. Brief']];
+  const linhas = [['Tier', tier + ' de ' + maximo]];
+  const base = EFEITOS_FORJA[item.slot]?.[tier];
+  if (item.slot === 'arma') linhas.push(['Golpe fatal', pctForja(base) + ' de chance de +' + EFEITOS_FORJA.danoExtra * 100 + '% de dano (só contra monstros)']);
+  else if (item.slot === 'peito') linhas.push(['Esquiva', pctForja(base) + ' de chance de anular o golpe recebido']);
+  else if (item.slot === 'cabeca') linhas.push(['Recarga rápida', 'A cada ' + EFEITOS_FORJA.intervaloCabeca + ' s, ' + pctForja(base) + ' de chance de tirar ' + EFEITOS_FORJA.reducaoCabeca + ' s']);
+  else if (item.slot === 'botas') linhas.push(['Amplificação', '+' + pctForja(EFEITOS_FORJA.amplificacaoPorTier * tier) + ' na chance do golpe fatal, da esquiva e da recarga']);
+  const botas = estado ? amplificacao(estado) : 1;
+  if (item.slot !== 'botas' && botas > 1) linhas.push(['Com suas botas', pctForja(base * botas) + ' de chance']);
+  return linhas;
+}
 export function detalhesItem(id, estado, local = 'mochila') {
   if (!Object.hasOwn(ITENS_NEGOCIAVEIS, id)) return null;
   const item = ITENS_NEGOCIAVEIS[id];
@@ -226,8 +247,22 @@ export function detalhesItem(id, estado, local = 'mochila') {
   if (item.slot) {
     linhas.push(['Nível exigido', item.nivel], ['Defesa', '+' + item.defesa], ['Regeneração de Ki', '+' + numeroItem(item.kiPorSegundo) + ' Ki/s']);
     if (item.ataque) linhas.push(item.slot === 'arma' ? ['Ataque da arma', 'Atk ' + item.ataque + ' · ataque físico ×' + numeroItem(fatorArma(item.ataque))] : ['Ataque', '+' + item.ataque]);
+    if (item.hpPorSegundo) linhas.push(['Regeneração de vida', '+' + numeroItem(item.hpPorSegundo) + ' HP/s']);
+    if (item.vidaMaxima) linhas.push(['Vida máxima', '+' + numeroItem(item.vidaMaxima) + ' enquanto equipado']);
+    if (item.kiMaximo) linhas.push(['Ki máximo', '+' + numeroItem(item.kiMaximo) + ' enquanto equipado']);
+    if (item.reducaoRecarga) linhas.push(['Recarga das técnicas', '−' + numeroItem(item.reducaoRecarga * 100) + '% em todas as técnicas']);
+    if (item.velocidade) linhas.push(['Velocidade de movimento', '+' + numeroItem(item.velocidade) + ' a pé']);
+    // Diferente da Defesa da peça (valor fixo): multiplica a defesa do personagem, como um rank de Defesa do treino.
+    if (item.defesaPercentual) linhas.push(['Defesa do personagem', '+' + numeroItem(item.defesaPercentual * 100) + '% (como o treino de Defesa)']);
+    if (item.vidaPercentual) linhas.push(['Vida do personagem', '+' + numeroItem(item.vidaPercentual * 100) + '% (como o treino de Vida)']);
+    linhas.push(...linhasForja(item, estado));
     if (local === 'equipado' && estado?.level < item.nivel) linhas.push(['Estado', 'Bônus inativos no nível atual']);
   }
+  // Restauração da Bulma (17/12/2026): a peça danificada avisa que pode ser restaurada e em quê.
+  const restauracao = restauracaoDoDanificado(id);
+  if (restauracao) linhas.push(['Pode ser restaurado', 'Na Bulma, em ' + ITENS_NEGOCIAVEIS[restauracao.resultado].nome],
+    ['Custo', Object.entries(restauracao.materiais).map(([m, q]) => q + ' × ' + (m === id ? 'esta peça' : ITENS_NEGOCIAVEIS[m].nome))
+      .concat(numeroItem(restauracao.zeni) + '\u00a0Z').join(' + ')]);
   linhas.push(['Peso', numeroItem(item.peso) + ' kg']);
   if (Number.isFinite(item.precoNpc)) linhas.push(['Venda ao NPC', numeroItem(item.precoNpc) + ' Z']);
   if (efeito) linhas.push(...(local === 'previa' ? efeito.linhas.filter(([rotulo]) => ['Efeito', 'Cooldown'].includes(rotulo)) : efeito.linhas));
@@ -235,7 +270,7 @@ export function detalhesItem(id, estado, local = 'mochila') {
     const c = item.consumo, comida = c.tipo === 'comida';
     const ganhos = comida
       ? [c.hpPorSegundo && numeroItem(c.hpPorSegundo) + ' HP/s', c.kiPorSegundo && numeroItem(c.kiPorSegundo) + ' Ki/s']
-      : [numeroItem(c.fracaoHp * 100) + '% do HP máximo'];
+      : [numeroItem(c.hp) + ' HP'];
     linhas.push(['Efeito', ganhos.filter(Boolean).join(' e ')],
       comida ? ['Duração', segundos(c.duracao)] : ['Recarga', segundos(CONFIG.kiCooldown) + ' · compartilhada com Poção de Ki']);
     if (comida) linhas.push(['Recarga', 'Compartilhada entre comidas']);

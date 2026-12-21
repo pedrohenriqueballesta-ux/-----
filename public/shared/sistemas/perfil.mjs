@@ -2,21 +2,23 @@ import { bonusXpPremium, pocaoXpEmUso, XP_VIP_PERCENTUAL } from './bonus-premium
 import { multiplicadorDaForma, nomeDaForma } from '../tecnicas/formas.mjs';
 import {bonusDoExtensor,statsFor,fatorArma,xpForLevel} from '../nucleo/characters.mjs';
 import {taxasRegeneracao} from './regeneracao.mjs';
+import {bonusAtributosTreino} from '../tecnicas/treinamento-config.mjs';
 import {ITENS_NEGOCIAVEIS} from './itens-negociaveis.mjs';
 import {CONFIG} from '../nucleo/config.mjs';
+import {bonusDaily} from './daily-reward.mjs';
 const dataVip = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const numeroBonus = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
 export function poderCombate(s){return Math.round(s.hp/10+s.ki/10+s.attack*5+s.defense*3);}
 export function perfilPersonagem(p,tempo=0,agora=Date.now()){
  const base=statsFor(p.level,p.vocacao),kaioken=p.forma==='kaioken',multiplicador=multiplicadorDaForma(p.forma,'soco'),fatorDaArma=fatorArma(p.stats.atkArma);
- const taxas = taxasRegeneracao(p, tempo);
+ const taxas = taxasRegeneracao(p, tempo, agora);
  const nomeComida = ITENS_NEGOCIAVEIS[p.foodId]?.nome ?? 'Presunto';
  const regeneracao = {
    hp: {
-     total: taxas.hpComida,
+     total: taxas.hpComida + taxas.hpEquipamento,
      ilimitada: p.hp > 0 && p.godmode && p.godmodeOptions?.hpInfinite !== false,
-     fontes: taxas.hpComida ? [[nomeComida, taxas.hpComida]] : []
+     fontes: [['Equipamentos', taxas.hpEquipamento], [nomeComida, taxas.hpComida]].filter(([, taxa]) => taxa !== 0)
    },
    ki: {
      total: taxas.kiNatural + taxas.kiEquipamento + taxas.kiComida - taxas.drenoForma,
@@ -30,6 +32,10 @@ export function perfilPersonagem(p,tempo=0,agora=Date.now()){
    }
  };
  const efeitos = [];
+ const daily=bonusDaily(p,agora);
+ for(const [tipo,rotulo] of [['ki','recuperação natural de Ki'],['xp','XP de combate'],['zeni','Zeni de combate'],['loot','chance relativa de loot'],['xpTemporario','XP temporário de combate']]){
+  if(daily[tipo])efeitos.push('Recompensa diária · '+rotulo+' +'+daily[tipo]+'%.');
+ }
  if (p.vipAte > agora) efeitos.push('VIP: +' + XP_VIP_PERCENTUAL + '% de XP até ' + dataVip.format(p.vipAte) + '.');
  const pocao = p.bonusPremium?.xp;
  if (pocao) {
@@ -39,10 +45,22 @@ export function perfilPersonagem(p,tempo=0,agora=Date.now()){
    efeitos.push('Poção: +' + pocao.percentual + '% de XP · ' + prazo + (pocaoXpEmUso(p) ? ' restantes.' : ' restantes (pausada).'));
  }
  const extensor = bonusDoExtensor(p);
- if (extensor) efeitos.push('Extensor equipado: +' + extensor + '% na capacidade de peso.');
+ if (extensor) {
+   const segundos = Math.ceil(p.bonusPremium.extensor.segundos);
+   const prazo = [Math.floor(segundos / 3600), Math.floor(segundos / 60) % 60, segundos % 60]
+     .map(n => String(n).padStart(2, '0')).join(':');
+   efeitos.push('Extensor de mochila: +' + extensor + '% na capacidade de peso · ' + prazo + ' restantes.');
+ }
  const capacidadeRetida = p.bonusPremium?.capacidadeRetida || 0;
  if (capacidadeRetida) efeitos.push('Limite de peso retido: ' + numeroBonus.format(capacidadeRetida) + ' kg. Diminui conforme você libera peso.');
- const bonusDefesa = p.stats.defense - base.defense, bonusAtaque = p.stats.attack - base.attack;
+ // A defesa treinada fica fora da linha de equipamentos: comparamos com a defesa da vocação já treinada.
+ const treinada = statsFor(p.level, p.vocacao, null, 0, p.treinamento);
+ const bonusDefesa = p.stats.defense - treinada.defense, bonusAtaque = p.stats.attack - base.attack;
+ const treino = bonusAtributosTreino(p.treinamento), pct = v => numeroBonus.format(v * 100) + '%';
+ const ganhosTreino = [treino.vida && '+' + pct(treino.vida) + ' vida máxima', treino.kiMaximo && '+' + pct(treino.kiMaximo) + ' Ki máximo',
+   treino.defesa && '+' + pct(treino.defesa) + ' defesa', treino.capacidade && '+' + pct(treino.capacidade) + ' capacidade',
+   treino.velocidade && '+' + numeroBonus.format(treino.velocidade) + ' velocidade a pé'].filter(Boolean);
+ if (ganhosTreino.length) efeitos.push('Treinamento: ' + ganhosTreino.join(' · ') + '.');
  const ganhos = [bonusAtaque > 0 && '+' + numeroBonus.format(bonusAtaque) + ' ataque',
    bonusDefesa > 0 && '+' + numeroBonus.format(bonusDefesa) + ' defesa'].filter(Boolean);
  if (ganhos.length) efeitos.push('Equipamentos: ' + ganhos.join(' · ') + '.');

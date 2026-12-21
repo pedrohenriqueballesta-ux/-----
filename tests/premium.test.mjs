@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {Game} from '../public/shared/nucleo/game.mjs';
 import {createPlayer,exportPlayer} from '../public/shared/nucleo/characters.mjs';
 import {EconomiaPremium} from '../server/premium.mjs';
-import {registrarMissao} from '../public/shared/sistemas/missoes.mjs';
 import {registrarAtividadePasse,passeDoPersonagem,resumoBattlePass,resgatarMissaoPasse,vincularPasseConta} from '../public/shared/sistemas/battle-pass.mjs';
 import {TEMPORADA,MAX_PREMIUM} from '../public/shared/sistemas/premium-config.mjs';
 const inicio=Date.parse('2026-11-08T12:00:00Z');
@@ -41,7 +40,7 @@ test('dois produtos preparados concorrentemente revalidam saldo ao confirmar',()
  assert.equal(c.economia.confirmar(c.a,c.p,q1.id).ok,true);assert.equal(c.economia.confirmar(c.a,c.p,q2.id).ok,false);assert.equal(c.economia.carteira(c.a).saldo,0);
 });
 test('missões do BP reutilizam eventos de combate, rejeitam God Mode e não ganham progresso no God Mode',()=>{
- const c=cena();registrarMissao(c.p,'kills',100,c.agora());assert.equal(resumoBattlePass(c.p,c.agora()).missoes.find(m=>m.id==='dia-caca').progresso,100);
+ const c=cena();registrarAtividadePasse(c.p,'kills',100,c.agora());assert.equal(resumoBattlePass(c.p,c.agora()).missoes.find(m=>m.id==='dia-caca').progresso,100);
  assert.equal(resgatarMissaoPasse(c.p,'dia-caca',c.agora()).ok,true);assert.equal(resgatarMissaoPasse(c.p,'dia-caca',c.agora()).ok,false);assert.equal(resumoBattlePass(c.p,c.agora()).nivel,0);assert.equal(c.p.xp,0);
  const outro=createPlayer('p2','Outro');assert.equal(resumoBattlePass(outro,c.agora()).xp,0);c.p.godmode=true;registrarAtividadePasse(c.p,'skills',100,c.agora());assert.equal(resumoBattlePass(c.p,c.agora()).missoes.find(m=>m.id==='dia-treino').progresso,0);
 });

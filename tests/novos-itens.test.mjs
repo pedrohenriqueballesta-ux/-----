@@ -10,16 +10,17 @@ import { bagWeight, statsFor } from '../public/shared/nucleo/characters.mjs';
 import { Game } from '../public/shared/nucleo/game.mjs';
 
 test('catálogo integra os ícones, pesos, descrições e preços sem mudar os consumíveis antigos', () => {
-  const itens = Object.values(NOVOS_ITENS);
-  assert.equal(itens.length, 104); // 01/12/2026: saiu a Couraça Vulcânica (virou Armadura do Goku).
-  assert.equal(itens.filter(i => i.tipo === 'material').length, 15);
+  // 16/12/2026: a Forja acrescenta variantes com tier ("id+N"); a contagem é a dos itens base.
+  const itens = Object.values(NOVOS_ITENS).filter(i => !i.tier);
+  assert.equal(itens.length, 116); // 20/12/2026: + Fragmento do Inferno e Passagem Infernal. 19/12/2026: + Fragmento de Selo e Jarra Selada. 18/12/2026: + Capacete e Espada de Tao Pai Pai e Chapéu do Mestre Tsuru. 01/12/2026: saiu a Couraça Vulcânica (virou Armadura do Goku). 15/12/2026: entraram a Espada do Yamcha, as Luvas do Super C17 e a Armadura do C17 Infernal. 16/12/2026: entrou o Prey Card (recompensa diária) e o Núcleo da Forja.
+  assert.equal(itens.filter(i => i.tipo === 'material').length, 21); // 20/12/2026: + Fragmento do Inferno e Passagem Infernal. 19/12/2026: + Fragmento de Selo e Jarra Selada. 16/12/2026: + Prey Card e Núcleo da Forja
   assert.equal(itens.filter(i => i.tipo === 'consumivel').length, 5);
-  assert.equal(itens.filter(i => i.tipo === 'equipamento').length, 84);
+  assert.equal(itens.filter(i => i.tipo === 'equipamento').length, 90);
   for (const item of itens) {
     assert.ok(existsSync(new URL('../public' + item.icone, import.meta.url)), item.id);
     assert.equal(item, ITENS_NEGOCIAVEIS[item.id]);
     assert.ok(item.precoReferencia > 0);
-    if (['epico', 'lendario'].includes(item.raridade)) {
+    if (item.tipo !== 'consumivel' && ['epico', 'lendario'].includes(item.raridade)) {
       assert.equal(item.precoNpc, null);
       assert.doesNotMatch(descricaoItem(item), /Venda ao NPC/);
     } else assert.ok(item.precoReferencia > item.precoNpc && item.precoNpc > 0);
@@ -34,6 +35,7 @@ test('catálogo integra os ícones, pesos, descrições e preços sem mudar os c
   assert.ok(NOVOS_ITENS['botas-vegeta'].kiPorSegundo > NOVOS_ITENS['armadura-vegeta'].kiPorSegundo);
   assert.ok(NOVOS_ITENS['calca-goku'].defesa > NOVOS_ITENS['calca-shin-elite'].defesa);
   assert.equal(CONFIG.itemWeights.ki, .2);
+  assert.equal(NOVOS_ITENS['carne-oozaru'].precoNpc, 30);
 });
 
 test('criação entrega o conjunto inicial uma vez e reconexão preserva peças e materiais', () => {
@@ -208,16 +210,13 @@ test('drop é sorteado no abate e chances por espécie coincidem com o Bestiári
   assert.notEqual(chance('raditz'), chance('bardock'));
 });
 
-test('missão Primeira patrulha concede as duas peças juntas e uma vez', () => {
+test('as peças de Patrulha continuam no catálogo após a retirada da missão', () => {
   const game = new Game({ populate: false });
   const p = game.addPlayer('a', 'Goku', { level: 5 });
   const resgatar = () => game.action(p.id, { type: 'resgatarMissao', id: 'patrulha-inicial' });
-  p.kills = 11;
-  assert.equal(resgatar().ok, false);
   p.kills = 12;
-  assert.ok(resgatar().ok);
   assert.equal(resgatar().ok, false);
-  for (const [id, quantidade] of Object.entries(RECOMPENSA_PATRULHA)) assert.equal(p.inventory[id], quantidade);
+  for (const id of Object.keys(RECOMPENSA_PATRULHA)) { assert.ok(NOVOS_ITENS[id]); assert.equal(p.inventory[id] ?? 0, 0); }
 });
 
 test('materiais sustentam o loot das espécies ativas e as peças fortes de Freeza são exclusivas dos chefes Freeza', () => {
@@ -234,7 +233,9 @@ test('materiais sustentam o loot das espécies ativas e as peças fortes de Free
   assert.deepEqual(Object.keys(NOVOS_ITENS['saia-freeza'].origem.drops), ['freezaBoss', 'freezaTerceira']);
   for (const tipo of ['dodoria', 'zarbon']) {
     assert.deepEqual(dropsEspecificos(tipo).map(drop => drop.item).sort(),
-      ['fragmento-saiyajin', 'pocao-energia', 'scouter-danificado']);
+      // Aglomerado de Minério nos dois a partir de 17/12/2026 (pedido do Pedro).
+      // Armadura Saiyajin como drop de sorte (0,02%) a partir de 17/12/2026.
+      ['armadura-saiyajin', 'fragmento-saiyajin', 'minerio', 'pocao-energia', 'scouter-danificado']);
   }
   // Botas e Chifres do Janemba esperam o mob Janemba, como a Espada de Janemba.
   for (const id of ['botas-blindadas-roxas', 'capacete-chifres', 'espada-janemba']) {
@@ -353,7 +354,9 @@ test('catálogo combina busca sem acento, categoria e raridade com as ordens dis
   assert.ok(botas.every(i => i.slot === 'botas' && i.raridade === 'epico'));
   assert.deepEqual(filtrarItensCatalogo(itens, { busca:'botas', raridade:'epico', tipo:'botas', ordem:'za' }), [...botas].reverse());
   assert.ok(filtrarItensCatalogo(itens, { busca:'Pocao de Energia', tipo:'consumivel' }).some(i => i.id === 'pocao-energia'));
-  assert.ok(filtrarItensCatalogo(itens, { tipo:'consumivel', raridade:'sem-raridade' }).some(i => i.id === 'food'));
+  assert.ok(filtrarItensCatalogo(itens, { tipo:'consumivel', raridade:'comum' }).some(i => i.id === 'food'));
+  assert.ok(filtrarItensCatalogo(itens, { tipo:'consumivel', raridade:'lendario' }).some(i => i.id === 'seed100'));
+  assert.deepEqual(filtrarItensCatalogo(itens, { tipo:'consumivel', raridade:'sem-raridade' }), []);
   assert.equal(filtrarItensCatalogo(itens, { ordem:'raridade' })[0].raridade, 'lendario');
   assert.ok(filtrarItensCatalogo(itens, { tipo:'calca', busca:'Calcas' }).every(i => i.slot === 'calca'));
   assert.deepEqual(filtrarItensCatalogo(itens, { busca:'armadura inexistente' }), []);

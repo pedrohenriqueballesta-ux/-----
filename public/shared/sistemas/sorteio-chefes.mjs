@@ -4,7 +4,7 @@
 //   ele tenha matado um mob nos últimos 10 min. Numa hunt sem chefe por tempo, não anda.
 // - Cada hora fechada vira um sorteio. Fechou dentro de uma hunt com chefe livre: sorteia ali na hora. Fechou na
 //   cidade, ou numa hunt cujos chefes já estão vivos: fica pendente e sorteia na próxima hunt com chefe livre.
-// - Um sorteio por hora, no máximo um chefe (a Cratera de Nail tem a Neva e o Freeza 3ª Forma).
+// - Um sorteio por hora, no máximo um chefe.
 // - Chefe sorteado fica vivo esperando o jogador (na cópia da hunt dele) por até 24 h; enquanto vivo, não é sorteado
 //   de novo.
 // - Aviso só para o jogador; o Lendário também no chat Global. Hora sem chefe não avisa nada; o tempo que falta não
@@ -19,7 +19,9 @@ export const SORTEIO_CHEFES = Object.freeze({
 });
 
 // Chance de cada categoria por sorteio.
+// Frequente (pedido de 16/12/2026, PROVISÓRIO): para chefe de hunt baixa não demorar ~6,7 h para aparecer.
 export const CATEGORIAS_CHEFE = Object.freeze({
+  frequente: { nome: 'Frequente', chance: 0.30 },
   comum: { nome: 'Comum', chance: 0.15 },
   incomum: { nome: 'Incomum', chance: 0.05 },
   raro: { nome: 'Raro', chance: 0.015 },
@@ -28,9 +30,11 @@ export const CATEGORIAS_CHEFE = Object.freeze({
 
 // Categoria de cada chefe por tempo (Pedro, 10/12/2026).
 export const CATEGORIA_DO_CHEFE = Object.freeze({
-  neva: 'comum', boss: 'comum', maquinaPilaf: 'comum',
-  c20: 'raro', tenshinhanBoss: 'raro', oozaruDourado: 'raro',
-  freezaTerceira: 'lendario', freezaBoss: 'lendario'
+  maquinaPilaf: 'frequente',   // era Comum (15%); passou a Frequente em 16/12/2026
+  c20: 'incomum',              // era Raro (1,5%); passou a Incomum em 17/12/2026 (PROVISÓRIO)
+  tenshinhanBoss: 'comum',     // era Raro (1,5%); passou a Comum em 17/12/2026 (PROVISÓRIO)
+  oozaruDourado: 'raro',
+  freezaTerceira: 'lendario', freezaBoss: 'lendario', superC17: 'lendario'
 });
 
 export const chanceDoChefe = tipo => CATEGORIAS_CHEFE[CATEGORIA_DO_CHEFE[tipo]]?.chance ?? 0;
@@ -38,12 +42,12 @@ export const ehLendario = tipo => CATEGORIA_DO_CHEFE[tipo] === 'lendario';
 
 // Um número sorteado; cada chefe livre ocupa uma faixa do tamanho da sua chance (o mais raro primeiro).
 // Devolve o tipo sorteado ou null. `garantido` (modo de teste do chefe) sempre devolve um dos livres.
-export function sortearChefe(livres, random = Math.random, { garantido = false } = {}) {
+export function sortearChefe(livres, random = Math.random, { garantido = false, bonusRelativo = 0 } = {}) {
   const ordem = [...livres].sort((a, b) => chanceDoChefe(a) - chanceDoChefe(b));
   if (!ordem.length) return null;
   if (garantido) return ordem[Math.min(ordem.length - 1, Math.floor(random() * ordem.length))];
   let r = random(), acumulado = 0;
-  for (const tipo of ordem) { acumulado += chanceDoChefe(tipo); if (r < acumulado) return tipo; }
+  for (const tipo of ordem) { acumulado = Math.min(1, acumulado + chanceDoChefe(tipo) * (1 + bonusRelativo)); if (r < acumulado) return tipo; }
   return null;
 }
 

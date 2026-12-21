@@ -3,11 +3,15 @@ import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { PORTAIS, lugar } from '../public/shared/nucleo/config.mjs';
 import { tasksHunt } from '../public/shared/sistemas/tasks-hunt.mjs';
+import { spawnPoints, mobStats } from '../public/shared/nucleo/enemies.mjs';
+import { bagWeight, fatorArma } from '../public/shared/nucleo/characters.mjs';
+import { dropsEspecificos, NOVOS_ITENS, descricaoItem } from '../public/shared/sistemas/catalogo-itens.mjs';
+import { xpForLevel } from '../public/shared/sistemas/progressao.mjs';
 import { caminhoPorTerra, pesLivres } from '../public/shared/mundo/passagem.mjs';
 
 test('portais da Clareira ficam em círculo, separados e acessíveis a partir da chegada', () => {
  const z=lugar('terra-hub'), entradas=PORTAIS.filter(p=>p.area===z.area);
- assert.equal(entradas.length,7);
+ assert.equal(entradas.length,8);
  for(const p of entradas) {
   assert.ok(pesLivres(p.planet,p.x,p.y,20,p.area));
   assert.ok(caminhoPorTerra(p.planet,z.chegada,p,p.area));
@@ -39,11 +43,11 @@ test('task conta espécie e área no servidor, persiste e resgata apenas uma vez
  const voltou=g.addPlayer('q','Teste',g.exportPlayer(p));
  assert.equal(voltou.missoes.tasksAtivas[task.id],task.meta);
  assert.equal(g.action(voltou.id,{type:'acompanharMissao',id:task.id}).ok,true);
- const zeni=voltou.zeni, [item]=Object.keys(task.recompensa.itens);
- const estoque=voltou.inventory[item]||0;
+ const zeni=voltou.zeni;
+
  assert.equal(g.action(voltou.id,{type:'resgatarMissao',id:task.id}).ok,true);
  assert.equal(voltou.zeni-zeni,task.recompensa.zeni);
- assert.equal(voltou.inventory[item],estoque+1);
+
  assert.equal(voltou.missoes.acompanhada,null);
  assert.equal(g.action(voltou.id,{type:'resgatarMissao',id:task.id}).ok,false);
  const novamente=g.addPlayer('r','Teste',g.exportPlayer(voltou));
@@ -60,4 +64,89 @@ test('grito aparece só com técnica aceita e preferências persistem', () => {
  assert.deepEqual(g.events.filter(e=>e.type==='skillShout').map(e=>e.text),['Cura de Vida!']);
  assert.equal(g.action(p.id,{type:'preferencias',valor:{gritosTecnicas:false}}).ok,true);
  assert.equal(g.addPlayer('volta','Teste',g.exportPlayer(p)).preferencias.gritosTecnicas,false);
+});
+
+test('recompensa proporcional ao nível usa a curva do personagem no momento do resgate', () => {
+ const g=new Game({populate:false});
+ for(const [area,nivel,fracao] of [['vegeta-planicies',80,.5],['terra-ilha',250,1]]) {
+  const task=tasksHunt().find(t=>t.area===area);
+  const p=g.addPlayer(area,'Teste',{level:nivel,xp:0,missoes:{tasksAtivas:{[task.id]:task.meta},alvoPlaniciesVermelhas:'hatchiyack'}});
+  const zeni=p.zeni;
+  assert.ok(g.action(p.id,{type:'resgatarMissao',id:task.id}).ok);
+  assert.equal(p.zeni-zeni,task.recompensa.zeni);
+  assert.equal(p.level,nivel+Math.floor(fracao));
+  assert.equal(p.xp,fracao===1 ? 0 : Math.round(xpForLevel(nivel)*fracao));
+ }
+});
+
+test('Yamcha BOSS exige a meta, fica disponível para o dono e tem 40% de Botas de Prática', () => {
+ const g=new Game({populate:false}), p=g.addPlayer('vale','Teste',{level:8}), q=g.addPlayer('outro','Outro',{level:8});
+ for(const jogador of [p,q]){jogador.connected=true;g.levar(jogador,lugar('terra-montanhas'));}
+ const task=tasksHunt().find(t=>t.area==='terra-montanhas');
+ const sincronizar=()=>{g.proximaSincroniaSaga=0;g.sincronizarChefesPessoais();};
+ const chefe=()=>[...g.mobs.values()].find(m=>m.type==='yamchaBoss');
+ p.missoes.tasksAtivas[task.id]=task.meta-1;sincronizar();assert.equal(chefe(),undefined);
+ p.missoes.tasksAtivas[task.id]++;sincronizar();
+ assert.equal(chefe().dono,p.id);
+ assert.equal(g.hit(q,chefe(),1e9),false);
+ assert.equal(dropsEspecificos('yamchaBoss').find(d=>d.item==='botas-treino').chance,.4);
+ p.x=chefe().x;p.y=chefe().y;p.seguroAte=0;
+ assert.ok(g.hit(p,chefe(),1e9));sincronizar();assert.equal(chefe(),undefined);
+});
+
+test('Yamcha BOSS solta Poção de Energia e Poção de Ki em quantidade de 2 a 10 (20% cada)', () => {
+ const drops=dropsEspecificos('yamchaBoss');
+ for(const item of ['pocao-energia','ki'])assert.deepEqual(drops.find(d=>d.item===item),{item,nome:item==='ki'?'Poção de Ki':'Poção de Energia',chance:.2,quantidade:[2,10]});
+ assert.ok(!dropsEspecificos('yamcha').some(d=>d.item==='pocao-energia'));
+ const s=mobStats('yamchaBoss','terra-montanhas'),rex=mobStats('tiranossauro','terra-montanhas');
+ assert.equal(s.hp,rex.hp*15,'15× o HP do T-Rex');assert.equal(s.attack,rex.attack*15,'15× o ataque do T-Rex');
+ const matar=(sorteio,capacidade)=>{
+  const g=new Game({populate:false,random:()=>sorteio}),p=g.addPlayer('y','Teste',{level:10});p.connected=true;
+  g.levar(p,lugar('terra-montanhas'));p.missoes.tasksAtivas[tasksHunt().find(t=>t.area==='terra-montanhas').id]=1e6;
+  g.proximaSincroniaSaga=0;g.sincronizarChefesPessoais();
+  const m=[...g.mobs.values()].find(m=>m.type==='yamchaBoss');p.x=m.x;p.y=m.y;p.seguroAte=0;
+  if(capacidade!=null)p.stats.capacity=capacidade(p);
+  const antes={...p.inventory};assert.ok(g.hit(p,m,1e9));
+  return {p,g,ganho:item=>(p.inventory[item]||0)-(antes[item]||0)};
+ };
+ // Sorteio fixo .19: as duas poções saem (.19 < 20%) com 2 + ⌊.19×9⌋ = 3 unidades cada.
+ let r=matar(.19);assert.equal(r.ganho('pocao-energia'),3);assert.equal(r.ganho('ki'),3);
+ r=matar(.25);assert.equal(r.ganho('pocao-energia'),0);assert.equal(r.ganho('ki'),0);
+ // Mochila quase cheia: entram as unidades que cabem e o restante é avisado como perdido.
+ r=matar(.19,p=>bagWeight(p.inventory)+0.2*2+0.05);
+ assert.ok(r.ganho('pocao-energia')+r.ganho('ki')<6);
+ assert.match(r.g.events.filter(e=>e.type==='message').map(e=>e.text).join(' '),/Mochila cheia: .*×\d/);
+});
+
+test('Espada do Yamcha: 15% no chefe Yamcha, rara, sem nível mínimo e com Atk 14 no golpe básico', () => {
+ const item=NOVOS_ITENS['espada-yamcha'];
+ assert.deepEqual({nome:item.nome,raridade:item.raridade,slot:item.slot,nivel:item.nivel,defesa:item.defesa,kiPorSegundo:item.kiPorSegundo,ataque:item.ataque,peso:item.peso,precoNpc:item.precoNpc},
+  {nome:'Espada do Yamcha',raridade:'raro',slot:'arma',nivel:1,defesa:0,kiPorSegundo:.52,ataque:14,peso:3.2,precoNpc:1000});
+ assert.equal(dropsEspecificos('yamchaBoss').find(d=>d.item==='espada-yamcha').chance,.15);
+ assert.match(descricaoItem(item),/Atk 14 \(ataque físico ×1,28\)/);
+ // Sorteio fixo .14 (< 15%): a espada cai na mochila de quem derrotou o chefe.
+ const g=new Game({populate:false,random:()=>.14}),p=g.addPlayer('e','Teste',{level:1});p.connected=true;
+ g.levar(p,lugar('terra-montanhas'));p.missoes.tasksAtivas[tasksHunt().find(t=>t.area==='terra-montanhas').id]=1e6;
+ g.proximaSincroniaSaga=0;g.sincronizarChefesPessoais();
+ const m=[...g.mobs.values()].find(m=>m.type==='yamchaBoss');p.x=m.x;p.y=m.y;p.seguroAte=0;
+ assert.ok(g.hit(p,m,1e9));assert.equal(p.inventory['espada-yamcha'],1);
+ // Nível 1 já equipa; o Atk entra no golpe básico pelo fatorArma (1 + 14 ÷ 50).
+ const res=g.equiparItem(p,'espada-yamcha',{slot:'arma',esperado:p.equipamentos.arma??null});
+ assert.notEqual(res?.ok,false,JSON.stringify(res));
+ assert.equal(p.equipamentos.arma,'espada-yamcha');assert.equal(p.stats.atkArma,14);assert.equal(fatorArma(p.stats.atkArma),1.28);
+});
+
+test('Vale da Cachoeira não tem Yamcha comum: ele só nasce como chefe de task', () => {
+ const vale=spawnPoints(Math.random).filter(m=>m.area==='terra-montanhas');
+ assert.equal(vale.length,10);
+ assert.ok(vale.every(m=>!m.type.startsWith('yamcha')));
+});
+
+test('abates antigos de Tsufurujin não contam como Hatchiyack e progresso novo sobrevive ao save', () => {
+ const g=new Game({populate:false}), id='task-vegeta-planicies';
+ const p=g.addPlayer('p','Teste',{level:50,missoes:{tasksAtivas:{[id]:220}}});
+ assert.equal(p.missoes.tasksAtivas[id],0);
+ p.missoes.tasksAtivas[id]=120;
+ const salvo=g.addPlayer('salvo','Teste',g.exportPlayer(p));
+ assert.equal(salvo.missoes.tasksAtivas[id],120);
 });

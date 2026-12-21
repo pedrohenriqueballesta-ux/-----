@@ -76,7 +76,7 @@ button{cursor:pointer}
 
 /* Botão de teste GOD MODE, embaixo do cartão do personagem. Liga/desliga ao vivo. */
 .hud-godmode{position:absolute;top:calc(192 * var(--u));left:calc(12 * var(--u));display:flex;align-items:center;gap:calc(4 * var(--u));padding:calc(3 * var(--u));color:#ffd36a;white-space:nowrap}
-.hud-godmode-toggle{padding:calc(4 * var(--u)) calc(8 * var(--u))}
+.hud-godmode-toggle{min-block-size:32px;padding:calc(4 * var(--u)) calc(8 * var(--u))}
 .godmode-tabs{display:flex;gap:8px;margin:4px 0 14px}.godmode-tabs button{flex:1;padding:9px;border:1px solid #4d6985;border-radius:7px;background:#12283f;color:#e8f1fc;font-weight:800}.godmode-tabs button.ativa{border-color:var(--ouro);background:#3d3420;color:#ffdc83}
 .godmode-panel[hidden]{display:none}.godmode-mode-status,.godmode-status{margin:8px 0;padding:9px 11px;border-radius:7px;background:#102944;color:#c5d8eb}.godmode-master-toggle{width:100%;margin:0 0 14px;padding:10px;font-weight:800}
 .godmode-level-setting{display:grid;gap:8px;padding:12px;border:1px solid #344c67;border-radius:8px;background:#09192bbd}.criadores-godmode .godmode-level-setting>label{display:flex;justify-content:space-between;font-weight:800}.godmode-level-setting output{color:#ffda79;font-size:18px}.godmode-level-inputs{display:grid;grid-template-columns:minmax(0,1fr) 88px;align-items:center;gap:12px}.godmode-level-inputs input[type=range]{width:100%;accent-color:#eeb13a}.godmode-level-inputs input[type=number]{width:100%;padding:7px;border:1px solid #49617a;border-radius:6px;background:#071322;color:#fff}
@@ -162,6 +162,8 @@ button{cursor:pointer}
 .tecnica kbd{position:absolute;top:calc(-4 * var(--u));left:calc(4 * var(--u));z-index:2;min-width:calc(18 * var(--u));padding:0 calc(3 * var(--u));border:calc(1 * var(--u)) solid #fff;border-radius:calc(3 * var(--u));background:#000c;font:700 calc(12 * var(--u))/1.3 system-ui}
 .tecnica-icone{position:relative;display:grid;place-items:center;width:calc(84 * var(--u));height:calc(70 * var(--u));border:calc(1.5 * var(--u)) solid #5a7ab8;border-radius:calc(8 * var(--u));background-color:rgba(10,20,48,.55);background-image:url('/assets/skills-anime-sheet.png');background-repeat:no-repeat;background-size:344% 236%;overflow:hidden}
 .sprite-kame{background-position:4.6% 8.2%}.sprite-kaioken{background-position:50.1% 8.2%}.sprite-barrier{background-position:95.8% 8.2%}
+/* Enquadramento do terceiro quadro frontal do soco do Goku na forma base. */
+.tecnica-icone.sprite-soco{background-image:url('/assets/goku/base/soco.png');background-size:620% 1028%;background-position:65% 5%}
 .tecnica-icone.sprite-galick{background-image:url('/assets/skills/galick-gun/icone.png');background-size:contain;background-position:center;background-repeat:no-repeat}
 .sprite-transform{background-position:26.3% 88.7%}.sprite-genki{background-position:73.4% 88.7%}
 .icone-transformacao{background-color:transparent!important;background-size:100% 100%!important;background-position:center!important;background-repeat:no-repeat!important}
@@ -227,6 +229,17 @@ button{cursor:pointer}
 .auto-combo-controles button:disabled{opacity:.5;cursor:default}
 .auto-combo>button{margin-top:8px}
 .auto-combo output{display:block;color:#c4d2e3;margin-top:4px}
+/* Aba Consumíveis do Auto Hunt (20/12/2026): botão da comida e a janela com as comidas da mochila. */
+.auto-comida-botao{display:inline-flex;align-items:center;gap:6px;max-width:65%;padding:5px 8px;border:1px solid #5274ab;border-radius:6px;background:#0b1830;color:#fff;cursor:pointer;font:inherit}
+.auto-comida-botao img{width:22px;height:22px;object-fit:contain;image-rendering:pixelated}
+#autoComboForm>[hidden],.auto-comida-lista[hidden]{display:none!important}
+.auto-comida-lista{display:grid;gap:4px;margin:2px 0 8px;padding:6px;border:1px solid #5274ab;border-radius:8px;background:#081327}
+.auto-comida-lista button{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:8px;padding:5px 6px;border:1px solid transparent;border-radius:6px;background:#0f1f3a;color:#f0f5ff;text-align:left;cursor:pointer;font:inherit}
+.auto-comida-lista button[aria-selected="true"]{border-color:var(--ouro)}
+.auto-comida-lista button:hover{background:#17305a}
+.auto-comida-lista img{width:28px;height:28px;object-fit:contain;image-rendering:pixelated}
+.auto-comida-lista small{display:block;color:#a8b9cd;font-size:11px}
+.auto-comida-lista b{color:var(--ouro-claro);font-size:12px}
 .auto-hunt-note{margin:14px 0 0;color:#9db0c7;font-size:11px;line-height:1.5}
 #autoHuntButton[aria-expanded="true"]{border-color:#a8e6a0;box-shadow:0 0 12px #5fcb7777}
 #autoHuntButton[aria-expanded="true"]>i:last-child{transform:rotate(180deg)}
@@ -252,6 +265,8 @@ button{cursor:pointer}
 .mochila .slot{display:grid;place-items:center;padding:0;border:calc(1.5 * var(--um)) solid var(--borda-azul);border-radius:calc(7 * var(--um));background:rgba(5,10,28,.6);position:relative}
 .mochila .slot:hover{border-color:#6d93dd;box-shadow:0 0 calc(6 * var(--um)) #5fb6ff66}
 .mochila .slot-equip{position:absolute}
+/* Forja: selo dourado do tier da peça, na mochila e no equipamento. */
+.slot small.tier-selo{color:#ffd45a}
 .slot-equip img{width:86%;height:86%;object-fit:contain;opacity:.55;pointer-events:none}
 .mochila-info{display:flex;align-items:center;gap:calc(12 * var(--um));margin:calc(8 * var(--um)) calc(12 * var(--um)) 0;padding:calc(6 * var(--um)) calc(12 * var(--um));border:calc(1.5 * var(--um)) solid var(--ouro);border-radius:calc(10 * var(--um));background:rgba(5,10,28,.45)}
 .mochila-peso{flex:1;display:grid;gap:calc(5 * var(--um));padding-right:calc(12 * var(--um));border-right:calc(1 * var(--um)) solid #ffffff2a}
@@ -278,7 +293,7 @@ button{cursor:pointer}
 .mochila-grade .slot-vazio:hover{border-color:#3a4a66;box-shadow:none}
 .mochila-grade .slot-oculto{border-color:#223049;background:rgba(5,10,28,.25);opacity:.45;cursor:default}
 .mochila-grade .slot-oculto:hover{border-color:#223049;box-shadow:none}
-.mochila-grade .slot-destino{border-color:var(--ouro);box-shadow:0 0 calc(8 * var(--um)) #ff9d2a99;background:rgba(40,64,120,.6)}
+.mochila .mochila-grade .slot-destino{border-color:var(--ouro);box-shadow:0 0 calc(8 * var(--um)) #ff9d2a99;background:rgba(40,64,120,.6)}
 /* Menu de botão direito num item (Dividir/Excluir). */
 /* Aba Autoloot do Hunt Analyzer (painel do Auto Hunt usa px; --um é 1px aqui). */
 .hunt-analyzer .mochila-autoloot{--um:1px}
@@ -389,6 +404,18 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .mapa-card { width: 740px; }
 .mapa-onde { margin: 0 0 10px; font-size: 14px; color: #cfe0ff; }
 .mapa-tela { width: 100%; height: auto; display: block; border-radius: 8px; border: 2px solid #2a3b66; image-rendering: auto; }
+.mapa-tela[hidden], .mapa-lista[hidden], .mapa-nota[hidden] { display: none; }
+.mapa-regioes:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mapa-regiao { margin: 0; min-width: 0; background: #071726; border: 1px solid #2a3b66; border-radius: 8px; overflow: hidden; }
+.mapa-regiao.aqui { border-color: var(--cor); }
+.mapa-regiao.mapa-clareira { grid-column: 1 / -1; justify-self: center; width: min(100%, 280px); }
+.mapa-regiao canvas { display: block; width: 100%; height: auto; background: #0b2235; }
+.mapa-regiao figcaption { display: grid; gap: 3px; padding: 6px 8px; font-size: 13px; }
+.mapa-regiao strong { color: var(--cor); }
+.mapa-regiao small { color: #c2d6e9; font-size: 11px; }
+@media (max-width: 550px) {
+  .mapa-regioes:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .mapa-lista { list-style: none; padding: 0; margin: 12px 0 6px; display: grid; gap: 6px; font-size: 13px; }
 .mapa-lista li { padding-left: 16px; position: relative; color: #d6e2f5; }
 .mapa-lista li::before { content: ""; position: absolute; left: 0; top: .4em; width: 9px; height: 9px; border-radius: 50%; background: var(--cor); }
@@ -396,7 +423,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .mapa-nota { font-size: 12px; color: #9fb4d0; margin: 8px 0 0; }
 
 /* Detalhes ficam acima da HUD móvel e nunca capturam o mouse ou bloqueiam o jogo. */
-.detalhes-habilidade{position:fixed;z-index:10000;pointer-events:none;width:280px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;box-sizing:border-box;padding:13px 15px;border:1px solid #d5a43b;border-radius:10px;background:linear-gradient(145deg,rgba(20,39,68,.98),rgba(7,16,33,.98));box-shadow:0 6px 22px #0009;color:#f3f6ff;font:13px/1.45 system-ui,sans-serif;text-align:left}
+.detalhes-habilidade{--fundo-detalhes:linear-gradient(145deg,rgba(20,39,68,.98),rgba(7,16,33,.98));position:fixed;z-index:10000;pointer-events:none;width:280px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;box-sizing:border-box;padding:13px 15px;border:1px solid #d5a43b;border-radius:10px;background:var(--fundo-detalhes);box-shadow:0 6px 22px #0009;color:#f3f6ff;font:13px/1.45 system-ui,sans-serif;text-align:left}
 .detalhes-habilidade[hidden]{display:none}
 .detalhes-habilidade>strong{display:block;color:#ffd36b;font-size:16px;margin-bottom:9px}
 .detalhes-habilidade dl{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:0}
@@ -418,7 +445,31 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .bestiario>header{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .bestiario h2{margin:0;color:var(--ouro-claro);font-size:23px}
 .bestiario>header button{border:0;background:none;font-size:22px;padding:4px 8px}
-.bestiario-filtros{flex-shrink:0;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:14px}
+.bestiario-filtros{flex-shrink:0;display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:14px}
+.bestiario-ordenar{border:1px solid var(--borda-azul);border-radius:8px;background:#10243c;color:var(--texto);padding:6px 10px;cursor:pointer}
+.bestiario-ordenar[aria-pressed="true"]{border-color:var(--ouro);color:var(--ouro-claro);background:#183858}
+.bestiario-ordenar:disabled{opacity:.65;cursor:default}
+.bestiario-filtros .bestiario-ordenar{grid-column:1/-1;justify-self:start}
+.hud-missao{display:grid;gap:4px}
+.em-login .hud-missao{display:none}
+.hud-missao-especie{color:#bae8ff;overflow-wrap:anywhere}
+/* Prey no painel de acompanhamento: retrato, nome com bônus e barra do tempo (16/12/2026). */
+.hud-prey{position:relative;display:grid;gap:6px;padding-right:20px}
+/* Sem isto o display:grid acima vence o [hidden] e a Prey não sai do painel quando há task acompanhada. */
+.hud-missao .hud-prey[hidden]{display:none}
+/* O painel ignora o mouse (pointer-events:none); o × é a exceção. */
+.hud-missao .hud-prey-fechar{position:absolute;top:-2px;right:-4px;width:20px;height:20px;padding:0;display:grid;place-items:center;border:1px solid #8d7136;border-radius:4px;background:#0b1730;color:#ffd36a;font:700 14px/1 system-ui;cursor:pointer;pointer-events:auto}
+.hud-missao .hud-prey-fechar:hover,.hud-missao .hud-prey-fechar:focus-visible{border-color:#ffd36a;background:#7a1f1a;color:#fff}
+.hud-missao>span:not([hidden])~.hud-prey:not([hidden]){border-top:1px solid #8d713666;padding-top:6px}
+.hud-prey-linha{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center}
+/* Mais específico que .bestiario-retrato (120 px), que vem depois no arquivo. */
+.hud-prey .hud-prey-retrato{width:34px;height:34px;flex-shrink:0;image-rendering:pixelated;border:1px solid #436481;border-radius:4px;background:#0c1d30}
+.hud-prey-info{display:grid;gap:3px;min-width:0}
+.hud-prey-nome{color:#f9d477;overflow-wrap:anywhere}
+.hud-prey-tempo{position:relative;display:grid}
+.hud-prey-tempo progress{width:100%;height:14px;accent-color:#e0952f;margin:0}
+.hud-prey-relogio{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}
+.hud-prey-linha[data-cacando="false"] progress{filter:saturate(.35)}
 .bestiario input,.bestiario select{min-width:0;width:100%;padding:8px;border:1px solid #466486;border-radius:7px;background:#10243c}
 .bestiario-resumo{color:#b7c6d9;margin:10px 0;font-size:12px}
 .bestiario-corpo{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;flex:1;min-height:0}
@@ -636,6 +687,8 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .hud-funcional .atividade-painel .missoes-abas button{margin:0;min-width:0}
 .atividade-painel .missoes-abas{margin:0;gap:8px}
 .hud-funcional[data-hud-view="missoes"] .hud-lista{min-width:0}
+.missoes-grupo { gap: 8px; }
+.missoes-grupo > h3 { padding: 5px 0; border-bottom: 1px solid #3c6079; font-size: 15px; }
 .hud-funcional[data-hud-view="missoes"] .hud-card{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;
   padding:16px 20px;border:1px solid #1673a8;border-radius:12px;
@@ -721,7 +774,6 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .mochila .slot.cooling em{z-index:3}
 
 .mochila .slot-equip[data-equip-item]:not([data-equip-item=""]) img { opacity:1; }
-.mochila .slot-equip[data-equip-item]:not([data-equip-item=""]) { border-color:var(--ouro); }
 .mochila .slot[draggable="true"] { cursor:grab; }
 .mochila .slot-equip.slot-destino { border-color:var(--ouro);box-shadow:0 0 calc(8 * var(--um)) #ff9d2a99; }
 
@@ -734,8 +786,21 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 [data-raridade-item="raro"] { --raridade-item:#80bfff; }
 [data-raridade-item="epico"] { --raridade-item:#cf9cff; }
 [data-raridade-item="lendario"] { --raridade-item:#ffd66b; }
+[data-raridade-item="store"] { --raridade-item:#ff676e; }
+[data-raridade-item] {
+  --degrade-raridade:linear-gradient(to top,
+    color-mix(in srgb, var(--raridade-item) var(--raridade-base, 55%), transparent),
+    color-mix(in srgb, var(--raridade-item) var(--raridade-meio, 20%), transparent) 48%,
+    transparent 94%);
+}
 .nome-item[data-raridade-item], .detalhes-habilidade[data-raridade-item] > strong { color:var(--raridade-item); }
-.detalhes-habilidade[data-raridade-item] { border-color:var(--raridade-item); }
+.detalhes-habilidade[data-raridade-item] {
+  --raridade-base:24%;
+  --raridade-meio:8%;
+  border-color:#52718f;
+  background-image:var(--degrade-raridade, none),var(--fundo-detalhes);
+  background-clip:padding-box;
+}
 
 .venda-acoes-npc{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0 12px}
 .venda-selecao{width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:0;overflow:auto;border:2px solid var(--ouro);border-radius:14px;background:#0d1c2f;color:var(--texto)}
@@ -756,16 +821,63 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .venda-selecao footer .venda-status{flex-basis:100%;margin:0}
 .venda-selecao footer .venda-status:empty{display:none}
 
-.enciclopedia-abas{display:flex;flex-shrink:0;gap:8px;margin-top:10px}
-.enciclopedia-abas button{padding:7px 14px;border:1px solid var(--borda-azul);border-radius:8px;background:#10243c;color:var(--texto);font-weight:700}
+.enciclopedia-abas{display:flex;flex-wrap:wrap;flex-shrink:0;align-self:center;inline-size:min(100%,856px);gap:8px;margin-block:12px}
+.enciclopedia-abas button{flex:1 1 0;min-inline-size:min-content;min-block-size:36px;padding:7px 8px;border:1px solid var(--borda-azul);border-radius:8px;background:#10243c;color:var(--texto);font-weight:700;overflow-wrap:anywhere}
 .enciclopedia-abas button[aria-pressed="true"]{border-color:var(--ouro);background:#183858;color:var(--ouro-claro)}
 .enciclopedia-painel{display:flex;flex:1;flex-direction:column;min-height:0}
 .enciclopedia-painel[hidden]{display:none}
+.treinamento-saldo{flex-shrink:0;margin:8px 0;color:var(--ouro-claro);font-weight:700}
+.treinamento-filtros{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px}
+.treinamento-filtros label{display:grid;gap:4px;flex:1 1 150px;color:#b5c7da;font-size:12px}
+.treinamento-filtros select{min-width:0;padding:6px 8px;border:1px solid var(--borda-azul);border-radius:8px;background:#10243c;color:var(--texto);font:inherit}
+.treinamento-lista{min-height:0;overflow:auto;display:grid;gap:10px;align-content:start;padding:2px}
+.treinamento-tecnica{border:1px solid var(--borda-azul);border-radius:8px;background:#09192bbd;padding:10px}
+.treinamento-tecnica:focus{outline:2px solid var(--ouro);outline-offset:-2px}
+.treinamento-grupo{display:grid;gap:8px}
+.treinamento-grupo-titulo{margin:0;color:#b5c7da;font-size:13px}
+.treinamento-tecnica h4{display:flex;align-items:center;gap:10px;margin:0 0 6px;color:var(--ouro-claro)}
+.treinamento-tecnica h4 :is(img,.tecnica-icone){width:34px;height:34px;object-fit:contain;flex-shrink:0}
+.treinamento-requisito{margin:4px 0 8px;color:var(--ouro-claro);font-size:12px}
+.bestiario-barra-abates{display:block;width:100%;height:8px;accent-color:var(--ouro)}
+.treinamento-melhoria,.treinamento-rodape{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0}
+.treinamento-melhoria{border-top:1px solid var(--borda-azul)}
+.treinamento-atributo-icone{inline-size:34px;block-size:34px;flex:none}
+.treinamento-melhoria>.treinamento-atributo-icone+div{flex:1}
+.treinamento-melhoria small{display:block;color:#b5c7da}
+.treinamento-painel button{padding:6px 12px;border:1px solid var(--borda-azul);border-radius:8px;background:#183858;color:var(--texto)}
+.treinamento-painel button:disabled{opacity:.65;cursor:default}
+.bosstiario-melhorias{flex-shrink:0}
+.bosstiario-melhorias summary{width:fit-content;padding:5px 10px;border:1px solid var(--borda-azul);border-radius:6px;color:var(--ouro-claro);cursor:pointer}
+.bosstiario-aviso:empty{display:none}
+.bosstiario-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;max-height:min(30dvh,240px);margin-top:8px;overflow:auto}
+.bosstiario-cartao{min-width:0;padding:10px;border:1px solid var(--borda-azul);border-radius:8px;background:#10243c}
+.bosstiario-cartao h4{margin:0;color:var(--ouro-claro);font-size:14px}
+.bosstiario-cartao p{margin:5px 0;font-size:12px}
+.bosstiario-cartao button{min-height:32px;padding:5px 10px;border:1px solid var(--borda-azul);border-radius:6px;background:#183858;color:var(--texto)}
+.bosstiario-cartao button:disabled{opacity:.65;cursor:default}
+.bosstiario-marcos{display:flex;flex-wrap:wrap;gap:4px 8px;margin:6px 0 0;padding:0;list-style:none;font-size:11px}
+.bosstiario-marcos .concluido{color:#9be5aa}
+.treinamento-status{margin:0;color:var(--ouro-claro)}
+.hud-sala-treino{position:fixed;z-index:8;top:calc(92 * var(--u));left:50%;transform:translateX(-50%);display:grid;gap:4px;width:max-content;max-width:min(390px,72vw);padding:8px 12px;border:1px solid var(--borda-azul);border-radius:8px;background:#091d33ed;color:var(--texto);font:12px system-ui}
+.hud-sala-treino[hidden]{display:none}.hud-sala-treino strong{color:var(--ouro-claro)}
+.sala-treino-acoes{display:flex;flex-wrap:wrap;gap:4px}
+.sala-treino-acoes button{border:1px solid var(--borda-azul);border-radius:5px;background:#173857;color:var(--texto);padding:4px 7px;font:inherit;cursor:pointer}
+@media(max-width:480px){
+  .enciclopedia-abas{gap:6px;margin-block:10px}
+  .enciclopedia-abas button{flex-basis:28%;padding-inline:4px;font-size:clamp(11px,3.5vw,14px)}
+  .treinamento-rodape{flex-wrap:wrap}
+}
 .catalogo-item-filtros{display:grid;grid-template-columns:1.3fr 1fr 1.2fr 1.2fr;gap:7px;margin:12px 0 0}
 .catalogo-item-filtros :is(input,select){width:100%;min-width:0;padding:7px;border:1px solid #466486;border-radius:7px;background:#10243c;color:var(--texto)}
 .catalogo-item-resumo{color:#b7c6d9;margin:8px 0;font-size:12px}
 .enciclopedia-grade-itens{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));align-content:start;gap:8px;min-height:0;overflow:auto;padding:2px}
 .enciclopedia-item{display:grid;grid-template-columns:44px minmax(0,1fr);gap:3px 8px;align-items:center;padding:8px;border:1px solid #344c67;border-radius:8px;background:#09192bbd}
+.enciclopedia-item[data-raridade-item] {
+  --raridade-base:42%;
+  --raridade-meio:15%;
+  background-image:var(--degrade-raridade, none);
+  background-clip:padding-box;
+}
 .enciclopedia-item :is(img,canvas){width:40px;height:40px;object-fit:contain;grid-row:1/3}
 .enciclopedia-item small{color:#a9c0d7}
 .catalogo-item-vazio{grid-column:1/-1;margin:10px 0;color:#b7c6d9}
@@ -792,10 +904,9 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .perfil-recurso .perfil-atributos:empty { display: none; }
 .perfil-efeitos { display: grid; gap: 7px; margin: 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.45; }
 
-[data-raridade-item="store"] { --raridade-item: #ff676e; }
 .mochila .slot[data-raridade-item]:not(.slot-destino) {
-  border-color: var(--raridade-item);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--raridade-item) 48%, transparent);
+  background-image:var(--degrade-raridade, none);
+  background-clip:padding-box;
 }
 .mochila .slot[data-raridade-item="store"] { overflow: hidden; }
 .mochila .slot[data-raridade-item="store"] > :is(img,canvas) {
@@ -885,7 +996,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 }
 .atividade-abas {
   flex:0 0 auto; min-width:0; display:grid; gap:8px;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-columns:repeat(5,minmax(0,1fr));
   padding:14px 24px 12px; border-bottom:1px solid #25567c;
 }
 .hud-funcional .atividade-abas button {
@@ -965,3 +1076,223 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 @media(max-width:350px) {
   .perfil-publico-grade { grid-template-columns:1fr; }
 }
+.daily-painel { container-type:inline-size; max-inline-size:100%; }
+.daily-resumo,.daily-grade { display:grid;gap:8px;min-inline-size:0; }
+.daily-resumo { grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));font-size:13px;color:#e9f1ff; }
+.daily-resumo > * { padding:8px;border:1px solid #42617f;border-radius:6px;background:#142d47; }
+.daily-bonus { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.daily-ciclo { grid-template-columns:repeat(7,minmax(0,1fr)); }
+.daily-cartao { display:grid;grid-template: auto 40px 1fr auto / minmax(0,1fr);align-items:center;justify-items:center;
+  gap:5px;text-align:center;padding:8px 6px;min-inline-size:0;line-height:1.25;
+  border:1px solid #436481;border-radius:8px;background:#122b46;color:#cbd9e8;font-size:11px;overflow-wrap:anywhere; }
+.daily-cartao strong { display:block;font-size:12px;max-inline-size:100%; }
+.daily-arte { display:grid;place-items:center;inline-size:40px;block-size:40px;max-inline-size:100%;overflow:hidden; }
+/* O ícone da Poção de XP (catálogo premium) vira canvas em icones-animados.mjs: mesmo tamanho do img. */
+.daily-arte > img, .daily-arte > canvas {
+  display:block;inline-size:36px;block-size:36px;max-inline-size:100%;max-block-size:100%;
+  object-fit:contain;image-rendering:pixelated;
+}
+.hud-funcional .daily-resgatar { justify-self:center;min-inline-size:min(100%,210px);margin:2px 0 0; }
+.daily-painel > [role="status"] { text-align:center; }
+.daily-painel > [role="status"]:empty { display:none; }
+.daily-cartao[data-estado="bloqueado"] { background:#102236; }
+.daily-cartao[data-estado="bloqueado"] small:last-child::before {
+  content:'';display:inline-block;width:8px;height:6px;margin-right:4px;
+  border-radius:1px;background:currentColor;vertical-align:1px;box-shadow:0 -3px 0 -1px currentColor;
+}
+.daily-cartao[data-estado="resgatada"] { color:#adc2d2; }
+.daily-cartao[data-estado="disponivel"] { border-color:#ffd474;background:#263952;color:#fff2c9; }
+.daily-cartao[data-estado="ativo"] { border-color:#73bd98;color:#c6f4d7; }
+.daily-aviso { position:fixed;z-index:95;right:18px;bottom:84px;border:1px solid #e4b548;padding:10px 14px;
+  background:#152e49;color:#ffe0a0;border-radius:8px;cursor:pointer; }
+.daily-aviso[hidden] { display:none; }
+/* Dia de escolha da recompensa diária: divide as poções entre energia e Ki (16/12/2026). */
+.daily-escolha { display:grid;gap:6px;justify-items:center;padding:8px 10px;border:1px solid #ffd474;border-radius:6px;background:#1a3150;color:#fff2c9; }
+.daily-escolha[hidden] { display:none; }
+.daily-escolha input[type="range"] { inline-size:min(100%,320px);accent-color:#ffc83a; }
+.daily-escolha-rotulos { display:flex;gap:18px;font-size:13px; }
+@container (max-width:650px) { .daily-grade { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@container (max-width:470px) { .daily-grade { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container (max-width:300px) { .daily-grade { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/* Aba Prey da Enciclopédia: janela vertical no formato da do Tibia (pedido do Pedro, 16/12/2026). */
+.prey-painel { display:grid;gap:14px;align-content:start;overflow-y:auto; }
+.prey-painel > * { inline-size:min(100%,820px);min-inline-size:0;justify-self:center; }
+.prey-janela { display:flex;flex-direction:column;gap:10px;min-inline-size:0;padding:clamp(10px,2vw,16px);border:1px solid #c99a3b;border-radius:8px;
+  background:linear-gradient(#17304d,#0f2238);color:#dce8f5;box-shadow:inset 0 0 0 1px #0a1626; }
+.prey-titulo { margin:0;padding:0 0 9px;text-align:center;font-size:16px;color:#fff2c9;border-bottom:1px solid #2e4c6c; }
+.prey-moldura { display:grid;place-items:center;border:1px solid #436481;border-radius:6px;background:#0c1d30; }
+.prey-topo { display:grid;grid-template-columns:clamp(68px,30%,110px) minmax(0,1fr);gap:8px; }
+.prey-topo > .prey-moldura:first-child { block-size:110px; }
+.prey-retrato { inline-size:min(100%,96px);block-size:auto;aspect-ratio:1; }
+.prey-bonus-caixa { grid-template-columns:34px 1fr;gap:8px;padding:6px 8px;justify-items:stretch; }
+.prey-flamula { display:grid;place-items:center;inline-size:34px;block-size:78px;font-weight:700;font-size:15px;color:#fff;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);border-top:3px solid #ffd474; }
+.prey-flamula-dano { background:linear-gradient(#b8392f,#7a1f1a); }
+.prey-flamula-reducao { background:linear-gradient(#2f6fb8,#1a3f7a); }
+.prey-flamula-xp { background:linear-gradient(#7d3fb8,#4b1f7a); }
+.prey-flamula-loot { background:linear-gradient(#2f9b5a,#1a6138); }
+.prey-bonus-textos { display:grid;gap:4px;justify-items:center;text-align:center; }
+.prey-bonus-textos b { font-size:13px;color:#e9f1ff; }
+.prey-bonus-textos strong { font-size:20px;color:#ffd474; }
+.prey-estrelas { color:#ffc83a;font-size:12px;letter-spacing:0; }
+.prey-tempo { position:relative;display:grid; }
+.prey-tempo progress { inline-size:100%;block-size:20px;accent-color:#e0952f; }
+.prey-tempo-texto { position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#fff;text-shadow:0 1px 2px #000; }
+.prey-situacao { text-align:center;color:#a9bfd4; }
+.prey-situacao[data-cacando="true"] { color:#9be3b8; }
+.prey-opcoes { display:grid;gap:2px;padding:6px;border:1px solid #2e4c6c;border-radius:6px;background:#0c1d30; }
+.prey-opcao { display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:4px;font-size:13px;cursor:pointer; }
+.prey-opcao + .prey-opcao { border-top:1px solid #1d3550; }
+.prey-custo { display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border:1px solid #2e4c6c;border-radius:4px;background:#07111d;font-weight:700;color:#fff2c9; }
+.prey-custo img { inline-size:16px;block-size:16px; }
+.prey-botoes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-block-start:auto; }
+.prey-botao { display:grid;gap:4px;justify-items:center;padding:6px 4px;min-block-size:92px;align-content:space-between; }
+.prey-botao-icone { font-size:26px;line-height:1.1;color:#ffd474; }
+img.prey-botao-icone { inline-size:32px;block-size:32px; }
+.prey-botao:disabled img.prey-botao-icone { filter:grayscale(1);opacity:.55; }
+.prey-gratis { inline-size:100%;block-size:6px;accent-color:#e0952f; }
+.prey-preco { font-size:11px;font-weight:700;color:#fff2c9;text-align:center; }
+.prey-escolha { display:flex;gap:6px; }
+.prey-escolha select { flex:1;min-inline-size:0; }
+.prey-lista { display:grid;gap:6px; }
+.prey-dica { margin:0;color:#ffd474;font-size:13px; }
+.prey-linha { display:grid;grid-template-columns:clamp(36px,14%,52px) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border:1px solid #436481;border-radius:6px;background:#0c1d30; }
+.prey-linha.prey-chefe { border-color:#c99a3b; }
+.prey-retrato-mini { inline-size:100%;block-size:auto;aspect-ratio:1; }
+.prey-nome { min-inline-size:0;color:#fff2c9;overflow-wrap:anywhere; }
+/* Dois slots lado a lado (o 2º trancado até a compra na Store); em tela estreita, um embaixo do outro. */
+.prey-slots { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px; }
+.prey-trancado { display:grid;flex:1;align-content:center;gap:10px;justify-items:center;text-align:center;padding:18px 6px; }
+.prey-cadeado { font-size:56px;line-height:1;filter:drop-shadow(0 2px 3px #000); }
+.prey-trancado strong { color:#ffd474;font-size:15px; }
+.prey-trancado p { max-inline-size:33ch;margin:0;color:#a9bfd4;font-size:13px; }
+.prey-linha > button, .prey-escolha > button, .prey-trancado > button {
+  min-block-size:34px;max-inline-size:100%;padding:4px 8px;overflow-wrap:anywhere;
+}
+.prey-rodape { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px 14px;
+  align-items:center;padding:12px 14px;border:1px solid #2e4c6c;border-radius:8px;background:#0c1d30; }
+.prey-preferencias { display:grid;gap:4px; }
+.prey-rodape .prey-opcao { grid-template-columns:auto minmax(0,1fr);padding:3px 0; }
+.prey-saldos { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.prey-saldo { display:flex;align-items:center;justify-content:center;gap:6px;min-inline-size:0;padding:5px 8px;
+  border:1px solid #2e4c6c;border-radius:4px;background:#07111d;font-variant-numeric:tabular-nums; }
+.prey-status { grid-column:1/-1;margin:0;padding-top:8px;border-top:1px solid #2e4c6c;color:#dce8f5; }
+.prey-status:empty { display:none; }
+.prey-saldo b { color:#fff2c9;font-size:13px; }
+.prey-saldo img { inline-size:18px;block-size:18px;object-fit:contain; }
+
+/* Forja do Dr. Brief (16/12/2026): lista de peças à esquerda, fusão da peça escolhida à direita. */
+#forjaDialog{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:20px;border:1px solid var(--ouro);border-radius:14px;background:#0d1c2fee;color:var(--texto)}
+#forjaDialog::backdrop{background:#000a}
+#forjaDialog h2{color:#ffda80;padding-right:26px;margin:0}
+.forja-saldo{margin:10px 0 4px;font-weight:700;color:#ffe9a8}
+.forja-nota{margin:4px 0 10px;color:#b9c8e6;font-size:13px}
+.forja-corpo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px}
+.forja-lista{display:grid;align-content:start;gap:6px;max-height:420px;overflow:auto;padding-right:4px}
+.forja-peca{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;border:1px solid #2c4a7a;border-radius:9px;background:#0a1730;color:#fff;text-align:left;cursor:pointer}
+.forja-peca:hover,.forja-peca.ativa{border-color:var(--ouro);box-shadow:0 0 6px #f2c94c55}
+.forja-peca.sozinha{opacity:.6}.forja-peca em{color:#ffd45a;font-style:normal;font-weight:700}
+.forja-icone{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border:2px solid var(--raridade-item,#2c4a7a);border-radius:8px;background:#06112a}
+.forja-icone img{width:36px;height:36px;object-fit:contain}
+.forja-icone small.tier-selo{position:absolute;left:2px;top:1px;font:800 10px/1 system-ui;color:#ffd45a;text-shadow:0 0 3px #000}
+.forja-detalhe{padding:12px;border:1px solid #2c4a7a;border-radius:10px;background:#081429}
+.forja-detalhe h3{margin:0 0 8px;color:#ffda80;font-size:16px}
+.forja-seta{display:flex;align-items:center;gap:8px;margin-bottom:10px}.forja-mais{font-weight:800;color:#ffd45a}
+.forja-abas{display:flex;gap:6px;margin:2px 0 8px}.forja-aba{padding:6px 16px;border:1px solid #3a4b6e;border-radius:6px;background:#141d30;color:#b9c8e6;font-weight:700;cursor:pointer}.forja-aba.ativa{background:#2a3d64;border-color:#ffd45a;color:#ffd45a}.forja-painel[hidden]{display:none}.forja-selos{max-width:520px}
+.forja-secao-selo{margin-top:18px;padding-top:14px;border-top:1px solid #2a3654}
+.forja-dados{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0 0 10px;font-size:13px}
+.forja-dados dt{color:#9fb3d9}.forja-dados dd{margin:0;color:#fff;font-weight:600}
+.forja-opcao{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px;cursor:pointer}
+.forja-aviso{margin:8px 0;color:#ff9b8a;font-size:13px}
+.forja-detalhe button.primary{width:100%;margin-top:8px}
+.forja-status{min-height:1.2em;margin:10px 0 0;font-weight:700}.forja-status.sucesso{color:#8be38f}.forja-status.falha{color:#ff9b8a}
+/* Proficiência de Armas (18/12/2026): como a Weapon Proficiency do Tibia; mesma linguagem visual da Forja. */
+#proficienciaDialog{width:min(900px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:20px;border:1px solid var(--ouro);border-radius:14px;background:#0d1c2fee;color:var(--texto)}
+#proficienciaDialog::backdrop{background:#000a}
+#proficienciaDialog h2{color:#ffda80;padding-right:26px;margin:0 0 12px}
+.prof-corpo{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px}
+.prof-lado,.prof-centro{padding:12px;border:1px solid #2c4a7a;border-radius:10px;background:#081429}
+.prof-lado h3{margin:12px 0 6px;color:#ffda80;font-size:14px}
+.prof-topo{display:flex;align-items:center;gap:10px}.prof-nome{display:grid;gap:2px}.prof-nome strong{color:#fff}.prof-nome small{color:#9fb3d9}
+.prof-icone-arma{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border:2px solid var(--raridade-item,#2c4a7a);border-radius:8px;background:#06112a}
+.prof-icone-arma img{width:36px;height:36px;object-fit:contain}
+.prof-barra{position:relative;height:18px;margin:10px 0 4px;border:1px solid #2c4a7a;border-radius:9px;background:#050d1f;overflow:hidden}
+.prof-barra span{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#c98a1e,#ffd45a)}
+.prof-barra em{position:relative;display:block;text-align:center;font:700 11px/18px system-ui;font-style:normal;color:#fff;text-shadow:0 0 3px #000}
+.prof-falta,.prof-nota{display:block;color:#9fb3d9;font-size:12px}.prof-nota{margin:6px 0 0}
+.prof-lista{display:grid;gap:5px;max-height:330px;overflow:auto;padding-right:4px}
+.prof-arma{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 6px;border:1px solid #2c4a7a;border-radius:9px;background:#0a1730;color:#fff;text-align:left;font-size:12px;cursor:pointer}
+.prof-arma:hover,.prof-arma.ativa{border-color:var(--ouro);box-shadow:0 0 6px #f2c94c55}
+.prof-arma.nunca{opacity:.5}.prof-arma em{color:#ffd45a;font-style:normal;font-weight:700}
+.prof-colunas,.prof-escolhidas{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.prof-coluna{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:200px;padding:8px 4px;border:1px solid #2c4a7a;border-radius:9px;background:#0a1730}
+.prof-coluna.bloqueada{background:#050a16;border-color:#1b2b48}
+.prof-coluna-nivel{color:#ffda80;font-size:12px}
+.prof-bonus{position:relative;display:grid;place-items:center;width:48px;height:48px;padding:0;border:2px solid #2c4a7a;border-radius:10px;background:#06112a;cursor:pointer}
+.prof-bonus:hover:not(:disabled){border-color:#8fb0e0}
+.prof-bonus.escolhida{border-color:var(--ouro);box-shadow:0 0 8px #f2c94caa;background:#1a2a14}
+.prof-bonus:disabled{cursor:default}.prof-coluna.bloqueada .prof-bonus{filter:grayscale(1) brightness(.45)}
+.prof-bonus-icone{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--cor) 55%,#fff),var(--cor) 60%,#000 140%);color:#fff;font:800 18px/1 system-ui;text-shadow:0 0 3px #000}
+.prof-cadeado{position:absolute;right:-4px;bottom:-4px;font-size:14px;filter:none}
+.prof-legenda{display:block;margin:12px 0 4px;color:#9fb3d9;font-size:12px}
+.prof-escolhida{position:relative;display:grid;place-items:center;height:44px;border:1px solid #2c4a7a;border-radius:9px;background:#0a1730}
+.prof-escolhida.bloqueada{background:#050a16;border-color:#1b2b48}.prof-escolhida .prof-cadeado{position:static}.prof-vazio{color:#55678a}
+.prof-info{display:flex;align-items:center;gap:6px;min-height:36px;margin:10px 0 0;font-size:13px;color:#dfe8fa}.prof-info strong{color:#ffda80}
+.prof-info .prof-bonus-icone{width:26px;height:26px;font-size:14px}
+.prof-teste{display:grid;grid-template-columns:1fr auto;gap:6px;margin:10px 0 0;padding:8px;border:1px dashed #c98a1e;border-radius:8px;background:#1a1408}
+.prof-teste strong{grid-column:1/-1;color:#ffd45a;font-size:12px}.prof-teste small{grid-column:1/-1;margin:0}
+.prof-teste select{min-width:0;background:#06112a;color:#fff;border:1px solid #2c4a7a;border-radius:6px;padding:3px}
+.prof-ativos{margin:8px 0 0;color:#8be38f;font-size:12px;line-height:1.4}
+.prof-botoes{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.prof-status{min-height:1.2em;margin:10px 0 0;font-weight:700}.prof-status.sucesso{color:#8be38f}.prof-status.falha{color:#ff9b8a}
+@media (max-width:720px){.prof-corpo{grid-template-columns:1fr}.prof-colunas,.prof-escolhidas{gap:4px}.prof-bonus{width:38px;height:38px}.prof-bonus-icone{width:28px;height:28px;font-size:15px}}
+/* Safe Trade (19/12/2026): mira do cursor e janela pequena e móvel, como a do Tibia. */
+body.mira-troca,body.mira-troca *{cursor:var(--cursor-mira)!important}
+.troca-janela{position:fixed;right:calc(240px + 2vw);top:120px;z-index:40;width:250px;border:1.5px solid var(--ouro);border-radius:10px;background:linear-gradient(180deg,#132245,#0a142c);box-shadow:0 8px 22px #000a;color:#fff;font:13px system-ui;overflow:hidden}
+.troca-janela[hidden]{display:none}
+.troca-topo{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#0d1a36;border-bottom:1px solid #2c4a7a;cursor:move}
+.troca-topo strong{color:#ffda80;font-size:15px}.troca-x{border:0;background:none;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.troca-lados{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.troca-lado{display:grid;justify-items:center;gap:5px;padding:6px;border:1px solid #2c4a7a;border-radius:8px;background:#081429}
+.troca-lado.aceitou{border-color:#5ad16b;box-shadow:0 0 6px #5ad16b66}
+.troca-nome{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe9a8}
+.troca-item{position:relative;display:grid;place-items:center;width:58px;height:58px;border:2px solid var(--raridade-item,#2c4a7a);border-radius:8px;background:#06112a}
+.troca-item img{width:46px;height:46px;object-fit:contain}
+.troca-qtd{position:absolute;right:3px;bottom:1px;font:800 12px/1 system-ui;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}
+.troca-vazio{color:#6f84a8;font-size:11px;text-align:center}
+.troca-estado{min-height:1.2em;max-width:100%;color:#b9c8e6;font-size:11px;text-align:center}.troca-lado.aceitou .troca-estado{color:#8be38f;font-weight:700}
+.troca-nota{margin:0 10px;color:#b9c8e6;font-size:12px;line-height:1.35}
+.troca-botoes{display:flex;justify-content:flex-end;gap:8px;padding:10px}
+.troca-botoes button{padding:6px 12px;border:1px solid #44728d;border-radius:7px;background:#17374a;color:#e3f5ff;font:600 13px system-ui;cursor:pointer}
+.troca-botoes .troca-aceitar:not(:disabled){border-color:#5ad16b;background:#1d4a2a}.troca-botoes button:disabled{opacity:.45;cursor:default}
+/* Restauração da Bulma (17/12/2026): mesma linguagem visual da Forja. */
+#restauracaoDialog{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;padding:20px;border:1px solid var(--ouro);border-radius:14px;background:#0d1c2fee;color:var(--texto)}
+#restauracaoDialog::backdrop{background:#000a}
+#restauracaoDialog h2{color:#ffda80;padding-right:26px;margin:0}
+.restauracao-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.restauracao-receita{display:grid;gap:10px;align-content:start;padding:12px;border:1px solid #2c4a7a;border-radius:10px;background:#081429}
+.restauracao-topo{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}
+.restauracao-topo h3{margin:0 0 2px;color:#ffda80;font-size:16px}.restauracao-topo small{color:#9fb3d9;font-size:12px}
+.restauracao-materiais{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.restauracao-materiais li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:13px}
+.restauracao-materiais li strong{color:#8be38f}.restauracao-materiais li.falta strong{color:#ff9b8a}
+.restauracao-zeni{display:inline-grid;place-items:center;width:44px;height:44px;border:2px solid #2c4a7a;border-radius:8px;background:#06112a;color:#ffd45a;font-weight:800}
+.restauracao-receita button.primary{width:100%}
+.restauracao-receita button.primary:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
+@media(max-width:620px){.forja-corpo{grid-template-columns:1fr}}
+/* Saga num só cartão (Pedro, 18/12/2026) */
+.saga-etapas{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.saga-etapa{border:1px solid #2f5068;border-radius:8px;padding:10px 12px;background:#0f233580}
+.saga-etapa-titulo{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.saga-etapa-titulo strong{color:#ffd474;font-size:14px}
+.saga-etapa-titulo span{font-size:12px;color:#9bcfe2;white-space:nowrap}
+.saga-etapa[data-estado="resgatada"]{padding:7px 12px;opacity:.7}
+.saga-etapa[data-estado="resgatada"] .saga-etapa-titulo strong{color:#8fdc9a}
+.saga-etapa[data-estado="bloqueada"]{opacity:.55}
+.saga-etapa[data-estado="andamento"],.saga-etapa[data-estado="disponivel"]{border-color:#c79a3c}
+.saga-etapa[data-estado="concluida"]{border-color:#6fd07c}
+.saga-objetivo{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:8px 0;font-size:13px}
+.saga-objetivo progress{grid-column:1/-1}
+.saga-objetivo[data-feito] span:first-child::after{content:' ✓';color:#8fdc9a}
+.saga-caminho{margin:10px 0;padding:10px 12px;border:1px solid #3a4b6e;border-radius:8px;background:rgba(20,29,48,.55);font-size:13px}.saga-caminho>strong{display:block;color:#ffd45a;margin-bottom:4px}.saga-caminho ol{margin:4px 0 6px;padding-left:20px}.saga-caminho li{margin:2px 0}.saga-caminho>small{display:block;color:#b9c8e6}.saga-caminho-nota{margin:6px 0 0;font-size:12px;color:#b9c8e6}
+.saga-cartao .hud-acoes button{flex:1}

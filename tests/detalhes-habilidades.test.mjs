@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../public/shared/nucleo/config.mjs';
 import { CURA } from '../public/shared/tecnicas/cura.mjs';
@@ -31,7 +31,7 @@ test('consumíveis informam potência, estoque, recarga compartilhada e ausênci
     const dados = campos(detalhesHabilidade('seed' + potencia, estado));
     assert.equal(dados.Custo, '1 unidade · 0 Ki');
     assert.match(dados.Cooldown, new RegExp('^' + CONFIG.seedCooldown + ' s'));
-    assert.equal(dados.Efeito, 'Recupera ' + potencia + '% do HP máximo');
+    assert.equal(dados.Efeito, 'Recupera ' + potencia + '% do HP e do Ki máximos');
   }
   assert.equal(campos(detalhesHabilidade('seed30', estado)).Estoque, '2 unidades');
   assert.equal(campos(detalhesHabilidade('ki', {...estado, inventory:{}})).Estado, 'Sem estoque');
@@ -63,10 +63,10 @@ test('balão dos itens usa os atributos do catálogo e mantém os efeitos dos co
   assert.equal(campos(armadura).Peso, '6,91 kg');
   assert.equal(campos(armadura).Mover, 'Arraste para a mochila');
   assert.equal(campos(armadura).Estado, 'Bônus inativos no nível atual');
-  assert.equal(campos(detalhesItem('seed30', estado)).Efeito, 'Recupera 30% do HP máximo');
+  assert.equal(campos(detalhesItem('seed30', estado)).Efeito, 'Recupera 30% do HP e do Ki máximos');
   assert.equal(campos(detalhesItem('fruta-namek', estado)).Peso, '0,08 kg');
   const energia = campos(detalhesItem('pocao-energia', estado));
-  assert.equal(energia.Efeito, '15% do HP máximo');
+  assert.equal(energia.Efeito, '100 HP');
   assert.match(energia.Recarga, /compartilhada com Poção de Ki/);
 });
 
@@ -75,7 +75,7 @@ test('prévia de recompensa mostra defesa e efeito sem instruções da mochila',
   assert.equal(armadura.Defesa, '+22');
   assert.equal(armadura.Mover, undefined);
   const semente = campos(detalhesItem('seed30', estado, 'previa'));
-  assert.equal(semente.Efeito, 'Recupera 30% do HP máximo');
+  assert.equal(semente.Efeito, 'Recupera 30% do HP e do Ki máximos');
   assert.equal(semente.Estoque, undefined);
 });
 

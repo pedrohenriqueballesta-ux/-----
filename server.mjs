@@ -6,6 +6,12 @@ import { EVENTO_TESTE, pessoaDosEventos, processarEventos } from './server/event
 import { mensagemEvento } from './public/render/hud/textos-atividades.mjs';
 import {NovidadesMain} from './server/novidades-main.mjs';
 import {vincularPasseConta} from './public/shared/sistemas/battle-pass.mjs';
+import {previaDaily,resgatarDaily,vincularDailyReward} from './public/shared/sistemas/daily-reward.mjs';
+import { acaoPrey, catalogoPrey } from './public/shared/sistemas/prey.mjs';
+import { fundirItens } from './public/shared/sistemas/forja.mjs';
+import { selarJarra } from './public/shared/sistemas/jarra-selada.mjs';
+import { forjarPassagem } from './public/shared/sistemas/passagem-infernal.mjs';
+import { restaurarItem } from './public/shared/sistemas/restauracao.mjs';
 import {EconomiaPremium} from './server/premium.mjs';
 import {Autenticacao,FalhaAuth,AUTH_CONFIG,digest} from './server/auth.mjs';
 import {conteudoEntrada} from './server/entrada-conteudo.mjs';
@@ -17,8 +23,10 @@ import { existsSync, realpathSync } from 'node:fs';
 import { resolve, dirname, basename, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { bestiarioDoPersonagem, criarBestiario } from './public/shared/sistemas/bestiario.mjs';
+import { acompanhamentoBestiario, bestiarioDoPersonagem, criarBestiario, fichaBestiario, fichaDaJarra } from './public/shared/sistemas/bestiario.mjs';
 import { CHEFES_PESSOAIS_BESTIARIO } from './public/shared/sistemas/progresso-bestiario.mjs';
+import { abatesBoss, comprarMelhoriaBoss, estadoBosstiario, idBossColetivo, progressoBoss, restaurarBosstiario } from './public/shared/sistemas/bosstiario.mjs';
+import { alterarTreinamento, estadoTreinamento, progressoPorEspecie } from './public/shared/tecnicas/treinamento.mjs';
 import { Game } from './public/shared/index.mjs';
 import { ehUpgradeWebSocket, aceitarUpgrade } from './server/ws.mjs';
 import { Telemetria } from './server/telemetria.mjs';
@@ -31,6 +39,11 @@ const types = { '.gif':'image/gif', '.mp3':'audio/mpeg', '.html': 'text/html; ch
 const loopback = new Set(['127.0.0.1', '::1']);
 const nomesLocais = new Set(['localhost', '127.0.0.1', '[::1]']);
 const idContaValido = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+// Tolerância de reconexão: quando a última conexão de uma sessão cai (piscada de rede, aba
+// congelada pelo navegador), o personagem continua no mundo e a hunt segue rodando por este
+// tempo antes de congelar. Antes congelava na hora e a reconexão automática era recusada.
+// Pedido de 20/12/2026; os 3 minutos são VALOR PROVISÓRIO.
+export const TOLERANCIA_RECONEXAO_MS = 3 * 60_000;
 const pastaAlpha = () => resolve(process.env.DBI_DATA_DIR || resolve(root, 'data'));
 const pastaStaging = () => resolve(process.env.DBI_STAGING_DATA_DIR || resolve(root, 'data-staging'));
 
@@ -48,6 +61,7 @@ export async function createGameServer({
   definicoesEventos = [], definicoesCondecoracoes = [], assetsCondecoracoes = {}, instanciasEventos, salaDoTempo,
   administradoresEventos = (process.env.DBI_EVENT_ADMIN_IDS ?? '').split(',').map(v => v.trim()).filter(Boolean),
   noticiasMain = new NovidadesMain({cacheFile:dataDir?resolve(dataDir,'novidades-main-cache.json'):null}),
+  toleranciaReconexaoMs = TOLERANCIA_RECONEXAO_MS,
 } = {}) {
   const staging = ambiente === 'staging';
   const cookieSessao = staging ? 'dbi_staging_session=' : 'dbi_session=';
@@ -95,8 +109,10 @@ export async function createGameServer({
     },
   });
   const snapshotJogador = (p, conta) => {
+    sincronizarBosstiario(p);
     const estado = game.snapshot(p.id, economiaPremium.carteira(conta).saldo);
     estado.permissoes = { criador: criador(conta.id), ferramentasDev: ferramentasDev(conta.id) };
+    estado.bestiarioAcompanhado = fichaAcompanhada(p);
     if (p.observacaoCriador) estado.observacao = observacaoPublica(p, game);
     estado.eventos = {
       revisao: eventos.revisao,
@@ -106,6 +122,48 @@ export async function createGameServer({
     return estado;
   };
   const catalogoBestiario = criarBestiario([...game.mobsDoMundo(), ...CHEFES_PESSOAIS_BESTIARIO]);
+  const fichasComuns = catalogoBestiario.filter(ficha => !ficha.chefe);
+  const fichasChefes = catalogoBestiario.filter(ficha => ficha.chefe);
+  const fichasBestiario = new Map(fichasComuns.map(ficha => [ficha.id, ficha]));
+  let revisaoBosstiario = -1, vitoriasBoss = new Map();
+  function sincronizarBosstiario(p) {
+    if (eventos.revisao !== revisaoBosstiario) {
+      vitoriasBoss = eventos.vitoriasBosstiario();
+      revisaoBosstiario = eventos.revisao;
+    }
+    for (const [id, total] of Object.entries(vitoriasBoss.get(p.personagemId) ?? {})) {
+      if (total <= (p.bosstiario.coletivos[id] ?? 0)) continue;
+      p.bosstiario.coletivos[id] = total;
+      p.bestiarioRevisao++;
+    }
+  }
+  function catalogoBosstiario(p) {
+    // O Rei Piccolo da Jarra Selada entra com a força do nível do personagem, na ordem da faixa (sort estável).
+    const fichas = [...fichasChefes, fichaDaJarra(p.level)].sort((a, b) => a.recomendado[0] - b.recomendado[0]);
+    const chefes = fichas.map(ficha => {
+      const abates = abatesBoss(p, ficha.id);
+      return fichaBestiario(ficha, abates, progressoBoss(ficha.id, abates));
+    });
+    for (const definicao of eventos.registro.values()) {
+      if (!definicao.especieColecaoWorldBoss) continue;
+      const id = idBossColetivo(definicao.especieColecaoWorldBoss);
+      if (chefes.some(ficha => ficha.id === id)) continue;
+      const abates = abatesBoss(p, id);
+      chefes.push({ id, coletivo:true, nome: typeof definicao.nome === 'string' ? definicao.nome : definicao.nome?.['pt-BR'] ?? definicao.especieColecaoWorldBoss,
+        local:'Evento coletivo', abates, progresso:progressoBoss(id, abates) });
+    }
+    return chefes;
+  }
+  const cacheAcompanhamento = new WeakMap();
+  function fichaAcompanhada(p, especies) {
+    const ficha = fichasBestiario.get(p.bestiarioAcompanhado);
+    if (!ficha) return null;
+    const cache = cacheAcompanhamento.get(p);
+    if (!especies && cache?.ficha.id === ficha.id && cache.revisao === p.bestiarioRevisao) return cache.ficha;
+    const resumo = acompanhamentoBestiario(ficha, p, especies);
+    cacheAcompanhamento.set(p, { ficha:resumo, revisao:p.bestiarioRevisao });
+    return resumo;
+  }
   // streams = conexões SSE (reserva); sockets = conexões WebSocket (canal preferido do jogo).
   const sessions = new Map(), streams = new Map(), sockets = new Map(), rates = new Map();
   let stored = {}, closing = false, filaSave = Promise.resolve(), armazenamento = null;
@@ -134,11 +192,22 @@ export async function createGameServer({
   };
   const cookie=(req,token,limpar=false)=>cookieSessao+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(limpar?0:Math.floor(AUTH_CONFIG.sessaoMs/1000))+((req.socket.encrypted||req.headers['x-forwarded-proto']==='https'||process.env.COOKIE_SECURE==='true')?'; Secure':'');
   const guardar=p=>{const a=autenticacao.contas.get(p.contaId),c=a?.personagens.find(c=>c.id===p.personagemId);if(c)c.save=game.exportPlayer(p);};
-  const congelar=id=>{const p=sessions.get(id);if(p){eventos.desconectar(p.personagemId);encerrarObservacao(p,'observador_saiu');if(p.sessaoInicio)telemetria.registrar('sessao_fim',{conta:p.contaId,personagem:p.personagemId,nivel:p.level,duracaoS:Math.round((Date.now()-p.sessaoInicio)/1000)});guardar(p);p.forma='base';p.connected=false;p.autoHunt=false;p.input={x:0,y:0};p.moveTo=null;p.targetId=null;sessions.delete(id);}const respostas=streams.get(id);streams.delete(id);for(const r of respostas||[])r.end();const conexoes=sockets.get(id);sockets.delete(id);for(const c of conexoes||[])c.fechar();const sessao=autenticacao.sessoes.get(id);if(sessao){sessao.ativo=null;sessao.selecionado=null;}};
+  // Contagens de tolerância em andamento (token da sessão → timer); ver TOLERANCIA_RECONEXAO_MS.
+  const quedas=new Map();
+  const cancelarQueda=id=>{clearTimeout(quedas.get(id));quedas.delete(id);};
+  const congelar=id=>{cancelarQueda(id);const p=sessions.get(id);if(p){eventos.desconectar(p.personagemId);encerrarObservacao(p,'observador_saiu');if(p.sessaoInicio)telemetria.registrar('sessao_fim',{conta:p.contaId,personagem:p.personagemId,nivel:p.level,duracaoS:Math.round((Date.now()-p.sessaoInicio)/1000)});game.sairDaSalaTreino(p);guardar(p);p.forma='base';p.connected=false;p.autoHunt=false;p.input={x:0,y:0};p.moveTo=null;p.targetId=null;sessions.delete(id);}const respostas=streams.get(id);streams.delete(id);for(const r of respostas||[])r.end();const conexoes=sockets.get(id);sockets.delete(id);for(const c of conexoes||[])c.fechar();const sessao=autenticacao.sessoes.get(id);if(sessao){sessao.ativo=null;sessao.selecionado=null;}};
   const congelarConta=id=>{for(const[h,p]of sessions)if(p.contaId===id)congelar(h);};
   const exigir=req=>{const a=autenticacao.sessao(auth(req));if(!a)throw new FalhaAuth('sessaoExpirada',401);return a;};
   const mundo=req=>{const a=exigir(req),p=sessions.get(a.id);if(!p||!a.ativo||a.ativo!==a.selecionado||p.personagemId!==a.ativo||p.contaId!==a.conta.id)throw new FalhaAuth('selecionePersonagem',403);return{...a,p};};
   const temConexao=id=>(streams.get(id)?.size||0)+(sockets.get(id)?.size||0)>0;
+  // Caiu a última conexão: em vez de congelar na hora, espera a tolerância. A hunt automática
+  // continua; só o input de movimento é zerado, para ninguém seguir andando com uma tecla presa.
+  const caiuConexao=(id,p)=>{
+    if(closing||temConexao(id)||sessions.get(id)!==p)return;
+    cancelarQueda(id);p.input={x:0,y:0};
+    const t=setTimeout(()=>{quedas.delete(id);if(!temConexao(id)&&sessions.get(id)===p)congelar(id);},toleranciaReconexaoMs);
+    t.unref?.();quedas.set(id,t);
+  };
   const online=()=>new Set([...new Set([...streams.keys(),...sockets.keys()])].filter(id=>temConexao(id)&&sessions.get(id)?.connected).map(id=>sessions.get(id).id)).size;
   const contasPublicas=()=>{const personagens={};for(const a of autenticacao.contas.values())for(const c of a.personagens)personagens[c.id]=c.save;return contasDoServidor({...stored,...personagens},sessions);};
   const importarLegado=(a,token)=>{if(typeof token!=='string'||!/^[a-f0-9]{40}$/.test(token)||!stored[token]?.name||a.personagens.length>=autenticacao.maxPersonagens)return false;const salvo=stored[token];if(salvo.mercadoId&&[...autenticacao.contas.values()].some(a=>a.personagens.some(c=>c.save.mercadoId===salvo.mercadoId)))return false;a.personagens.push({id:randomBytes(16).toString('hex'),criadoEm:null,save:{...structuredClone(salvo),mercadoId:salvo.mercadoId||'c'+randomBytes(12).toString('hex')}});delete stored[token];return true;};
@@ -237,7 +306,7 @@ export async function createGameServer({
         if(rota==='entrar'){
           const c=autenticacao.dono(a.conta,a.registro.selecionado);congelarConta(a.conta.id);a.registro.selecionado=c.id;a.registro.ativo=c.id;
           const salvo=ferramentasDev(a.conta.id)?c.save:{...c.save,godmode:false};
-          const p=game.addPlayer('p'+c.id,c.save.name,salvo);p.contaId=a.conta.id;p.personagemId=c.id;vincularPasseConta(a.conta,p);economiaPremium.vincularVip(a.conta,p);if(a.conta.audio)p.preferencias=preferenciasValidas({...p.preferencias,...a.conta.audio});sessions.set(a.id,p);p.sessaoInicio=Date.now();eventos.sincronizarCondecoracoes(pessoaDosEventos(a.conta,p));await save();telemetria.registrar('sessao_inicio',{conta:a.conta.id,personagem:c.id,nivel:p.level});return json(res,200,{ok:true,playerId:p.id,conta:autenticacao.publico(a.conta)});
+          const p=game.addPlayer('p'+c.id,c.save.name,salvo);p.contaId=a.conta.id;p.personagemId=c.id;vincularPasseConta(a.conta,p);vincularDailyReward(a.conta,p);economiaPremium.vincularVip(a.conta,p);if(a.conta.audio)p.preferencias=preferenciasValidas({...p.preferencias,...a.conta.audio});sessions.set(a.id,p);p.sessaoInicio=Date.now();eventos.sincronizarCondecoracoes(pessoaDosEventos(a.conta,p));await save();telemetria.registrar('sessao_inicio',{conta:a.conta.id,personagem:c.id,nivel:p.level});return json(res,200,{ok:true,playerId:p.id,conta:autenticacao.publico(a.conta)});
         }
         if(rota==='preferencias'){
           if(d.idioma!==undefined){if(!['pt-BR','en','es'].includes(d.idioma))throw new FalhaAuth('idiomaInvalido');a.conta.idioma=d.idioma;}
@@ -250,7 +319,12 @@ export async function createGameServer({
       if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, version: '0.6.0', players: online() });
       if (req.method === 'GET' && url.pathname === '/api/bestiario') {
         const { p } = mundo(req);
-        return json(res, 200, { revisao:p.bestiarioRevisao, inimigos:bestiarioDoPersonagem(catalogoBestiario, p) });
+        sincronizarBosstiario(p);
+        const especies = progressoPorEspecie(p.bestiarioAbates);
+        const inimigos = bestiarioDoPersonagem(fichasComuns, p, especies);
+        return json(res, 200, { revisao:p.bestiarioRevisao, inimigos, treinamento:estadoTreinamento(p, especies),
+          chefes:catalogoBosstiario(p), bosstiario:estadoBosstiario(p),
+          acompanhado:fichaAcompanhada(p, especies), prey:catalogoPrey() });
       }
       if (req.method === 'GET' && url.pathname === '/api/mercado') {mundo(req);return json(res,200,game.mercado.publico());}
       if(url.pathname==='/api/join')return json(res,401,{error:'autenticacaoObrigatoria'});
@@ -260,11 +334,11 @@ export async function createGameServer({
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
         res.write('retry: 1500\n\n');
         if (!streams.has(token)) streams.set(token, new Set());
-        streams.get(token).add(res); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
+        streams.get(token).add(res); cancelarQueda(token); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
         res.write('data: ' + JSON.stringify(snapshotJogador(p,acesso.conta)) + '\n\n');
         req.on('close', () => {
           streams.get(token)?.delete(res);
-          if(!temConexao(token)&&sessions.get(token)===p)congelar(token);
+          caiuConexao(token,p);
         });
         return;
       }
@@ -283,6 +357,60 @@ export async function createGameServer({
           return json(res, 200, {ok:false, reason:'Encerre a observação para jogar.'});
         if(url.pathname==='/api/premium'){const r=economiaPremium.processar(acesso.conta,p,data);if(r.ok)await save();return json(res,200,r);}
         if(url.pathname==='/api/hud'){
+          if (data.aba === 'bestiario' && data.operacao === 'acompanhar') {
+            if (data.id !== null && !fichasBestiario.has(data.id)) return json(res, 200, { ok:false });
+            if (p.bestiarioAcompanhado !== data.id) {
+              p.bestiarioAcompanhado = data.id;
+              p.bestiarioRevisao++;
+              await save();
+            }
+            return json(res, 200, { ok:true, acompanhado:fichaAcompanhada(p), revisao:p.bestiarioRevisao });
+          }
+          if (data.aba === 'bosstiario' && data.operacao === 'comprar') {
+            sincronizarBosstiario(p);
+            const antes = restaurarBosstiario(p.bosstiario);
+            const resultado = comprarMelhoriaBoss(p, data);
+            if (resultado.ok) {
+              try { gravarAgora(); }
+              catch { p.bosstiario=antes; guardar(p); return json(res,503,{ok:false,reason:'Falha ao salvar a melhoria.'}); }
+            }
+            return json(res, 200, resultado);
+          }
+          // Prey (16/12/2026): o servidor valida e sorteia; cards e Zeni saem da mochila e do saldo deste personagem.
+          if (data.aba === 'prey') {
+            const resultado = acaoPrey(p, data, { random: game.random, agora: game.agora() });
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
+          // Forja (16/12/2026): fusão no Dr. Brief; o servidor confere peças, zeni e Núcleos e sorteia.
+          if (data.aba === 'forja') {
+            const resultado = fundirItens(p, data, game.random);
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
+          // Jarra Selada (19/12/2026): no Dr. Brief, Fragmentos de Selo + zeni viram a Jarra Selada.
+          if (data.aba === 'selos') {
+            const resultado = selarJarra(p, data);
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
+          // Passagem Infernal (20/12/2026): no Dr. Brief, Fragmentos do Inferno + zeni viram a Passagem Infernal.
+          if (data.aba === 'passagem') {
+            const resultado = forjarPassagem(p, data);
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
+          // Restauração (17/12/2026): na Bulma, materiais + Aglomerados de Minério + zeni viram a peça restaurada.
+          if (data.aba === 'restauracao') {
+            const resultado = restaurarItem(p, data);
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
+          if (data.aba === 'treinamento') {
+            const resultado = alterarTreinamento(p, data);
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
           if (data.aba === 'criadores') {
             if (!criador(acesso.conta.id)) throw new FalhaAuth('permissaoNegada', 403);
             if (COMANDOS_OBSERVACAO.has(data.operacao)) {
@@ -333,6 +461,11 @@ export async function createGameServer({
         if (acaoDev && !ferramentasDev(acesso.conta.id)) throw new FalhaAuth('permissaoNegada', 403);
         if (data.type === 'chat' && chatSilenciado.has(acesso.conta.id))
           return json(res, 200, {ok:false, reason:'O chat está silenciado para esta conta.'});
+        if(data.type==='dailyRewardDiagnostico'){
+          if(!devLocal||!ferramentasDev(acesso.conta.id))throw new FalhaAuth('permissaoNegada',403);
+          return json(res,200,{ok:true,atual:snapshotJogador(p,acesso.conta).self.recompensaDiaria,
+            previa:previaDaily(p,game.agora(),data)});
+        }
         if (data.type === 'godmodeLimparEfeitos') {
           const resultado = economiaPremium.limparEfeitos(acesso.conta, p);
           if (resultado.ok) {
@@ -341,10 +474,19 @@ export async function createGameServer({
           }
           return json(res, 200, resultado);
         }
+        if(data.type==='resgatarRecompensaDiaria'){
+          const resultado=resgatarDaily(p,game.agora(),gravarAgora,data.escolha);
+          if(resultado.ok){
+            game.notify(p,'Recompensa diária recebida.');
+            try { eventos.sincronizarCondecoracoes(pessoaDosEventos(acesso.conta,p)); }
+            catch (e) { telemetria.erro('condecoracoes-daily',e); }
+          }
+          return json(res,200,resultado);
+        }
         const resultado=game.action(p.id,data,data.type?.startsWith?.('mercado') ? economiaPremium.carteira(acesso.conta) : undefined);
         if(resultado.ok && p.godmode && ['godmode','godmodeConfig'].includes(data.type)) eventos.invalidarParticipacao(p.personagemId);
         if(resultado.ok&&data.type==='preferencias')acesso.conta.audio={musicaAtiva:p.preferencias.musicaAtiva,volumeMusica:p.preferencias.volumeMusica};
-        if(resultado.ok && (resultado.itemPremium || ['buy','buyAll','sell','venderItem','mercadoAnunciar','mercadoComprar','mercadoCancelar','mercadoReceber','montaria','preferencias','configurarBarra','restaurarBarraPadrao','configurarComboAutoHunt','resgatarMissao','acompanharMissao','correio','lerNovidades','godmode','godmodeConfig','godmodeGrantItem','autoloot'].includes(data.type)))await save();
+        if(resultado.ok && (resultado.itemPremium || ['buy','buyAll','sell','venderItem','mercadoAnunciar','mercadoComprar','mercadoCancelar','mercadoReceber','montaria','preferencias','configurarBarra','restaurarBarraPadrao','configurarComboAutoHunt','resgatarMissao','acompanharMissao','correio','lerNovidades','godmode','godmodeConfig','godmodeGrantItem','autoloot','proficiencia','trocaAceitar','abrirJarra','usarPassagem'].includes(data.type)))await save();
         if(resultado.ok){
           const base={conta:acesso.conta.id,personagem:p.personagemId,nivel:p.level};
           if(acaoDev)registrarAcaoDev(acesso.conta,p,data);
@@ -387,11 +529,11 @@ export async function createGameServer({
         },
         aoFechar: () => {
           sockets.get(a.id)?.delete(conexao);
-          if (!sockets.get(a.id)?.size && !streams.get(a.id)?.size && sessions.get(a.id) === p) congelar(a.id);
+          caiuConexao(a.id, p);
         },
       });
       if (!sockets.has(a.id)) sockets.set(a.id, new Set());
-      sockets.get(a.id).add(conexao); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
+      sockets.get(a.id).add(conexao); cancelarQueda(a.id); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
       conexao.enviar(JSON.stringify(snapshotJogador(p,a.conta)));
     } catch (e) { telemetria.erro('ws-upgrade', e); try { socket.destroy(); } catch {} }
   });
@@ -455,7 +597,7 @@ export async function createGameServer({
   metricasTimer.unref?.();
   await new Promise((ok, fail) => { server.once('error', fail); server.listen(port, host, ok); });
   const close = async () => {
-    closing = true; clearInterval(timer); clearInterval(saveTimer); clearInterval(metricasTimer); await save(); await telemetria.fechar();
+    closing = true; for (const t of quedas.values()) clearTimeout(t); quedas.clear(); clearInterval(timer); clearInterval(saveTimer); clearInterval(metricasTimer); await save(); await telemetria.fechar();
     for (const connections of streams.values()) for (const response of connections) response.end();
     for (const conexoes of sockets.values()) for (const conexao of conexoes) conexao.fechar();
     await new Promise(ok => server.close(ok));

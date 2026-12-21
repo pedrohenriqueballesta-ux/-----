@@ -11,6 +11,74 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
+## Passagem Infernal — ícones do Fragmento do Inferno e da Passagem Infernal (20/12/2026), A FAZER
+
+Hoje os dois itens usam ícones PROVISÓRIOS feitos por recolor (`public/assets/inventario/novos/fragmento-inferno.png` e
+`passagem-infernal.png`). Anexar `ANEXAR 1` (cópia de `public/assets/inventario/novos/fragmento-selo.png`) e
+`ANEXAR 2` (cópia de `public/assets/inventario/novos/bilhete-laboratorio.png`), referências de estilo e de objeto.
+
+```
+Vou precisar de 2 ÍCONES de item para a mochila do meu jogo de Dragon Ball. Gere UM ícone por vez e, depois do primeiro, espere eu escrever "próxima".
+
+Imagens anexas:
+- ANEXAR 1 (Fragmento de Selo): ícone que já está no jogo. Referência EXATA de estilo e do formato do ícone 1.
+- ANEXAR 2 (Bilhete de Ouro do Dr. Gero): ícone que já está no jogo. Referência EXATA de estilo e do formato do ícone 2.
+Os dois ícones novos precisam parecer da mesma coleção das anexas: mesmo traço, mesmo contorno e mesma iluminação.
+
+ÍCONE 1 — Fragmento do Inferno:
+um caco de pedra vulcânica escura, quebrado em 5 ou 6 lados, parecido com o formato da ANEXAR 1, mas de rocha preta-avermelhada com rachaduras de onde sai um brilho de lava laranja e vermelho. No meio, um símbolo em relevo brilhando em vermelho vivo, como uma marca infernal (uma chama estilizada), sem letras. Pequenas faíscas laranja saindo das bordas. Sensação de algo quente e perigoso, ligado ao Androide 17 do inferno.
+
+ÍCONE 2 — Passagem Infernal:
+um bilhete/passe dobrado no formato da ANEXAR 2, mas em tons de vermelho-escuro e preto, com as bordas chamuscadas e pequenas brasas laranja. No centro, um lacre redondo de cera preta com o símbolo da Red Ribbon em vermelho (pode ser simplificado, sem texto legível). Um brilho de fogo saindo das dobras, como se o bilhete abrisse um portal para o inferno.
+
+Regras para os dois:
+- Imagem quadrada 1024x1024.
+- Fundo inteiro em magenta puro (#FF00FF), liso, sem degradê, sem textura, sem sombra no chão: eu recorto esse fundo para virar transparente. Não use magenta, rosa ou roxo no objeto.
+- O objeto centralizado, ocupando cerca de 80% da imagem, com uma margem de magenta em volta, sem encostar nas bordas.
+- Sem moldura, sem quadrado ou círculo de fundo atrás do objeto: só o objeto sobre o magenta.
+- Legível em tamanho bem pequeno: o ícone aparece com cerca de 40 px no jogo. Formas grandes e simples, poucos detalhes finos.
+- Sem texto, letras, números ou marca d'água.
+- A partir do segundo, use o primeiro que você gerou como referência de traço e acabamento.
+```
+
+Integração: recortar o magenta, reduzir para 144×144 (o tamanho dos ícones de `inventario/novos`) e salvar por cima de
+`public/assets/inventario/novos/fragmento-inferno.png` e `passagem-infernal.png`; tirar o "Ícones PROVISÓRIOS" do
+comentário em `public/shared/sistemas/catalogo-itens.mjs`.
+
+## Prey — ícones de alvo (escolher criatura) e dados (trocar bônus) (16/12/2026), FEITA em 17/12/2026 — pasta `~/Desktop/Prey - alvo e dados - pedir ao GPT/`
+
+Anexar `ANEXAR 1 - referencia do alvo.jpg`, `ANEXAR 2 - referencia dos dados.jpg` e `ANEXAR 3` (cópia de
+`public/assets/hud/bestiario.png`, referência de estilo: pixel art da HUD). Fundo magenta para recortar.
+
+```
+Vou precisar de 2 ÍCONES para os botões de uma janela do meu jogo de Dragon Ball. Gere UM ícone por vez e, depois do primeiro, espere eu escrever "próxima".
+
+Imagens anexas:
+- ANEXAR 1 (alvo de dardos): referência do OBJETO do ícone 1.
+- ANEXAR 2 (dois dados): referência do OBJETO do ícone 2.
+- ANEXAR 3 (livro do Bestiário): referência EXATA do ESTILO. É um ícone que já está no jogo. Os dois ícones novos precisam parecer da mesma coleção dele.
+
+Estilo (igual à ANEXAR 3): pixel art de jogo retrô, pixels grandes e bem definidos, contorno preto grosso em volta de todo o objeto, cores vivas e saturadas, sombreamento simples em 2 ou 3 tons e um brilho claro no alto. NÃO é ilustração pintada nem foto realista: use as ANEXAR 1 e 2 só para saber como é o objeto, e desenhe tudo no estilo da ANEXAR 3.
+
+ÍCONE 1 — Alvo com dardos (botão "escolher a criatura"):
+um alvo de dardos redondo visto de frente, como na ANEXAR 1: anel externo preto, gomos alternando preto e branco-creme, anéis finos alternando vermelho e verde, e o centro (mosca) vermelho com borda verde. Dois dardos cravados bem na mosca, vindo do canto superior direito, inclinados, com as penas (aletas) em vermelho e amarelo-dourado. SEM os números em volta do alvo e sem nenhum texto. Simplifique: no máximo 10 gomos e os anéis grossos o bastante para continuar legíveis pequenos.
+
+ÍCONE 2 — Dois dados (botão "trocar o bônus"):
+dois dados brancos de cantos arredondados, como na ANEXAR 2, um um pouco atrás e acima do outro, inclinados como se tivessem acabado de rolar. Pontos pretos bem marcados: o da frente mostrando 5 na face de cima, o de trás mostrando 6 na face da frente. Sombra cinza-azulada nas faces laterais para dar volume e um brilho branco no alto. Duas ou três pequenas linhas de movimento atrás deles, mostrando que estão rolando. Sem texto.
+
+Regras para os dois:
+- Imagem quadrada 1024x1024.
+- Fundo inteiro em magenta puro (#FF00FF), liso, sem degradê, sem textura, sem sombra no chão: eu recorto esse fundo para virar transparente. Não use magenta, rosa ou roxo no objeto.
+- O objeto centralizado, ocupando cerca de 80% da imagem, com uma margem de magenta em volta, sem encostar nas bordas.
+- Sem moldura, sem quadrado ou círculo de fundo atrás do objeto: só o objeto sobre o magenta.
+- Legível em tamanho bem pequeno: o ícone aparece com cerca de 32 px no jogo. Formas grandes e simples, poucos detalhes finos.
+- Sem texto, letras, números ou marca d'água.
+- Os dois com o mesmo tamanho de pixel, a mesma grossura de contorno e a mesma iluminação (luz vindo de cima à esquerda). A partir do segundo, use o primeiro que você gerou como referência de traço e acabamento.
+```
+
+Integração: recortar o magenta, reduzir para 128×128 e salvar em `public/assets/prey/alvo.png` e `dados.png`; trocar o
+🎯 e o ✦ dos botões da aba Prey (`public/render/hud/prey-hud.mjs`). Feito em 17/12/2026: magenta recortado pela diferença entre R/B e G, 128×128 em `public/assets/prey/`; o botão mostra 32 px e fica cinza quando desabilitado.
+
 ## Freeza 3ª Forma — explosão da Supernova (09/12/2026), FEITA (veio 1024×1024 certinho) — pasta `~/Desktop/Freeza 3a Forma - Supernova - pedir ao GPT/`
 
 A 6ª folha (pose) já chegou e está no jogo; a bola reaproveita `freeza-supernova-bola.webp` do Freeza BOSS. Falta só a
@@ -731,3 +799,34 @@ Regras:
 - Traço limpo, ícones nítidos, mesma paleta da imagem 1 (azul-marinho, dourado, laranja, branco).
 - Formato retrato 1024×1536, PNG, em alta qualidade.
 ```
+
+## Ícones do Treino de atributos — 5 ícones num chat só (15/12/2026), FEITA em 17/12/2026 — anexar `public/assets/skills/cura/icone.png` e `public/assets/skills/final-flash/icone.png`
+
+Mesmo padrão dos ícones de técnica (ilustração pintada 1254×1254, moldura dourada, magenta só nos cantos). Sem rosto:
+os atributos valem para todas as vocações.
+
+```
+Use as duas imagens anexas como referência EXATA de estilo: são ícones de técnica do nosso jogo de Dragon Ball.
+Vou precisar de 5 ÍCONES NOVOS nesse mesmo estilo, para os atributos que o personagem treina. Gere UM ícone por vez, nesta ordem, e depois de cada um espere eu escrever "próxima". Os 5 seguem EXATAMENTE as mesmas regras abaixo; só muda o conteúdo. A partir do segundo, use o primeiro que você gerou como referência de moldura, tamanho, traço e acabamento, para os 5 parecerem da mesma coleção.
+
+Estilo (igual às referências): ilustração pintada no estilo do anime Dragon Ball Z, cores vivas e brilhantes, contorno escuro, quadrado com cantos arredondados e a mesma moldura dourada grossa e brilhante, fundo pintado dentro da moldura. NÃO é pixel art.
+
+Regras para os 5: NÃO mostrar rosto nem personagem reconhecível (os atributos valem para Goku, Vegeta, Majin Boo e Piccolo); no máximo mãos, braços ou silhueta sem rosto. Sem texto, letras ou números. Um símbolo central grande e legível mesmo em tamanho pequeno (o ícone aparece com 34 px no jogo).
+
+ÍCONE 1 — Vida máxima: um coração vermelho brilhante e robusto, envolto por uma aura de energia verde-clara pulsante, com pequenas faíscas. Fundo dentro da moldura em vermelho-escuro com raios de luz.
+
+ÍCONE 2 — Ki máximo: uma esfera grande de ki azul-clara e branca, muito luminosa, com uma aura em chamas de energia azul subindo em volta. Fundo dentro da moldura em azul-escuro com raios de energia azul.
+
+ÍCONE 3 — Defesa: um escudo de energia hexagonal translúcido, azul-ciano e dourado, à frente de dois antebraços cruzados em guarda (com munhequeiras azuis), absorvendo um impacto com estilhaços de luz. Fundo dentro da moldura em azul-acinzentado escuro.
+
+ÍCONE 4 — Capacidade de carga: uma mochila de viagem marrom estufada e bem amarrada, com uma Cápsula da Corporação Cápsula branca e um pequeno brilho dourado de força em volta das alças. Fundo dentro da moldura em verde-escuro com raios suaves.
+
+ÍCONE 5 — Velocidade a pé: uma bota de luta azul e vermelha em pleno passo, com linhas de velocidade brancas e uma trilha de vento e poeira atrás, inclinada para o canto superior direito. Fundo dentro da moldura em laranja-escuro com linhas de movimento.
+
+Formato de cada um: imagem quadrada 1254x1254, o ícone ocupando a imagem inteira como nas referências. Do lado de fora da moldura, nos 4 cantos arredondados, fundo magenta puro (#FF00FF) liso, para recortar.
+```
+
+Integração: recortar o magenta dos cantos (transparente) e salvar em `public/assets/treino/atributos/`
+(`vida.png`, `ki.png`, `defesa.png`, `carga.png`, `velocidade.png`); na aba Treinamento, cada linha de atributo mostra o
+seu ícone (hoje o cartão "Treino de atributos" não tem ícone).
+Feito em 17/12/2026: o Pedro trouxe os 5 em pixel art sobre magenta (sem moldura, no estilo dos ícones da Prey), não no estilo pintado pedido acima. Recortados para 128×128 em `public/assets/treino/atributos/`; cada linha mostra o ícone com 34 px.

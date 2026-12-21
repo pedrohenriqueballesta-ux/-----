@@ -90,6 +90,7 @@ function atualizarMini(a,id){
  mini.querySelector('.hunt-mini-status').textContent=(a.ativo?'● Contando':'Ⅱ Pausado')+(a.teste?' · God Mode':'');
  mini.querySelector('[data-hunt=tempo]').textContent=tempoHunt(a.segundos);
  mini.querySelector('[data-hunt=xp]').textContent=numero(a.xpHora);
+ const fendas=mini.querySelector('[data-hunt=fendas]');if(fendas)fendas.textContent=numero(a.totalFendas??0);
  const saldo=mini.querySelector('[data-hunt=saldo]');saldo.textContent=(a.saldoNpc>0?'+':'')+numero(a.saldoNpc)+' Z';saldo.className=a.saldoNpc<0?'hunt-prejuizo':'hunt-lucro';
  const max=Math.max(1,...amostras);mini.querySelector('polyline').setAttribute('points',amostras.map((v,i)=>(i*240/Math.max(1,amostras.length-1))+','+(50-v/max*46)).join(' '));
  visibilidade();
@@ -111,6 +112,13 @@ function desenharAutoloot(root,lista){
  }
  corpo.replaceChildren(caixa);
 }
+// Fendas da sessão: total e, quando houver, quantas de cada tipo.
+function textoFendas(a){
+ const f=a.fendas??{},total=a.totalFendas??0;if(!total)return '0';
+ const partes=[[f.normal,'normal','normais'],[f.influenciado,'influenciada','influenciadas'],[f.guardiao,'com Guardião','com Guardião']]
+  .filter(([n])=>n).map(([n,um,varios])=>numero(n)+' '+(n===1?um:varios));
+ return numero(total)+' ('+partes.join(' · ')+')';
+}
 export function atualizarHuntAnalyzer(a,id,lootIgnorado=lootIgnoradoAtual){
  estadoAtual=a;lootIgnoradoAtual=Array.isArray(lootIgnorado)?lootIgnorado:[];
  if(!a)return;
@@ -118,7 +126,7 @@ export function atualizarHuntAnalyzer(a,id,lootIgnorado=lootIgnoradoAtual){
  const root=document.getElementById('huntAnalyzer');if(!root||!root.open)return;
  if(aba==='autoloot'){desenharAutoloot(root,lootIgnoradoAtual);return;}
  const segundos=Math.floor(a.segundos),tempo=[Math.floor(segundos/3600),Math.floor(segundos/60)%60,segundos%60].map(n=>String(n).padStart(2,'0')).join(':');
- const dados=[['Tempo ativo',tempo],['XP / hora',numero(a.xpHora)],['XP ganho',numero(a.xp)],['Dano causado',numero(a.danoCausado)],['Dano recebido',numero(a.danoRecebido)],['Cura efetiva',numero(a.cura)],['Zeni coletado',numero(a.zeni)+' Z'],['Valor de referência dos materiais e consumíveis',numero(a.valorMateriais)+' Z'],['Valor de referência dos equipamentos',numero(a.valorEquipamentos)+' Z'],['Gastos com consumíveis',numero(a.gastos)+' Z']];
+ const dados=[['Tempo ativo',tempo],['XP / hora',numero(a.xpHora)],['XP ganho',numero(a.xp)],['Dano causado',numero(a.danoCausado)],['Dano recebido',numero(a.danoRecebido)],['Cura efetiva',numero(a.cura)],['Zeni coletado',numero(a.zeni)+' Z'],['Fendas Dimensionais',textoFendas(a)],['Valor de referência dos materiais e consumíveis',numero(a.valorMateriais)+' Z'],['Valor de referência dos equipamentos',numero(a.valorEquipamentos)+' Z'],['Gastos com consumíveis',numero(a.gastos)+' Z']];
  const fragment=document.createDocumentFragment();
  const texto=(tag,s,classe)=>{const e=document.createElement(tag);e.textContent=s;if(classe)e.className=classe;return e;};
  if(aba==='abates'||aba==='mortes'){

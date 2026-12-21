@@ -27,11 +27,14 @@ import {montarEntrada,requisitarAuth} from './entrada.mjs';
 import {instalarTutorial} from './tutorial.mjs';
 import {instalarTrilhaSonora} from './audio.mjs';
 import {PADRAO_PREFERENCIAS} from '../shared/sistemas/preferencias.mjs';
-import { OBSTACLES, MERCADORES, PLANETS, HOUSES, PORTAIS, RAIO_PORTAL, DECORACAO, DECORACAO_ESCALA, areaPorId, lugar } from '../shared/index.mjs';
+import { OBSTACLES, MERCADORES, PLANETS, HOUSES, RAIO_PORTAL, DECORACAO, DECORACAO_ESCALA, SALA_TREINO, areaPorId, idSalaTreino, lugar, portaisNoLugar } from '../shared/index.mjs';
+import { desenharPisoTreino, desenharBonecoTreino } from '../render/mapa/sala-treino.mjs';
+import { desenharFenda, marcaInvasor } from '../render/mapa/fenda-dimensional.mjs';
+import { FENDA } from '../shared/sistemas/fenda-dimensional-config.mjs';
 import { deslocar } from '../shared/mundo/passagem.mjs';
 import { frenteDaCasa, zonaSeguraDaHunt } from '../shared/nucleo/config.mjs';
 import { desenharRachaduras } from '../render/vfx/safe-zone.mjs';
-import { carregarKame, carregarImpactoKame, desenharKameComProfundidade, desenharKame, kameSobrePersonagem } from '../render/vfx/kamehameha.mjs';
+import { carregarKame, carregarImpactoKame, desenharKameComProfundidade } from '../render/vfx/kamehameha.mjs';
 import { KAME_CELL, efeitoCargaCell, efeitoFeixeCell, feixesCell, registrarFeixeCell } from '../render/vfx/kamehameha-cell.mjs';
 import { carregarGalick, desenharGalick, desenharImpactoGalick } from '../render/vfx/galick-gun.mjs';
 import { origemGalick } from '../shared/tecnicas/galick-gun.mjs';
@@ -54,12 +57,13 @@ import { FOLHAS_VEGETA_SSJ1 } from '../art/personagens/vegeta/vegeta-folhas.mjs'
 import { carregarBarreira, desenharBarreira } from '../render/vfx/barreira-ki.mjs';
 import { criarTransicaoTeleport } from '../render/vfx/teleporte.mjs';
 import { carregarCura, desenharCura } from '../render/vfx/cura.mjs';
-import { carregarProjetilMob, desenharProjetilMob } from '../render/vfx/projetil-mob.mjs';
+import { FORJA_VFX, carregarVfxForja, desenharVfxForja, usaVfxForja } from '../render/vfx/forja.mjs';
+import { carregarProjetilMob, desenharProjetilMob, desvioTiroMob } from '../render/vfx/projetil-mob.mjs';
 import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
 import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
 import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
 import { art, soloDe, objetoVegeta, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
-import { $, notify, mensagemChat, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, COR_DESTINO, encaixarAutoHunt } from './hud.mjs';
+import { $, notify, mensagemChat, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, abrirRestauracao, COR_DESTINO, encaixarAutoHunt, miraTrocaAtiva, resolverMiraTroca } from './hud.mjs';
 import { instalarStatusPopout } from './stats-popout.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
@@ -184,6 +188,8 @@ function interagirNpc() {
   // player to be looking toward the NPC.
   if (primeiro.distancia > limite || (primeiro.distancia > 120 && olhando < 0.15)) return notify('Aproxime-se da frente do NPC para interagir.');
   if (['Mestre Karin', 'Chef Saikan'].includes(primeiro.npc.nome)) return abrirLojaNpc();
+  if (primeiro.npc.nome === 'Dr. Brief') return abrirForja();
+  if (primeiro.npc.nome === 'Bulma') return abrirRestauracao();
   notify(`${primeiro.npc.nome}: serviços da Corporação Cápsula em breve.`);
 }
 const trilhaSonora=instalarTrilhaSonora({obterEstado:()=>snapshot});
@@ -204,7 +210,7 @@ function mapaProntoParaRevelar(destino = null) {
 }
 const transicaoTeleport = criarTransicaoTeleport({
   viajar: destino => api('action', { type: 'portal', destino }),
-  pronto: id => mapaProntoParaRevelar(lugar(id)),
+  pronto: id => mapaProntoParaRevelar(lugar(id === SALA_TREINO.id ? idSalaTreino(playerId) : id)),
   concluir: () => { mapaEmPreparo = null; keys.clear(); touchVector = { x: 0, y: 0 }; pointerAim = null; },
   avisar: mensagem => notify(mensagem)
 });
@@ -293,17 +299,29 @@ function aplicarSnapshot(texto){
     if (usaSuperKame(snapshot.players?.find(j => j.id === snapshot.selfId))) { carregarKame(ESTAGIOS_KAME.at(-1).nivel, SUPER_KAME.cor); carregarImpactoKame(SUPER_KAME.cor); }
     carregarBarreira(); carregarRaiosSsj2('frente');
     carregarCura();
+    if (snapshot.self?.preferencias?.particulas !== false && !snapshot.self?.preferencias?.reduzirAnimacoes) carregarVfxForja();
     carregarGenki(); carregarRyuken();
     if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
-    if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) { carregarKame(KAME_CELL.nivel); carregarImpactoKame(); }
+    if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) carregarGalick(KAME_CELL.versao);
     if (snapshot.mobs.some(m => m.type === 'freezaTerceira')) { carregarRaioDaMorte(); carregarSupernovaTerceira(); }
     for (const effect of snapshot.events) {
       if (seenEvents.has(effect.id)) continue;
       seenEvents.add(effect.id);
       if (effect.type === 'message') notify(effect.text);
       else if (effect.type === 'chat') mensagemChat(effect.nome, effect.texto, effect.canal);
-      else floating.push(effect);
+      else {
+        if (usaVfxForja(effect)) {
+          if (snapshot.time - effect.at >= FORJA_VFX.duracao) continue;
+          const faixasOcupadas = new Set(floating
+            .filter(e => usaVfxForja(e) && snapshot.time - e.at < FORJA_VFX.duracao &&
+              (e.targetId === effect.targetId || (Math.abs(e.x - effect.x) < 116 && Math.abs(e.y - effect.y) < 52)))
+            .map(e => e.faixaVfx));
+          const faixaVfx = [0, 1, 2].find(faixa => !faixasOcupadas.has(faixa)) ?? 2;
+          floating.push({ ...effect, faixaVfx });
+        } else floating.push(effect);
+        if (effect.type === 'xp') mensagemSistema('Você ganhou ' + effect.amount.toLocaleString('pt-BR') + ' de experiência' + (effect.nome ? ' ao derrotar ' + effect.nome : '') + '.');
+      }
     }
     if (seenEvents.size > 2000) { const items = [...seenEvents]; items.slice(0, 1000).forEach(id => seenEvents.delete(id)); }
     if(primeiroResolve){const r=primeiroResolve;primeiroResolve=null;primeiroReject=null;clearTimeout(prazoConexao);r();}
@@ -524,6 +542,8 @@ canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') poi
 canvas.addEventListener('pointerdown', e => {
   if (transicaoTeleport.ativa) return;
   if (!snapshot) return; canvas.focus(); const point = toWorld(e);
+  // Safe Trade: com a mira ativa, o clique escolhe o personagem da troca (e não anda nem mira em mob).
+  if (miraTrocaAtiva()) { resolverMiraTroca(snapshot.players.find(p => p.id !== playerId && !p.observador && Math.hypot(p.x - point.x, p.y - point.y) < 34)); return; }
   const targets = [...snapshot.mobs, ...snapshot.players.filter(p => p.id !== playerId && !p.observador)];
   const target = targets.find(t => Math.hypot(t.x - point.x, t.y - point.y) < (grande(t) ? 45 : 30));
   if (target) action({ type: 'target', id: target.id }); else action({ type: 'moveTo', x: point.x, y: point.y });
@@ -625,6 +645,12 @@ function drawPlayer(p, pos, time, somenteCorpo = false) {
   // Aura envolve o corpo; a recomposição do Kame não cria uma segunda cópia.
   if (!somenteCorpo) desenharCura(ctx, p, pos, time);
   desenharBarreira(ctx, p, pos, time);
+  // Selo do Rei Piccolo BOSS: redemoinho verde em volta de quem está paralisado.
+  if (!somenteCorpo && p.selado && !p.dead) {
+    ctx.save(); ctx.strokeStyle = '#5dff8acc'; ctx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) { const r = 24 + i * 7, a = time * (5 - i) + i * 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y - 28 + i * 6, r, r * 0.45, 0, a, a + Math.PI * 1.3); ctx.stroke(); }
+    ctx.restore();
+  }
   // Super Saiyajin 2: camada da frente dos raios (atravessando o corpo), na altura do Goku SSJ2 desenhado.
   desenharRaiosSsj2(ctx, p, pos, time, alturaSsj2, 'frente');
   if (somenteCorpo) return;
@@ -633,16 +659,30 @@ function drawPlayer(p, pos, time, somenteCorpo = false) {
 }
 // Chefe e subchefe são desenhados grandes; o subchefe usa a sentinela ampliada (arte provisória).
 const grande = m => m.type === 'boss' || m.type === 'subboss' || m.type === 'oozaruSuper' || m.type === 'oozaruDourado' || m.type === 'freezaBoss';
-function drawMob(m, pos, time) {
+// `fantasma`: o mob translúcido e roxo em cima da Fenda Dimensional (sem sombra, alvo nem placa).
+function drawMob(m, pos, time, fantasma = false) {
+  if (m.type === 'bonecoTreino') {
+    const atingido = floating.some(e => e.targetId===m.id && e.type==='damage' && time>=e.at && time-e.at<.15);
+    desenharBonecoTreino(ctx,pos.x,pos.y,snapshot.self?.targetId===m.id,atingido);
+    return;
+  }
   const boss = grande(m), size = boss ? 76 : 40, h = boss ? 100 : 53;
-  shadow(pos.x, pos.y, boss ? 35 : 17);
-  if (snapshot.self?.targetId === m.id) { ctx.strokeStyle = '#f3c47b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 3, boss ? 39 : 24, boss ? 17 : 11, 0, 0, Math.PI * 2); ctx.stroke(); }
+  if (!fantasma) shadow(pos.x, pos.y, boss ? 35 : 17);
+  if (m.fenda) marcaInvasor(ctx, pos.x, pos.y, time, boss || m.fenda === 'guardiao', m.fenda !== true, m.fenda === 'guardiao' ? FENDA.guardiao.raio : 0);
+  if (!fantasma && snapshot.self?.targetId === m.id) { ctx.strokeStyle = '#f3c47b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 3, boss ? 39 : 24, boss ? 17 : 11, 0, 0, Math.PI * 2); ctx.stroke(); }
   const hit = floating.some(e => e.targetId === m.id && e.type === 'damage' && time - e.at >= 0 && time - e.at < 0.12);
   const phase = ((Number(m.id.replace(/\D/g, '')) || 0) % 16) / 16;
   const attackProgress = progressoChuvaRaios(m.strike, time) ?? progressoSupernovaTerceira(m.strike, time) ?? mobStrikeProgress(m.strike, time);
   const facing = attackProgress !== null ? m.strike.direction : pos.facing;
   if (m.transicao) auraFreeza(pos.x, pos.y, (time - m.transicao.started) / (m.transicao.until - m.transicao.started), time);
-  ctx.save(); if (hit) ctx.filter = 'brightness(1.7) saturate(.6)';
+  ctx.save();
+  if (fantasma) { ctx.globalAlpha = .5 + .12 * Math.sin(time * 3); ctx.filter = 'grayscale(1) sepia(1) hue-rotate(225deg) saturate(3.5) brightness(1.15)'; }
+  else if (hit) ctx.filter = 'brightness(1.7) saturate(.6)';
+  // Influenciado da Fenda (etapa 2): contorno roxo brilhante no próprio corpo, visível mesmo com o bando amontoado.
+  else if (m.fenda === 'influenciado') ctx.filter = 'drop-shadow(0 0 3px #e3a6ff) drop-shadow(0 0 8px #9b30ff)';
+  // Guardião da Fenda (etapa 3): maior, com contorno dourado e roxo.
+  else if (m.fenda === 'guardiao') ctx.filter = 'drop-shadow(0 0 3px #ffd36b) drop-shadow(0 0 10px #9b30ff)';
+  if (m.fenda === 'guardiao') { const e = FENDA.guardiao.escala; ctx.translate(pos.x, pos.y); ctx.scale(e, e); ctx.translate(-pos.x, -pos.y); }
   // Pássaro e Inseto de Namek voam (art/voadores.mjs); se a folha não carregar, usam o Saibaman e a sentinela.
   const corpoACorpo = ['melee', 'passaro', 'guerreiro'].includes(m.type), voa = m.type in VOADORES;
   const drawn = (voa && drawVoador(ctx, m.type, pos.x, pos.y, time, facing, phase, attackProgress))
@@ -656,8 +696,9 @@ function drawMob(m, pos, time) {
       : drawAlien(ctx, pos.x, pos.y, size + 8, h + 5, time, m.moving, facing, phase, attackProgress, pos.travelled));
   if (!drawn) ctx.drawImage(m.type === 'boss' ? art.freezaBoss : corpoACorpo ? sprites.melee : sprites.ranged, Math.round(pos.x - size / 2), Math.round(pos.y - h + 8 + (m.moving ? Math.sin(time * 14) : 0)), size, h);
   ctx.restore();
-  const topo = topoDoMob(m);
-  placa(pos.x, pos.y - topo - 16, m.name + (m.level ? ' • Nv. ' + m.level : ''), m.hp, m.maxHp, boss ? '#ff7a2a' : '#e2342a', boss ? 76 : 52);
+  if (fantasma) return;
+  const topo = topoDoMob(m) * (m.fenda === 'guardiao' ? FENDA.guardiao.escala : 1);
+  placa(pos.x, pos.y - topo - 16, m.name + (m.level ? ' • Nv. ' + m.level : ''), m.hp, m.maxHp, boss || m.fenda === 'guardiao' ? '#ff7a2a' : '#e2342a', boss || m.fenda === 'guardiao' ? 76 : 52);
   desenharChocolateAtordoado(ctx, { x: pos.x, y: pos.y - topo - 39 }, m.chocolate, time);
 }
 function topoDoMob(m) {
@@ -749,6 +790,14 @@ function telegraphs(time) {
       ctx.strokeStyle = '#e07aff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(t.tx, t.ty, t.radius, t.radius * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
       continue;
     }
+    if (t.kind === 'selo') {   // Rei Piccolo BOSS: o selo vai fechando em volta dele; quem ficar dentro é paralisado
+      const p = Math.min(1, Math.max(0, (time - t.started) / (t.until - t.started)));
+      ctx.fillStyle = '#1fd06a22'; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.radius, t.radius * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3cff8a44'; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.radius * p, t.radius * 0.6 * p, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -time * 40;
+      ctx.beginPath(); ctx.ellipse(t.x, t.y, t.radius, t.radius * 0.6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      continue;
+    }
     if (t.kind === 'shot' && t.beam) { ctx.strokeStyle = '#e06cff90'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(t.x, t.y - 30); ctx.lineTo(t.x + t.dx * 520, t.y - 30 + t.dy * 520); ctx.stroke(); ctx.setLineDash([]); continue; }
     const progress = Math.min(1, Math.max(0, (time - t.started) / (t.until - t.started)));
     // Projéteis TARGET não exibem linha de mira, pois não são desviáveis.
@@ -757,7 +806,7 @@ function telegraphs(time) {
   }
 }
 function effects(time) {
-  floating = floating.filter(e => time - e.at < (e.type === 'pancada' ? 2.3 : 1.5));
+  floating = floating.filter(e => time - e.at < (usaVfxForja(e) ? FORJA_VFX.duracao : e.type === 'pancada' ? 2.3 : 1.5));
   const gritos = new Map(floating.filter(e => e.type === 'skillShout' && e.at <= time).map(e => [e.playerId, e.id]));
   for (const e of floating) {
     const age = time - e.at; if (age < 0) continue;
@@ -774,8 +823,10 @@ function effects(time) {
       ctx.restore();
       continue;
     }
-    if(e.type==='damage'&&!pref.numerosDano)continue;
-    if(!['damage','heal','level'].includes(e.type)&&(!pref.particulas||pref.reduzirAnimacoes))continue;
+    // Números na tela (19/12/2026): dano recebido (golpe em mim), dano causado (o resto) e cura, cada um com sua opção.
+    if(e.type==='damage'&&(e.targetId===playerId?!pref.danoRecebido:!pref.danoCausado))continue;
+    if(e.type==='heal'&&!pref.numerosCura)continue;
+    if(!['damage','heal','level','xp','forja'].includes(e.type)&&(!pref.particulas||pref.reduzirAnimacoes))continue;
     if (e.type === 'freezaNave' && age < 1.4) {   // clarão roxo e onda de energia pelo chão
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - age / 1.4);
       ctx.strokeStyle = '#d78bff'; ctx.lineWidth = 10 * (1 - age / 1.4) + 2; ctx.beginPath(); ctx.ellipse(e.x, e.y, 40 + age * 380, (40 + age * 380) * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
@@ -797,9 +848,21 @@ function effects(time) {
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y - 20, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     } else if (e.type === 'punch' && age < 0.18) {
       ctx.strokeStyle = '#ffe4a7'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(e.x + e.dx * 30, e.y - 10 + e.dy * 30, 17, -1.1, 1.1); ctx.stroke();
+    } else if (e.type === 'xp') {   // XP do abate (16/12/2026): azul-bebê, mesmo tamanho do dano, acima dele
+      ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#9fd8ff'; ctx.strokeStyle = '#102236'; ctx.lineWidth = 3;
+      const text = '+' + e.amount.toLocaleString('pt-BR') + ' XP', y = e.y - 58 - age * 25;
+      ctx.strokeText(text, e.x, y); ctx.fillText(text, e.x, y); ctx.globalAlpha = 1;
+    } else if (e.type === 'forja') {   // Forja (16/12/2026): efeito do tier que disparou, acima do número de dano
+      const pos = renderPositions.get(e.targetId) ?? { x:e.x, y:e.y + 20 };
+      if (usaVfxForja(e) && pref.particulas && !pref.reduzirAnimacoes && desenharVfxForja(ctx, e, pos, age)) continue;
+      ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = 'bold 15px monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = { arma: '#ff9a3d', peito: '#8fe3ff', cabeca: '#d9a6ff', selo: '#5dff8a' }[e.efeito] ?? '#ffd45a'; ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 3;
+      const y = pos.y - 96 - age * 25;
+      ctx.strokeText(e.texto, pos.x, y); ctx.fillText(e.texto, pos.x, y); ctx.globalAlpha = 1;
     } else if (['damage', 'heal', 'level'].includes(e.type)) {
-      ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = e.type === 'level' ? 'bold 18px monospace' : 'bold 14px monospace'; ctx.textAlign = 'center';
-      ctx.fillStyle = e.type === 'damage' ? '#ffe2b0' : e.type === 'level' ? '#f3d76d' : '#b7ec9d'; ctx.strokeStyle = '#182522'; ctx.lineWidth = 3;
+      ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = e.type === 'level' ? 'bold 18px monospace' : e.fatal ? 'bold 22px monospace' : e.critico ? 'bold 18px monospace' : 'bold 14px monospace';   // golpe fatal da Forja: número maior e vermelho ctx.textAlign = 'center';
+      ctx.fillStyle = e.fatal ? '#ff3b30' : e.critico ? '#ff9a3c' : e.roubo === 'vida' ? '#ffe14d' : e.roubo === 'ki' ? '#2f5bff' : e.type === 'damage' ? '#ffe2b0' : e.type === 'level' ? '#f3d76d' : '#b7ec9d'; ctx.strokeStyle = '#182522'; ctx.lineWidth = 3;
       const text = e.type === 'damage' ? '-' + e.amount : e.type === 'level' ? 'NÍVEL ' + e.level : e.text;
       ctx.strokeText(text, e.x, e.y - 40 - age * 25); ctx.fillText(text, e.x, e.y - 40 - age * 25); ctx.globalAlpha = 1;
     }
@@ -822,6 +885,13 @@ function drawMiniSelf(x, y, facing, personagem) {
   mctx.beginPath(); mctx.moveTo(...tip(11, 0)); mctx.lineTo(...tip(6, 0.75)); mctx.lineTo(...tip(6, -0.75)); mctx.closePath();
   mctx.fillStyle = '#fff'; mctx.fill(); mctx.strokeStyle = '#000'; mctx.lineWidth = 1.5; mctx.stroke();
   if (!desenharCabecaMinimapa(mctx, personagem, x, y, 16, true)) miniMarker(x, y, 4, '#ff2bd6');
+}
+// Chefe: halo dourado pulsando, para achar de longe, e a bolinha dourada com o mesmo contorno dos outros marcadores.
+function drawMiniChefe(x, y) {
+  const pulse = (performance.now() / 1300) % 1;
+  mctx.beginPath(); mctx.arc(x, y, 7 + pulse * 9, 0, Math.PI * 2);
+  mctx.strokeStyle = `rgba(255, 205, 60, ${0.85 * (1 - pulse)})`; mctx.lineWidth = 2; mctx.stroke();
+  miniMarker(x, y, 6, '#ffc83a');
 }
 function drawMiniPortal(x, y) {
   const image = art.nuvemTeleport;
@@ -863,9 +933,16 @@ function drawMinimap(world = PLANETS.namek, area = null) {
   const hoveraveis = [];
   for (const o of portaisAqui()) { const x = X(o.x), y = Y(o.y); drawMiniPortal(x, y); hoveraveis.push({ x, y, raio: 9, texto: destinosDoPortal(o) }); }
   for (const mob of snapshot.mobs) {
+    if (mob.chefe) continue;   // chefes vêm depois, por cima, em dourado
     const x = X(mob.x), y = Y(mob.y);
     if (!desenharCabecaMinimapa(mctx, mob, x, y, grande(mob) ? 15 : 13)) miniMarker(x, y, grande(mob) ? 4 : 3, grande(mob) ? '#ff9369' : '#d96049');
     hoveraveis.push({ x, y, raio: 7, texto: mob.name || 'Criatura' });
+  }
+  // Chefe vivo vira bolinha dourada por cima dos mobs (pedido do Pedro, 16/12/2026): nas hunts grandes ele se
+  // perdia entre as cabecinhas. Só chefe vivo vem no snapshot, então morto ou ainda não sorteado não aparece.
+  for (const mob of snapshot.mobs) if (mob.chefe) {
+    const x = X(mob.x), y = Y(mob.y); drawMiniChefe(x, y);
+    hoveraveis.push({ x, y, raio: 9, texto: mob.name || 'Chefe' });
   }
   for (const p of snapshot.players) if (p.id !== playerId) {
     const x = X(p.x), y = Y(p.y);
@@ -900,9 +977,11 @@ function drawMinimap(world = PLANETS.namek, area = null) {
 }
 // Portais do lugar onde o jogador está. Cor e texto pelo destino: portal de uma hunt leva a cor dela;
 // portal com vários destinos (saída de hunt) e o caminho Terra ↔ Vila ficam azuis.
-const portaisAqui = () => PORTAIS.filter(o => o.planet === snapshot.planet && o.area === (snapshot.area || null));
+const portaisAqui = () => portaisNoLugar(snapshot.planet,snapshot.area,snapshot.self?.salaTreino?.retorno ?? snapshot.self?.salaSelo?.retorno);
 const corDoPortal = o => o.destinos.length === 1 ? COR_DESTINO[o.destinos[0]] : COR_DESTINO.saida;
 function textoDoPortal(o) {
+  if (o.destinos[0] === SALA_TREINO.id) return SALA_TREINO.name;
+  if (o.planet === SALA_TREINO.planet) return 'Saída · ' + lugar(o.destinos[0]).name;
   if (o.planet === 'terra') return 'Planetas';
   if (o.destinos.length > 1) return 'Saída';
   const d = lugar(o.destinos[0]);
@@ -915,7 +994,7 @@ function destinosDoPortal(o) {
   return o.destinos.map(id => {
     if (id === 'terra') return 'Terra';
     const d = lugar(id), nome = d.planet !== snapshot.planet ? PLANETS[d.planet].name : d.name;
-    return nome + (d.nivel ? ' · Nv. ' + d.nivel[0] + '–' + d.nivel[1] : '');
+    return (id === SALA_TREINO.id ? d.name : nome) + (d.nivel ? ' · Nv. ' + d.nivel[0] + '–' + d.nivel[1] : '');
   }).join(' / ');
 }
 // Encostar no portal abre a janela de destinos uma vez; só abre de novo depois de sair do círculo
@@ -1027,6 +1106,7 @@ function frame(now) {
     const segura = zonaSeguraDaHunt(snapshot.area);
     if (segura) desenharRachaduras(ctx, segura, snapshot.area);
     for (const o of portaisAqui()) drawPortal(ctx, o, time, corDoPortal(o), textoDoPortal(o), RAIO_PORTAL);
+    if (snapshot.self?.fenda) desenharFenda(ctx, snapshot.self.fenda.x, snapshot.self.fenda.y, time);
     for (const d of decoVisivel) drawSombraDecoracao(ctx, d, DECORACAO_ESCALA);
     telegraphs(time);
     // Carga da bola negra: só um brilho ATRÁS do Oozaru (a bola negra já está na boca no desenho da folha) — a cabeça fica
@@ -1051,10 +1131,13 @@ function frame(now) {
       }
     }
   } else {
-    // Planeta Terra: gramado verde limpo e seguro (tela inicial).
-    ctx.fillStyle = '#5a8f3c'; ctx.fillRect(0, 0, world.w, world.h);
-    ctx.strokeStyle = '#3c6428'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, world.w, world.h);
+    if (world.id === SALA_TREINO.planet) desenharPisoTreino(ctx,world,areaPorId(snapshot.area)?.name);
+    else {
+      ctx.fillStyle = '#5a8f3c'; ctx.fillRect(0, 0, world.w, world.h);
+      ctx.strokeStyle = '#3c6428'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, world.w, world.h);
+    }
     for (const o of portaisAqui()) drawPortal(ctx, o, time, corDoPortal(o), textoDoPortal(o), RAIO_PORTAL);
+    if (snapshot.self?.fenda) desenharFenda(ctx, snapshot.self.fenda.x, snapshot.self.fenda.y, time);
   }
   // Efeitos entram na mesma ordem de profundidade dos personagens e das casas.
   // Uma habilidade presa ao jogador usa os pés dele; projéteis e impactos usam
@@ -1165,16 +1248,17 @@ function frame(now) {
       desenharKameSobreInimigos(origem ? { ...k, ...origem } : k, time, dono, pos);
     });
   }
-  // Kamehameha do Cell Perfeito com a mesma folha do Goku (Pedro, 01/12/2026). Para cima, o raio fica atrás do corpo.
-  const camadaKameCell = direcao => kameSobrePersonagem(direcao) ? .02 : -.5;
+  // Kamehameha do Cell Perfeito com a arte do Galick Gun do Vegeta (Pedro, 18/12/2026): carga, raio e impacto.
   for (const m of snapshot.mobs) if (m.type === 'cellPerfeito' && m.telegraph?.kame) {
-    const pes = renderPositions.get(m.id) || m, carga = efeitoCargaCell(pes, m.telegraph, time);
-    adicionarEfeito(pes, () => desenharKame(ctx, carga.efeito, carga.tempo), camadaKameCell(carga.efeito.direction));
+    const pes = renderPositions.get(m.id) || m, carga = efeitoCargaCell(pes, m.telegraph);
+    adicionarEfeito(pes, () => desenharGalick(ctx, carga, time), camadaGalick(carga.direction));
   }
   for (const s of snapshot.projectiles || []) if (s.visual === 'kameCell') registrarFeixeCell(s);
   for (const f of feixesCell(time)) {
-    const efeito = efeitoFeixeCell(f, renderPositions.get(f.alvoId), time);
-    if (efeito) adicionarEfeito(f.emissor, () => desenharKame(ctx, efeito, time), camadaKameCell(efeito.direction));
+    const feixe = efeitoFeixeCell(f, renderPositions.get(f.alvoId), time); if (!feixe) continue;
+    const { efeito, mao, pesAlvo } = feixe;
+    adicionarEfeito(efeito.impacto ? pesAlvo : f.emissor, () => desenharGalick(ctx, efeito, time, mao, pesAlvo), camadaGalick(efeito.direction));
+    if (efeito.impacto) adicionarEfeito(pesAlvo, () => desenharImpactoGalick(ctx, efeito.impacto, time, efeito.versao, pesAlvo), .03);
   }
   for (const g of snapshot.genkiCharges || []) {
     const dono = snapshot.players.find(p => p.id === g.owner);
@@ -1301,6 +1385,11 @@ function frame(now) {
         if (palma) posVfx = { x: pos.x + (palma.x - emissor.x) * fase,
           y: pos.y + (palma.y + 28 - emissor.y) * fase };
       }
+      // Mob alto (Cell Perfeito): o tiro comum sai da mão da folha de Ki, não da cintura.
+      if (s.kind === 'mobKiTarget' && !s.visual) {
+        const desvio = desvioTiroMob(snapshot.mobs.find(m => m.id === s.owner)?.type, s, time);
+        if (desvio) posVfx = { x: posVfx.x + desvio.x, y: posVfx.y + desvio.y };
+      }
       if ((s.kind === 'ki' || s.kind === 'mobKiTarget') && desenharProjetilMob(ctx, s, posVfx, time, camera.scale)) return;
       if (s.kind === 'deathbeam') { ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#d65cffaa'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(px - s.dx * 70, py - 30 - s.dy * 70); ctx.lineTo(px, py - 30); ctx.stroke(); ctx.strokeStyle = '#fff3ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px - s.dx * 70, py - 30 - s.dy * 70); ctx.lineTo(px, py - 30); ctx.stroke(); ctx.restore(); return; }
       if (s.kind === 'genki') desenharGenki(ctx, 'voo', s, time, pos);
@@ -1344,6 +1433,8 @@ function frame(now) {
     ...prediosTerra.map(p => ({ y: p.y, draw: () => { desenharPredioTerra(ctx, p, renderPositions.get(self?.id)); for (const e of p.estaticos || []) desenharNpcEstatico(ctx, e); if (p.npcPos) desenharNpcTerra(ctx, p, time, renderPositions.get(self?.id)); } })),
     ...snapshot.players.filter(p => !p.invisivel).map(p => ({ y: profundidade(renderPositions.get(p.id), casas, world.escala, vulcoesAqui), draw: () => drawPlayer(p, renderPositions.get(p.id), time) })),
     ...snapshot.mobs.map(m => ({ y: profundidade(renderPositions.get(m.id), casas, world.escala, vulcoesAqui), draw: () => drawMob(m, renderPositions.get(m.id), time) })),
+    // Fenda Dimensional: o mob que virou fenda flutua translúcido em cima dela.
+    ...(snapshot.self?.fenda ? [{ y: snapshot.self.fenda.y, draw: () => { const f = snapshot.self.fenda; drawMob({ id: 'fenda', type: f.type, hp: 1, maxHp: 1, moving: false, strike: null }, { x: f.x, y: f.y - 8 + Math.sin(time * 2) * 3, facing: { x: 0, y: 1 }, travelled: 0 }, time, true); } }] : []),
     ...clonesBoo.filter(c => time > c.revealAt).map(c => {
       const pos = renderPositions.get(c.id) || c;
       return { y: profundidade(pos, casas, world.escala, vulcoesAqui), draw: () => {

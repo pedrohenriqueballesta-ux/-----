@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MINIMAPA, tamanhoMinimapa, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../public/render/mapa/minimapa.mjs';
 import { Game } from '../public/shared/nucleo/game.mjs';
+import { lugar } from '../public/shared/index.mjs';
 import { PLANETS, ZONES, OBSTACLES } from '../public/shared/nucleo/config.mjs';
 import { zoomFromWheel } from '../public/render/mapa/camera.mjs';
 
@@ -98,4 +99,20 @@ test('destino obtido pelo minimapa usa o movimento autoritativo e contorna estru
     assert.ok(Math.hypot(p.x - 1100, p.y - Y) < 20, 'chegou ao destino');
     assert.equal(p.area, null); assert.equal(p.planet, 'terra');
   } finally { OBSTACLES.splice(OBSTACLES.indexOf(obstaculo), 1); }
+});
+
+test('snapshot marca chefe vivo para a bolinha dourada do minimapa; morto some', () => {
+  const game = new Game({ now: 1000, populate: false, random: () => 0.5 });
+  const p = game.addPlayer('p0'); game.levar(p, lugar('vegeta-lava'));
+  const c = lugar('vegeta-lava').chegada;
+  const comum = game.addMob('oozaru', c.x + 600, c.y, 'vegeta-lava');
+  const chefe = game.addMob('oozaruDourado', c.x + 900, c.y, 'vegeta-lava');
+  const raro = game.addMob('oozaru', c.x + 1200, c.y, 'vegeta-lava'); raro.raro = true;
+  const porId = () => Object.fromEntries(game.snapshot(p.id).mobs.map(m => [m.id, m]));
+  let mobs = porId();
+  assert.equal(mobs[comum.id].chefe, false);
+  assert.equal(mobs[chefe.id].chefe, true, 'tipo de chefe');
+  assert.equal(mobs[raro.id].chefe, true, 'chefe raro sorteado');
+  chefe.hp = 0; mobs = porId();
+  assert.equal(mobs[chefe.id], undefined, 'chefe morto não vai para o minimapa');
 });

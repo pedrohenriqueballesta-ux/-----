@@ -5,6 +5,7 @@ import { PEGADAS } from '../mundo/pegadas-casas.mjs';
 import { DECORACAO_NAMEK } from '../mundo/decoracao-namek.mjs';
 import { OBJETOS_DECORACAO } from '../mundo/decoracao-objetos.mjs';
 import { CURA } from '../tecnicas/cura.mjs';
+import { PRECOS_POCOES } from '../tecnicas/consumiveis-loot.mjs';
 import { TAMANHO_TERRA, PRACA_TERRA, MERCADORES_TERRA } from '../mundo/terra.mjs';
 
 // Modo de teste GOD MODE (nível máximo + HP/Ki infinitos). DESLIGADO por padrão.
@@ -56,7 +57,7 @@ export const CONFIG = Object.freeze({
   chegadaSegura: 3,
   seedPotencies: [15, 30, 50, 100],
   itemWeights: { ...Object.fromEntries(Object.values({ ...NOVOS_ITENS, ...ITENS_PREMIUM }).map(item => [item.id, item.peso])), food: 0.35, ki: 0.2, seed15: 0.08, seed30: 0.08, seed50: 0.08, seed100: 0.08 },
-  prices: { food: 12, ki: 18, 'pocao-energia': 50, seed15: 90, seed30: 210, seed50: 480, seed100: 1400 },
+  prices: { food: 12, ...PRECOS_POCOES, seed15: 90, seed30: 210, seed50: 480, seed100: 1400 },
   // VALOR PROVISÓRIO: manutenção comum a todas as formas (Pedro, 09/11/2026).
   transformacao: Object.freeze({ drenoKi: 3.5, limiteAutomatico: 0.5, gogetaDuracao: 3600 }),
   skillCosts: { ki: 7, kame: 25, galick: 25, bigBangAttack: 120, finalFlash: 180, kaioken: 0, barrier: 30, transform: 0, genki: 60 },
@@ -86,8 +87,8 @@ export const ZONES = [
   ...zonasEmPx('namek', ESCALA_MUNDO, [
     { id: 'vila', name: 'Vila Namekiana', segura: true, cor: '#5fb6ff', x: 0, y: 850, w: 1000, h: 900, chegada: { x: 480, y: 1410 } },
     { id: 'inicial', name: 'Planícies de Namekusei', nivel: [10, 25], cor: '#46e646', x: 1150, y: 640, w: 2230, h: 1160, chegada: { x: 1400, y: 1150 } },
-    { id: 'media', name: 'Campo de Batalha', nivel: [70, 100], cor: '#ffa51e', x: 1150, y: 1800, w: 3150, h: 1272, chegada: { x: 1450, y: 2330 } },
-    { id: 'dificil', name: 'Planalto do Porunga', nivel: [230, 300], cor: '#eb2d2d', x: 3380, y: 500, w: 1228, h: 1300, chegada: { x: 3500, y: 1200 } },
+    { id: 'media', name: 'Campo de Batalha', nivel: [100, 140], cor: '#ffa51e', x: 1150, y: 1800, w: 3150, h: 1272, chegada: { x: 1450, y: 2330 } },
+    { id: 'dificil', name: 'Planalto do Porunga', nivel: [380, 470], cor: '#eb2d2d', x: 3380, y: 500, w: 1228, h: 1300, chegada: { x: 3500, y: 1200 } },
     // Contorno medido na máscara de 6 px; cortes 3380/640 preservam as hunts atuais.
     { id: 'norte', name: 'Cratera de Nail', nivel: [570, 690], cor: '#a35cff', x: 2058, y: 72, w: 1322, h: 568, chegada: { x: 2600, y: 570 } }
   ]),
@@ -97,7 +98,7 @@ export const ZONES = [
   // entra. As faixas recomendadas se alternam com Terra e Namekusei.
   ...zonasEmPx('vegeta', ESCALA_VEGETA, [
     { id: 'vegeta-cidade', name: 'Cidade dos Saiyajins', segura: true, cor: '#5fb6ff', x: 1800, y: 936, w: 1026, h: 756, chegada: { x: 2301, y: 1323 } },
-    { id: 'vegeta-planicies', name: 'Planícies Vermelhas', nivel: [45, 70], cor: '#46e646', x: 54, y: 780, w: 1590, h: 1584, chegada: { x: 1340, y: 1340 } },
+    { id: 'vegeta-planicies', name: 'Planícies Vermelhas', nivel: [70, 100], cor: '#46e646', x: 54, y: 780, w: 1590, h: 1584, chegada: { x: 1340, y: 1340 } },
     { id: 'vegeta-canions', name: 'Cânions', nivel: [140, 180], cor: '#d6e632', x: 636, y: 12, w: 1674, h: 1026, chegada: { x: 1715, y: 755 } },
     { id: 'vegeta-floresta', name: 'Floresta Seca', nivel: [300, 380], cor: '#ffa51e', x: 2436, y: 30, w: 2118, h: 1176, chegada: { x: 2935, y: 800 } },
     { id: 'vegeta-lava', name: 'Campos de Lava', nivel: [470, 570], cor: '#eb2d2d', x: 2772, y: 1116, w: 1788, h: 1380, chegada: { x: 3040, y: 1540 } },
@@ -110,24 +111,40 @@ export const ZONES = [
     { id: 'terra-hub', name: 'Clareira do Centro', segura: true, cor: '#5fb6ff', x: 1110, y: 276, w: 708, h: 516, chegada: { x: 1461, y: 559 } },
     { id: 'terra-descampado', name: 'Descampado do Oeste', nivel: [25, 45], cor: '#46e646', x: 3096, y: 942, w: 5028, h: 2340, chegada: { x: 6981, y: 1996 } },
     // Deserto das mesas (6×6 telas, Pedro 23/11/2026): área da Saga do Cell.
-    { id: 'terra-deserto', name: 'Deserto das Mesas', nivel: [100, 140], cor: '#ffa51e', x: 9450, y: 372, w: 7320, h: 3918, chegada: { x: 13397, y: 1386 } },
+    { id: 'terra-deserto', name: 'Deserto das Mesas', nivel: [180, 230], cor: '#ffa51e', x: 9450, y: 372, w: 7320, h: 3918, chegada: { x: 13397, y: 1386 } },
     // Montanhas nevadas (6×3 telas, Pedro 24/11/2026): área dos Androides.
     { id: 'terra-neve', name: 'Montanhas Nevadas', nivel: [690, 830], cor: '#9fd8ff', x: 20424, y: 660, w: 4968, h: 2010, chegada: { x: 22987, y: 1600 } },
     // Vale da Cachoeira (6×4 telas de mapa, Pedro 24/11/2026): por ora só o vale central é andável (o resto é mata e
     // montanha, sem passagem desenhada). Os dinossauros: primeira hunt do jogo (Pedro, 25/11).
     { id: 'terra-montanhas', name: 'Vale da Cachoeira', nivel: [1, 10], cor: '#eb2d2d', x: 27690, y: 1956, w: 2136, h: 1512, chegada: { x: 28843, y: 2293 } },
     // Ilha da Arena (4×4 telas, Pedro 25/11/2026; partes finais feitas pelo amigo dele): platô com a arena de terra.
-    { id: 'terra-ilha', name: 'Ilha da Arena', nivel: [180, 230], cor: '#b44dff', x: 35934, y: 810, w: 2868, h: 2226, chegada: { x: 37419, y: 1880 } },
+    { id: 'terra-ilha', name: 'Ilha da Arena', nivel: [230, 300], cor: '#b44dff', x: 35934, y: 810, w: 2868, h: 2226, chegada: { x: 37419, y: 1880 } },
     // Floresta do Sudeste (5×5 telas de mapa, Pedro 25/11/2026): trilhas e clareiras do norte; a parte sul (colina) fica
     // fora até o ajuste de colisão.
-    { id: 'terra-floresta', name: 'Floresta do Sudeste', nivel: [380, 470], cor: '#d6e632', x: 40128, y: 18, w: 4686, h: 2400, chegada: { x: 41982, y: 1042 } }
+    { id: 'terra-floresta', name: 'Floresta do Sudeste', nivel: [45, 70], cor: '#d6e632', x: 40128, y: 18, w: 4686, h: 2400, chegada: { x: 41982, y: 1042 } }
   ])
 ];
-export const areaPorId = id => ZONES.find(z => z.id === id) || null;
+export const SALA_TREINO = Object.freeze({ id:'sala-treino', planet:'sala-treino', name:'Sala de Treino',
+  cor:'#f2bf68', x:0, y:0, w:1080, h:720, chegada:Object.freeze({x:540,y:560}),
+  saida:Object.freeze({x:540,y:655}), segura:false, pvp:false });
+export const idSalaTreino = jogador => SALA_TREINO.id + ':' + jogador;
+export const areaDaSalaTreino = id => typeof id === 'string' && (id === SALA_TREINO.id || id.startsWith(SALA_TREINO.id + ':'));
+// Sala do Selo (Jarra Selada, 19/12/2026): o mesmo cenário da Sala de Treino, uma cópia por jogador, onde o Rei Piccolo
+// BOSS sai da jarra. Não tem os bonecos nem as regras da Sala de Treino (poções valem, a vida não volta ao sair).
+export const SALA_SELO = Object.freeze({ ...SALA_TREINO, id:'sala-selo', name:'Sala do Selo', cor:'#5dff8a', chefe:Object.freeze({x:540,y:250}) });
+export const idSalaSelo = jogador => SALA_SELO.id + ':' + jogador;
+// Sala Infernal (Passagem Infernal, 20/12/2026): a mesma sala, com outro nome e outra cor, onde o Super C17 enfrenta quem
+// usou a passagem. Segue as regras da Sala do Selo (areaDaSalaSelo vale para as duas).
+export const SALA_INFERNAL = Object.freeze({ ...SALA_SELO, id:'sala-infernal', name:'Sala Infernal', cor:'#ff6a3d' });
+export const idSalaInfernal = jogador => SALA_INFERNAL.id + ':' + jogador;
+export const areaDaSalaInfernal = id => typeof id === 'string' && id.startsWith(SALA_INFERNAL.id + ':');
+export const areaDaSalaSelo = id => typeof id === 'string' && (id.startsWith(SALA_SELO.id + ':') || areaDaSalaInfernal(id));
+export const areaPorId = id => areaDaSalaTreino(id) ? { ...SALA_TREINO, id } : areaDaSalaInfernal(id) ? { ...SALA_INFERNAL, id }
+  : areaDaSalaSelo(id) ? { ...SALA_SELO, id } : ZONES.find(z => z.id === id) || null;
 // Safe zone na chegada de cada hunt (pedido de 07/11/2026); lado provisório de 180 unidades.
 export function zonaSeguraDaHunt(area) {
   const z = areaPorId(area);
-  return z && !z.segura ? { x: z.chegada.x - 90, y: z.chegada.y - 90, w: 180, h: 180 } : null;
+  return z && !z.segura && !areaDaSalaTreino(area) && !areaDaSalaSelo(area) ? { x: z.chegada.x - 90, y: z.chegada.y - 90, w: 180, h: 180 } : null;
 }
 export function naZonaSegura(p) {
   return pontoNaZonaSegura(p.planet, p.area, p.x, p.y);
@@ -202,6 +219,8 @@ export function casaBloqueia(planet, x, y) {
 // na ordem de dificuldade. Para um planeta novo: ficha aqui, áreas em ZONES, máscara em passagem.mjs,
 // mobs em enemies.mjs e portais da Vila em PORTAIS.
 export const PLANETS = {
+  [SALA_TREINO.planet]: { id:SALA_TREINO.planet, name:SALA_TREINO.name, w:SALA_TREINO.w, h:SALA_TREINO.h,
+    escala:1, fundo:'#081522', imagem:'/assets/hud/bestiario.png', spawn:SALA_TREINO.chegada },
   // Cidade do Oeste: mapa grande integrado ao renderer da Terra. O spawn fica no largo
   // central e a saída interplanetária é a porta da nave, não mais a nuvem do lobby antigo.
   terra: { id: 'terra', name: 'Terra', w: TAMANHO_TERRA.w, h: TAMANHO_TERRA.h, solo: 'terraSolo', spawn: PRACA_TERRA.chegada,
@@ -271,8 +290,25 @@ export const PORTAIS = [
     'terra-floresta': { x: 1740, y: 585 },
     'terra-deserto': { x: 1304, y: 686 },
     'terra-ilha': { x: 1600, y: 693 }
-  }, { x: 1461, y: 348 })
+  }, { x: 1461, y: 348 }),
+  ...['terra','vila','vegeta-cidade','terra-hub'].map(id => {
+    const origem = lugar(id);
+    const [dx,dy] = id === 'terra' ? [0,135] : id === 'terra-hub' ? [114,-28] : [135,0];
+    return { id:'entrada-treino-'+id, planet:origem.planet, area:origem.area,
+      x:origem.chegada.x + dx, y:origem.chegada.y + dy, destinos:[SALA_TREINO.id] };
+  }),
 ];
+
+export function portaisNoLugar(planet, area, retornoTreino) {
+  if (planet === SALA_TREINO.planet && areaDaSalaTreino(area) && retornoTreino) {
+    return [{ id:'saida-sala-treino', planet, area, ...SALA_TREINO.saida, destinos:[retornoTreino] }];
+  }
+  // Sala do Selo: a saída é desistir da luta (a jarra se perde) e voltar para onde estava.
+  if (planet === SALA_SELO.planet && areaDaSalaSelo(area) && retornoTreino) {
+    return [{ id:'saida-sala-selo', planet, area, ...SALA_SELO.saida, destinos:[retornoTreino] }];
+  }
+  return PORTAIS.filter(portal => portal.planet === planet && portal.area === (area || null));
+}
 
 // Decoração de Namekusei (árvores, arbustos e pedras; decisão do Pedro, 03/11/2026). Posições geradas por
 // ferramentas/gerar_decoracao.mjs. Só TRONCOS e PEDRAS GRANDES bloqueiam, com uma área pequena

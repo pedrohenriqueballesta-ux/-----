@@ -118,6 +118,9 @@ const ATRIBUTOS = {
     espinossauro: { level:7, hp: 150, attack: 16, xp: 35, defesa: 4, speed: 112, corpo: 16, name: 'Espinossauro' },
     // Yamcha e Puar (Pedro, 25/11/2026): Punho do Lobo de perto e rajada de ki de longe; PROVISÓRIO, entre o Espinossauro e o T-Rex.
     yamcha: { level:9, hp: 185, attack: 18, xp: 44, defesa: 5, speed: 118, name: 'Yamcha' },
+    // Chefe de task (pedido de 15/12/2026): 15× o HP e 15× o ataque do Tiranossauro. No Vale o valor efetivo é 70% do
+    // HP e 35% do ataque daqui: 3022 → 2115 de HP e 300 → 105 de ataque; PROVISÓRIO.
+    yamchaBoss: { level:10, hp: 3022, attack: 300, xp: 160, defesa: 6, speed: 118, name: 'Yamcha' },
     tiranossauro: { level:10, hp: 202, attack: 19, xp: 48, defesa: 5, speed: 115, corpo: 20, name: 'Tiranossauro' }
   },
   // Saga do Cell (Pedro, 25/11/2026): o Deserto das Mesas é a hunt do Cell (Cell Jr., Cell Imperfeito e o C20 como chefe
@@ -167,6 +170,7 @@ export const AGGRO_PADRAO = { agressivo: true, aggro: 380, perseguicao: 650 };
 // certa); no teste nasce só para quem invocou, no ponto de sempre (`distancia` da chegada), sem mexer no progresso da
 // saga. `id` distingue o mesmo chefe em duas hunts (Cell Semiperfeito no Deserto e na Ilha).
 export const CHEFES_TESTE = Object.freeze([
+  { type:'yamchaBoss', area:'terra-montanhas', pessoal:true, distancia:240 },
   { type:'maquinaPilaf', area:'terra-descampado' },
   { type:'subboss', area:'media' },
   { type:'c20', area:'terra-deserto' },
@@ -186,22 +190,53 @@ export const CHEFES_TESTE = Object.freeze([
 ].map(b => Object.freeze({ id:b.type, ...b })));
 // Forma entre parênteses fica no fim: "Freeza (nave)" → "Freeza BOSS (nave)".
 export const nomeDeChefe = nome => /\bBOSS\b/.test(nome) ? nome : nome.replace(/^(.*?)(\s*\([^)]*\))?$/, (_, n, forma = '') => n + ' BOSS' + forma);
+// Chefes que não moram numa hunt e ganham a força da hunt onde aparecem. Rei Piccolo BOSS (Jarra Selada, 19/12/2026):
+// base de chefe de task como a Neva, escalada pela faixa da hunt onde a jarra foi aberta (PROVISÓRIO).
+export const CHEFES_AVULSOS = Object.freeze({
+  reiPiccolo: Object.freeze({ level:40, hp:40000, attack:200, xp:35000, defesa:65, speed:95, corpo:28, name:'Rei Piccolo' })
+});
 export function mobStats(type, area = 'inicial') {
   const especies = ATRIBUTOS[area];
-  const base = especies?.[type] || Object.values(ATRIBUTOS).find(a => a[type])?.[type] || ATRIBUTOS.inicial.melee;
+  const avulso = Object.hasOwn(CHEFES_AVULSOS, type) ? CHEFES_AVULSOS[type] : null;
+  const base = especies?.[type] || avulso || Object.values(ATRIBUTOS).find(a => a[type])?.[type] || ATRIBUTOS.inicial.melee;
   const faixa = areaPorId(area)?.nivel;
-  const atributosEscalados = especies?.[type] && faixa ? balancearInimigo(type, especies, base, faixa) : {};
+  const atributosEscalados = (especies?.[type] || (avulso && especies)) && faixa ? balancearInimigo(type, especies, base, faixa) : {};
   const grande = TIPOS_CHEFE.has(type);
   const chefe = TIPOS_CHEFE.has(type) ? { name: nomeDeChefe(base.name), ...(base.nave ? { nave: { ...base.nave, nome: nomeDeChefe(base.nave.nome) } } : {}) } : {};
   const { nivelBase: _nivelBase, ...atributosOriginais } = base;
   const mob = { ...AGGRO_PADRAO, aggro: AGGRO_PADRAO.aggro + (grande ? 80 : 0) + 2 * (base.corpo || 0), perseguicao: grande ? 560 : AGGRO_PADRAO.perseguicao, ...atributosOriginais, ...atributosEscalados, ...chefe };
   if (type === 'freezaTerceira' && area === 'norte') Object.assign(mob, acimaDoFreezaBoss());
+  Object.assign(mob, atributosFinais()[area]?.[type]);
   return { ...mob, projetil:configurarProjetilMob(type,mob) };
 }
 // Freeza 3ª Forma (Pedro, 10/12/2026): mais forte que o Freeza BOSS — ~10% acima dele em HP, ataque, defesa e XP —
 // mesmo morando na Cratera de Nail (hunt 570–690). O nível mostrado continua o da hunt (690): nenhum mob passa da faixa. A forma de nave do Freeza BOSS (ataque ×1,35 a partir de
 // 40% de vida) continua batendo mais forte nessa fase.
 export const FREEZA_TERCEIRA_ACIMA_DO_BOSS = 1.1;
+// Valores finais que substituem a escala automática (a fórmula de chefe limita o ataque e não deixaria chegar aqui).
+// Máquina do Pilaf (pedido de 16/12/2026, PROVISÓRIO): HP 8× e ataque 3,5× o Robô do Pilaf (1.486 / 77), para que um
+// nível 45 só vença usando poções (~23 de Energia na simulação); XP 1.280. Antes: HP 6.938, ataque 142, XP 797.
+// Saga do Cell (pedido de 18/12/2026, PROVISÓRIO), uma escada de força a partir do C20 da escala automática do Deserto:
+// - C20: ataque 2× o automático, ~3× o dano por segundo do Cell Imperfeito.
+// - Cell Semiperfeito: bem mais forte que o C20 (vida 2,5×, ataque 1,5×); o da Ilha tem a mesma força do Deserto.
+// - Cell Perfeito, chefe final: vida 2,5× e ataque 1,5× o Semiperfeito.
+// Em proporções (desde a troca de faixas de 18/12/2026) para acompanhar o nível do Deserto. Com o Deserto em 100–140
+// davam C20 2.038 de ataque, Semiperfeito 88.000 / 3.060 e Perfeito 220.000 / 4.600.
+// Calculado no primeiro uso: na carga do módulo as vocações (statsFor) ainda não existem (importação circular).
+const arredondar = n => Math.round(n / 10) * 10;
+let atributosFinaisCache;
+export function atributosFinais() {
+  if (atributosFinaisCache) return atributosFinaisCache;
+  const c20Automatico = balancearInimigo('c20', ATRIBUTOS['terra-deserto'], ATRIBUTOS['terra-deserto'].c20, areaPorId('terra-deserto').nivel);
+  const c20 = Object.freeze({ attack: arredondar(c20Automatico.attack * 2) });
+  const semiperfeito = Object.freeze({ hp: arredondar(c20Automatico.hp * 2.5), attack: arredondar(c20.attack * 1.5) });
+  const perfeito = Object.freeze({ hp: arredondar(semiperfeito.hp * 2.5), attack: arredondar(semiperfeito.attack * 1.5) });
+  return atributosFinaisCache = Object.freeze({
+    'terra-descampado': Object.freeze({ maquinaPilaf: Object.freeze({ hp: 11888, attack: 270, xp: 1280 }) }),
+    'terra-deserto': Object.freeze({ c20, cellSemiperfeito: semiperfeito, cellPerfeito: perfeito }),
+    'terra-ilha': Object.freeze({ cellSemiperfeito: semiperfeito })
+  });
+}
 function acimaDoFreezaBoss() {
   const b = mobStats('freezaBoss', 'vegeta-cratera'), f = FREEZA_TERCEIRA_ACIMA_DO_BOSS;
   return { hp: Math.round(b.hp * f), attack: Math.round(b.attack * f), xp: Math.round(b.xp * f), defesa: Math.max(b.defesa, Math.round(b.defesa * f)) };
@@ -247,7 +282,8 @@ export const TEMPO_CHEFE_RARO = { tenshinhanBoss: CHEFE_RARO, neva: CHEFE_RARO, 
   freezaTerceira: { minimo: 3 * 3600, maximo: 6 * 3600 } };
 export function janelaRenascimento(tipo, area) {
   if (TEMPO_CHEFE_RARO[tipo]) return TEMPO_CHEFE_RARO[tipo];
-  if (tipo === 'subboss') return { minimo: 60, maximo: 60 };
+  // Comandante Sentinela BOSS: volta a cada 30 min (pedido do Pedro, 16/12/2026; era 1 min).
+  if (tipo === 'subboss') return { minimo: 30 * 60, maximo: 30 * 60 };
   const nivel = areaPorId(area)?.nivel?.[0];
   if (nivel == null) return { minimo: 12, maximo: 12 };
   if (nivel < 100) return { minimo: 40, maximo: 55 };
@@ -273,7 +309,8 @@ export const CHEFES_RAROS = {
   // C20: num ponto sorteado do Deserto das Mesas (Saga do Cell, 25/11/2026).
   'terra-deserto': { todaHunt: true, aviso: 'apareceu no Deserto das Mesas! Ele guarda o Bilhete de Ouro do Dr. Gero.' },
   // Tenshinhan BOSS: num ponto sorteado da Floresta do Sudeste (Pedro, 04/12/2026); tempo provisório (o de chefe raro).
-  'terra-floresta': { todaHunt: true, aviso: 'apareceu na Floresta do Sudeste!' }
+  'terra-floresta': { todaHunt: true, aviso: 'apareceu na Floresta do Sudeste!' },
+  'terra-neve': { todaHunt: true, aviso: 'apareceu nas Montanhas Nevadas!' }
 };
 // Chefe raro com lugar próprio, quando divide a hunt com outro (vale antes do da área).
 // Freeza 3ª Forma: num ponto sorteado da Cratera de Nail, longe do círculo da Neva (Pedro, 09/12/2026).
@@ -367,12 +404,16 @@ export function spawnPoints(random) {
     ...espalhar(random, 'terra-descampado', 20, i => ['roboMai', 'roboShu', 'roboMai', 'roboShu', 'roboPilaf'][i % 5]),
     { type: 'maquinaPilaf', ...pontoNoCirculo(random, 'terra-descampado'), area: 'terra-descampado', raro: true },
     // Deserto das Mesas = hunt do Cell (Pedro, 25/11/2026): mais Cell Jr. que Cell Imperfeito, e o C20 como chefe raro.
-    ...espalhar(random, 'terra-deserto', 20, i => i % 3 === 2 ? 'cellImperfeito' : 'cellJr'),
+    // 40 mobs (pedido de 18/12/2026, provisório; antes 20): a hunt é a maior da Terra e tinha a menor densidade
+    // (1,7 mob por milhão de unidades² de chão andável); com 40 fica perto de 3,5, como a Ilha, a Floresta e a Neve.
+    ...espalhar(random, 'terra-deserto', 40, i => i % 3 === 2 ? 'cellImperfeito' : 'cellJr'),
     { type: 'c20', ...pontoNoCirculo(random, 'terra-deserto'), area: 'terra-deserto', raro: true },
     // Montanhas Nevadas: os Androides (Pedro, 25/11/2026), mais 18 e 17 que 16.
     ...espalhar(random, 'terra-neve', 16, i => ['androide18', 'androide17', 'androide18', 'androide17', 'androide16'][i % 5]),
+    { type: 'superC17', ...pontoNoCirculo(random, 'terra-neve'), area: 'terra-neve', raro: true },
     // Vale da Cachoeira: os dinossauros, primeira hunt do jogo (Pedro, 25/11/2026); mais dos fracos que dos fortes.
-    ...espalhar(random, 'terra-montanhas', 10, i => ['estegossauro', 'triceratops', 'estegossauro', 'espinossauro', 'triceratops', 'yamcha', 'tiranossauro'][i % 7], { passo: 110 }),
+    // O Yamcha não é mob comum da hunt: só aparece como chefe de task (yamchaBoss), depois da task do Estegossauro.
+    ...espalhar(random, 'terra-montanhas', 10, i => ['estegossauro', 'triceratops', 'estegossauro', 'espinossauro', 'triceratops', 'tiranossauro'][i % 6], { passo: 110 }),
     // Ilha da Arena: mobs da Grande Cratera PROVISÓRIOS (Pedro, 25/11/2026).
     // Ilha da Arena: última task da Saga do Cell — só C17, C18 (pós-batalha) e Cell Imperfeito (Pedro, 25/11/2026).
     ...espalhar(random, 'terra-ilha', 12, i => ['androide18Pos', 'androide17Pos', 'cellImperfeito'][i % 3]),

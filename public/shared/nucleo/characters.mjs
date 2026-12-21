@@ -1,15 +1,18 @@
 import { abatesChefesRarosDoSave } from '../sistemas/progresso-chefes-raros.mjs';
 import { restaurarRelogioCaca } from '../sistemas/sorteio-chefes.mjs';
 import { abatesCacadorDoSave } from '../sistemas/progresso-cacador.mjs';
-import { restaurarAbatesBestiario } from '../sistemas/progresso-bestiario.mjs';
+import { idDeFichaBestiarioValido, restaurarAbatesBestiario } from '../sistemas/progresso-bestiario.mjs';
+import { restaurarCreditoTreinoChefes, restaurarTreinamento } from '../tecnicas/treinamento.mjs';
+import { importarAbatesBoss, restaurarBosstiario } from '../sistemas/bosstiario.mjs';
+import { bonusAtributosTreino } from '../tecnicas/treinamento-config.mjs';
 import { FORMAS_BOO, FORMAS_PICCOLO } from '../tecnicas/formas.mjs';
-import { DURACAO_EXTENSOR, ITENS_PREMIUM } from '../sistemas/itens-premium.mjs';
+import { DURACAO_EXTENSOR, ITENS_PREMIUM, extensorValido, pocaoXpValida } from '../sistemas/itens-premium.mjs';
 import { restaurarBonusPremium } from '../sistemas/bonus-premium.mjs';
 import { CONSUMIVEIS_LOOT } from '../tecnicas/consumiveis-loot.mjs';
 import { NOVOS_ITENS, SET_INICIAL } from '../sistemas/catalogo-itens.mjs';
 import {montariaValida} from '../sistemas/montarias.mjs';
 import {restaurarBattlePass} from '../sistemas/battle-pass.mjs';
-import {hotkeysConsumiveisValidas} from '../tecnicas/consumiveis-hotkeys.mjs';
+import {comidaValida,hotkeysConsumiveisValidas} from '../tecnicas/consumiveis-hotkeys.mjs';
 import { validarCombo } from '../tecnicas/combo-auto-hunt.mjs';
 import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../tecnicas/barra-tecnicas.mjs';
 import {vocacaoDoPersonagem} from '../sistemas/vocacoes.mjs';
@@ -18,6 +21,7 @@ import {restaurarMissoes} from '../sistemas/missoes.mjs';
 import {restaurarSagaCell} from '../sistemas/saga-cell.mjs';
 import {restaurarSagaAndroides} from '../sistemas/saga-androides.mjs';
 import {restaurarChefesFloresta} from '../sistemas/chefes-floresta.mjs';
+import {restaurarProficiencia, somarBonusArma} from '../sistemas/proficiencia.mjs';
 // Personagem jogável (Goku) e sua progressão. Novos personagens jogáveis
 // podem ser descritos aqui no futuro, sem mexer na lógica de combate.
 import { clamp } from './math.mjs';
@@ -26,6 +30,8 @@ import { restaurarNovidades } from '../sistemas/novidades.mjs';
 import { REGENERACAO_NAMEKUSEIJIN } from '../tecnicas/regeneracao-namekuseijin.mjs';
 import { CURA } from '../tecnicas/cura.mjs';
 import { xpForLevel } from '../sistemas/progressao.mjs';
+import { restaurarPrey } from '../sistemas/prey-estado.mjs';
+import { PREY } from '../sistemas/prey-config.mjs';
 export { xpForLevel } from '../sistemas/progressao.mjs';
 
 // Arma estilo Tibia (Pedro, 02/12/2026): o Atk da arma MULTIPLICA o ataque físico, em vez de somar. Como ainda não
@@ -33,38 +39,77 @@ export { xpForLevel } from '../sistemas/progressao.mjs';
 // Atk 12 → ×1,24. Vale só para golpes físicos (soco); técnicas de Ki não usam a arma. Valores PROVISÓRIOS.
 export const DIVISOR_ATK_ARMA = 50;
 export const fatorArma = atkArma => 1 + Math.max(0, Number(atkArma) || 0) / DIVISOR_ATK_ARMA;
-export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade = 0) {
+// Os atributos são sempre recalculados do zero a partir do nível, da vocação, dos equipamentos e dos ranks de
+// treino; nada é somado sobre p.stats anterior, então nenhum recálculo acumula o bônus do treino duas vezes.
+export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade = 0, treinamento = null, proficiencia = null) {
   const stats = vocacaoDoPersonagem(vocacao).atributos(level);
-  if (bonusCapacidade) stats.capacity *= 1 + bonusCapacidade / 100;
+  const treino = bonusAtributosTreino(treinamento);
+  if (treino.kiMaximo) stats.ki = Math.round(stats.ki * (1 + treino.kiMaximo));
+  // Peças válidas (nível atingido). A "% de defesa" das peças (Força Freeza) soma com o treino de Defesa e, como ele,
+  // multiplica só a defesa da vocação; a defesa fixa das peças soma depois.
+  const itens = Object.values(equipamentos ?? {}).map(id => NOVOS_ITENS[id]).filter(item => item && item.nivel <= level);
+  // "% de vida máxima" das peças (Manto de Piccolo Daimaoh, 19/12/2026): soma com o treino de Vida e multiplica só a vida
+  // da vocação; a vida fixa das peças e da proficiência soma depois.
+  const vidaPercentual = itens.reduce((total, item) => total + (item.vidaPercentual || 0), 0);
+  if (treino.vida || vidaPercentual) stats.hp = Math.round(stats.hp * (1 + (treino.vida || 0) + vidaPercentual));
+  if (vidaPercentual) stats.vidaPercentual = vidaPercentual;
+  const defesaPercentual = itens.reduce((total, item) => total + (item.defesaPercentual || 0), 0);
+  if (treino.defesa || defesaPercentual) stats.defense *= 1 + treino.defesa + defesaPercentual;
+  if (defesaPercentual) stats.defesaPercentual = defesaPercentual;
+  if (treino.velocidade) stats.mobility += treino.velocidade;
+  if (bonusCapacidade || treino.capacidade) stats.capacity *= 1 + bonusCapacidade / 100 + treino.capacidade;
   stats.atkArma = 0;
-  for (const id of Object.values(equipamentos ?? {})) {
-    const item = NOVOS_ITENS[id];
-    if (!item || item.nivel > level) continue;
+  for (const item of itens) {
     stats.defense += item.defesa;
     // Arma: Atk multiplicador do ataque físico. Luvas e manoplas (braço) continuam somando ataque fixo.
     if (item.slot === 'arma') stats.atkArma += item.ataque;
     else stats.attack += item.ataque;
     stats.kiEquipamento = (stats.kiEquipamento ?? 0) + item.kiPorSegundo;
+    // Atributos raros de equipamento: só entram em stats quando alguma peça equipada os tem.
+    if (item.hpPorSegundo) stats.hpEquipamento = (stats.hpEquipamento ?? 0) + item.hpPorSegundo;
+    if (item.reducaoRecarga) stats.reducaoRecarga = (stats.reducaoRecarga ?? 0) + item.reducaoRecarga;
+    if (item.velocidade) stats.mobility += item.velocidade;   // só a pé: montarias têm velocidade fixa
+    if (item.vidaMaxima) stats.hp += item.vidaMaxima;          // Chapéu do Mestre Tsuru
+    if (item.kiMaximo) stats.ki += item.kiMaximo;
+  }
+  // Proficiência de Armas (18/12/2026): bônus de atributo da arma equipada (só com o nível dela atingido).
+  const arma = proficiencia && itens.find(item => item.slot === 'arma');
+  if (arma) {
+    const b = somarBonusArma(equipamentos.arma, proficiencia);
+    stats.hp += b.vidaMaxima; stats.ki += b.kiMaximo; stats.defense += b.defesa; stats.mobility += b.velocidade;
+    if (b.regenVida) stats.hpEquipamento = (stats.hpEquipamento ?? 0) + b.regenVida;
+    if (b.regenKi) stats.kiEquipamento = (stats.kiEquipamento ?? 0) + b.regenKi;
+    if (b.recarga) stats.reducaoRecarga = (stats.reducaoRecarga ?? 0) + b.recarga / 100;
   }
   return stats;
 }
 
 export function atualizarAtributosEquipamento(p) {
-  const { attack, defense, kiEquipamento = 0, atkArma } = statsFor(p.level, p.vocacao, p.equipamentos);
-  Object.assign(p.stats, { attack, defense, kiEquipamento, atkArma });
+  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, defesaPercentual, vidaPercentual, mobility, hp, ki } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
+  // Vida e Ki máximos de peça (Chapéu do Mestre Tsuru): equipar soma no máximo e no atual; tirar subtrai dos dois, então
+  // trocar a peça várias vezes não cura nada. A vida não cai abaixo de 1.
+  const difVida = hp - p.stats.hp, difKi = ki - p.stats.ki;
+  if (difVida) p.hp = Math.max(1, Math.min(hp, p.hp + difVida));
+  if (difKi) p.ki = Math.max(0, Math.min(ki, p.ki + difKi));
+  // mobility já vem com o treino e com a velocidade dos equipamentos, calculada do zero (não acumula).
+  Object.assign(p.stats, { attack, defense, kiEquipamento, atkArma, mobility, hp, ki });
+  // Atributos raros: presentes só com a peça equipada; ao tirar, saem de stats (nada fica acumulado).
+  for (const [chave, valor] of [['hpEquipamento', hpEquipamento], ['reducaoRecarga', reducaoRecarga], ['defesaPercentual', defesaPercentual], ['vidaPercentual', vidaPercentual]])
+    if (valor) p.stats[chave] = valor; else delete p.stats[chave];
 }
 
 
 export function bonusDoExtensor(p) {
-  return ITENS_PREMIUM[p.equipamentos.mochila]?.bonusCapacidade ?? 0;
+  const id = p.bonusPremium?.extensor?.id;
+  return extensorValido(id) ? ITENS_PREMIUM[id].bonusCapacidade : 0;
 }
 
 export function atualizarCapacidade(p) {
-  const base = statsFor(p.level, p.vocacao, null, bonusDoExtensor(p)).capacity;
+  const base = statsFor(p.level, p.vocacao, null, bonusDoExtensor(p), p.treinamento).capacity;
   const bonus = p.bonusPremium;
   if (bonus.capacidadeRetida) {
     const retida = Math.min(bonus.capacidadeRetida, bagWeight(p.inventory));
-    const baseReal = p.levelReal == null ? base : statsFor(p.levelReal, p.vocacao, null, bonusDoExtensor(p)).capacity;
+    const baseReal = p.levelReal == null ? base : statsFor(p.levelReal, p.vocacao, null, bonusDoExtensor(p), p.treinamento).capacity;
     bonus.capacidadeRetida = retida > baseReal ? retida : 0;
   }
   p.stats.capacity = p.godmode && p.godmodeOptions.capacityInfinite
@@ -72,18 +117,28 @@ export function atualizarCapacidade(p) {
 }
 
 export function reterCapacidadeDoExtensor(p) {
-  const capacidade = statsFor(p.levelReal ?? p.level, p.vocacao, null, bonusDoExtensor(p)).capacity;
+  const capacidade = statsFor(p.levelReal ?? p.level, p.vocacao, null, bonusDoExtensor(p), p.treinamento).capacity;
   p.bonusPremium.capacidadeRetida = Math.max(p.bonusPremium.capacidadeRetida, capacidade);
 }
 
+// Fim do extensor: a capacidade que ele dava fica retida (ninguém perde o que já carrega) e o efeito some.
 export function encerrarExtensor(p) {
-  const id = p.equipamentos.mochila;
-  if (id) {
+  if (p.bonusPremium.extensor) {
     reterCapacidadeDoExtensor(p);
-    delete p.equipamentos.mochila;
-    delete p.bonusPremium.extensores[id];
+    p.bonusPremium.extensor = null;
   }
   atualizarCapacidade(p);
+}
+
+// Recalcula os atributos depois de comprar ou devolver ranks de treino. Vida e Ki atuais não sobem junto com o
+// máximo (comprar não cura; decisão de 15/12/2026), só ficam limitados ao novo máximo ao redistribuir.
+export function recalcularAtributos(p) {
+  p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
+  atualizarCapacidade(p);
+  if (p.godmode && p.godmodeOptions.hpInfinite) p.hp = p.stats.hp;
+  if (p.godmode && p.godmodeOptions.kiInfinite) p.ki = p.stats.ki;
+  p.hp = Math.min(p.hp, p.stats.hp);
+  p.ki = Math.min(p.ki, p.stats.ki);
 }
 
 // Valores "praticamente infinitos" usados pelo god mode de teste.
@@ -114,9 +169,12 @@ export function aplicarGodmode(p, on, opcoes = p.godmodeOptions) {
     if (p.zeniReal == null) p.zeniReal = p.zeni;
     if (p.hpReal == null) p.hpReal = p.hp;
     if (p.kiReal == null) p.kiReal = p.ki;
+    // Proficiência real guardada: o nível de teste da janela (God Mode) some ao desligar.
+    if (p.proficienciaReal == null) p.proficienciaReal = structuredClone(p.proficiencia);
     p.godmodeOptions = opcoesGodmodeValidas(opcoes);
     p.godmode = true; p.level = p.godmodeOptions.level; p.xp = 0;
-    p.stats = statsFor(p.level, p.vocacao, p.equipamentos);
+    p.restoXpGodmode = 0;
+    p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
     atualizarCapacidade(p);
     atualizarBarraPadrao(p);
     aplicarOpcoesGodmode(p);
@@ -125,22 +183,30 @@ export function aplicarGodmode(p, on, opcoes = p.godmodeOptions) {
     if (p.levelReal != null) p.level = p.levelReal;
     if (p.xpReal != null) p.xp = p.xpReal;
     if (p.zeniReal != null) p.zeni = p.zeniReal;
-    p.stats = statsFor(p.level, p.vocacao, p.equipamentos);
+    if (p.proficienciaReal != null) p.proficiencia = p.proficienciaReal;
+    p.proficienciaReal = null;
+    p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
     atualizarCapacidade(p);
     atualizarBarraPadrao(p);
     p.hp = Math.min(p.hpReal != null ? p.hpReal : p.hp, p.stats.hp);
     p.ki = Math.min(p.kiReal != null ? p.kiReal : p.ki, p.stats.ki);
     p.levelReal = null; p.xpReal = null; p.zeniReal = null; p.hpReal = null; p.kiReal = null;
+    p.restoXpGodmode = 0;
   }
 }
 
 export function configurarGodmode(p, opcoes) {
+  const nivelInicial = p.godmodeOptions.level;
   p.godmodeOptions = opcoesGodmodeValidas(opcoes);
   if (!p.godmode) return;
   const hpRatio = p.stats.hp > 0 ? p.hp / p.stats.hp : 1;
   const kiRatio = p.stats.ki > 0 ? p.ki / p.stats.ki : 1;
-  p.level = p.godmodeOptions.level; p.xp = 0;
-  p.stats = statsFor(p.level, p.vocacao, p.equipamentos);
+  if (p.godmodeOptions.level !== nivelInicial) {
+    p.level = p.godmodeOptions.level;
+    p.xp = 0;
+    p.restoXpGodmode = 0;
+  }
+  p.stats = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
   atualizarCapacidade(p);
   atualizarBarraPadrao(p);
   p.hp = p.godmodeOptions.hpInfinite ? p.stats.hp : Math.min(p.stats.hp, Math.round(p.stats.hp * hpRatio));
@@ -295,6 +361,7 @@ export function lootIgnoradoValido(lista) {
 }
 export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
   if (saved) saved = migrarSave(saved); // sobe saves antigos para a shape atual antes de usar
+  const bestiarioAbates = restaurarAbatesBestiario(saved?.bestiarioAbates);
   const level = clamp(Math.floor(Number(saved?.level) || 1), 1, CONFIG.progression.nivelMaximo);
   const vocacao = vocacaoDoPersonagem(saved);
   const equipamentos = Object.fromEntries(Object.entries(saved?.equipamentos ?? {}).filter(([slot, id]) =>
@@ -330,14 +397,19 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     for (const [slot, id] of Object.entries(SET_INICIAL)) equipamentos[slot] ??= id;
   }
   const bonusPremium = restaurarBonusPremium(saved?.bonusPremium);
-  if ([10, 20].includes(saved?.bonusPremium?.capacidade) && !equipamentos.mochila) {
-    equipamentos.mochila = 'extensor-mochila-' + saved.bonusPremium.capacidade;
+  // O extensor deixou de ser equipamento em 20/12/2026. Lê o save original (o filtro de encaixes acima já
+  // descartou o extensor equipado): o que estava no encaixe vira efeito ativo com o tempo que restava, e o
+  // formato mais antigo (bonusPremium.capacidade) vira efeito inteiro. Os guardados na mochila seguem como itens.
+  const capacidadeLegada = saved?.bonusPremium?.capacidade;
+  const extensorEquipado = [saved?.equipamentos?.mochila, [10, 20].includes(capacidadeLegada) ? 'extensor-mochila-' + capacidadeLegada : null]
+    .find(extensorValido);
+  if (extensorEquipado && !bonusPremium.extensor) {
+    const resto = saved.bonusPremium?.extensores?.[extensorEquipado];
+    bonusPremium.extensor = { id: extensorEquipado, segundos: Number.isFinite(resto) && resto > 0 ? Math.min(DURACAO_EXTENSOR, resto) : DURACAO_EXTENSOR };
   }
-  if (equipamentos.mochila) bonusPremium.extensores[equipamentos.mochila] ??= DURACAO_EXTENSOR;
-  for (const id of Object.keys(bonusPremium.extensores)) {
-    if (equipamentos.mochila !== id && !inventory[id]) delete bonusPremium.extensores[id];
-  }
-  const stats = statsFor(level, vocacao.id, equipamentos);
+  const treinamento = restaurarTreinamento(saved?.treinamento);
+  const proficiencia = restaurarProficiencia(saved?.proficiencia);
+  const stats = statsFor(level, vocacao.id, equipamentos, 0, treinamento, proficiencia);
   const hotkeys=hotkeysConsumiveisValidas(saved?.hotkeysConsumiveis,saved?.seedSelected);
   const padrao = barraPadrao(hotkeys, saved?.seedSelected, level, 'base', vocacao.id);
   const possuiBarra = Array.isArray(saved?.barraTecnicas) && saved.barraTecnicas.length === 8;
@@ -406,8 +478,21 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     input: { x: 0, y: 0 }, facing: { x: 1, y: 0 }, aim: null, inputAt: now,
     abatesCacador: abatesCacadorDoSave(saved), abatesChefesRarosHunt: abatesChefesRarosDoSave(saved),
     relogioCaca: restaurarRelogioCaca(saved?.relogioCaca), ultimoAbate: -Infinity,
-    bestiarioAbates: restaurarAbatesBestiario(saved?.bestiarioAbates), bestiarioRevisao: 0,
+    bestiarioAbates, bestiarioRevisao: 0,
+    creditoTreinoChefes: restaurarCreditoTreinoChefes(saved?.creditoTreinoChefes, bestiarioAbates),
+    // Pontos de treino da recompensa diária (dia 6), deste personagem.
+    creditoTreinoDaily: Number.isSafeInteger(saved?.creditoTreinoDaily) && saved.creditoTreinoDaily > 0 ? saved.creditoTreinoDaily : 0,
+    prey: restaurarPrey(saved?.prey, saved?.inventory?.[PREY.card]),
+    bosstiario: restaurarBosstiario(saved?.bosstiario),
+    bestiarioAcompanhado: idDeFichaBestiarioValido(saved?.bestiarioAcompanhado) ? saved.bestiarioAcompanhado : null,
+    treinamento,
     autoAttack: false, autoSkills: false, autoHunt: false, targetId: null,
+    // Entrar na Fenda Dimensional no Auto Hunt: escolha do jogador, de propósito fora do save (sempre começa desmarcada).
+    autoFenda: false,
+    // Aba Consumíveis do Auto Hunt (20/12/2026): itens pagos só gastam com a opção marcada (começa desligada).
+    autoPocaoXp: saved?.autoPocaoXp === true, pocaoXpAuto: pocaoXpValida(saved?.pocaoXpAuto) ? saved.pocaoXpAuto : null,
+    autoExtensor: saved?.autoExtensor === true, extensorAuto: extensorValido(saved?.extensorAuto) ? saved.extensorAuto : null,
+    comidaEscolhida: comidaValida(saved?.comidaEscolhida) ? saved.comidaEscolhida : null,
     comboAutoHunt: validarCombo(saved?.comboAutoHunt, vocacao.id),
     hotkeysConsumiveis:hotkeys,barraPersonalizada,barraKameManual,barraTecnicas:barraSalva,
     lootIgnorado: lootIgnoradoValido(saved?.lootIgnorado),
@@ -431,9 +516,10 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     respawnAt: 0, connected: true, autoFood: saved?.autoFood !== false, autoKi: saved?.autoKi === true, autoEnergyPotion: saved?.autoEnergyPotion === true, autoSeed: saved?.autoSeed === true,
     // TODO (dev): jogador NOVO (sem preferências salvas) começa com a música DESLIGADA, só pra facilitar o teste.
     // Depois, restringir isso ao ambiente de desenvolvimento (voltar ao padrão com música ligada em produção). Ver memória "onde paramos".
-    correioResgatadas:(Array.isArray(saved?.correioResgatadas)?saved.correioResgatadas:[]).filter(id=>typeof id==='string'&&id.length<=120),preferencias:preferenciasValidas(saved?.preferencias??{musicaAtiva:false}),sagaCell:restaurarSagaCell(saved?.sagaCell),sagaAndroides:restaurarSagaAndroides(saved?.sagaAndroides),chefesFloresta:restaurarChefesFloresta(saved?.chefesFloresta),missoes:restaurarMissoes(saved?.missoes),
+    correioResgatadas:(Array.isArray(saved?.correioResgatadas)?saved.correioResgatadas:[]).filter(id=>typeof id==='string'&&id.length<=120),preferencias:preferenciasValidas(saved?.preferencias??{musicaAtiva:false}),sagaCell:restaurarSagaCell(saved?.sagaCell),sagaAndroides:restaurarSagaAndroides(saved?.sagaAndroides,saved?.missoes),chefesFloresta:restaurarChefesFloresta(saved?.chefesFloresta),proficiencia,missoes:restaurarMissoes(saved?.missoes),
     novidades: restaurarNovidades(saved?.novidades),
     lastBagNotice: -Infinity, bossKills: Number(saved?.bossKills) || 0 };
+  importarAbatesBoss(p);
   // Layout dos espaços da mochila: restaura o do save (sanitizado em reconciliarSlots) ou gera o padrão.
   p.slots = Array.isArray(saved?.slots)
     ? saved.slots.map(slot => slot?.item === 'crystal' ? { ...slot, item: 'cristal-azul' } : slot)
@@ -453,13 +539,17 @@ export function exportPlayer(p) {
     zeni: p.godmode && p.zeniReal != null ? p.zeniReal : p.zeni, godmode: p.godmode, godmodeOptions:opcoesGodmodeValidas(p.godmodeOptions),
     abatesCacador: p.abatesCacador, abatesChefesRarosHunt:p.abatesChefesRarosHunt,
     relogioCaca: structuredClone(p.relogioCaca),
-    bestiarioAbates: { ...p.bestiarioAbates },
-    correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),chefesFloresta:structuredClone(p.chefesFloresta),
+    bestiarioAbates: { ...p.bestiarioAbates }, creditoTreinoChefes:p.creditoTreinoChefes, creditoTreinoDaily:p.creditoTreinoDaily, prey:structuredClone(p.prey),
+    bosstiario:restaurarBosstiario(p.bosstiario),
+    bestiarioAcompanhado: p.bestiarioAcompanhado,
+    treinamento: restaurarTreinamento(p.treinamento),
+    correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),chefesFloresta:structuredClone(p.chefesFloresta),proficiencia:structuredClone(p.godmode && p.proficienciaReal ? p.proficienciaReal : p.proficiencia),
     novidades: restaurarNovidades(p.novidades),
     bonusPremium: restaurarBonusPremium(p.bonusPremium), entregasPremium: { ...p.entregasPremium },
     lootIgnorado: lootIgnoradoValido(p.lootIgnorado),
     hotkeysConsumiveis:hotkeysConsumiveisValidas(p.hotkeysConsumiveis,p.seedSelected),barraPersonalizada:!!p.barraPersonalizada,barraKameManual:!!p.barraKameManual,barraTecnicas:barraValida(p.barraTecnicas),inventory: p.inventory, equipamentos: { ...p.equipamentos }, setInicialProcessado: true, slots: p.slots, kills: p.kills, bossKills: p.bossKills,
     foodUntil: p.foodUntil, foodId: p.foodId, seedReady: p.seedReady, kiReady: p.kiReady,
+    autoPocaoXp: p.autoPocaoXp, pocaoXpAuto: p.pocaoXpAuto, autoExtensor: p.autoExtensor, extensorAuto: p.extensorAuto, comidaEscolhida: p.comidaEscolhida,
     healReady: p.healReady, autoHeal: p.autoHeal, healThreshold: p.healThreshold,
     autoHealExtra: p.autoHealExtra, healExtraThreshold: p.healExtraThreshold,
     kiThreshold: p.kiThreshold, energyPotionThreshold: p.energyPotionThreshold, seedThreshold: p.seedThreshold, seedSelected: p.seedSelected,
