@@ -12,6 +12,7 @@
     "dev": "node --import ./server/desenvolvimento.mjs server.mjs",
     "staging": "node --import ./server/staging.mjs server.mjs",
     "test": "node --import ./tests/_setup.mjs --test tests/*.test.mjs",
-    "check": "node ferramentas/verificar_sintaxe.mjs"
+    "check": "node ferramentas/verificar_sintaxe.mjs",
+    "contato": "node ferramentas/contato/gerar.mjs"
   }
 }

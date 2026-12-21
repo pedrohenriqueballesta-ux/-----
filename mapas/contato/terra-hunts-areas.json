@@ -1,0 +1,20 @@
+{
+  "ids": [
+    "terra-hub",
+    "terra-descampado",
+    "terra-deserto",
+    "terra-neve",
+    "terra-montanhas",
+    "terra-ilha",
+    "terra-floresta"
+  ],
+  "cores": {
+    "terra-hub": "#e6194b",
+    "terra-descampado": "#3cb44b",
+    "terra-deserto": "#ffe119",
+    "terra-neve": "#4363d8",
+    "terra-montanhas": "#f58231",
+    "terra-ilha": "#911eb4",
+    "terra-floresta": "#46f0f0"
+  }
+}
