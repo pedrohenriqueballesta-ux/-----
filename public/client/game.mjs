@@ -63,8 +63,9 @@ import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
 import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
 import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
 import { art, soloDe, objetoVegeta, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
-import { $, notify, mensagemChat, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, abrirRestauracao, COR_DESTINO, encaixarAutoHunt, miraTrocaAtiva, resolverMiraTroca } from './hud.mjs';
+import { $, notify, mensagemChat, mensagemChatPrivada, limparChatPrivado, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, abrirRestauracao, COR_DESTINO, encaixarAutoHunt, miraTrocaAtiva, resolverMiraTroca } from './hud.mjs';
 import { instalarStatusPopout } from './stats-popout.mjs';
+import { DURACAO_FALA_LOCAL, desenharFalaLocal } from '../render/hud/fala-local.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
 import { desenharContato, legendaContato } from '../render/mapa/contato-dev.mjs';
@@ -127,6 +128,7 @@ let socketJogo = null, usandoWS = false, reconexaoTimer = null, primeiroResolve 
 // Null = não estamos prevendo (parado, caça automática, clique-para-andar): aí seguimos o servidor.
 let preditoSelf = null;
 let camera = { x: 0, y: 0, scale: 1 }, zoom = CAMERA.zoomPadrao, pointerAim = null, touchVector = { x: 0, y: 0 }, lastUI = 0, sendingInput = false;
+const falasLocais = new Map();
 let floating = [], lastFrame = performance.now(), connectionError = false, miniTick = 0;
 let zoomMini = 1, vistaMini = null, destinoMini = null;
 let centroMini = null, arrastoMini = null, ponteiroMini = null;
@@ -256,13 +258,14 @@ function fecharTransporte(){
   if(eventSource){eventSource.close();eventSource=null;}
   usandoWS=false;
 }
-function sairDoMundo(){fecharTransporte();session='';snapshot=null;playerId='';statusPopout.atualizar(null);keys.clear();touchVector={x:0,y:0};pointerAim=null;floating=[];renderPositions.clear();preditoSelf=null;seenEvents.clear();tutorial?.fechar();for(const d of document.querySelectorAll('dialog[open]'))if(d.id!=='welcomeDialog')d.close();trilhaSonora.atualizar();}
+function sairDoMundo(){fecharTransporte();session='';snapshot=null;playerId='';statusPopout.atualizar(null);keys.clear();touchVector={x:0,y:0};pointerAim=null;floating=[];falasLocais.clear();limparChatPrivado();renderPositions.clear();preditoSelf=null;seenEvents.clear();tutorial?.fechar();for(const d of document.querySelectorAll('dialog[open]'))if(d.id!=='welcomeDialog')d.close();trilhaSonora.atualizar();}
 // Processa um snapshot recebido (texto JSON), venha do WebSocket ou do SSE.
 function aplicarSnapshot(texto){
   try {
     const proximo = JSON.parse(texto);
     const mudouMapa = snapshot && (snapshot.planet !== proximo.planet || snapshot.area !== proximo.area);
     const mudouObservacao = snapshot && snapshot.observacao?.personagem !== proximo.observacao?.personagem;
+    if (mudouMapa || mudouObservacao || (snapshot && snapshot.instancia !== proximo.instancia)) falasLocais.clear();
     if (mudouObservacao || (mudouMapa && (transicaoTeleport.ativa || proximo.observacao))) {
       renderPositions.clear(); preditoSelf = null; floating = []; pointerAim = null;
     }
@@ -310,7 +313,10 @@ function aplicarSnapshot(texto){
       if (seenEvents.has(effect.id)) continue;
       seenEvents.add(effect.id);
       if (effect.type === 'message') notify(effect.text);
-      else if (effect.type === 'chat') mensagemChat(effect.nome, effect.texto, effect.canal);
+      else if (effect.type === 'chat') {
+        mensagemChat(effect.nome, effect.texto, effect.canal);
+        if (effect.canal === 'local' && effect.playerId) falasLocais.set(effect.playerId, effect);
+      } else if (effect.type === 'chatPrivado') mensagemChatPrivada(effect, proximo.selfId);
       else {
         if (usaVfxForja(effect)) {
           if (snapshot.time - effect.at >= FORJA_VFX.duracao) continue;
@@ -1461,6 +1467,18 @@ function frame(now) {
   desenharContato(ctx, contato);
   const guia = tutorial?.alvoMapa();
   ctx.restore();
+  for (const [id, fala] of falasLocais) {
+    const jogador = snapshot.players.find(p => p.id === id && !p.invisivel && !p.observador);
+    const idade = time - fala.at;
+    if (!jogador || idade >= DURACAO_FALA_LOCAL) {
+      falasLocais.delete(id);
+      continue;
+    }
+    const pos = renderPositions.get(id) || jogador;
+    const pe = posicaoComMontaria(jogador, pos, pos.facing);
+    const x = (pe.x - camera.x) * camera.scale, y = (pe.y - 120 - camera.y) * camera.scale;
+    if (idade >= 0 && x >= 0 && x <= width && y >= 0 && y <= height) desenharFalaLocal(ctx, fala, x, y, width);
+  }
   legendaContato(ctx, contato);
   if (guia) {
     const x = (guia.x - camera.x) * camera.scale, y = (guia.y - camera.y) * camera.scale;
