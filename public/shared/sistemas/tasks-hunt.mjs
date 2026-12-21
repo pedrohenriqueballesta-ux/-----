@@ -54,14 +54,14 @@ export function chefesTaskPendentes(p) {
 }
 
 export function registrarChefeDaTask(p, mob) {
-  if (mob.teste || p.godmode || mob.dono !== p.id) return;
+  if (mob.teste || mob.invocacaoDeTeste || (p.godmode && !p.beneficiosDeTeste) || mob.dono !== p.id) return;
   if (chefesTaskPendentes(p).some(c => c.type === mob.type && c.area === mob.area)) {
     p.missoes.chefesTaskVencidos.push(mob.type);
   }
 }
 
 export function registrarAbateTask(p, mob) {
-  if (p.godmode) return;
+  if (mob.teste || mob.invocacaoDeTeste || (p.godmode && !p.beneficiosDeTeste)) return;
   tasksHunt();
   const task = porArea.get(mob.area);
   if (task?.tipo !== mob.type) return;
@@ -70,7 +70,8 @@ export function registrarAbateTask(p, mob) {
 }
 
 function bloqueioTask(p, task) {
-  if ((p.levelReal ?? p.level) < task.nivel) return 'Disponível a partir do nível ' + task.nivel + '.';
+  const nivel = p.beneficiosDeTeste ? p.level : p.levelReal ?? p.level;
+  if (nivel < task.nivel) return 'Disponível a partir do nível ' + task.nivel + '.';
   if (task.area === AREA_ILHA && !ilhaLiberada(p)) return 'Libere a Ilha da Arena na Saga do Cell.';
   return null;
 }
@@ -92,7 +93,7 @@ export function listarTasks(p) {
 export function aceitarTask(p, id) {
   const task = tasksHunt().find(t => t.id === id);
   if (!task) return { ok: false, reason: 'Task indisponível.' };
-  if (p.godmode) return { ok: false, reason: 'Desative o God Mode para aceitar tasks.' };
+  if (p.godmode && !p.beneficiosDeTeste) return { ok: false, reason: 'Desative o God Mode para aceitar tasks.' };
   if ((!task.repetivel && p.missoes.resgatadas.includes(id)) || Object.hasOwn(p.missoes.tasksAtivas, id))
     return { ok: false, reason: 'Você já aceitou esta task.' };
   const bloqueio = bloqueioTask(p, task);
