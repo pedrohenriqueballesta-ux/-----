@@ -1,6 +1,6 @@
 // Restauração da Bulma (pedido do Pedro, 17/12/2026; docs/sistemas/RESTAURACAO.md): peças danificadas + Aglomerados
 // de Minério + zeni viram a peça restaurada, sem sorteio. A peça é a mesma que cai dos monstros (mesmo id).
-// Quantidades e preços PROVISÓRIOS.
+// Quantidades e preços PROVISÓRIOS. 21/12/2026: de 50 peças + 200 minérios para 100 peças + 300 minérios.
 import { NOVOS_ITENS } from './catalogo-itens.mjs';
 import { INTERACOES } from '../mundo/terra-cidade.mjs';
 import { reconciliarSlots } from '../nucleo/characters.mjs';
@@ -9,8 +9,8 @@ import { saldoZeniForja, debitarZeni } from './forja.mjs';
 // `danificado`: a peça danificada da receita (o tooltip dela avisa que pode ser restaurada).
 const receita = (resultado, danificado, materiais, zeni) => Object.freeze({ resultado, danificado, materiais: Object.freeze(materiais), zeni });
 export const RECEITAS_RESTAURACAO = Object.freeze([
-  receita('armadura-saiyajin', 'fragmento-saiyajin', { 'fragmento-saiyajin': 50, minerio: 200 }, 10000),
-  receita('scouter-raditz', 'scouter-danificado', { 'scouter-danificado': 50, minerio: 200 }, 10000)
+  receita('armadura-saiyajin', 'fragmento-saiyajin', { 'fragmento-saiyajin': 100, minerio: 300 }, 10000),
+  receita('scouter-raditz', 'scouter-danificado', { 'scouter-danificado': 100, minerio: 300 }, 10000)
 ]);
 export const receitaRestauracao = id => RECEITAS_RESTAURACAO.find(r => r.resultado === id) ?? null;
 export const restauracaoDoDanificado = id => RECEITAS_RESTAURACAO.find(r => r.danificado === id) ?? null;
