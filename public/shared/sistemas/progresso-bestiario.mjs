@@ -23,8 +23,8 @@ export function restaurarAbatesBestiario(salvo) {
 export const idDeFichaBestiarioValido = id => typeof id === 'string' && /^[\w-]+:[\w-]+$/.test(id);
 
 export function registrarAbateBestiario(p, mob, quantidade = 1) {
-  if (!mob.area || mob.teste || p.godmode) return;
-  if (TIPOS_CHEFE.has(mob.type) && (mob.worldBoss || mob.eventoOcorrenciaId || mob.eventoInstanciaId || mob.invocacaoDeTeste)) return;
+  if (!mob.area || mob.teste || mob.invocacaoDeTeste || (p.godmode && !p.beneficiosDeTeste)) return;
+  if (TIPOS_CHEFE.has(mob.type) && (mob.worldBoss || mob.eventoOcorrenciaId || mob.eventoInstanciaId)) return;
   const chave = chaveBestiario(mob);
   const abates = p.bestiarioAbates[chave] ?? 0;
   if (abates >= Number.MAX_SAFE_INTEGER) return;

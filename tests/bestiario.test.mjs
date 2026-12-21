@@ -2,6 +2,7 @@ import {criarSessaoTeste, postTeste, reentrarSessaoTeste} from './auth-helper.mj
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
+import { listarTasks, tasksHunt } from '../public/shared/sistemas/tasks-hunt.mjs';
 import { dropsEspecificos } from '../public/shared/sistemas/catalogo-itens.mjs';
 import { CHEFES_PESSOAIS_BESTIARIO, registrarAbateBestiario } from '../public/shared/sistemas/progresso-bestiario.mjs';
 import { bestiarioDoPersonagem, criarBestiario } from '../public/shared/sistemas/bestiario.mjs';
@@ -161,6 +162,44 @@ test('API oculta atributos e chances até os abates exigidos e separa personagen
   } finally {
     await app.close();
   }
+});
+
+test('God Mode de desenvolvimento revela Broly e Rei Vegeta e avança a task da Grande Cratera', () => {
+  const g = new Game({ populate:false, random:()=>.5, beneficiosDeTeste:true });
+  const task = tasksHunt().find(t => t.area === 'vegeta-cratera');
+  const p = g.addPlayer('p', 'Teste', { level:1, godmodeOptions:{ level:task.nivel, cooldownNormal:true, hpInfinite:false, kiInfinite:false } });
+  assert.ok(g.action(p.id, { type:'godmode' }).ok);
+  assert.equal(p.levelReal, 1);
+  assert.ok(g.action(p.id, { type:'aceitarTask', id:task.id }).ok);
+  g.levar(p, lugar(task.area));
+  p.x += 180;
+
+  function abater(tipo, flags = {}) {
+    const mob = Object.assign(g.addMob(tipo, p.x + 60, p.y, p.area), flags);
+    assert.ok(g.hit(p, mob, 1e8));
+    assert.equal(mob.hp, 0);
+    return mob;
+  }
+  const broly = abater('broly'), reiVegeta = abater('reiVegeta');
+  abater('broly', { teste:true });
+  abater('freezaBoss', { raro:true, invocacaoDeTeste:true });
+  const freeza = abater('freezaBoss', { raro:true });
+  const catalogo = criarBestiario([broly, reiVegeta, freeza]);
+  const conferir = personagem => {
+    const fichas = bestiarioDoPersonagem(catalogo, personagem);
+    assert.equal(fichas.length, 3);
+    for (const ficha of fichas) {
+      assert.equal(ficha.abates, 1, ficha.nome);
+      assert.ok(ficha.hp > 0, ficha.nome);
+    }
+    assert.equal(listarTasks(personagem).find(t => t.id === task.id).progresso, 1);
+  };
+  conferir(p);
+  const voltou = g.addPlayer('volta', p.name, g.exportPlayer(p));
+  conferir(voltou);
+  assert.ok(g.action(voltou.id, { type:'godmode' }).ok);
+  assert.equal(voltou.level, 1);
+  conferir(voltou);
 });
 
 test('chefes de saga com vitória antiga ficam completos mesmo em saves sem contagem', () => {
