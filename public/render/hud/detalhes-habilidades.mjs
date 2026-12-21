@@ -22,7 +22,7 @@ import { EFEITOS_FORJA, tierMaximo } from '../../shared/sistemas/forja-config.mj
 import { amplificacao } from '../../shared/sistemas/forja-efeitos.mjs';
 import { restauracaoDoDanificado } from '../../shared/sistemas/restauracao.mjs';
 import { RYUKEN, danoRyuken, usaRyuken } from '../../shared/tecnicas/ryuken.mjs';
-import { KAME, SUPER_KAME } from '../../shared/tecnicas/kamehameha.mjs';
+import { KAME, SUPER_KAME, usaSuperKame } from '../../shared/tecnicas/kamehameha.mjs';
 import { ESTAGIOS_GALICK, estagioGalick } from '../../shared/tecnicas/galick-gun.mjs';
 import { BIG_BANG_ATTACK, formaBigBangAttack } from '../../shared/tecnicas/big-bang-attack.mjs';
 import { FINAL_FLASH, formaFinalFlash } from '../../shared/tecnicas/final-flash.mjs';
@@ -164,9 +164,9 @@ export function detalhesHabilidade(chave, estado) {
   if (chave === 'superKamehameha') {
     const restante = estado.superKameRemaining || 0, nivel = CONFIG.skills.superKamehameha;
     return { nome: 'Super Kamehameha', linhas: [
-      ['Desbloqueia', 'Nível ' + nivel], ['Forma', 'Só no Super Saiyajin 4'], ['Custo', SUPER_KAME.custo + ' Ki'], ['Cooldown', segundos(SUPER_KAME.recarga)],
+      ['Desbloqueia', 'Nível ' + nivel], ['Forma', 'Super Saiyajin 4 ou superior'], ['Custo', SUPER_KAME.custo + ' Ki'], ['Cooldown', segundos(SUPER_KAME.recarga)],
       ['Dano', '×' + SUPER_KAME.dano.toLocaleString('pt-BR', {maximumFractionDigits:4}) + ' do ataque (+25% sobre o Kamehameha no SSJ4)'], ['Alvo', 'Mob selecionado; feixe carmesim do último nível, com área no impacto'],
-      ['Estado', estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : estado.forma !== SUPER_KAME.forma ? 'Transforme-se em Super Saiyajin 4' : 'Disponível']
+      ['Estado', estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : !usaSuperKame(estado) ? 'Transforme-se em Super Saiyajin 4 ou superior' : 'Disponível']
     ] };
   }
   if (NOMES[chave] && !itemChave) {

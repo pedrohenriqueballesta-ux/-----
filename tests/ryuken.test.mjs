@@ -45,6 +45,7 @@ test('Gogeta e Vegetto usam o Ryuken manualmente e no Auto Hunt, inclusive no co
       if (modo==='manual') {
         assert.ok(g.cast(p,'ryuken').ok);
       } else {
+        if (modo==='autoHunt') p.superKameReady=g.time+12;
         if (modo==='combo') {
           assert.ok(g.action(p.id,{type:'configurarComboAutoHunt',combo:{ordem:[{id:'ryuken',ki:0}],reserva:20,buff:null}}).ok);
         }
