@@ -61,12 +61,15 @@ const equipamentos = [
   // Defesa 1 → 3 (pedido de 16/12/2026, PROVISÓRIO).
   // Também 22% na Máquina do Pilaf (16/12/2026, chance final: DROPS_SEM_AJUSTE). PROVISÓRIO.
   ["faixa-treino","Faixa de Treino",0.18,35,"comum","cinto",8,3,0.2,0,{"guerreiro":0.015,"veterano":0.021,"maquinaPilaf":0.22}],
-  ["armadura-bardock","Armadura de Bardock",6.2,1000,"raro","peito",96,20,1.4,0,{"bardock":0.0085,"reiVegeta":0.0014}],
+  // 21/12/2026 (pedido do Pedro): nível 96 → 280, defesa 20 → 23, Ki/s 1,4 → 3,6 (peças da hunt da Floresta Seca, 300–380). PROVISÓRIO.
+  ["armadura-bardock","Armadura de Bardock",6.2,1000,"raro","peito",280,23,3.6,0,{"bardock":0.0085,"reiVegeta":0.0014}],
   // Era "Bandana de Bardock" (nível 86, defesa 4). Pedido do Pedro, 16/12/2026: nome, nível 70, defesa 7 e 10% exatos
   // no Comandante Sentinela BOSS (chance final em DROPS_SEM_AJUSTE). O id fica, para não perder as já obtidas. PROVISÓRIO.
   ["bandana-bardock","Bandana de Guerreiro",0.22,480,"raro","cabeca",70,7,1.1,0,{"bardock":0.0135,"raditz":0.003,"subboss":0.1}],
-  ["botas-bardock","Botas de Bardock",2.02,690,"raro","botas",90,8,0.75,0,{"bardock":0.0105,"raditz":0.0026,"nappa":0.0014}],
-  ["calca-bardock","Calça de Bardock",1.9,560,"raro","calca",90,9,1.25,0,{"bardock":0.012,"raditz":0.0032}],
+  // 21/12/2026 (pedido do Pedro): nível 90 → 280, defesa 8 → 12, Ki/s 0,75 → 2,1. PROVISÓRIO.
+  ["botas-bardock","Botas de Bardock",2.02,690,"raro","botas",280,12,2.1,0,{"bardock":0.0105,"raditz":0.0026,"nappa":0.0014}],
+  // 21/12/2026 (pedido do Pedro): nível 90 → 280, defesa 9 → 13, Ki/s 1,25 → 2,2. PROVISÓRIO.
+  ["calca-bardock","Calça de Bardock",1.9,560,"raro","calca",280,13,2.2,0,{"bardock":0.012,"raditz":0.0032}],
   ["botas-broly","Botas de Broly",2.35,1550,"epico","botas",135,15,1.6,0,{"broly":0.0065}],
   ["calca-broly","Calça de Broly",2.7,1280,"epico","calca",132,15,1.4,0,{"broly":0.0078}],
   ["traje-broly-super","Traje de Broly Super",5.35,2850,"epico","peito",145,27,2.3,0,{"broly":0.0035}],
@@ -83,10 +86,12 @@ const equipamentos = [
   ["botas-treino","Botas de Prática",0.88,45,"comum","botas",7,1,0.22,0,{"guerreiro":0.018,"veterano":0.024,"yamchaBoss":0.4}],
   ["brincos-potara","Brincos Potara",0.12,20000,"lendario","colar",240,5,5.7,0,"@Shin e fusões"],
   ["armadura-c17","Armadura do Androide 17",4.15,2600,"epico","peito",155,19,3.2,0,{"androide17":0.009,"androide17Pos":0.004,"c17Infernal":0.06,"superC17":0.12}],
-  ["armadura-cell","Armadura de Cell",6.85,7500,"lendario","peito",210,29,3.9,0,{"cellPerfeito":0.19}],   // 20/12/2026: −10 pontos (saga repetível)
-  ["botas-cell","Botas de Cell",2.53,4100,"epico","botas",195,16,2.65,0,{"cellSemiperfeito":0.07,"cellPerfeito":0.16}],   // 20/12/2026: −10 pontos
-  ["calca-cell","Calça de Cell",2.26,4600,"epico","calca",199,17,2.75,0,{"cellSemiperfeito":0.12,"cellPerfeito":0.22}],   // 20/12/2026: −10 pontos
-  ["capacete-cell","Capacete de Cell",1.64,4950,"epico","cabeca",205,13,2.6,0,{"cellPerfeito":0.2}],   // 20/12/2026: −10 pontos
+  // 21/12/2026 (pedido do Pedro): Ki/s 3,9 → 4; +600 de vida e de Ki máximos (EXTRAS_EQUIPAMENTO); Botas 2,65 → 3 Ki/s e velocidade +20; Calça
+  // 2,75 → 3,1 Ki/s; Capacete 2,6 → 3,2 Ki/s e +400 de vida e de Ki. Ficam acima das peças da Floresta Seca. PROVISÓRIO.
+  ["armadura-cell","Armadura de Cell",6.85,7500,"lendario","peito",210,29,4,0,{"cellPerfeito":0.19}],   // 20/12/2026: −10 pontos (saga repetível)
+  ["botas-cell","Botas de Cell",2.53,4100,"epico","botas",195,16,3,0,{"cellSemiperfeito":0.07,"cellPerfeito":0.16}],   // 20/12/2026: −10 pontos
+  ["calca-cell","Calça de Cell",2.26,4600,"epico","calca",199,17,3.1,0,{"cellSemiperfeito":0.12,"cellPerfeito":0.22}],   // 20/12/2026: −10 pontos
+  ["capacete-cell","Capacete de Cell",1.64,4950,"epico","cabeca",205,13,3.2,0,{"cellPerfeito":0.2}],   // 20/12/2026: −10 pontos
   ["calca-artes-marciais","Calça de Artes Marciais",0.95,115,"incomum","calca",18,4,0.34,0,{"guerreiro":0.0115,"veterano":0.0165,"subboss":0.04}],
   ["calca-gohan","Calça Roxa de Gohan",1.14,640,"raro","calca",62,7,1.35,0,"@Gohan"],
   ["calca-roxa","Calça Roxa de Treino",0.93,115,"incomum","calca",18,3,0.51,0,{"nail":0.0155,"piccoloDaimaoh":0.012}],
@@ -147,10 +152,13 @@ const equipamentos = [
   ["turbante-piccolo","Turbante de Piccolo",0.54,290,"incomum","cabeca",32,3,0.8,0,{"nail":0.0135,"piccoloDaimaoh":0.021,"neva":0.06,"boss":0.27,"veterano":0.01}],
   // Também no Comandante Sentinela BOSS, 6% exatos (pedido do Pedro, 16/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
   ["calca-piccolo","Calça de Piccolo",1.31,350,"raro","calca",36,5,0.91,0,{"nail":0.011,"piccoloDaimaoh":0.0165,"neva":0.055,"subboss":0.06}],
-  ["armadura-raditz","Armadura de Raditz",6.4,820,"raro","peito",84,17,1.03,0,{"raditz":0.0125,"nappa":0.0024,"bardock":0.0045}],
+  // 21/12/2026 (pedido do Pedro): nível 84 → 280, defesa 17 → 18, Ki/s 1,03 → 2,9. PROVISÓRIO.
+  ["armadura-raditz","Armadura de Raditz",6.4,820,"raro","peito",280,18,2.9,0,{"raditz":0.0125,"nappa":0.0024,"bardock":0.0045}],
   // Também no Cell Imperfeito, 1% exato (pedido do Pedro, 17/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
-  ["botas-saiyajin","Botas Saiyajins",1.83,320,"incomum","botas",60,7,0.58,0,{"nappa":0.0265,"raditz":0.0315,"bardock":0.031,"reiVegeta":0.046,"cellImperfeito":0.01}],
-  ["scouter-bardock","Scouter Azul de Bardock",0.38,720,"raro","cabeca",102,7,1.53,0,{"bardock":0.007,"reiVegeta":0.0026}],
+  // 21/12/2026 (pedido do Pedro): saiu do Nappa, do Raditz e do Bardock (Floresta Seca).
+  ["botas-saiyajin","Botas Saiyajins",1.83,320,"incomum","botas",60,7,0.58,0,{"reiVegeta":0.046,"cellImperfeito":0.01}],
+  // 21/12/2026 (pedido do Pedro): nível 102 → 280, Ki/s 1,53 → 2,6. PROVISÓRIO.
+  ["scouter-bardock","Scouter Azul de Bardock",0.38,720,"raro","cabeca",280,7,2.6,0,{"bardock":0.007,"reiVegeta":0.0026}],
   ["scouter-raditz","Scouter Verde de Raditz",0.24,610,"raro","cabeca",82,5,1.22,0,{"raditz":0.0125,"nappa":0.0035,"bardock":0.003}],
   ["armadura-shin","Armadura Celestial de Shin",3.3,12000,"epico","peito",210,20,5.15,0,"@Shin"],
   ["botas-shin","Botas Celestiais de Shin",1.28,7850,"epico","botas",201,11,3.8,0,"@Shin"],
@@ -158,7 +166,8 @@ const equipamentos = [
   ["jaqueta-trunks","Jaqueta de Trunks",2.41,3400,"epico","peito",145,17,3.03,0,"@Trunks do Futuro"],
   ["calca-trunks","Calça de Trunks",1.6,1420,"raro","calca",120,11,1.9,0,"@Trunks do Futuro"],
   ["armadura-vegeta","Armadura de Vegeta",6.91,2850,"epico","peito",125,22,1.85,0,{"reiVegeta":0.0058,"oozaruDourado":0.22}],
-  ["calca-vegeta","Calça de Vegeta",1.67,1710,"raro","calca",112,11,1.2,0,{"reiVegeta":0.013,"bardock":0.003,"nappa":0.0017,"oozaruDourado":0.34}],
+  // 21/12/2026 (pedido do Pedro): saiu do Bardock e do Nappa (Floresta Seca).
+  ["calca-vegeta","Calça de Vegeta",1.67,1710,"raro","calca",112,11,1.2,0,{"reiVegeta":0.013,"oozaruDourado":0.34}],
   ["traje-vegetto","Traje de Vegetto",3.05,19900,"lendario","peito",235,25,6.1,0,"@Vegetto"],
   ["calca-vegetto","Calça de Vegetto",1.58,14000,"epico","calca",223,18,4.6,0,"@Vegetto"],
   ["espada-z","Espada Z",8.15,32000,"lendario","arma",268,8,3.15,53,"@Treino no Mundo dos Kaioshins"],
@@ -225,7 +234,11 @@ const EXTRAS_EQUIPAMENTO = {
   'espada-tao-pai-pai': { hpPorSegundo: 2 },
   'chapeu-tsuru': { vidaMaxima: 300, kiMaximo: 300 },
   // `vidaPercentual` (fração: .03 = 3%) multiplica só a vida da vocação, como um rank de Vida do treino (19/12/2026).
-  'capa-daimaoh': { defesaPercentual: .03, reducaoRecarga: .005, vidaPercentual: .03 }
+  'capa-daimaoh': { defesaPercentual: .03, reducaoRecarga: .005, vidaPercentual: .03 },
+  // Peças do Cell (pedido de 21/12/2026), PROVISÓRIO.
+  'armadura-cell': { vidaMaxima: 600, kiMaximo: 600 },
+  'botas-cell': { velocidade: 20 },
+  'capacete-cell': { vidaMaxima: 400, kiMaximo: 400 }
 };
 
 function calibrarDrops(id, tipo, raridade, fonte) {
