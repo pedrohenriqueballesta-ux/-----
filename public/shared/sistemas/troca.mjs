@@ -22,7 +22,8 @@ function impedimento(p) {
   if (p.salaTreino) return 'na Sala de Treino';
   return null;
 }
-const mesmoLugar = (a, b) => a.planet === b.planet && (a.area || null) === (b.area || null);
+// Na cidade, também a mesma instância (cidades em instâncias de até 150, 10/12/2026): sair dela (encontro) cancela.
+const mesmoLugar = (a, b) => a.planet === b.planet && (a.area || null) === (b.area || null) && (a.instanciaCidade || null) === (b.instanciaCidade || null);
 const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Oferta válida: item que existe, inteiro, na mochila (não equipado) e na quantidade pedida.
