@@ -277,7 +277,7 @@ export function instalarBestiario(obterSnapshot, api, abrirStore) {
       detalhe.append(criar('p','Consulte o evento para ver as recompensas coletivas.','bestiario-nota'));
       return;
     }
-    const atributos=tabela([['Nível da criatura',numero(m.nivel)],['HP máximo',numero(m.hp)],['Ataque',numero(m.ataque)],['Defesa',numero(m.defesa)],['XP base por abate',numero(m.xp)+' XP'],['Zeni por abate',intervalo(m.zeni)+' Z'],(m.aparecimento?['Aparece','Sorteio por hora de caça · '+m.aparecimento.categoria+' ('+numero(m.aparecimento.chance*100)+'%)']:m.chefeDeTask?['Aparece','Ao cumprir a task da hunt']:['Renascimento',intervalo(m.renascimento,tempo)]),['Velocidade',numero(m.velocidade)],['Comportamento',m.agressivo?'Agressivo':'Reage ao ser atacado'],['Ataques',m.ataques],['Raio de percepção',numero(m.aggro)+' unidades'],['Limite de perseguição',numero(m.perseguicao)+' unidades']]);
+    const atributos=tabela([['Nível da criatura',numero(m.nivel)],['HP máximo',numero(m.hp)],['Ataque',numero(m.ataque)],['Defesa',numero(m.defesa)],['XP base por abate',numero(m.xp)+' XP'],['Zeni por abate',intervalo(m.zeni)+' Z'],(m.aparece?['Aparece',m.aparece]:m.aparecimento?['Aparece','Sorteio por hora de caça · '+m.aparecimento.categoria+' ('+numero(m.aparecimento.chance*100)+'%)']:m.chefeDeTask?['Aparece','Ao cumprir a task da hunt']:['Renascimento',intervalo(m.renascimento,tempo)]),['Velocidade',numero(m.velocidade)],['Comportamento',m.agressivo?'Agressivo':'Reage ao ser atacado'],['Ataques',m.ataques],['Raio de percepção',numero(m.aggro)+' unidades'],['Limite de perseguição',numero(m.perseguicao)+' unidades']]);
     detalhe.append(atributos, criar('h4','Drops possíveis'));
     if (!m.drops) {
       const progresso = numero(m.abates)+' / '+numero(m.abatesParaDrops);
@@ -285,7 +285,7 @@ export function instalarBestiario(obterSnapshot, api, abrirStore) {
     } else {
       const drops=criar('ul',null,'bestiario-drops');
       const sorte=obterSnapshot()?.self?.stats?.lootChance;
-      for(const drop of m.drops){const chance=drop.chance ?? (sorte!=null?drop.fracaoLoot*sorte:null);const texto=(chance!=null?porcentagem(chance)+' por abate':porcentagem(drop.fracaoLoot)+' da chance de loot do personagem')+(drop.quantidade?' · '+drop.quantidade[0]+' a '+drop.quantidade[1]+' un.':'');const li=marcarItemInspecionavel(criar('li'),drop.item);const img=criar('img');img.dataset.ancoraInspecao='';img.src=ITENS_NEGOCIAVEIS[drop.item].icone;img.alt='';li.append(img,nomeComRaridade(criar('span',drop.nome),drop.item),criar('b',texto));drops.append(li);}
+      for(const drop of m.drops){const chance=drop.chance ?? (sorte!=null?drop.fracaoLoot*sorte:null);const texto=(chance!=null?porcentagem(chance)+' por abate':porcentagem(drop.fracaoLoot)+' da chance de loot do personagem')+(drop.quantidade?' · '+drop.quantidade[0]+' a '+drop.quantidade[1]+' un.'+(drop.queda?' (quanto mais, mais raro)':''):'');const li=marcarItemInspecionavel(criar('li'),drop.item);const img=criar('img');img.dataset.ancoraInspecao='';img.src=ITENS_NEGOCIAVEIS[drop.item].icone;img.alt='';li.append(img,nomeComRaridade(criar('span',drop.nome),drop.item),criar('b',texto));drops.append(li);}
       detalhe.append(drops,criar('p','O XP base é reduzido gradualmente quando a criatura está abaixo do seu nível. O Cristal Azul depende da chance de loot do seu personagem. A semente e os drops da criatura têm sorteios independentes. O peso disponível limita a coleta.','bestiario-nota'));
     }
     for(const nota of m.observacoes)detalhe.append(criar('p',nota,'bestiario-aviso'));

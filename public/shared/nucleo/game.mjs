@@ -57,7 +57,7 @@ import { avaliarVendaNpc, itensVendaNpc } from '../sistemas/venda-npc.mjs';
 import { ITENS_NEGOCIAVEIS, creditarZeni } from '../sistemas/itens-negociaveis.mjs';
 import { LIMITE_ESTOQUE_LOJA, avaliarCarrinho } from '../sistemas/loja.mjs';
 import { CURA, curaPorNivel } from '../tecnicas/cura.mjs';
-import { NOVOS_ITENS, dropsEspecificos } from '../sistemas/catalogo-itens.mjs';
+import { NOVOS_ITENS, dropsEspecificos, sortearQuantidade } from '../sistemas/catalogo-itens.mjs';
 import { Trocas } from '../sistemas/troca.mjs';
 import { registrarAbateProficiencia, aplicarEscolhasProficiencia, definirNivelProficiencia, bonusProficiencia, CRITICO_BASE } from '../sistemas/proficiencia.mjs';
 import { JARRA_SELADA, motivoSemJarra, huntDaForca } from '../sistemas/jarra-selada.mjs';
@@ -1644,7 +1644,8 @@ export class Game {
           if (this.random() < Math.min(1,attacker.stats.lootChance * fracaoCristalAzul(target.type)*fatorLoot)) {
             this.entregarDrop(attacker, 'cristal-azul', target.x, target.y, perdidos);
           }
-          if (this.random() < Math.min(1,RECOMPENSAS_MOBS.chanceSemente15*fatorLoot)) {
+          // O Rei Piccolo da Jarra Selada tem a própria semente de 15% (em quantidade, dropsEspecificos).
+          if (target.type !== JARRA_SELADA.chefe && this.random() < Math.min(1,RECOMPENSAS_MOBS.chanceSemente15*fatorLoot)) {
             this.entregarDrop(attacker, 'seed15', target.x + 12, target.y, perdidos);
           }
           // Jarra Selada (19/12/2026): Fragmento de Selo em todo mob comum de hunt.
@@ -1659,10 +1660,9 @@ export class Game {
             this.entregarDrop(attacker, PASSAGEM_INFERNAL.fragmento, target.x + 24, target.y, perdidos);
           }
           let posicaoDrop = 0;
-          for (const { item, chance, quantidade } of dropsEspecificos(target.type)) {
-            if (this.random() >= Math.min(1,chance*fatorLoot)) continue;
-            const unidades = quantidade ? quantidade[0] + Math.floor(this.random() * (quantidade[1] - quantidade[0] + 1)) : 1;
-            this.entregarDrop(attacker, item, target.x - 14 - posicaoDrop++ * 9, target.y, perdidos, unidades);
+          for (const drop of dropsEspecificos(target.type)) {
+            if (this.random() >= Math.min(1,drop.chance*fatorLoot)) continue;
+            this.entregarDrop(attacker, drop.item, target.x - 14 - posicaoDrop++ * 9, target.y, perdidos, sortearQuantidade(drop, () => this.random()));
           }
           this.avisarLootPerdido(attacker, perdidos);
           if (this.mobs.get(target.id)===target &&

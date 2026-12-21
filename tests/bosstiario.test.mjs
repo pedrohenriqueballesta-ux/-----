@@ -148,3 +148,34 @@ test('vitória de boss coletivo usa o ranking e só conta ocorrências oficiais 
   assert.deepEqual(vitorias, new Map([['alice', { 'world-boss:Raid_1':2 }], ['bruno', { 'world-boss:Raid_1':2 }]]));
   assert.deepEqual(restaurarBosstiario({ coletivos:vitorias.get('alice') }).coletivos, vitorias.get('alice'));
 });
+
+test('Rei Piccolo da Jarra Selada tem ficha no Bosstiário (não no Bestiário) com a força do nível do personagem', async () => {
+  const app = await createGameServer({ port:0, dataDir:null });
+  try {
+    const base = 'http://127.0.0.1:' + app.port;
+    const { playerId, token } = await criarSessaoTeste(base, 'Jarra Ficha');
+    const p = app.game.players.get(playerId);
+    const ler = async () => (await fetch(base + '/api/bestiario', { headers:{ Authorization:'Bearer ' + token } })).json();
+    p.level = 300;
+    let dados = await ler();
+    assert.equal(dados.inimigos.some(m => m.tipo === 'reiPiccolo'), false, 'fora do Bestiário');
+    let ficha = dados.chefes.find(m => m.id === 'jarra-selada:reiPiccolo');
+    assert.ok(ficha, 'ficha no Bosstiário');
+    assert.equal(ficha.local, 'Sala do Selo (Jarra Selada)');
+    assert.deepEqual(ficha.recomendado, [300, 380], 'força da hunt do nível 300');
+    assert.equal(ficha.abates, 0);
+    assert.equal(ficha.drops, undefined, 'drops só depois de vencer');
+    p.bestiarioAbates['jarra-selada:reiPiccolo'] = 5; p.bestiarioRevisao++;
+    dados = await ler();
+    ficha = dados.chefes.find(m => m.id === 'jarra-selada:reiPiccolo');
+    assert.equal(ficha.abates, 5);
+    assert.equal(ficha.progresso.pontos, 4);
+    assert.ok(ficha.drops.some(d => d.item === 'capa-daimaoh'));
+    // Mesmos atributos do chefe que nasce na Sala do Selo (mobStats com a hunt da força, a Floresta Seca no nível 300).
+    const { mobStats } = await import('../public/shared/nucleo/enemies.mjs');
+    const s = mobStats('reiPiccolo', 'vegeta-floresta');
+    assert.deepEqual([ficha.nivel, ficha.hp, ficha.ataque, ficha.defesa], [s.level, s.hp, s.attack, s.defesa]);
+    p.level = 150;
+    assert.deepEqual((await ler()).chefes.find(m => m.id === 'jarra-selada:reiPiccolo').recomendado, [140, 180]);
+  } finally { await app.close(); }
+});
