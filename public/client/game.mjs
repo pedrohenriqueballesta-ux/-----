@@ -57,6 +57,7 @@ import { FOLHAS_VEGETA_SSJ1 } from '../art/personagens/vegeta/vegeta-folhas.mjs'
 import { carregarBarreira, desenharBarreira } from '../render/vfx/barreira-ki.mjs';
 import { criarTransicaoTeleport } from '../render/vfx/teleporte.mjs';
 import { carregarCura, desenharCura } from '../render/vfx/cura.mjs';
+import { carregarAvisoConjuracao, suportaAvisoConjuracao, centroAvisoConjuracao, desenharAvisoConjuracao } from '../render/vfx/aviso-conjuracao.mjs';
 import { FORJA_VFX, carregarVfxForja, desenharVfxForja, usaVfxForja } from '../render/vfx/forja.mjs';
 import { carregarProjetilMob, desenharProjetilMob, desvioTiroMob } from '../render/vfx/projetil-mob.mjs';
 import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
@@ -69,6 +70,7 @@ import { FUMACA_MORTE, carregarFumacaMorte, fumacaMortePronta, desenharFumacaMor
 import { DURACAO_FALA_LOCAL, desenharFalaLocal } from '../render/hud/fala-local.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
+import { desenharContato, legendaContato } from '../render/mapa/contato-dev.mjs';
 import { CAMERA, clampZoom, zoomFromWheel, cameraView, retanguloDoDesenho, worldFromPointer, advancePose, mobStrikeProgress, spriteFacing } from '../render/mapa/camera.mjs';
 // Especiais dos chefes da Floresta do Sudeste: folha 'Especial' durante o golpe e cor de cada projétil.
 const GOLPES_ESPECIAIS_FLORESTA = new Set(Object.values(ESPECIAIS_FLORESTA).map(e => e.golpe));
@@ -313,7 +315,7 @@ function aplicarSnapshot(texto){
     carregarCura();
     if (snapshot.self?.preferencias?.particulas !== false && !snapshot.self?.preferencias?.reduzirAnimacoes) carregarVfxForja();
     if (snapshot.self?.preferencias?.particulas !== false && !snapshot.self?.preferencias?.reduzirAnimacoes) carregarFumacaMorte();
-    carregarGenki(); carregarRyuken();
+    carregarGenki(); carregarRyuken(); carregarAvisoConjuracao();
     if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
     if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) carregarGalick(KAME_CELL.versao);
@@ -559,7 +561,9 @@ ajustarHudMinimapa();
 $('zoomOut').onclick = () => setZoom(zoom / 1.2);
 $('zoomIn').onclick = () => setZoom(zoom * 1.2);
 const toWorld = event => worldFromPointer(event.clientX, event.clientY, canvas.getBoundingClientRect(), camera);
-canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') pointerAim = toWorld(e); });
+let mouseMundo = null;   // camada de contato (dev): posição do mouse no mundo
+canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') pointerAim = mouseMundo = toWorld(e); });
+canvas.addEventListener('pointerleave', () => { mouseMundo = null; });
 canvas.addEventListener('pointerdown', e => {
   if (transicaoTeleport.ativa) return;
   if (!snapshot) return; canvas.focus(); const point = toWorld(e);
@@ -797,6 +801,12 @@ function bolaSupernova(m, t, time) {
 function telegraphs(time) {
   for (const m of snapshot.mobs) {
     const t = m.telegraph; if (!t) continue;
+    if (suportaAvisoConjuracao(t.kind) && Number.isFinite(t.until - t.started) && t.until > t.started) {
+      if (time < t.started || time >= t.until) continue;
+      const alvo = t.kind === 'bolaNegra' && (snapshot.players.find(p => p.id === t.alvoId) || snapshot.clonesBoo?.find(p => p.id === t.alvoId));
+      const centro = centroAvisoConjuracao(t, alvo, alvo && renderPositions.get(alvo.id));
+      if (desenharAvisoConjuracao(ctx, t, centro, time, snapshot.self?.preferencias?.reduzirAnimacoes)) continue;
+    }
     if (t.kind === 'supernova') {   // área no chão que vai se enchendo de vermelho até o impacto
       const p = Math.min(1, Math.max(0, (time - t.started) / (t.until - t.started)));
       ctx.fillStyle = '#ff4a1a30'; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.radius, t.radius * 0.6, 0, 0, Math.PI * 2); ctx.fill();
@@ -1494,6 +1504,8 @@ function frame(now) {
   for (const m of snapshot.mobs) if (m.telegraph?.supernovaTerceira) cargaSupernovaTerceira(m, m.telegraph, time);
   for (const m of snapshot.mobs) if (m.telegraph?.kind === 'bolaNegra') bolaNegra(m, m.telegraph, time);
   effects(time);
+  const contato = { planet: world.id, area: snapshot.area ?? null, camera, largura: width, altura: height, eu: self && position, mouse: mouseMundo };
+  desenharContato(ctx, contato);
   const guia = tutorial?.alvoMapa();
   ctx.restore();
   for (const [id, fala] of falasLocais) {
@@ -1508,6 +1520,7 @@ function frame(now) {
     const x = (pe.x - camera.x) * camera.scale, y = (pe.y - 120 - camera.y) * camera.scale;
     if (idade >= 0 && x >= 0 && x <= width && y >= 0 && y <= height) desenharFalaLocal(ctx, fala, x, y, width);
   }
+  legendaContato(ctx, contato);
   if (guia) {
     const x = (guia.x - camera.x) * camera.scale, y = (guia.y - camera.y) * camera.scale;
     const sx = Math.max(27, Math.min(width - 27, x)), sy = Math.max(90, Math.min(height - 135, y - 48));
