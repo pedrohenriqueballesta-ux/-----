@@ -57,6 +57,7 @@ import { FOLHAS_VEGETA_SSJ1 } from '../art/personagens/vegeta/vegeta-folhas.mjs'
 import { carregarBarreira, desenharBarreira } from '../render/vfx/barreira-ki.mjs';
 import { criarTransicaoTeleport } from '../render/vfx/teleporte.mjs';
 import { carregarCura, desenharCura } from '../render/vfx/cura.mjs';
+import { carregarAvisoConjuracao, suportaAvisoConjuracao, centroAvisoConjuracao, desenharAvisoConjuracao } from '../render/vfx/aviso-conjuracao.mjs';
 import { FORJA_VFX, carregarVfxForja, desenharVfxForja, usaVfxForja } from '../render/vfx/forja.mjs';
 import { carregarProjetilMob, desenharProjetilMob, desvioTiroMob } from '../render/vfx/projetil-mob.mjs';
 import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
@@ -304,7 +305,7 @@ function aplicarSnapshot(texto){
     carregarBarreira(); carregarRaiosSsj2('frente');
     carregarCura();
     if (snapshot.self?.preferencias?.particulas !== false && !snapshot.self?.preferencias?.reduzirAnimacoes) carregarVfxForja();
-    carregarGenki(); carregarRyuken();
+    carregarGenki(); carregarRyuken(); carregarAvisoConjuracao();
     if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
     if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) carregarGalick(KAME_CELL.versao);
@@ -785,6 +786,12 @@ function bolaSupernova(m, t, time) {
 function telegraphs(time) {
   for (const m of snapshot.mobs) {
     const t = m.telegraph; if (!t) continue;
+    if (suportaAvisoConjuracao(t.kind) && Number.isFinite(t.until - t.started) && t.until > t.started) {
+      if (time < t.started || time >= t.until) continue;
+      const alvo = t.kind === 'bolaNegra' && (snapshot.players.find(p => p.id === t.alvoId) || snapshot.clonesBoo?.find(p => p.id === t.alvoId));
+      const centro = centroAvisoConjuracao(t, alvo, alvo && renderPositions.get(alvo.id));
+      if (desenharAvisoConjuracao(ctx, t, centro, time, snapshot.self?.preferencias?.reduzirAnimacoes)) continue;
+    }
     if (t.kind === 'supernova') {   // área no chão que vai se enchendo de vermelho até o impacto
       const p = Math.min(1, Math.max(0, (time - t.started) / (t.until - t.started)));
       ctx.fillStyle = '#ff4a1a30'; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.radius, t.radius * 0.6, 0, 0, Math.PI * 2); ctx.fill();
