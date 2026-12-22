@@ -1697,6 +1697,14 @@ export class Game {
     if (target.hp <= 0 && !cloneTarget) {
       if (playerTarget) this.derrotarJogador(target);
       else {
+        if (this.mobs.get(target.id) === target) {
+          this.emit('mobDeath', {
+            mobId:target.id, mobTipo:target.type, forma:target.forma,
+            x:target.x, y:target.y, planet:target.planet, area:target.area,
+            instancia:this.instanciaDe(target), dono:target.dono,
+            fenda:target.guardiao ? 'guardiao' : undefined,
+          });
+        }
         target.chocolate = null;
         target.mysticDono = null;
         // Chefe por tempo de cópia de hunt não renasce sozinho: só volta num novo sorteio.
@@ -3376,6 +3384,7 @@ export class Game {
       genkiExplosions: this.genkiExplosions.filter(aqui),
       ryukenExplosoes: this.ryukenExplosoes.filter(aqui),
       projectiles: this.projectiles.filter(aqui), loot: this.loot.filter(aqui), events: this.events.filter(e => {
+        if (e.type === 'mobDeath') return e.instancia === instanciaAqui && aqui(e) && this.podeEnfrentarMob(alvoObservado || self, e);
         if (e.type === 'chatPrivado') return Boolean(self?.connected && (id === e.remetenteId || id === e.destinatarioId));
         if (e.type === 'chat' && e.canal === 'local') return Boolean(self?.connected && !self.observacaoCriador && e.instancia === instanciaAqui && aqui(e));
         if ((e.type === 'message' || e.type === 'xp' || e.type === 'forja') && e.playerId && e.playerId !== id) return false;

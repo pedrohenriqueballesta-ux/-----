@@ -65,6 +65,7 @@ import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken,
 import { art, soloDe, objetoVegeta, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
 import { $, notify, mensagemChat, mensagemChatPrivada, limparChatPrivado, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, abrirRestauracao, COR_DESTINO, encaixarAutoHunt, miraTrocaAtiva, resolverMiraTroca } from './hud.mjs';
 import { instalarStatusPopout } from './stats-popout.mjs';
+import { FUMACA_MORTE, carregarFumacaMorte, fumacaMortePronta, desenharFumacaMorte } from '../render/vfx/fumaca-morte.mjs';
 import { DURACAO_FALA_LOCAL, desenharFalaLocal } from '../render/hud/fala-local.mjs';
 import { MINIMAPA, zoomMinimapa, vistaMinimapa, caixaConteudoMinimapa, pontoDoMinimapa, arrastarMinimapa } from '../render/mapa/minimapa.mjs';
 import { desenharCabecaMinimapa } from '../render/mapa/minimapa-cabecas.mjs';
@@ -128,6 +129,7 @@ let socketJogo = null, usandoWS = false, reconexaoTimer = null, primeiroResolve 
 let preditoSelf = null;
 let camera = { x: 0, y: 0, scale: 1 }, zoom = CAMERA.zoomPadrao, pointerAim = null, touchVector = { x: 0, y: 0 }, lastUI = 0, sendingInput = false;
 const falasLocais = new Map();
+let recebeuCenaParaMortes = false;
 let floating = [], lastFrame = performance.now(), connectionError = false, miniTick = 0;
 let zoomMini = 1, vistaMini = null, destinoMini = null;
 let centroMini = null, arrastoMini = null, ponteiroMini = null;
@@ -247,6 +249,7 @@ function action(data) {
 }
 function connected(ok) {
   // Conectado não mostra nada (sem a pílula "Servidor conectado"); só avisa se a conexão cair.
+  if (!ok) { recebeuCenaParaMortes = false; floating = floating.filter(e => e.type !== 'mobDeath'); }
   connectionError = !ok; $('connection').textContent = ok ? '' : 'Reconectando…';
   $('connection').classList.toggle('hidden', ok);
   $('connection').classList.toggle('offline', !ok);
@@ -257,14 +260,20 @@ function fecharTransporte(){
   if(eventSource){eventSource.close();eventSource=null;}
   usandoWS=false;
 }
-function sairDoMundo(){fecharTransporte();session='';snapshot=null;playerId='';statusPopout.atualizar(null);keys.clear();touchVector={x:0,y:0};pointerAim=null;floating=[];falasLocais.clear();limparChatPrivado();renderPositions.clear();preditoSelf=null;seenEvents.clear();tutorial?.fechar();for(const d of document.querySelectorAll('dialog[open]'))if(d.id!=='welcomeDialog')d.close();trilhaSonora.atualizar();}
+function sairDoMundo(){fecharTransporte();session='';snapshot=null;playerId='';statusPopout.atualizar(null);keys.clear();touchVector={x:0,y:0};pointerAim=null;floating=[];recebeuCenaParaMortes=false;falasLocais.clear();limparChatPrivado();renderPositions.clear();preditoSelf=null;seenEvents.clear();tutorial?.fechar();for(const d of document.querySelectorAll('dialog[open]'))if(d.id!=='welcomeDialog')d.close();trilhaSonora.atualizar();}
 // Processa um snapshot recebido (texto JSON), venha do WebSocket ou do SSE.
 function aplicarSnapshot(texto){
   try {
     const proximo = JSON.parse(texto);
     const mudouMapa = snapshot && (snapshot.planet !== proximo.planet || snapshot.area !== proximo.area);
     const mudouObservacao = snapshot && snapshot.observacao?.personagem !== proximo.observacao?.personagem;
-    if (mudouMapa || mudouObservacao || (snapshot && snapshot.instancia !== proximo.instancia)) falasLocais.clear();
+    const mudouLugar = mudouMapa || mudouObservacao || (snapshot && snapshot.instancia !== proximo.instancia);
+    const aceitarMortes = recebeuCenaParaMortes && snapshot && !mudouLugar && performance.now() - receivedAt < 500;
+    recebeuCenaParaMortes = true;
+    if (mudouLugar) {
+      falasLocais.clear();
+      floating = floating.filter(e => e.type !== 'mobDeath');
+    }
     if (mudouObservacao || (mudouMapa && (transicaoTeleport.ativa || proximo.observacao))) {
       renderPositions.clear(); preditoSelf = null; floating = []; pointerAim = null;
     }
@@ -303,6 +312,7 @@ function aplicarSnapshot(texto){
     carregarBarreira(); carregarRaiosSsj2('frente');
     carregarCura();
     if (snapshot.self?.preferencias?.particulas !== false && !snapshot.self?.preferencias?.reduzirAnimacoes) carregarVfxForja();
+    if (snapshot.self?.preferencias?.particulas !== false && !snapshot.self?.preferencias?.reduzirAnimacoes) carregarFumacaMorte();
     carregarGenki(); carregarRyuken();
     if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
@@ -316,7 +326,12 @@ function aplicarSnapshot(texto){
         mensagemChat(effect.nome, effect.texto, effect.canal);
         if (effect.canal === 'local' && effect.playerId) falasLocais.set(effect.playerId, effect);
       } else if (effect.type === 'chatPrivado') mensagemChatPrivada(effect, proximo.selfId);
-      else {
+      else if (effect.type === 'mobDeath') {
+        if (!aceitarMortes || proximo.time - effect.at > .3 || !fumacaMortePronta()) continue;
+        const corpo = anteriorSnapshot.mobs.find(m => m.id === effect.mobId);
+        const pos = { ...(renderPositions.get(effect.mobId) || corpo), x:effect.x, y:effect.y };
+        floating.push({ ...effect, corpo, pos, observada:receivedAt });
+      } else {
         if (usaVfxForja(effect)) {
           if (snapshot.time - effect.at >= FORJA_VFX.duracao) continue;
           const faixasOcupadas = new Set(floating
@@ -666,24 +681,24 @@ function drawPlayer(p, pos, time, somenteCorpo = false) {
 // Chefe e subchefe são desenhados grandes; o subchefe usa a sentinela ampliada (arte provisória).
 const grande = m => m.type === 'boss' || m.type === 'subboss' || m.type === 'oozaruSuper' || m.type === 'oozaruDourado' || m.type === 'freezaBoss';
 // `fantasma`: o mob translúcido e roxo em cima da Fenda Dimensional (sem sombra, alvo nem placa).
-function drawMob(m, pos, time, fantasma = false) {
+function drawMob(m, pos, time, fantasma = false, corpoCongelado = false) {
   if (m.type === 'bonecoTreino') {
     const atingido = floating.some(e => e.targetId===m.id && e.type==='damage' && time>=e.at && time-e.at<.15);
     desenharBonecoTreino(ctx,pos.x,pos.y,snapshot.self?.targetId===m.id,atingido);
     return;
   }
   const boss = grande(m), size = boss ? 76 : 40, h = boss ? 100 : 53;
-  if (!fantasma) shadow(pos.x, pos.y, boss ? 35 : 17);
-  if (m.fenda) marcaInvasor(ctx, pos.x, pos.y, time, boss || m.fenda === 'guardiao', m.fenda !== true, m.fenda === 'guardiao' ? FENDA.guardiao.raio : 0);
-  if (!fantasma && snapshot.self?.targetId === m.id) { ctx.strokeStyle = '#f3c47b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 3, boss ? 39 : 24, boss ? 17 : 11, 0, 0, Math.PI * 2); ctx.stroke(); }
+  if (!fantasma && !corpoCongelado) shadow(pos.x, pos.y, boss ? 35 : 17);
+  if (m.fenda && !corpoCongelado) marcaInvasor(ctx, pos.x, pos.y, time, boss || m.fenda === 'guardiao', m.fenda !== true, m.fenda === 'guardiao' ? FENDA.guardiao.raio : 0);
+  if (!fantasma && !corpoCongelado && snapshot.self?.targetId === m.id) { ctx.strokeStyle = '#f3c47b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 3, boss ? 39 : 24, boss ? 17 : 11, 0, 0, Math.PI * 2); ctx.stroke(); }
   const hit = floating.some(e => e.targetId === m.id && e.type === 'damage' && time - e.at >= 0 && time - e.at < 0.12);
   const phase = ((Number(m.id.replace(/\D/g, '')) || 0) % 16) / 16;
   const attackProgress = progressoChuvaRaios(m.strike, time) ?? progressoSupernovaTerceira(m.strike, time) ?? mobStrikeProgress(m.strike, time);
   const facing = attackProgress !== null ? m.strike.direction : pos.facing;
-  if (m.transicao) auraFreeza(pos.x, pos.y, (time - m.transicao.started) / (m.transicao.until - m.transicao.started), time);
+  if (m.transicao && !corpoCongelado) auraFreeza(pos.x, pos.y, (time - m.transicao.started) / (m.transicao.until - m.transicao.started), time);
   ctx.save();
   if (fantasma) { ctx.globalAlpha = .5 + .12 * Math.sin(time * 3); ctx.filter = 'grayscale(1) sepia(1) hue-rotate(225deg) saturate(3.5) brightness(1.15)'; }
-  else if (hit) ctx.filter = 'brightness(1.7) saturate(.6)';
+  else if (hit && !corpoCongelado) ctx.filter = 'brightness(1.7) saturate(.6)';
   // Influenciado da Fenda (etapa 2): contorno roxo brilhante no próprio corpo, visível mesmo com o bando amontoado.
   else if (m.fenda === 'influenciado') ctx.filter = 'drop-shadow(0 0 3px #e3a6ff) drop-shadow(0 0 8px #9b30ff)';
   // Guardião da Fenda (etapa 3): maior, com contorno dourado e roxo.
@@ -702,7 +717,7 @@ function drawMob(m, pos, time, fantasma = false) {
       : drawAlien(ctx, pos.x, pos.y, size + 8, h + 5, time, m.moving, facing, phase, attackProgress, pos.travelled));
   if (!drawn) ctx.drawImage(m.type === 'boss' ? art.freezaBoss : corpoACorpo ? sprites.melee : sprites.ranged, Math.round(pos.x - size / 2), Math.round(pos.y - h + 8 + (m.moving ? Math.sin(time * 14) : 0)), size, h);
   ctx.restore();
-  if (fantasma) return;
+  if (fantasma || corpoCongelado) return;
   const topo = topoDoMob(m) * (m.fenda === 'guardiao' ? FENDA.guardiao.escala : 1);
   placa(pos.x, pos.y - topo - 16, m.name + (m.level ? ' • Nv. ' + m.level : ''), m.hp, m.maxHp, boss || m.fenda === 'guardiao' ? '#ff7a2a' : '#e2342a', boss || m.fenda === 'guardiao' ? 76 : 52);
   desenharChocolateAtordoado(ctx, { x: pos.x, y: pos.y - topo - 39 }, m.chocolate, time);
@@ -1152,6 +1167,25 @@ function frame(now) {
   const adicionarEfeito = (pos, draw, camada = .02, extensaoAcima = 0) => {
     if (pos) efeitosHabilidades.push({ y: profundidade(pos, casas, world.escala, vulcoesAqui) + camada, draw, extensaoAcima });
   };
+  const pref = snapshot.self?.preferencias || PADRAO_PREFERENCIAS;
+  if (pref.particulas && !pref.reduzirAnimacoes) for (const morte of floating) {
+    if (morte.type !== 'mobDeath') continue;
+    const idade = (now - morte.observada) / 1000;
+    if (idade < 0 || idade >= FUMACA_MORTE.duracao) continue;
+    const mob = morte.corpo || { type:morte.mobTipo, forma:morte.forma, fenda:morte.fenda };
+    const escala = mob.fenda === 'guardiao' ? FENDA.guardiao.escala : 1;
+    const topo = topoDoMob(mob) * escala;
+    const altura = topo - (mob.type in VOADORES ? ALTURA_DE_VOO * escala : 0);
+    adicionarEfeito(morte.pos, () => {
+      if (morte.corpo && idade < FUMACA_MORTE.ocultarCorpoEm) {
+        ctx.save();
+        ctx.globalAlpha *= Math.min(1, (FUMACA_MORTE.ocultarCorpoEm - idade) / .12);
+        drawMob(morte.corpo, morte.pos, morte.at, false, true);
+        ctx.restore();
+      }
+      desenharFumacaMorte(ctx, morte.pos, topo, altura, idade);
+    }, .03, topo + altura);
+  }
   const posicaoComMontaria = (p, pos, direcao, instante = time) => {
     const montado = p?.montaria && !p.dead && nimbusCarregada()
       ? geometriaNimbus({ ...p, facing: direcao }, pos, instante, { flutuar: !snapshot.self?.preferencias?.reduzirAnimacoes }) : null;
