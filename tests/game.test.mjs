@@ -491,10 +491,11 @@ test('hunt difícil tem Porunga (de perto, voando) no lugar do Saibaman de elite
   assert.equal(mob.telegraph?.kind, 'area', 'Porunga ataca de perto');
 });
 
-test('Porunga BOSS aparece no círculo do Planalto ao cumprir a task e só pode ser vencido uma vez', async () => {
+test('Porunga BOSS aparece no círculo do Planalto a cada conclusão da task (5.000 Porungas, repetível)', async () => {
   const { CIRCULO_DO_CHEFE } = await import('../public/shared/nucleo/enemies.mjs');
+  const { registrarAbateTask } = await import('../public/shared/sistemas/tasks-hunt.mjs');
   const game = new Game({ now: 1000, random: () => .5 });
-  const p = naArea(game, game.addPlayer('a', 'Goku', {level:230}), 'dificil');
+  const p = naArea(game, game.addPlayer('a', 'Goku', {level:380}), 'dificil');
   p.connected = true;
   const pessoal = () => [...game.mobs.values()].find(m => m.type === 'boss' && m.dono === p.id);
   const sincronizar = () => { game.proximaSincroniaSaga = 0; game.sincronizarChefesPessoais(); };
@@ -503,17 +504,57 @@ test('Porunga BOSS aparece no círculo do Planalto ao cumprir a task e só pode 
   sincronizar();
   assert.equal(pessoal(), undefined);
   assert.equal(p.relogioCaca.pendentes, 1);
-  p.missoes.tasksAtivas['task-dificil'] = 2000;
-  sincronizar();
-  const chefe = pessoal();
-  assert.ok(chefe?.hp > 0);
-  assert.ok(Math.hypot(chefe.x - CIRCULO_DO_CHEFE.x, chefe.y - CIRCULO_DO_CHEFE.y) <= CIRCULO_DO_CHEFE.r + 1);
-  p.x = chefe.x; p.y = chefe.y;
-  assert.ok(game.hit(p, chefe, 1e9));
-  sincronizar();
-  assert.equal(pessoal(), undefined);
-  const salvo = game.addPlayer('salvo','Goku',game.exportPlayer(p));
+  const porunga = { type: 'porunga', area: 'dificil' };
+  // Uma volta da task: aceitar, abater os 5.000 Porungas (o chefe nasce na hora da meta) e resgatar na cidade.
+  const cumprir = () => {
+    assert.equal(game.action(p.id, { type: 'aceitarTask', id: 'task-dificil' }).ok, true);
+    for (let i = 0; i < 4999; i++) registrarAbateTask(p, porunga);
+    sincronizar(); assert.equal(pessoal(), undefined, '4.999 ainda não bastam');
+    registrarAbateTask(p, porunga);
+  };
+  const vencer = () => {
+    game.levar(p, lugar('dificil')); sincronizar();
+    const chefe = pessoal();
+    assert.ok(chefe?.hp > 0);
+    assert.ok(Math.hypot(chefe.x - CIRCULO_DO_CHEFE.x, chefe.y - CIRCULO_DO_CHEFE.y) <= CIRCULO_DO_CHEFE.r + 1);
+    p.x = chefe.x; p.y = chefe.y; p.seguroAte = 0;
+    assert.ok(game.hit(p, chefe, 1e9));
+    sincronizar(); assert.equal(pessoal(), undefined);
+  };
+  cumprir();
+  sincronizar(); assert.ok(pessoal()?.hp > 0, 'nasce ao bater a meta, antes do resgate');
+  vencer();
+  game.levar(p, lugar('terra'));
+  const ganho = () => { const z = p.zeni, x = p.xp, l = p.level;
+    assert.equal(game.action(p.id, { type: 'resgatarMissao', id: 'task-dificil' }).ok, true);
+    return { zeni: p.zeni - z, xpOuNivel: p.xp !== x || p.level !== l }; };
+  const aviso = () => game.events.filter(e => e.type === 'message' && e.playerId === p.id).at(-1).text;
+  assert.deepEqual(ganho(), { zeni: 50630, xpOuNivel: true }, 'primeiro resgate paga a recompensa');
+  // Segunda volta: resgate longe da hunt antes de enfrentar o chefe; ele espera na hunt. Sem zeni nem XP.
+  cumprir();
+  game.levar(p, lugar('terra'));
+  assert.deepEqual(ganho(), { zeni: 0, xpOuNivel: false }, 'repetir só traz o chefe');
+  assert.equal(aviso(), 'Task concluída: Planalto do Porunga.');
+  const salvo = game.addPlayer('salvo', 'Goku', game.exportPlayer(p));
+  assert.equal(salvo.missoes.chefesTaskEncontros.boss, 1);
   assert.ok(salvo.missoes.chefesTaskVencidos.includes('boss'));
+  vencer();
+  game.levar(p, lugar('dificil')); sincronizar();
+  assert.equal(pessoal(), undefined, 'sem nova conclusão, sem novo chefe');
+});
+
+test('save de antes da meta de 5.000: task do Porunga com 2.000 continua pronta e o chefe devido continua devido', () => {
+  const game = new Game({ now: 1000, populate: false });
+  const antigo = game.addPlayer('antigo', 'Goku', { level: 230, missoes: { resgatadas: [], tasksAtivas: { 'task-dificil': 2000, 'task-terra-montanhas': 120 }, chefesTaskVencidos: [] } });
+  assert.equal(antigo.missoes.tasksAtivas['task-dificil'], 5000);
+  assert.equal(antigo.missoes.tasksAtivas['task-terra-montanhas'], 120);
+  assert.deepEqual(antigo.missoes.chefesTaskEncontros, { yamchaBoss: 0, boss: 1 });
+  // Já venceu os dois chefes no tempo da regra antiga: nada fica devido.
+  const vencido = game.addPlayer('vencido', 'Goku', { level: 230, missoes: { resgatadas: ['task-terra-montanhas', 'task-dificil'], tasksAtivas: {}, chefesTaskVencidos: ['yamchaBoss', 'boss'] } });
+  assert.deepEqual(vencido.missoes.chefesTaskEncontros, { yamchaBoss: 0, boss: 0 });
+  // Resgatou mas nunca venceu: o encontro devido continua.
+  const devido = game.addPlayer('devido', 'Goku', { level: 230, missoes: { resgatadas: ['task-terra-montanhas'], tasksAtivas: {}, chefesTaskVencidos: [] } });
+  assert.equal(devido.missoes.chefesTaskEncontros.yamchaBoss, 1);
 });
 
 test('modo de teste do chefe: a hora de caça vira 10 s e o sorteio sempre dá chefe (o jogo normal não muda)', () => {

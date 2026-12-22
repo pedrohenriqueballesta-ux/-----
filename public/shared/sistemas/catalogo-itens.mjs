@@ -159,6 +159,10 @@ const equipamentos = [
   // 21/12/2026 (pedido do Pedro): nível 102 → 280, Ki/s 1,53 → 2,6. PROVISÓRIO.
   ["scouter-bardock","Scouter Azul de Bardock",0.38,720,"raro","cabeca",280,7,2.6,0,{"bardock":0.007,"reiVegeta":0.0026}],
   ["scouter-raditz","Scouter Verde de Raditz",0.24,610,"raro","cabeca",82,5,1.22,0,{"raditz":0.0125,"nappa":0.0035,"bardock":0.003}],
+  // Faixa Saiyajin (pedido de 22/12/2026): versão melhorada da Faixa de Treino (mesmo encaixe). 0,125% exato no Raditz e no Bardock (DROPS_SEM_AJUSTE), média de 800 abates.
+  // Defesa 6, 1,5 Ki/s e 1,5 vida/s (EXTRAS_EQUIPAMENTO) do pedido; nível 280 (o das outras peças da Floresta Seca),
+  // raridade, peso e preço PROVISÓRIOS. Ícone: arte do Pedro, fundo magenta recortado, 144×144.
+  ["faixa-saiyajin","Faixa Saiyajin",0.3,700,"raro","cinto",280,6,1.5,0,{"raditz":0.00125,"bardock":0.00125}],
   ["armadura-shin","Armadura Celestial de Shin",3.3,12000,"epico","peito",210,20,5.15,0,"@Shin"],
   ["botas-shin","Botas Celestiais de Shin",1.28,7850,"epico","botas",201,11,3.8,0,"@Shin"],
   ["calca-shin","Calça Celestial de Shin",1.12,7200,"epico","calca",198,10,3.45,0,"@Shin"],
@@ -169,7 +173,14 @@ const equipamentos = [
   ["calca-vegeta","Calça de Vegeta",1.67,1710,"raro","calca",112,11,1.2,0,{"reiVegeta":0.013,"oozaruDourado":0.34}],
   ["traje-vegetto","Traje de Vegetto",3.05,19900,"lendario","peito",235,25,6.1,0,"@Vegetto"],
   ["calca-vegetto","Calça de Vegetto",1.58,14000,"epico","calca",223,18,4.6,0,"@Vegetto"],
-  ["espada-z","Espada Z",8.15,32000,"lendario","arma",268,8,3.15,53,"@Treino no Mundo dos Kaioshins"],
+  // Drops do Planalto do Porunga (pedido de 22/12/2026), chances exatas (DROPS_SEM_AJUSTE). PROVISÓRIO.
+  // Espada Z: era item futuro (Treino no Mundo dos Kaioshins); agora 2% no Porunga BOSS. Ataque 53 → 40, Ki/s 3,15 → 4,5,
+  // defesa 8 e nível 268 mantidos.
+  ["espada-z","Espada Z",8.15,32000,"lendario","arma",268,8,4.5,40,{"boss":0.02}],
+  // Punho do Dragão: 4% no Porunga BOSS e 0,02% (1 em 5.000, média de 5.000 Porungas antes de bônus de loot) no Porunga
+  // comum. Atributos do pedido; raridade e preço base (o das Manoplas da Fronteira, peça de braço parecida) PROVISÓRIOS.
+  // Ícone: arte do Pedro com o anel e o espinho repintados de preto, fundo magenta recortado, 144×144.
+  ["punho-dragao","Punho do Dragão",2.2,5500,"epico","braco",260,21,2.5,15,{"boss":0.04,"porunga":0.0002}],
   ["bracadeiras-iniciais","Braçadeiras de Iniciante",0.22,2,"comum","braco",1,0,0.09,0,"#inicial"],
   ["calca-inicial","Calça de Iniciante",0.61,4,"comum","calca",1,1,0.1,0,"#inicial"],
   ["botas-iniciais","Botas de Iniciante",0.7,4,"comum","botas",1,0,0.1,0,"#inicial"],
@@ -210,7 +221,7 @@ const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'g
   'botas-saiyajin:cellImperfeito', 'fragmento-saiyajin:cellImperfeito',
   'fragmento-saiyajin:dodoria', 'fragmento-saiyajin:zarbon',
   'minerio:zarbon', 'minerio:dodoria', 'armadura-saiyajin:dodoria', 'armadura-saiyajin:zarbon', FORJA.nucleo,
-  'capacete-tao-pai-pai', 'espada-tao-pai-pai', 'chapeu-tsuru', 'capa-daimaoh:reiPiccolo']);
+  'capacete-tao-pai-pai', 'espada-tao-pai-pai', 'chapeu-tsuru', 'capa-daimaoh:reiPiccolo', 'espada-z', 'punho-dragao', 'faixa-saiyajin']);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
@@ -229,6 +240,7 @@ const EXTRAS_EQUIPAMENTO = {
   // Peças da Restauração da Bulma (pedido de 17/12/2026), PROVISÓRIO.
   'armadura-saiyajin': { hpPorSegundo: 2 },
   'scouter-raditz': { hpPorSegundo: 2 },
+  'faixa-saiyajin': { hpPorSegundo: 1.5 },   // pedido de 22/12/2026
   // Chefes da Floresta do Sudeste (pedido de 18/12/2026), PROVISÓRIO.
   'espada-tao-pai-pai': { hpPorSegundo: 2 },
   'chapeu-tsuru': { vidaMaxima: 300, kiMaximo: 300 },
