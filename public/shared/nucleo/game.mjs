@@ -137,6 +137,13 @@ export class Game {
     }
     this.events.push(e);
   }
+  emitirArDoSoco(p, dir, alvo, atraso = 0) {
+    this.emit('punchAir', {
+      x:p.x, y:p.y, dx:dir.x, dy:dir.y, playerId:p.id, vocacao:p.vocacao, forma:p.forma, atraso,
+      planet:p.planet, area:p.area, instancia:this.instanciaDe(p),
+      distancia:alvo ? this.distanciaAoCorpo(p, alvo) : undefined
+    });
+  }
   notify(p, text) { this.emit('message', { playerId: p.id, text }); }
   notificarNovidade(p, novidade) {
     if (!p || !validarNovidade(novidade) || p.novidades.some(n => n.id === novidade.id)) return false;
@@ -1200,7 +1207,9 @@ export class Game {
         p.charge = { piccoloBasico: 'soco', direction: dir, targetId: target?.id, automated, until: this.time + .18 };
         return { ok:true };
       }
-      if (target && this.distanciaAoCorpo(p, target) <= 70) this.hit(p, target, p.stats.attack * multiplicadorDaForma(p.forma, 'soco') * fatorArma(p.stats.atkArma) * fatorTreinamento(p, 'basic', 'dano'), { soco: true });
+      const alvoNoAlcance = target && this.distanciaAoCorpo(p, target) <= 70;
+      this.emitirArDoSoco(p, dir, alvoNoAlcance && target, .09);
+      if (alvoNoAlcance) this.hit(p, target, p.stats.attack * multiplicadorDaForma(p.forma, 'soco') * fatorArma(p.stats.atkArma) * fatorTreinamento(p, 'basic', 'dano'), { soco: true });
       return { ok: true };
     }
     if (skill === 'dash') {
@@ -1702,6 +1711,14 @@ export class Game {
     if (target.hp <= 0 && !cloneTarget) {
       if (playerTarget) this.derrotarJogador(target);
       else {
+        if (this.mobs.get(target.id) === target) {
+          this.emit('mobDeath', {
+            mobId:target.id, mobTipo:target.type, forma:target.forma,
+            x:target.x, y:target.y, planet:target.planet, area:target.area,
+            instancia:this.instanciaDe(target), dono:target.dono,
+            fenda:target.guardiao ? 'guardiao' : undefined,
+          });
+        }
         target.chocolate = null;
         target.mysticDono = null;
         // Chefe por tempo de cópia de hunt não renasce sozinho: só volta num novo sorteio.
@@ -2059,7 +2076,9 @@ export class Game {
         if (ataque.booKi || ataque.piccoloBasico === 'rajada') this.dispararRajada(p, ataque.direction);
         else {
           const alvo = this.mobs.get(ataque.targetId) || this.players.get(ataque.targetId);
-          if (alvo?.hp > 0 && this.mesmoLugar(p, alvo) && !naZonaSegura(alvo) && this.distanciaAoCorpo(p, alvo) <= 70)
+          const alvoNoAlcance = alvo?.hp > 0 && this.mesmoLugar(p, alvo) && !naZonaSegura(alvo) && this.distanciaAoCorpo(p, alvo) <= 70;
+          this.emitirArDoSoco(p, ataque.direction, alvoNoAlcance && alvo);
+          if (alvoNoAlcance)
             this.hit(p, alvo, p.stats.attack * fatorArma(p.stats.atkArma) * danoDaFormaPiccolo(p.forma) * fatorTreinamento(p, 'basic', 'dano'), { soco: true });   // Socos com animação de preparo também usam a arma.
         }
       }
@@ -3387,6 +3406,8 @@ export class Game {
       genkiExplosions: this.genkiExplosions.filter(aqui),
       ryukenExplosoes: this.ryukenExplosoes.filter(aqui),
       projectiles: this.projectiles.filter(aqui), loot: this.loot.filter(aqui), events: this.events.filter(e => {
+        if (e.type === 'mobDeath') return e.instancia === instanciaAqui && aqui(e) && this.podeEnfrentarMob(alvoObservado || self, e);
+        if (e.type === 'punchAir') return e.instancia === instanciaAqui && aqui(e);
         if (e.type === 'chatPrivado') return Boolean(self?.connected && (id === e.remetenteId || id === e.destinatarioId));
         if (e.type === 'chat' && e.canal === 'local') return Boolean(self?.connected && !self.observacaoCriador && e.instancia === instanciaAqui && aqui(e));
         if ((e.type === 'message' || e.type === 'xp' || e.type === 'forja') && e.playerId && e.playerId !== id) return false;
