@@ -57,6 +57,7 @@ import { FOLHAS_VEGETA_SSJ1 } from '../art/personagens/vegeta/vegeta-folhas.mjs'
 import { carregarBarreira, desenharBarreira } from '../render/vfx/barreira-ki.mjs';
 import { criarTransicaoTeleport } from '../render/vfx/teleporte.mjs';
 import { carregarCura, desenharCura } from '../render/vfx/cura.mjs';
+import { LARGURA_INDICADOR_AGGRO, carregarIndicadorAggro, desenharIndicadorAggro } from '../render/vfx/indicador-aggro.mjs';
 import { FUMACA_SOCO, carregarFumacaSoco, desenharFumacaSoco } from '../render/vfx/fumaca-soco.mjs';
 import { carregarAvisoConjuracao, suportaAvisoConjuracao, centroAvisoConjuracao, desenharAvisoConjuracao } from '../render/vfx/aviso-conjuracao.mjs';
 import { FORJA_VFX, carregarVfxForja, desenharVfxForja, usaVfxForja } from '../render/vfx/forja.mjs';
@@ -319,7 +320,7 @@ function aplicarSnapshot(texto){
       carregarFumacaSoco();
       carregarFumacaMorte();
     }
-    carregarGenki(); carregarRyuken(); carregarAvisoConjuracao();
+    carregarGenki(); carregarRyuken(); carregarIndicadorAggro(); carregarAvisoConjuracao();
     if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
     if (snapshot.mobs.some(m => m.type === 'cellPerfeito')) carregarGalick(KAME_CELL.versao);
@@ -699,7 +700,6 @@ function drawMob(m, pos, time, fantasma = false, corpoCongelado = false) {
   const boss = grande(m), size = boss ? 76 : 40, h = boss ? 100 : 53;
   if (!fantasma && !corpoCongelado) shadow(pos.x, pos.y, boss ? 35 : 17);
   if (m.fenda && !corpoCongelado) marcaInvasor(ctx, pos.x, pos.y, time, boss || m.fenda === 'guardiao', m.fenda !== true, m.fenda === 'guardiao' ? FENDA.guardiao.raio : 0);
-  if (!fantasma && !corpoCongelado && snapshot.self?.targetId === m.id) { ctx.strokeStyle = '#f3c47b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(pos.x, pos.y + 3, boss ? 39 : 24, boss ? 17 : 11, 0, 0, Math.PI * 2); ctx.stroke(); }
   const hit = floating.some(e => e.targetId === m.id && e.type === 'damage' && time - e.at >= 0 && time - e.at < 0.12);
   const phase = ((Number(m.id.replace(/\D/g, '')) || 0) % 16) / 16;
   const attackProgress = progressoChuvaRaios(m.strike, time) ?? progressoSupernovaTerceira(m.strike, time) ?? mobStrikeProgress(m.strike, time);
@@ -712,10 +712,21 @@ function drawMob(m, pos, time, fantasma = false, corpoCongelado = false) {
   else if (m.fenda === 'influenciado') ctx.filter = 'drop-shadow(0 0 3px #e3a6ff) drop-shadow(0 0 8px #9b30ff)';
   // Guardião da Fenda (etapa 3): maior, com contorno dourado e roxo.
   else if (m.fenda === 'guardiao') ctx.filter = 'drop-shadow(0 0 3px #ffd36b) drop-shadow(0 0 10px #9b30ff)';
-  if (m.fenda === 'guardiao') { const e = FENDA.guardiao.escala; ctx.translate(pos.x, pos.y); ctx.scale(e, e); ctx.translate(-pos.x, -pos.y); }
+  const escalaCorpo = m.fenda === 'guardiao' ? FENDA.guardiao.escala : 1;
+  if (escalaCorpo !== 1) {
+    ctx.translate(pos.x, pos.y); ctx.scale(escalaCorpo, escalaCorpo); ctx.translate(-pos.x, -pos.y);
+  }
   // Pássaro e Inseto de Namek voam (art/voadores.mjs); se a folha não carregar, usam o Saibaman e a sentinela.
   const corpoACorpo = ['melee', 'passaro', 'guerreiro'].includes(m.type), voa = m.type in VOADORES;
-  const drawn = (voa && drawVoador(ctx, m.type, pos.x, pos.y, time, facing, phase, attackProgress))
+  const desenharMarca = !fantasma && !corpoCongelado && snapshot.self?.alvoAtacadoId === m.id ? pes => {
+    ctx.save();
+    ctx.filter = 'none';
+    desenharIndicadorAggro(ctx, pes, LARGURA_INDICADOR_AGGRO / escalaCorpo, snapshot.self.preferencias?.reduzirAnimacoes ? 0 : time);
+    ctx.restore();
+  } : null;
+  const voadorDesenhado = voa && drawVoador(ctx, m.type, pos.x, pos.y, time, facing, phase, attackProgress, desenharMarca);
+  if (!voadorDesenhado) desenharMarca?.({ x:Math.round(pos.x), y:Math.round(pos.y) + 6 });
+  const drawn = voadorDesenhado
     || (m.type === 'guerreiro' && drawGuerreiro(ctx, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, time))
     || (m.type === 'freezaBoss' && drawFreezaBoss(ctx, m.forma || 'pe', pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, time))
     || (m.type in LUTADORES && drawLutador(ctx, m.type, pos.x, pos.y, m.moving, facing, phase, attackProgress, pos.travelled, m.strike?.kind === 'shot' || (m.strike?.kind === 'absorcao' && 'Absorcao') || (m.strike?.kind === 'cauda' && 'Cauda') || (m.strike?.kind === 'kameCell' && 'Kame') || (m.strike?.kind === 'regeneracao' && 'Regeneracao') || (m.strike?.kind === 'rajadasBrancas' && 'Rajadas') || (m.strike?.kind === 'deathBall' && 'Deathball') || ((GOLPES_ESPECIAIS_FLORESTA.has(m.strike?.kind) || m.strike?.kind === CHUVA_RAIOS_MORTE.golpe) && 'Especial') || (m.strike?.kind === SUPERNOVA_TERCEIRA.golpe && 'Supernova'), time))

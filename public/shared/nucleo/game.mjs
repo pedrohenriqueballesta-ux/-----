@@ -487,6 +487,7 @@ export class Game {
   }
   // Portais preservam a forma; renascimento e deslocamentos internos a encerram.
   levar(p, destino, {preservarForma = false} = {}) {
+    p.mobAtacado = null;
     this.limparEfeitosFormaPiccolo(p);
     if (!preservarForma) { p.forma = 'base'; p.formaAte = 0; }
     atualizarBarraPadrao(p);
@@ -1670,6 +1671,10 @@ export class Game {
       this.emit('damage', { planet:target.planet, area:target.area, x:target.x, y:target.y-20, amount:damage,
         targetId:target.id, autorId:credito?.id, ...marcas });
       return true;
+    }
+    if (credito && this.players.get(credito.id) === credito && this.mobs.get(target.id) === target &&
+        (credito.targetId === target.id || (credito.mobAtacado?.em !== this.time && !this.targetOf(credito)))) {
+      credito.mobAtacado = { id:target.id, em:this.time };
     }
     const hpAntes=target.hp;
     if(playerTarget) analisar(target,'danoRecebido',Math.min(hpAntes,damage));
@@ -3312,7 +3317,13 @@ export class Game {
     const alvoObservado = self && this.alvoDaObservacao(self);
     const here = alvoObservado || { id:self?.id, planet:self?.planet ?? 'terra', area:self?.area ?? null };
     const instanciaAqui = this.instanciaDe(here);
+    const podeVerAggro = self?.connected && self.hp > 0 && !self.observacaoCriador && !this.protegido(self);
     const aqui = e => this.mesmoLugar(here, e);
+    const mobsVisiveis = [...this.mobs.values()].filter(m => m.hp > 0 && aqui(m) && this.podeEnfrentarMob(alvoObservado || self, m));
+    const alvoAtual = podeVerAggro && this.targetOf(self);
+    const alvoAtacadoId = podeVerAggro && mobsVisiveis.find(m =>
+      m.id === self.mobAtacado?.id && (!alvoAtual || alvoAtual === m) && !m.voltando && m.ameaca?.has(self.id)
+    )?.id || null;
     const jogadoresVisiveis = [];
     for (const jogador of this.players.values()) {
       if (!jogador.connected) continue;
@@ -3350,7 +3361,7 @@ export class Game {
         booLancado: p.hp > 0 && p.booLancado && this.time - p.booLancado.started < .32 ? p.booLancado : null,
         granadaPiccoloLancada: p.hp>0 && this.time-(p.granadaPiccoloLancada?.liberadaEm ?? -Infinity)<.16 ? p.granadaPiccoloLancada : null,
         charge: p.charge, dashing: this.time < p.dashUntil, dead: p.hp <= 0, selado: p.seladoAte > this.time ? p.seladoAte : null })),
-      self: self ? { pedidosEncontro:this.pedidosEncontroPara(self), name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self),recompensaDiaria:resumoDaily(self,this.agora()),prey:estadoPrey(self,this.agora(),this.time),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
+      self: self ? { alvoAtacadoId, pedidosEncontro:this.pedidosEncontroPara(self), name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self),recompensaDiaria:resumoDaily(self,this.agora()),prey:estadoPrey(self,this.agora(),this.time),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
@@ -3389,7 +3400,7 @@ export class Game {
         beneficiosDeTeste:this.beneficiosDeTeste, godmodeOptions:{...self.godmodeOptions}, godmodeLevelMax:CONFIG.progression.nivelMaximo,
         penalidadeMorte: self.hp <= 0 ? self.penalidadeMorte ?? null : null,
         respawnRemaining: Math.max(0, self.respawnAt - this.time) } : null,
-      mobs: [...this.mobs.values()].filter(m => m.hp > 0 && aqui(m) && this.podeEnfrentarMob(alvoObservado || self, m)).map(m => ({ id: m.id, type: m.bonecoTreino ? 'bonecoTreino' : m.type, area: m.area, name: m.name, chefe: Boolean(m.raro || CHEFES.has(m.type)), x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, moving: m.moving, facing: m.facing, telegraph: m.telegraph, strike: m.strike && this.time < m.strike.until ? m.strike : null, forma: m.forma, transicao: m.transicao, chocolate: m.chocolate?.until > this.time ? m.chocolate : null, raioContato: Math.max(19, this.raioMob(m)), ...(m.fenda ? { fenda: m.guardiao ? 'guardiao' : m.influenciado ? 'influenciado' : true } : {}) })),
+      mobs: mobsVisiveis.map(m => ({ id: m.id, type: m.bonecoTreino ? 'bonecoTreino' : m.type, area: m.area, name: m.name, chefe: Boolean(m.raro || CHEFES.has(m.type)), x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, moving: m.moving, facing: m.facing, telegraph: m.telegraph, strike: m.strike && this.time < m.strike.until ? m.strike : null, forma: m.forma, transicao: m.transicao, chocolate: m.chocolate?.until > this.time ? m.chocolate : null, raioContato: Math.max(19, this.raioMob(m)), ...(m.fenda ? { fenda: m.guardiao ? 'guardiao' : m.influenciado ? 'influenciado' : true } : {}) })),
       kamehamehas: this.kamehamehas.filter(aqui).map(({ atingidos, damage, ...k }) => k),
       genkiCharges: this.genkiCharges.filter(aqui).map(({ damage, ...g }) => g),
       genkiExplosions: this.genkiExplosions.filter(aqui),

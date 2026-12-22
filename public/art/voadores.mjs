@@ -20,7 +20,7 @@ import { PORUNGA_BOSS_ATAQUE } from './personagens/porunga/porunga-boss-ataque.m
 const FOLHAS = { passaro: { voo: PASSARO_VOO, ataque: PASSARO_ATAQUE }, inseto: { voo: INSETO_VOO }, porunga: { voo: PORUNGA_VOO, ataque: PORUNGA_ATAQUE },
   boss: { voo: PORUNGA_BOSS_VOO, ataque: PORUNGA_BOSS_ATAQUE } };   // Porunga BOSS (chefe raro)
 const BATIDAS_POR_SEGUNDO = 2.5;
-function drawFolha(ctx, tipo, folhas, x, y, time, facing, phase, attackProgress) {
+function drawFolha(ctx, tipo, folhas, x, y, time, facing, phase, attackProgress, antesDoCorpo) {
   const ataca = attackProgress !== null && folhas.ataque && loaded(art[tipo + 'Ataque']);
   const folha = ataca ? folhas.ataque : folhas.voo, img = art[tipo + (ataca ? 'Ataque' : 'Voo')];
   if (!loaded(img)) return false;
@@ -32,6 +32,7 @@ function drawFolha(ctx, tipo, folhas, x, y, time, facing, phase, attackProgress)
   // Compensa o deslocamento de +6 do desenho compartilhado, mantendo a posição antiga (+4).
   const pos = { x: x + (facing?.x || 0) * avanco,
     y: Math.round(y + (facing?.y || 0) * avanco - sobe + 4) - 6 };
+  antesDoCorpo?.({ x:Math.round(pos.x), y:pos.y + 6 });
   return drawSheet(ctx,folha,img,pos,altura,facing,coluna);
 }
 
@@ -52,8 +53,8 @@ export const ALTURA_DE_VOO = 16;
 // bicho parecer girar de um lado para o outro, porque os dois desenhos da folha estão em ângulos
 // diferentes. Até a folha com 4 quadros de asa chegar, o voo é um pulsar leve (encolhe e estica na
 // vertical, 3 vezes por segundo) mais a flutuação.
-export function drawVoador(ctx, tipo, x, y, time, facing, phase, attackProgress = null) {
-  if (FOLHAS[tipo] && drawFolha(ctx, tipo, FOLHAS[tipo], x, y, time, facing, phase, attackProgress)) return true;
+export function drawVoador(ctx, tipo, x, y, time, facing, phase, attackProgress = null, antesDoCorpo = null) {
+  if (FOLHAS[tipo] && drawFolha(ctx, tipo, FOLHAS[tipo], x, y, time, facing, phase, attackProgress, antesDoCorpo)) return true;
   const v = VOADORES[tipo], img = art[tipo];
   if (!v || !img || !v.cw || !loaded(img)) return false;
   const coluna = spriteFacing(facing), linha = attackProgress !== null ? 2 : 1;
@@ -62,6 +63,7 @@ export function drawVoador(ctx, tipo, x, y, time, facing, phase, attackProgress 
   const sy = attackProgress !== null ? 1 : 1 - 0.07 * (0.5 + 0.5 * batida), sx = 1 + 0.03 * (0.5 + 0.5 * batida);
   const sobe = ALTURA_DE_VOO + Math.sin(time * 3 + phase * Math.PI * 2) * 3;
   ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  antesDoCorpo?.({ x, y:y - sobe + 4 });
   ctx.translate(x, y - sobe + 4); ctx.scale(sx, sy);
   ctx.drawImage(img, coluna * v.cw, linha * v.ch, v.cw, v.ch, -w / 2, -h, w, h);
   ctx.restore();
