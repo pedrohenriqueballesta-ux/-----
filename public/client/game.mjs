@@ -57,6 +57,7 @@ import { FOLHAS_VEGETA_SSJ1 } from '../art/personagens/vegeta/vegeta-folhas.mjs'
 import { carregarBarreira, desenharBarreira } from '../render/vfx/barreira-ki.mjs';
 import { criarTransicaoTeleport } from '../render/vfx/teleporte.mjs';
 import { carregarCura, desenharCura } from '../render/vfx/cura.mjs';
+import { FUMACA_SOCO, carregarFumacaSoco, desenharFumacaSoco } from '../render/vfx/fumaca-soco.mjs';
 import { FORJA_VFX, carregarVfxForja, desenharVfxForja, usaVfxForja } from '../render/vfx/forja.mjs';
 import { carregarProjetilMob, desenharProjetilMob, desvioTiroMob } from '../render/vfx/projetil-mob.mjs';
 import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
@@ -129,6 +130,7 @@ let socketJogo = null, usandoWS = false, reconexaoTimer = null, primeiroResolve 
 let preditoSelf = null;
 let camera = { x: 0, y: 0, scale: 1 }, zoom = CAMERA.zoomPadrao, pointerAim = null, touchVector = { x: 0, y: 0 }, lastUI = 0, sendingInput = false;
 const falasLocais = new Map();
+let recebeuCenaParaSocos = false;
 let floating = [], lastFrame = performance.now(), connectionError = false, miniTick = 0;
 let zoomMini = 1, vistaMini = null, destinoMini = null;
 let centroMini = null, arrastoMini = null, ponteiroMini = null;
@@ -248,6 +250,7 @@ function action(data) {
 }
 function connected(ok) {
   // Conectado não mostra nada (sem a pílula "Servidor conectado"); só avisa se a conexão cair.
+  if (!ok) { recebeuCenaParaSocos = false; floating = floating.filter(e => e.type !== 'punchAir'); }
   connectionError = !ok; $('connection').textContent = ok ? '' : 'Reconectando…';
   $('connection').classList.toggle('hidden', ok);
   $('connection').classList.toggle('offline', !ok);
@@ -258,14 +261,20 @@ function fecharTransporte(){
   if(eventSource){eventSource.close();eventSource=null;}
   usandoWS=false;
 }
-function sairDoMundo(){fecharTransporte();session='';snapshot=null;playerId='';statusPopout.atualizar(null);keys.clear();touchVector={x:0,y:0};pointerAim=null;floating=[];falasLocais.clear();limparChatPrivado();renderPositions.clear();preditoSelf=null;seenEvents.clear();tutorial?.fechar();for(const d of document.querySelectorAll('dialog[open]'))if(d.id!=='welcomeDialog')d.close();trilhaSonora.atualizar();}
+function sairDoMundo(){fecharTransporte();session='';snapshot=null;playerId='';statusPopout.atualizar(null);keys.clear();touchVector={x:0,y:0};pointerAim=null;floating=[];recebeuCenaParaSocos=false;falasLocais.clear();limparChatPrivado();renderPositions.clear();preditoSelf=null;seenEvents.clear();tutorial?.fechar();for(const d of document.querySelectorAll('dialog[open]'))if(d.id!=='welcomeDialog')d.close();trilhaSonora.atualizar();}
 // Processa um snapshot recebido (texto JSON), venha do WebSocket ou do SSE.
 function aplicarSnapshot(texto){
   try {
     const proximo = JSON.parse(texto);
     const mudouMapa = snapshot && (snapshot.planet !== proximo.planet || snapshot.area !== proximo.area);
     const mudouObservacao = snapshot && snapshot.observacao?.personagem !== proximo.observacao?.personagem;
-    if (mudouMapa || mudouObservacao || (snapshot && snapshot.instancia !== proximo.instancia)) falasLocais.clear();
+    const mudouLugar = mudouMapa || mudouObservacao || (snapshot && snapshot.instancia !== proximo.instancia);
+    const aceitarArDoSoco = recebeuCenaParaSocos && snapshot && !mudouLugar && performance.now() - receivedAt < 500;
+    recebeuCenaParaSocos = true;
+    if (mudouLugar) {
+      falasLocais.clear();
+      floating = floating.filter(e => e.type !== 'punchAir');
+    }
     if (mudouObservacao || (mudouMapa && (transicaoTeleport.ativa || proximo.observacao))) {
       renderPositions.clear(); preditoSelf = null; floating = []; pointerAim = null;
     }
@@ -303,7 +312,10 @@ function aplicarSnapshot(texto){
     if (usaSuperKame(snapshot.players?.find(j => j.id === snapshot.selfId))) { carregarKame(ESTAGIOS_KAME.at(-1).nivel, SUPER_KAME.cor); carregarImpactoKame(SUPER_KAME.cor); }
     carregarBarreira(); carregarRaiosSsj2('frente');
     carregarCura();
-    if (snapshot.self?.preferencias?.particulas !== false && !snapshot.self?.preferencias?.reduzirAnimacoes) carregarVfxForja();
+    if (snapshot.self?.preferencias?.particulas !== false && !snapshot.self?.preferencias?.reduzirAnimacoes) {
+      carregarVfxForja();
+      carregarFumacaSoco();
+    }
     carregarGenki(); carregarRyuken();
     if (snapshot.players.some(p => p.forma === 'gogeta')) carregarPurificador();
     if (snapshot.players.some(p => p.forma === 'vegito')) carregarBigBangKame();
@@ -318,6 +330,7 @@ function aplicarSnapshot(texto){
         if (effect.canal === 'local' && effect.playerId) falasLocais.set(effect.playerId, effect);
       } else if (effect.type === 'chatPrivado') mensagemChatPrivada(effect, proximo.selfId);
       else {
+        if (effect.type === 'punchAir' && (!aceitarArDoSoco || proximo.time - effect.at > .25)) continue;
         if (usaVfxForja(effect)) {
           if (snapshot.time - effect.at >= FORJA_VFX.duracao) continue;
           const faixasOcupadas = new Set(floating
@@ -815,7 +828,7 @@ function telegraphs(time) {
   }
 }
 function effects(time) {
-  floating = floating.filter(e => time - e.at < (usaVfxForja(e) ? FORJA_VFX.duracao : e.type === 'pancada' ? 2.3 : 1.5));
+  floating = floating.filter(e => time - e.at < (e.type === 'punchAir' ? e.atraso + FUMACA_SOCO.duracao : usaVfxForja(e) ? FORJA_VFX.duracao : e.type === 'pancada' ? 2.3 : 1.5));
   const gritos = new Map(floating.filter(e => e.type === 'skillShout' && e.at <= time).map(e => [e.playerId, e.id]));
   for (const e of floating) {
     const age = time - e.at; if (age < 0) continue;
@@ -855,8 +868,6 @@ function effects(time) {
       const r = e.radius * (0.6 + p * 0.7), g = ctx.createRadialGradient(e.x, e.y - 20, 10, e.x, e.y - 20, r);
       g.addColorStop(0, '#fffbe0'); g.addColorStop(0.35, '#ffb347'); g.addColorStop(0.75, '#ff3d1a'); g.addColorStop(1, '#ff000000');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y - 20, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    } else if (e.type === 'punch' && age < 0.18) {
-      ctx.strokeStyle = '#ffe4a7'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(e.x + e.dx * 30, e.y - 10 + e.dy * 30, 17, -1.1, 1.1); ctx.stroke();
     } else if (e.type === 'xp') {   // XP do abate (16/12/2026): azul-bebê, mesmo tamanho do dano, acima dele
       ctx.globalAlpha = Math.max(0, 1 - age / 1.5); ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
       ctx.fillStyle = '#9fd8ff'; ctx.strokeStyle = '#102236'; ctx.lineWidth = 3;
@@ -1155,6 +1166,14 @@ function frame(now) {
   const adicionarEfeito = (pos, draw, camada = .02, extensaoAcima = 0) => {
     if (pos) efeitosHabilidades.push({ y: profundidade(pos, casas, world.escala, vulcoesAqui) + camada, draw, extensaoAcima });
   };
+  const prefSoco = snapshot.self?.preferencias || PADRAO_PREFERENCIAS;
+  if (prefSoco.particulas && !prefSoco.reduzirAnimacoes) for (const e of floating) {
+    if (e.type !== 'punchAir') continue;
+    const idade = time - e.at - e.atraso;
+    if (idade < 0 || idade >= FUMACA_SOCO.duracao) continue;
+    const altura = e.vocacao === 'boo' ? alturaBoo(e.forma) : e.vocacao === 'piccolo' ? ALTURA_PICCOLO : ALTURA_GOKU;
+    adicionarEfeito(e, () => desenharFumacaSoco(ctx, e, altura, idade), e.dy < -.3 ? -.02 : .03, altura * 2);
+  }
   const posicaoComMontaria = (p, pos, direcao, instante = time) => {
     const montado = p?.montaria && !p.dead && nimbusCarregada()
       ? geometriaNimbus({ ...p, facing: direcao }, pos, instante, { flutuar: !snapshot.self?.preferencias?.reduzirAnimacoes }) : null;
