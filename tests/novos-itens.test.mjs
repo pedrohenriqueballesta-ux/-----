@@ -12,10 +12,10 @@ import { Game } from '../public/shared/nucleo/game.mjs';
 test('catálogo integra os ícones, pesos, descrições e preços sem mudar os consumíveis antigos', () => {
   // 16/12/2026: a Forja acrescenta variantes com tier ("id+N"); a contagem é a dos itens base.
   const itens = Object.values(NOVOS_ITENS).filter(i => !i.tier);
-  assert.equal(itens.length, 115); // 21/12/2026: saiu o Prey Card (PR #231). 20/12/2026: + Fragmento do Inferno e Passagem Infernal. 19/12/2026: + Fragmento de Selo e Jarra Selada. 18/12/2026: + Capacete e Espada de Tao Pai Pai e Chapéu do Mestre Tsuru. 01/12/2026: saiu a Couraça Vulcânica (virou Armadura do Goku). 15/12/2026: entraram a Espada do Yamcha, as Luvas do Super C17 e a Armadura do C17 Infernal. 16/12/2026: entrou o Prey Card (recompensa diária) e o Núcleo da Forja.
+  assert.equal(itens.length, 117); // 22/12/2026: + Punho do Dragão e Faixa Saiyajin. 21/12/2026: saiu o Prey Card (PR #231). 20/12/2026: + Fragmento do Inferno e Passagem Infernal. 19/12/2026: + Fragmento de Selo e Jarra Selada. 18/12/2026: + Capacete e Espada de Tao Pai Pai e Chapéu do Mestre Tsuru. 01/12/2026: saiu a Couraça Vulcânica (virou Armadura do Goku). 15/12/2026: entraram a Espada do Yamcha, as Luvas do Super C17 e a Armadura do C17 Infernal. 16/12/2026: entrou o Prey Card (recompensa diária) e o Núcleo da Forja.
   assert.equal(itens.filter(i => i.tipo === 'material').length, 20); // 21/12/2026: saiu o Prey Card (PR #231). 20/12/2026: + Fragmento do Inferno e Passagem Infernal. 19/12/2026: + Fragmento de Selo e Jarra Selada. 16/12/2026: + Prey Card e Núcleo da Forja
   assert.equal(itens.filter(i => i.tipo === 'consumivel').length, 5);
-  assert.equal(itens.filter(i => i.tipo === 'equipamento').length, 90);
+  assert.equal(itens.filter(i => i.tipo === 'equipamento').length, 92); // 22/12/2026: + Punho do Dragão e Faixa Saiyajin.
   for (const item of itens) {
     assert.ok(existsSync(new URL('../public' + item.icone, import.meta.url)), item.id);
     assert.equal(item, ITENS_NEGOCIAVEIS[item.id]);

@@ -10,7 +10,9 @@ import { CHEFES_TASK } from './chefes-task.mjs';
 // Deserto 4.800 Z; Ilha 20.860 Z + 1 nível; Planalto 50.000 Z + 1 nível.
 // Deserto das Mesas sem task de hunt (pedido de 18/12/2026): a Saga do Cell já pede os Cell Jr. de lá.
 const objetivos = [
-  ['terra-montanhas', 'estegossauro', 300, { zeni: 505, chefe: 'yamchaBoss' }],
+  // Yamcha e Porunga repetíveis (pedido de 22/12/2026): o chefe nasce de novo a cada conclusão (chefes-task.mjs).
+  // `recompensaUnica`: zeni e XP só no primeiro resgate; repetir a task só traz o chefe de novo.
+  ['terra-montanhas', 'estegossauro', 300, { zeni: 505, chefe: 'yamchaBoss' }, { repetivel: true, recompensaUnica: true }],
   ['inicial', 'inseto', 1000, { zeni: 818, itens: { 'botas-brancas': 1 } }],
   ['terra-descampado', 'roboMai', 1000, { zeni: 1225, itens: { 'bastao-magico': 1 } }],
   // Repetível (pedido de 18/12/2026): depois do resgate volta a ficar disponível para aceitar de novo.
@@ -20,7 +22,8 @@ const objetivos = [
   ['vegeta-canions', 'dodoria', 2000, { zeni: 5650, xp: 10075, itens: { 'calca-vegeta': 1 } }],
   ['terra-ilha', 'androide18Pos', 2000, { zeni: 50000, niveisXp: 1 }],
   ['vegeta-floresta', 'nappa', 2500, { zeni: 140800, xp: 63240 }],
-  ['dificil', 'porunga', 2000, { zeni: 50630, xp: 63320, chefe: 'boss' }],
+  // Porunga: meta 5.000 (pedido de 22/12/2026; era 2.000), recompensa igual, só no primeiro resgate.
+  ['dificil', 'porunga', 5000, { zeni: 50630, xp: 63320, chefe: 'boss' }, { repetivel: true, recompensaUnica: true }],
   ['vegeta-lava', 'oozaru', 3000, { zeni: 70150, xp: 123900, itens: { 'gi-goku': 1 } }],
   ['norte', 'nail', 3050, { zeni: 100248, xp: 173708, chefe: 'neva' }],
   ['vegeta-cratera', 'broly', 5000, { zeni: 150000, xp: 382950 }]
@@ -29,12 +32,15 @@ const objetivos = [
 let catalogo, porArea;
 export function tasksHunt() {
   if (catalogo) return catalogo;
-  catalogo = Object.freeze(objetivos.map(([area, tipo, meta, recompensa, { repetivel = false } = {}]) => {
+  catalogo = Object.freeze(objetivos.map(([area, tipo, meta, recompensa, { repetivel = false, recompensaUnica = false } = {}]) => {
     const zona = areaPorId(area);
     const mob = mobStats(tipo, area);
+    const repete = !repetivel ? '' : recompensaUnica
+      ? ' Pode ser feita quantas vezes quiser: a recompensa vem só na primeira vez, e cada conclusão traz o chefe de novo.'
+      : ' Pode ser feita quantas vezes quiser.';
     return Object.freeze({
-      id: 'task-' + area, categoria: 'task', area, tipo, meta, nivel: zona.nivel[0], nome: zona.name, repetivel,
-      descricao: 'Derrote ' + meta + ' inimigos do tipo ' + mob.name + ' nesta hunt.' + (repetivel ? ' Pode ser feita quantas vezes quiser.' : ''),
+      id: 'task-' + area, categoria: 'task', area, tipo, meta, nivel: zona.nivel[0], nome: zona.name, repetivel, recompensaUnica,
+      descricao: 'Derrote ' + meta + ' inimigos do tipo ' + mob.name + ' nesta hunt.' + repete,
       recompensa: Object.freeze({ ...recompensa, itens: Object.freeze(recompensa.itens ?? {}),
         ...(recompensa.chefe && { chefe: mobStats(recompensa.chefe, area).name }) })
     });
@@ -49,15 +55,19 @@ export function objetivoTaskCumprido(p, area) {
   return Boolean(task && (p.missoes.resgatadas.includes(task.id) || p.missoes.tasksAtivas[task.id] >= task.meta));
 }
 
+// Chefe de task repetível: pendente enquanto houver encontro por vencer (ganho ao bater a meta, não no resgate).
+// Não repetível: pendente da primeira conclusão até a primeira vitória.
 export function chefesTaskPendentes(p) {
-  return CHEFES_TASK.filter(c => !p.missoes.chefesTaskVencidos.includes(c.type) && objetivoTaskCumprido(p, c.area));
+  return CHEFES_TASK.filter(c => c.repetivel ? p.missoes.chefesTaskEncontros[c.type] > 0
+    : !p.missoes.chefesTaskVencidos.includes(c.type) && objetivoTaskCumprido(p, c.area));
 }
 
 export function registrarChefeDaTask(p, mob) {
   if (mob.teste || mob.invocacaoDeTeste || (p.godmode && !p.beneficiosDeTeste) || mob.dono !== p.id) return;
-  if (chefesTaskPendentes(p).some(c => c.type === mob.type && c.area === mob.area)) {
-    p.missoes.chefesTaskVencidos.push(mob.type);
-  }
+  const c = chefesTaskPendentes(p).find(c => c.type === mob.type && c.area === mob.area);
+  if (!c) return;
+  if (c.repetivel) p.missoes.chefesTaskEncontros[c.type]--;
+  if (!p.missoes.chefesTaskVencidos.includes(c.type)) p.missoes.chefesTaskVencidos.push(c.type);
 }
 
 export function registrarAbateTask(p, mob) {
@@ -66,7 +76,10 @@ export function registrarAbateTask(p, mob) {
   const task = porArea.get(mob.area);
   if (task?.tipo !== mob.type) return;
   const contagens = p.missoes.tasksAtivas;
-  if (Object.hasOwn(contagens, task.id) && contagens[task.id] < task.meta) contagens[task.id]++;
+  if (!Object.hasOwn(contagens, task.id) || contagens[task.id] >= task.meta) return;
+  if (++contagens[task.id] < task.meta) return;
+  const chefe = CHEFES_TASK.find(c => c.repetivel && c.area === task.area);
+  if (chefe) p.missoes.chefesTaskEncontros[chefe.type] = (p.missoes.chefesTaskEncontros[chefe.type] ?? 0) + 1;
 }
 
 function bloqueioTask(p, task) {
@@ -86,7 +99,10 @@ export function listarTasks(p) {
     const bloqueio = ativa || resgatada ? null : bloqueioTask(p, task);
     const estado = resgatada ? 'resgatada' : progresso >= task.meta ? 'concluida' :
       ativa ? 'andamento' : bloqueio ? 'bloqueada' : 'disponivel';
-    return { ...task, progresso, estado, bloqueio, acompanhada: ativa && acompanhada === task.id };
+    // Recompensa só na primeira vez: depois do primeiro resgate a task mostra (e entrega) só o chefe.
+    const recompensa = task.recompensaUnica && resgatadas.includes(task.id)
+      ? Object.freeze({ itens: Object.freeze({}), chefe: task.recompensa.chefe }) : task.recompensa;
+    return { ...task, recompensa, progresso, estado, bloqueio, acompanhada: ativa && acompanhada === task.id };
   });
 }
 

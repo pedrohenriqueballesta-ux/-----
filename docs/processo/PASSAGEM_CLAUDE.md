@@ -786,6 +786,7 @@ Mobilidade atinge235 no nível31; loot atinge80% no nível58. Metas de tempo par
   **(1 + Atk ÷ 50)** (`fatorArma`, `DIVISOR_ATK_ARMA`). Atk 30 → ×1,6; Atk 12 → ×1,24. **Só golpes físicos** (soco do
   Goku/Vegeta e do Boo, e a estimativa do Auto Hunt); técnicas de Ki não usam a arma. **Variação continua ±10%.**
   **Atk das armas mantido** (Bastão 7, Espada de Janemba 49, Espada Z 53, Lâmina 80), PROVISÓRIO para o balanceamento.
+  **22/12/2026:** Espada Z passou a Atk 40 e 4,5 Ki/s e a cair do Porunga BOSS (2%); as medidas abaixo são da Atk 53.
   **Luvas/manoplas (braço) continuam somando ataque fixo.** Crítico, roubo de vida e demais atributos: rodada futura.
 - **IMPLEMENTADO:** `statsFor` guarda `atkArma` (arma do nível alcançado) e não soma mais a arma em `attack`; perfil
   mostra "Ataque físico" com o fator e o efeito "Arma: Atk N · ataque físico ×F"; descrição da arma mostra o fator.

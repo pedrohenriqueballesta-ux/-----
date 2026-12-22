@@ -34,11 +34,11 @@ test('soco com arma: dano multiplicado pelo fator da arma, nas quatro vocações
     if (['boo','piccolo'].includes(vocacao)) { // Socos com carga curta.
       for (const c of [sem, com]) { c.g.cast(c.p, 'basic'); c.g.time = c.p.charge.until; c.g.updatePlayer(c.p, .01); }
       const dSem = 1e9 - sem.m.hp, dCom = 1e9 - com.m.hp;
-      assert.ok(Math.abs(dCom / dSem - fatorArma(53)) < .02, vocacao + ': ' + dSem + ' → ' + dCom);
+      assert.ok(Math.abs(dCom / dSem - fatorArma(NOVOS_ITENS["espada-z"].ataque)) < .02, vocacao + ': ' + dSem + ' → ' + dCom);
       continue;
     }
     const dSem = socar(sem.g, sem.p, sem.m), dCom = socar(com.g, com.p, com.m);
-    assert.ok(Math.abs(dCom / dSem - fatorArma(53)) < .02, vocacao + ': ' + dSem + ' → ' + dCom);
+    assert.ok(Math.abs(dCom / dSem - fatorArma(NOVOS_ITENS["espada-z"].ataque)) < .02, vocacao + ': ' + dSem + ' → ' + dCom);
   }
   // Nível abaixo do da arma: o jogo nem deixa equipar, e o atributo não conta a arma.
   assert.equal(statsFor(200, 'goku', { arma: 'espada-z' }).atkArma, 0);
