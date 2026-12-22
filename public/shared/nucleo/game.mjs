@@ -1975,7 +1975,9 @@ export class Game {
       const evitarZonaSegura = Boolean(entity.autoHunt && !naZonaSegura(entity));
       const velha = !rota || this.time - rota.em > 1.5 || rota.alcance !== alcanceFinal || rota.evitarZonaSegura !== evitarZonaSegura || Math.hypot(rota.alvo.x - target.x, rota.alvo.y - target.y) > 60;
       if (velha) {
-        const pontos = caminhoPorTerra(entity.planet, entity, target, entity.area, alcanceFinal, evitarZonaSegura);
+        // Mob: rota com folga do tamanho do corpo (moverMob testa os pés a raioMob do centro; a grade usa 60% da folga).
+        const folga = this.mobs.get(entity.id) === entity ? Math.round(this.raioMob(entity) / 0.6) : 0;
+        const pontos = caminhoPorTerra(entity.planet, entity, target, entity.area, alcanceFinal, evitarZonaSegura, folga);
         entity.rota = { alvo: { x: target.x, y: target.y }, em: this.time, alcance: alcanceFinal, evitarZonaSegura, pontos: pontos || [], encontrada: pontos !== null };
         alcancavel = Boolean(pontos);
       }

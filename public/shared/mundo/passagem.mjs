@@ -176,7 +176,9 @@ function vizinhosLivres(g, c, validarArestas = true) {
   }
   return livres;
 }
-export function caminhoPorTerra(planet, de, ate, area = null, alcanceFinal = 0, evitarZonaSegura = false) {
+// `folga`: raio dos pés de quem anda (mob grande). A rota passa só onde esse corpo cabe; sem caminho assim, vale a rota
+// comum (o mob vai até onde couber em vez de empurrar a parede numa fresta estreita, relato de 22/12/2026).
+export function caminhoPorTerra(planet, de, ate, area = null, alcanceFinal = 0, evitarZonaSegura = false, folga = 0) {
   if (planet === SALA_TREINO.planet) return retaLivre(planet,area,de,ate.x,ate.y,15,false) ? [{x:ate.x,y:ate.y}] : null;
   if (!MASCARAS[planet]) return null;
   // Ativar a caça dentro do quadrado permite sair. Depois disso a rota usa o bloqueio completo.
@@ -185,6 +187,7 @@ export function caminhoPorTerra(planet, de, ate, area = null, alcanceFinal = 0, 
   // Cidade do Oeste: chão aberto; com a reta livre vai direto (sem isso, a porta rente ao prédio, fora das células com
   // folga, fazia o jogador ir e voltar entre a última célula e a porta).
   if (planet === 'terra' && !alcanceFinal && alcanca?.(ate.x, ate.y)) return [{ x: ate.x, y: ate.y }];
+  if (folga > FOLGA_CAMINHO) { const g = gradeBusca(planet, area, folga, evitarZonaSegura), rota = buscar(g, de, ate, alcanca, alcanceFinal) || buscar(g, de, ate, alcanca, alcanceFinal, true); if (rota) return rota; }
   return buscar(gradeBusca(planet, area, FOLGA_CAMINHO, evitarZonaSegura), de, ate, alcanca, alcanceFinal)
     || buscar(gradeBusca(planet, area, 15, evitarZonaSegura), de, ate, alcanca, alcanceFinal);
 }
@@ -202,10 +205,11 @@ function celulasObjetivo(g, ate, alcance) {
   }
   return fins;
 }
-function buscar(g, de, ate, alcanca, alcanceFinal) {
+// `maisPerto`: sem chegar ao objetivo, termina na célula alcançável mais próxima dele (mob grande diante de uma fresta).
+function buscar(g, de, ate, alcanca, alcanceFinal, maisPerto = false) {
   const ini = celulaLivreMaisProxima(g, Math.floor(de.x / g.cw), Math.floor(de.y / g.ch), alcanca);
   const fins = celulasObjetivo(g, ate, alcanceFinal);
-  if (ini < 0 || !fins.length) return null;
+  if (ini < 0 || (!fins.length && !maisPerto)) return null;
   const objetivo = new Uint8Array(g.livre.length); for (const i of fins) objetivo[i] = 1;
   const veio = new Int32Array(g.cols * g.rows).fill(-1); veio[ini] = ini;
   const fila = new Int32Array(g.cols * g.rows); let a = 0, b = 0; fila[b++] = ini; let fim = -1;
@@ -213,6 +217,8 @@ function buscar(g, de, ate, alcanca, alcanceFinal) {
     const c = fila[a++]; if (objetivo[c]) { fim = c; break; }
     for (const n of vizinhosLivres(g, c)) if (veio[n] < 0) { veio[n] = c; fila[b++] = n; }
   }
+  if (fim < 0 && maisPerto) { let melhor = Infinity;
+    for (let k = 0; k < b; k++) { const q = fila[k], dq = Math.hypot((q % g.cols + 0.5) * g.cw - ate.x, (Math.floor(q / g.cols) + 0.5) * g.ch - ate.y); if (dq < melhor) { melhor = dq; fim = q; } } }
   if (fim < 0) return null;
   const pontos = [];
   for (let c = fim; ; c = veio[c]) {
@@ -291,10 +297,10 @@ export function planejarClique(planet, de, ate, area = null) {
 // Conectividade estática da hunt a partir da chegada. Também impede que mobs surjam em ilhas
 // de terra isoladas pela água/penhasco, onde a caça automática nunca poderia alcançá-los.
 const componentesCache = new Map();
-function componenteDesde(planet, area, origem) {
-  const chave = `${planet}:${area}:${origem.x}:${origem.y}`;
+function componenteDesde(planet, area, origem, folga = 15) {
+  const chave = `${planet}:${area}:${origem.x}:${origem.y}:${folga}`;
   if (componentesCache.has(chave)) return componentesCache.get(chave);
-  const g = gradeBusca(planet, area, 15), alcanca = (x, y) => retaLivre(planet, area, origem, x, y, 15);
+  const g = gradeBusca(planet, area, folga), alcanca = (x, y) => retaLivre(planet, area, origem, x, y, 15);
   const ini = celulaLivreMaisProxima(g, Math.floor(origem.x / g.cw), Math.floor(origem.y / g.ch), alcanca);
   if (ini < 0) { componentesCache.set(chave, null); return null; }
   const alcancaveis = new Uint8Array(g.livre.length), fila = new Int32Array(g.livre.length); let a = 0, b = 0;
@@ -302,9 +308,10 @@ function componenteDesde(planet, area, origem) {
   while (a < b) for (const n of vizinhosLivres(g, fila[a++], false)) if (!alcancaveis[n]) { alcancaveis[n] = 1; fila[b++] = n; }
   const componente = { g, alcancaveis }; componentesCache.set(chave, componente); return componente;
 }
-export function pontoAlcancavelDesde(planet, origem, ponto, area, alcance = 49) {
+// `folga`: raio dos pés de quem precisa chegar (mob grande): o ponto tem de estar ligado à origem por onde esse corpo passa.
+export function pontoAlcancavelDesde(planet, origem, ponto, area, alcance = 49, folga = 15) {
   if (!MASCARAS[planet]) return true;
-  const componente = componenteDesde(planet, area, origem);
+  const componente = componenteDesde(planet, area, origem, folga);
   if (!componente) return false;
   const { g, alcancaveis } = componente, cx = Math.floor(ponto.x / g.cw), cy = Math.floor(ponto.y / g.ch);
   const raio = Math.ceil(alcance / Math.min(g.cw, g.ch)) + 1;

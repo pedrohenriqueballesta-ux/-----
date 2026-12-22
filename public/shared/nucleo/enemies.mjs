@@ -317,24 +317,32 @@ export const CHEFES_RAROS = {
 export const CHEFE_RARO_POR_TIPO = { freezaTerceira: { todaHunt: true, aviso: 'surgiu na Cratera de Nail!' } };
 export const chefeRaroDe = (tipo, area) => CHEFE_RARO_POR_TIPO[tipo] || CHEFES_RAROS[area];
 export const CIRCULO_DO_CHEFE = CHEFES_RAROS.dificil;
+// Chefe grande (corpo 20+) procura antes um ponto onde cabe e ligado à chegada por onde passa; sem nenhum, vale o sorteio comum.
 export function pontoNoCirculo(random, area = 'dificil', tipo = null) {
+  const corpo = tipo ? mobStats(tipo, area).corpo || 0 : 0;
+  if (corpo >= 20) { const folga = Math.round((22 + corpo) / 0.6), z = areaPorId(area);
+    const pt = sortearPontoDoChefe(random, area, tipo, (x, y) => pesLivres(z.planet, x, y, folga, area) && pontoAlcancavelDesde(z.planet, z.chegada, { x, y }, area, 49, folga));
+    if (pt) return pt; }
+  return sortearPontoDoChefe(random, area, tipo) || pontoDeSpawnForaDaSafeZone(area, areaPorId(area).chegada);
+}
+function sortearPontoDoChefe(random, area, tipo, cabe = () => true) {
   const c = chefeRaroDe(tipo, area);
   const z = areaPorId(area);
   if (c.todaHunt) for (let i = 0; i < 300; i++) {
     const x = z.x + random() * z.w, y = z.y + random() * z.h;
-    if (em_terra(area, x, y) && pontoAlcancavelDesde(z.planet, z.chegada, { x, y }, area)) return { x, y };
+    if (em_terra(area, x, y) && cabe(x, y) && pontoAlcancavelDesde(z.planet, z.chegada, { x, y }, area)) return { x, y };
   }
-  if (c.todaHunt) return pontoDeSpawnForaDaSafeZone(area, z.chegada);
+  if (c.todaHunt) return null;
   for (let i = 0; i < 40; i++) {
     const a = random() * Math.PI * 2, d = Math.sqrt(random()) * c.r;
     const x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
-    if (em_terra(area, x, y) && pontoAlcancavelDesde(z.planet, z.chegada, { x, y }, area)) return { x, y };
+    if (em_terra(area, x, y) && cabe(x, y) && pontoAlcancavelDesde(z.planet, z.chegada, { x, y }, area)) return { x, y };
   }
   for (let d = 0; d <= c.r; d += 36) for (let i = 0; i < 24; i++) {
     const a = i * Math.PI / 12, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
-    if (em_terra(area, x, y) && pontoAlcancavelDesde(z.planet, z.chegada, { x, y }, area)) return { x, y };
+    if (em_terra(area, x, y) && cabe(x, y) && pontoAlcancavelDesde(z.planet, z.chegada, { x, y }, area)) return { x, y };
   }
-  return pontoDeSpawnForaDaSafeZone(area, z.chegada);
+  return null;
 }
 
 // Pontos de nascimento dos inimigos: uma grade dentro de cada área, ficando só os pontos
@@ -356,10 +364,14 @@ export function pontoDeSpawnForaDaSafeZone(area, ponto) {
 function espalhar(random, area, n, tipo, opcoes = {}) {
   const z = areaPorId(area), k = PLANETS[z.planet].escala, candidatos = [];
   const passo = (opcoes.passo ?? 170) * k, margem = 90 * k, fim = 60 * k, sorteio = 60 * k;
+  // Mob grande (corpo 20+: Oozarus, Broly, Tiranossauro) só nasce onde o corpo cabe e ligado à chegada por onde ele
+  // passa: num bolsão estreito ele ficava preso empurrando a borda (relato de 22/12/2026).
+  const corpo = Math.max(0, ...Array.from({ length: n }, (_, i) => mobStats(tipo(i), area).corpo || 0));
+  const folga = corpo >= 20 ? Math.round((22 + corpo) / 0.6) : 15, raio = opcoes.raio ?? (folga > 15 ? folga : 0);
   for (let y = z.y + margem; y < z.y + z.h - fim; y += passo) for (let x = z.x + margem; x < z.x + z.w - fim; x += passo) {
     const px = x + (random() - 0.5) * sorteio, py = y + (random() - 0.5) * sorteio;
-    const corpoLivre = !opcoes.raio || (pesLivres(z.planet, px, py, opcoes.raio, area) && !pontoNaZonaSegura(z.planet, area, px, py, opcoes.raio));
-    if (corpoLivre && em_terra(area, px, py) && pontoAlcancavelDesde(z.planet, z.chegada, { x: px, y: py }, area)) candidatos.push({ x: px, y: py });
+    const corpoLivre = !raio || (pesLivres(z.planet, px, py, raio, area) && !pontoNaZonaSegura(z.planet, area, px, py, raio));
+    if (corpoLivre && em_terra(area, px, py) && pontoAlcancavelDesde(z.planet, z.chegada, { x: px, y: py }, area, 49, folga)) candidatos.push({ x: px, y: py });
   }
   // Pega n pontos bem distribuídos ao longo da lista (em vez dos n primeiros, que ficariam todos no topo).
   const salto = Math.max(1, candidatos.length / n);
@@ -396,10 +408,10 @@ export function spawnPoints(random) {
     ...espalhar(random, 'vegeta-floresta', 16, i => FLORESTA[i % FLORESTA.length]),
     // Campos de Lava: 11 mobs (densidade das Planícies para o chão da Lava), mais Oozarus que Guerreiros, e o chefe raro.
     ...espalhar(random, 'vegeta-lava', 11, i => i % 3 === 2 ? 'oozaruGuerreiro' : 'oozaru'),
-    { type: 'oozaruDourado', ...pontoNoCirculo(random, 'vegeta-lava'), area: 'vegeta-lava', raro: true },
+    { type: 'oozaruDourado', ...pontoNoCirculo(random, 'vegeta-lava', 'oozaruDourado'), area: 'vegeta-lava', raro: true },
     // Grande Cratera: 10 mobs, 60% Rei Vegeta e 40% Broly (Pedro, 06/11: 6 e 4), misturados, e o chefe raro.
     ...espalhar(random, 'vegeta-cratera', 10, i => i % 5 === 1 || i % 5 === 3 ? 'broly' : 'reiVegeta'),
-    { type: 'freezaBoss', ...pontoNoCirculo(random, 'vegeta-cratera'), area: 'vegeta-cratera', raro: true },
+    { type: 'freezaBoss', ...pontoNoCirculo(random, 'vegeta-cratera', 'freezaBoss'), area: 'vegeta-cratera', raro: true },
     // Descampado do Oeste: robôs do Pilaf (Pedro, 25/11/2026), mais Mai e Shu que Pilaf; a Máquina Pilaf é o chefe raro.
     ...espalhar(random, 'terra-descampado', 20, i => ['roboMai', 'roboShu', 'roboMai', 'roboShu', 'roboPilaf'][i % 5]),
     { type: 'maquinaPilaf', ...pontoNoCirculo(random, 'terra-descampado'), area: 'terra-descampado', raro: true },
