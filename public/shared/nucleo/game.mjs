@@ -78,6 +78,15 @@ import { taxasRegeneracao } from '../sistemas/regeneracao.mjs';
 export const SOCA_E_ATIRA = new Set(TIPOS_SOCA_E_ATIRA);
 // Chefes (subchefes e chefes raros) têm golpes maiores e mais lentos.
 export const CHEFES = TIPOS_CHEFE;
+// Auto Hunt: mob comum só vira alvo se o caminho por terra até ele for de no máximo 1,5× o raio de caça (22/12/2026,
+// PROVISÓRIO). Mais longe que isso, ele está "perto" só em linha reta (atrás de vulcão, lava ou abismo).
+export const DESVIO_MAXIMO_CACA = 1.5;
+// Comprimento do caminho de `de` passando pelos pontos da rota (caminhoPorTerra devolve os pontos sem a origem).
+const comprimentoDoCaminho = (de, pontos) => {
+  let total = 0, a = de;
+  for (const q of pontos) { total += Math.hypot(q.x - a.x, q.y - a.y); a = q; }
+  return total;
+};
 // Todo chefe que fica 10 s sem tomar dano recupera 10% da vida máxima por segundo; qualquer dano interrompe e o contador
 // recomeça (pedido de 18/12/2026, PROVISÓRIO). Fecha as brechas de morrer e voltar, ou de bater e fugir para a zona
 // segura, acumulando dano. Só conta depois do primeiro dano.
@@ -603,12 +612,20 @@ export class Game {
     return best;
   }
   // Chefes alcançáveis vêm antes dos comuns. Entre chefes, reage primeiro a quem mira o jogador ou seus clones.
+  // Alvo indeciso (relato de 22/12/2026, Campos de Lava): um Oozaru a 700 em linha reta (o raio) e a ~2.000 pelo
+  // caminho, contornando o vulcão, era pego, o contorno afastava o jogador além do raio, o alvo caía, a patrulha
+  // trazia de volta e ele era pego de novo, sem fim. Agora: (1) o alvo atual não cai pelo raio em linha reta (só pelo
+  // caminho); (2) mob comum só conta se o caminho por terra couber em DESVIO_MAXIMO_CACA × o raio.
   alvoMaisProximo(p, raio = CONFIG.autoHuntRaio) {
     const vivos = [...this.mobs.values()].filter(m => m.hp > 0 && !naZonaSegura(m) && this.mesmoLugar(p, m)
-      && this.podeEnfrentarMob(p, m) && distance(p, m) < raio && (p.ignorar?.[m.id] || 0) <= this.time);
-    const alcançavel = m => distance(p, m) < 49 || caminhoPorTerra(p.planet, p, m, p.area, 40, true);
-    const atual = this.mobs.get(p.targetId);
+      && this.podeEnfrentarMob(p, m) && (distance(p, m) < raio || m.id === p.targetId) && (p.ignorar?.[m.id] || 0) <= this.time);
     const ehChefe = m => m.raro || CHEFES.has(m.type);
+    const alcançavel = m => {
+      if (distance(p, m) < 49) return true;
+      const pontos = caminhoPorTerra(p.planet, p, m, p.area, 40, true);
+      return Boolean(pontos) && (ehChefe(m) || comprimentoDoCaminho(p, pontos) <= raio * DESVIO_MAXIMO_CACA);
+    };
+    const atual = this.mobs.get(p.targetId);
     const miraJogador = id => id === p.id || this.combateBoo.clones.get(id)?.ownerId === p.id;
     const ameaca = m => Number(miraJogador(m.alvoId) || miraJogador(m.telegraph?.alvoId));
     const chefes = vivos.filter(ehChefe).sort((a, b) =>
@@ -2152,7 +2169,10 @@ export class Game {
         if (naPose) { if (p.caca) p.caca.desde = this.time; }
         else if (distance(p, target) > 49) {
           const alcancavel = this.steer(p, target, dt, velocidade, 40);
-          const d = distance(p, target);
+          // Progresso pelo que falta da rota: contornando um obstáculo a linha reta até o alvo cresce mesmo andando
+          // certo (22/12/2026). Sem rota (mapa sem máscara), vale a linha reta.
+          const rota = p.rota?.encontrada && p.rota.pontos.length ? p.rota.pontos : null;
+          const d = rota ? comprimentoDoCaminho(p, rota) : distance(p, target);
           if (!alcancavel) { (p.ignorar ||= {})[target.id] = this.time + 10; p.targetId = null; p.caca = null; p.rota = null; }
           else if (d < p.caca.melhor - 8) { p.caca.melhor = d; p.caca.desde = this.time; }
           else if (this.time - p.caca.desde > 3) { (p.ignorar ||= {})[target.id] = this.time + 10; p.targetId = null; p.caca = null; p.rota = null; }
