@@ -1,5 +1,38 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Lua de Sangue nos Campos de Lava — 23/12/2026
+
+Ramo `feature/lua-de-sangue`. Evento dos Campos de Lava (`vegeta-lava`). Regras em `public/shared/sistemas/lua-de-sangue.mjs`
+e `lua-cheia.mjs`; visual em `public/render/mapa/lua-de-sangue.mjs`.
+
+- **Mapa (DECIDIDO):** fora da Lua, a lava dorme. A arte é `assets/vegeta/lava-adormecida.webp`: a textura da própria lava
+  escurecida em crosta, sobreposta ao retângulo da lava. Os três vulcões usam `-apagado.webp`. Para voltar ao mapa
+  original, basta apagar a sobreposição em `client/game.mjs` (`camposDeLavaAdormecidos`). Na Lua, a lava acende, a tela
+  fica vermelha (tinta e vinheta) e brasas sobem e cinzas caem. Não há lua no céu. A densidade das partículas é
+  provisória.
+- **Mobs:** Oozaru, Oozaru Guerreiro e o Oozaru Dourado BOSS, só na cópia da hunt de quem está com a Lua. Eles recebem
+  2× de vida e de ataque, 1,5× de XP e um contorno vermelho. O mob influenciado da Fenda multiplica por cima. A marca é
+  `m.luaDeSangue`, refeita a cada tick (`aplicarLuaDeSangue`, que guarda os valores sem a Lua em `m.semLua`).
+- **Evento semanal (DECIDIDO):** a cada fase da lua (7 d 9 h), dura 2 h, para todos. A âncora é **PROVISÓRIA**
+  (25/12/2026, 21h de Brasília). Avisa 15 min antes, no início e no fim. Comandos de dev: `/lua` (só você) e
+  `/lua todos`. A "Lua de Sangue Cheia" a cada 29 dias fica para depois.
+- **Drops (DECIDIDO 23/12/2026):** as peças do Goku caem só de Oozaru sob a Lua, inclusive do boss. O ritmo é o do
+  Oozaru Dourado (Raro, 1,5% por hora de caça, ~67 h): Botas 0,008%, Armadura do Goku 0,006%, Calça 0,004% por abate,
+  com os bônus de loot. A ~250 abates/h sob a Lua (estimativa), isso dá em média ~50 h, ~67 h e ~100 h por peça, e
+  ~137 h para o conjunto (~68 Luas). O Gi de Goku com Kanji não entra.
+- **Armadura do Goku fora da task (DECIDIDO 23/12/2026):** saiu da recompensa da task dos Oozarus. A task segue com
+  70.150 Z e 123.900 de XP. A armadura vem do Oozaru Dourado BOSS (drop de sempre) e da Lua.
+- **Item Lua Cheia:** forjado no Dr. Brief, aba Selos. Custa 100 cristais azuis, 100 esmeralda, 100 vermelhos e
+  **20.000 Z** (zeni provisório, mantido em 23/12/2026). É usado pela mochila só na zona segura dos Campos de Lava. Liga a
+  Lua por 2 h só para quem usou, ou soma +2 h à Lua ativa, e é gasto. Fica salvo em `p.luaDeSangueAte`. O ícone
+  `inventario/novos/lua-cheia.png` é **provisório**; a arte do Pedro vem do ChatGPT.
+- **Timer:** "LUA DE SANGUE h:mm:ss" ao lado da logo. Só aparece com a Lua ativa para o jogador.
+- **Contas (nível 480, ~458 abates/h fora da Lua):** 100 azuis em ~55 min, 100 vermelhos em ~5 h, 100 esmeralda em
+  ~1 h nos Androides. Uma Lua Cheia custa ~6 h de caça. A XP por hora sob a Lua deve cair para ~75% (dobro de vida,
+  1,5× de XP).
+- **Pendente:** rebalancear os atributos das peças (24/12/2026); âncora definitiva; ícone definitivo.
+- Testes em `tests/lua-de-sangue.test.mjs`; `armadura-goku` ajustado (sem task); contagens do catálogo em `novos-itens`.
+
 ## Saga do Cell repetível e loot do Cell 10 pontos menor — 20/12/2026
 
 Pedido de 20/12/2026: a Saga do Cell só podia ser feita uma vez. Agora repete "como a dos Androides", mas pedindo outro
@@ -743,6 +776,8 @@ Treino separado da caça, prestígio/rebirth, missões, conquistas, crafting, eq
 
 #### Armadura do Goku no lugar da Couraça Vulcânica — 01/12/2026
 
+- **ATUALIZADO 23/12/2026:** a armadura saiu da task dos Oozarus; agora vem do Oozaru Dourado BOSS e da Lua de Sangue
+  (ver a seção da Lua de Sangue no topo).
 - Ramo `feature/armadura-do-goku`, a partir da main #155.
 - **DECIDIDO (Pedro):** a Couraça Vulcânica deixa de existir. A recompensa da task dos Oozarus (Campos de Lava, 1000
   Oozarus) passa a ser a **Armadura do Goku**: é o antigo "Gi de Goku" (id `gi-goku` e arte mantidos), renomeado e com

@@ -30,6 +30,7 @@ import {PADRAO_PREFERENCIAS} from '../shared/sistemas/preferencias.mjs';
 import { OBSTACLES, MERCADORES, PLANETS, HOUSES, RAIO_PORTAL, DECORACAO, DECORACAO_ESCALA, SALA_TREINO, areaPorId, idSalaTreino, lugar, portaisNoLugar } from '../shared/index.mjs';
 import { desenharPisoTreino, desenharBonecoTreino } from '../render/mapa/sala-treino.mjs';
 import { desenharFenda, marcaInvasor } from '../render/mapa/fenda-dimensional.mjs';
+import { auraLuaDeSangue, desenharClimaLuaDeSangue } from '../render/mapa/lua-de-sangue.mjs';
 import { FENDA } from '../shared/sistemas/fenda-dimensional-config.mjs';
 import { deslocar } from '../shared/mundo/passagem.mjs';
 import { frenteDaCasa, zonaSeguraDaHunt } from '../shared/nucleo/config.mjs';
@@ -65,7 +66,8 @@ import { carregarProjetilMob, desenharProjetilMob, desvioTiroMob } from '../rend
 import { carregarGenki, desenharGenki } from '../render/vfx/genki.mjs';
 import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
 import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
-import { art, soloDe, objetoVegeta, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
+import { LUA_DE_SANGUE } from '../shared/sistemas/lua-de-sangue.mjs';
+import { art, soloDe, objetoVegeta, lavaAdormecidaCamposLava, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
 import { $, notify, mensagemChat, mensagemChatPrivada, limparChatPrivado, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, abrirRestauracao, COR_DESTINO, encaixarAutoHunt, miraTrocaAtiva, resolverMiraTroca } from './hud.mjs';
 import { instalarStatusPopout } from './stats-popout.mjs';
 import { FUMACA_MORTE, carregarFumacaMorte, fumacaMortePronta, desenharFumacaMorte } from '../render/vfx/fumaca-morte.mjs';
@@ -699,6 +701,7 @@ function drawMob(m, pos, time, fantasma = false, corpoCongelado = false) {
   }
   const boss = grande(m), size = boss ? 76 : 40, h = boss ? 100 : 53;
   if (!fantasma && !corpoCongelado) shadow(pos.x, pos.y, boss ? 35 : 17);
+  if (m.luaDeSangue && !corpoCongelado && !fantasma) auraLuaDeSangue(ctx, pos.x, pos.y, time, m.raioContato || 40);
   if (m.fenda && !corpoCongelado) marcaInvasor(ctx, pos.x, pos.y, time, boss || m.fenda === 'guardiao', m.fenda !== true, m.fenda === 'guardiao' ? FENDA.guardiao.raio : 0);
   const hit = floating.some(e => e.targetId === m.id && e.type === 'damage' && time - e.at >= 0 && time - e.at < 0.12);
   const phase = ((Number(m.id.replace(/\D/g, '')) || 0) % 16) / 16;
@@ -712,6 +715,8 @@ function drawMob(m, pos, time, fantasma = false, corpoCongelado = false) {
   else if (m.fenda === 'influenciado') ctx.filter = 'drop-shadow(0 0 3px #e3a6ff) drop-shadow(0 0 8px #9b30ff)';
   // Guardião da Fenda (etapa 3): maior, com contorno dourado e roxo.
   else if (m.fenda === 'guardiao') ctx.filter = 'drop-shadow(0 0 3px #ffd36b) drop-shadow(0 0 10px #9b30ff)';
+  // Lua de Sangue (etapa 2): contorno vermelho brilhante no corpo; com a Fenda, soma ao contorno roxo (as duas auras).
+  if (m.luaDeSangue && !fantasma && !corpoCongelado && !hit) ctx.filter = (m.fenda ? ctx.filter + ' ' : '') + 'drop-shadow(0 0 3px #ff7a5a) drop-shadow(0 0 10px #e00000)';
   const escalaCorpo = m.fenda === 'guardiao' ? FENDA.guardiao.escala : 1;
   if (escalaCorpo !== 1) {
     ctx.translate(pos.x, pos.y); ctx.scale(escalaCorpo, escalaCorpo); ctx.translate(-pos.x, -pos.y);
@@ -974,6 +979,9 @@ function drawMinimap(world = PLANETS.namek, area = null) {
     const kx = solo.naturalWidth / r.w, ky = solo.naturalHeight / r.h;
     mctx.imageSmoothingEnabled = true;
     mctx.drawImage(solo, (ox - r.x) * kx, (oy - r.y) * ky, vw * kx, vh * ky, 0, 0, mapW, mapH);
+    const adormecida = lavaAdormecidaDosCampos(world);
+    if (adormecida?.complete && adormecida.naturalWidth) { const a = adormecida.rect;
+      mctx.drawImage(adormecida, (a.x - ox) * sx, (a.y - oy) * sy, a.w * sx, a.h * sy); }
   }
   const hoveraveis = [];
   for (const o of portaisAqui()) { const x = X(o.x), y = Y(o.y); drawMiniPortal(x, y); hoveraveis.push({ x, y, raio: 9, texto: destinosDoPortal(o) }); }
@@ -1067,9 +1075,31 @@ function profundidade(pos, casas, escala = 1, vulcoes = []) {
   for (const c of casas) if (pos.y < c.y) { const f = frenteDaCasa(c, pos.x); if (f !== null && pos.y >= f) y = Math.max(y, c.y + 0.01); }
   return y;
 }
+// Lua de Sangue (etapa 1, 22/12/2026): fora dela a lava dos Campos de Lava fica adormecida (crosta escura) e os vulcões
+// apagados. A lava adormecida é uma camada por cima do solo (recorte de 3322×2575 px a partir de 4870,1925 no solo de 8192),
+// carregada só quando se está na hunt.
+const LAVA_ADORMECIDA = { x: 4870, y: 1925, w: 3322, h: 2575 };
+// Contador da Lua de Sangue ao lado do logo (22/12/2026): aparece em qualquer lugar enquanto a Lua vale para o jogador
+// (item Lua Cheia ou a de todos) e some quando ela acaba. Só mexe no texto quando o segundo muda.
+const timerLua = document.getElementById('luaDeSangueTimer'), textoTimerLua = timerLua?.querySelector('strong');
+let segundoTimerLua = -1;
+function atualizarTimerLua(restanteMs) {
+  if (!timerLua) return;
+  const s = Math.max(0, Math.ceil(restanteMs / 1000));
+  if (s === segundoTimerLua) return; segundoTimerLua = s;
+  timerLua.hidden = s <= 0; if (s <= 0) return;
+  textoTimerLua.textContent = Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+const camposDeLavaAdormecidos = () => snapshot?.planet === 'vegeta' && snapshot.area === LUA_DE_SANGUE.area && !(snapshot.self?.luaDeSangue > 0);
+function lavaAdormecidaDosCampos(world) {
+  if (world.id !== 'vegeta' || !camposDeLavaAdormecidos()) return null;
+  const img = lavaAdormecidaCamposLava(), k = world.escala / VEGETA_OBJETOS_ESCALA, a = LAVA_ADORMECIDA;
+  if (!img.rect) img.rect = { x: a.x * k, y: a.y * k, w: a.w * k, h: a.h * k };
+  return img;
+}
 // Recorte do solo do Vegeta desenhado de novo no mesmo lugar (px do solo de 8192 → mundo).
 function drawObjetoVegeta(o, escala, alpha = 1) {
-  const img = objetoVegeta(o.id); if (!img.complete || !img.naturalWidth) return;
+  const img = objetoVegeta(o.tipo === 'vulcao' && camposDeLavaAdormecidos() ? o.id + '-apagado' : o.id); if (!img.complete || !img.naturalWidth) return;
   const k = escala / VEGETA_OBJETOS_ESCALA, [x, y, w, h] = o.img;
   if (alpha < 1) ctx.globalAlpha = alpha;
   ctx.drawImage(img, x * k, y * k, w * k, h * k);
@@ -1144,6 +1174,7 @@ function frame(now) {
   if (comSolo) {
     if (drawGroundImage(ctx, soloAtual, world, camera, width, height)) {
       solosJaDesenhados.add(soloAtual);
+      const adormecida = lavaAdormecidaDosCampos(world); if (adormecida) drawGroundImage(ctx, adormecida, world, camera, width, height);
       for (const c of casas) drawHouseGround(ctx, c);
       for (const m of mercadores) drawMarket(ctx, m);
     }
@@ -1529,6 +1560,9 @@ function frame(now) {
   desenharContato(ctx, contato);
   const guia = tutorial?.alvoMapa();
   ctx.restore();
+  // Lua de Sangue: tom vermelho, bordas escuras, brasas e cinzas só nos Campos de Lava com o evento ativo.
+  atualizarTimerLua(snapshot.self?.luaDeSangue > 0 ? snapshot.self.luaDeSangue - (now - receivedAt) : 0);
+  desenharClimaLuaDeSangue(ctx, { ativa: snapshot.planet === 'vegeta' && snapshot.area === LUA_DE_SANGUE.area && snapshot.self?.luaDeSangue > 0, largura: width, altura: height, camera, dt, tempo: now / 1000 });
   for (const [id, fala] of falasLocais) {
     const jogador = snapshot.players.find(p => p.id === id && !p.invisivel && !p.observador);
     const idade = time - fala.at;

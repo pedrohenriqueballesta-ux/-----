@@ -1,5 +1,6 @@
 import { atingiuMarcoCacador, atingiuMarcoChefeRaro, cruzouMarcoNivel } from './server/eventos/condecoracoes.mjs';
 import { perfilPublicoServidor } from './server/perfil-publico.mjs';
+import { LUA_DE_SANGUE, alternarLuaDeSangueTeste } from './public/shared/sistemas/lua-de-sangue.mjs';
 import { COMANDOS_OBSERVACAO, comandoObservacao, observacaoPublica, operarObservacao } from './server/observacao-criadores.mjs';
 import { Eventos } from './server/eventos/gerenciador.mjs';
 import { EVENTO_TESTE, pessoaDosEventos, processarEventos } from './server/eventos/integracao.mjs';
@@ -11,6 +12,7 @@ import { acaoPrey, catalogoPrey } from './public/shared/sistemas/prey.mjs';
 import { fundirItens } from './public/shared/sistemas/forja.mjs';
 import { selarJarra } from './public/shared/sistemas/jarra-selada.mjs';
 import { forjarPassagem } from './public/shared/sistemas/passagem-infernal.mjs';
+import { forjarLuaCheia } from './public/shared/sistemas/lua-cheia.mjs';
 import { restaurarItem } from './public/shared/sistemas/restauracao.mjs';
 import {EconomiaPremium} from './server/premium.mjs';
 import {Autenticacao,FalhaAuth,AUTH_CONFIG,digest} from './server/auth.mjs';
@@ -62,6 +64,7 @@ export async function createGameServer({
   administradoresEventos = (process.env.DBI_EVENT_ADMIN_IDS ?? '').split(',').map(v => v.trim()).filter(Boolean),
   noticiasMain = new NovidadesMain({cacheFile:dataDir?resolve(dataDir,'novidades-main-cache.json'):null}),
   toleranciaReconexaoMs = TOLERANCIA_RECONEXAO_MS,
+  luaDeSangueAutomatica = true,   // Lua de Sangue de todos a cada 7 dias e 9 horas (shared/sistemas/lua-de-sangue.mjs)
 } = {}) {
   const staging = ambiente === 'staging';
   const cookieSessao = staging ? 'dbi_staging_session=' : 'dbi_session=';
@@ -89,7 +92,7 @@ export async function createGameServer({
   const adminEventos = conta => conta && conta.usuario !== 'dev' && administradoresEventos.includes(conta.id);
   let eventos;
   const pendentesAbates=new Map();
-  const game = new Game({
+  const game = new Game({ luaDeSangueAutomatica,
     chefeJa: (devLocal || staging) && process.env.DBI_CHEFE_JA === '1',
     randomCombat: Math.random, beneficiosDeTeste: devLocal || staging,
     telemetria: (tipo, dados) => telemetria.registrar(tipo, dados),
@@ -396,6 +399,12 @@ export async function createGameServer({
             return json(res, 200, resultado);
           }
           // Passagem Infernal (20/12/2026): no Dr. Brief, Fragmentos do Inferno + zeni viram a Passagem Infernal.
+          // Lua Cheia (Lua de Sangue, etapa 5): no Dr. Brief, 100 de cada cristal + zeni viram a Lua Cheia.
+          if (data.aba === 'luaCheia') {
+            const resultado = forjarLuaCheia(p, data);
+            if (resultado.ok) await save();
+            return json(res, 200, resultado);
+          }
           if (data.aba === 'passagem') {
             const resultado = forjarPassagem(p, data);
             if (resultado.ok) await save();
@@ -458,6 +467,18 @@ export async function createGameServer({
         if (comando) return json(res, 200, executarObservacao(acesso, comando));
         if (p.observacaoCriador)
           return json(res, 200, {ok:false, reason:'Encerre a observação para jogar.'});
+        // Teste da Lua de Sangue: /lua liga a sua por 2 h ou desliga; /lua todos faz o mesmo com a de todos (com os avisos).
+        // Só no dev local.
+        if (devLocal && data.type === 'chat' && typeof data.texto === 'string' && /^\/lua\s+todos\s*$/i.test(data.texto.trim())) {
+          const agora = game.agora(); game.luaGlobalForcadaAte = game.luaGlobalForcadaAte > agora ? 0 : agora + LUA_DE_SANGUE.duracaoMs;
+          game.notify(p, game.luaGlobalForcadaAte ? 'Lua de Sangue de todos ligada por 2 horas (teste).' : 'Lua de Sangue de todos desligada (teste).');
+          return json(res, 200, { ok: true });
+        }
+        if (devLocal && data.type === 'chat' && typeof data.texto === 'string' && /^\/lua\s*$/i.test(data.texto.trim())) {
+          const ativa = alternarLuaDeSangueTeste(p, game.agora());
+          game.notify(p, ativa ? 'Lua de Sangue ativada por 2 horas (teste).' : 'Lua de Sangue desligada (teste).');
+          return json(res, 200, { ok: true });
+        }
         const acaoDev = typeof data.type === 'string' && data.type.startsWith('godmode');
         if (acaoDev && !ferramentasDev(acesso.conta.id)) throw new FalhaAuth('permissaoNegada', 403);
         if (data.type === 'chat' && chatSilenciado.has(acesso.conta.id))
@@ -487,7 +508,7 @@ export async function createGameServer({
         const resultado=game.action(p.id,data,data.type?.startsWith?.('mercado') ? economiaPremium.carteira(acesso.conta) : undefined);
         if(resultado.ok && p.godmode && ['godmode','godmodeConfig'].includes(data.type)) eventos.invalidarParticipacao(p.personagemId);
         if(resultado.ok&&data.type==='preferencias')acesso.conta.audio={musicaAtiva:p.preferencias.musicaAtiva,volumeMusica:p.preferencias.volumeMusica};
-        if(resultado.ok && (resultado.itemPremium || ['buy','buyAll','sell','venderItem','mercadoAnunciar','mercadoComprar','mercadoCancelar','mercadoReceber','montaria','preferencias','configurarBarra','restaurarBarraPadrao','configurarComboAutoHunt','aceitarTask','aceitarMissao','resgatarMissao','acompanharMissao','correio','lerNovidades','godmode','godmodeConfig','godmodeGrantItem','autoloot','proficiencia','trocaAceitar','abrirJarra','usarPassagem'].includes(data.type)))await save();
+        if(resultado.ok && (resultado.itemPremium || ['buy','buyAll','sell','venderItem','mercadoAnunciar','mercadoComprar','mercadoCancelar','mercadoReceber','montaria','preferencias','configurarBarra','restaurarBarraPadrao','configurarComboAutoHunt','aceitarTask','aceitarMissao','resgatarMissao','acompanharMissao','correio','lerNovidades','godmode','godmodeConfig','godmodeGrantItem','autoloot','proficiencia','trocaAceitar','abrirJarra','usarPassagem','usarLuaCheia'].includes(data.type)))await save();
         if(resultado.ok){
           const base={conta:acesso.conta.id,personagem:p.personagemId,nivel:p.level};
           if(acaoDev)registrarAcaoDev(acesso.conta,p,data);

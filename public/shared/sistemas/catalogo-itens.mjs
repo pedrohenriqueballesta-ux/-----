@@ -3,6 +3,7 @@ import { FORJA, idComTier, tierMaximo, textoEfeitoTier } from './forja-config.mj
 import { CONSUMIVEIS_LOOT, PRECOS_POCOES } from '../tecnicas/consumiveis-loot.mjs';
 import { JARRA_SELADA } from './jarra-selada-config.mjs';
 import { PASSAGEM_INFERNAL } from './passagem-infernal-config.mjs';
+import { LUA_DE_SANGUE } from './lua-de-sangue.mjs';
 import { ITENS_PREMIUM } from './itens-premium.mjs';
 
 // Chances-base independentes por abate. O catálogo aplica os multiplicadores globais antes de expor as chances ao jogo.
@@ -27,6 +28,9 @@ const recursos = [
   // Vender Tudo) e negociáveis, como os da Jarra Selada. Peso e preço PROVISÓRIOS.
   [PASSAGEM_INFERNAL.fragmento,"Fragmento do Inferno",0.01,600,"epico","!passagem-infernal"],
   [PASSAGEM_INFERNAL.passagem,"Passagem Infernal",0.05,5000,"epico","!passagem-infernal"],
+  // Lua Cheia (Lua de Sangue, 22/12/2026): o Dr. Brief forja com 100 de cada cristal + zeni; usada na zona segura dos
+  // Campos de Lava, liga a Lua de Sangue de quem usou (+2 h se já ativa). Épica e negociável. Peso e preço PROVISÓRIOS.
+  [LUA_DE_SANGUE.item,"Lua Cheia",0.1,20000,"epico","!lua-de-sangue"],
   ["antenas-namek","Antenas Namekuseijins",0.05,13,"comum",{"guerreiro":0.33,"veterano":0.34,"nail":0.42,"piccoloDaimaoh":0.38}],
   ["asas-namek","Asas de Inseto de Namek",0.03,6,"comum",{"inseto":0.36}],
   ["carne-oozaru","Carne de Oozaru",0.44,30,"epico",{"oozaru":0.48,"oozaruGuerreiro":0.6,"oozaruDourado":0.9}],
