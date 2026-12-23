@@ -711,12 +711,15 @@ function drawMob(m, pos, time, fantasma = false, corpoCongelado = false) {
   ctx.save();
   if (fantasma) { ctx.globalAlpha = .5 + .12 * Math.sin(time * 3); ctx.filter = 'grayscale(1) sepia(1) hue-rotate(225deg) saturate(3.5) brightness(1.15)'; }
   else if (hit && !corpoCongelado) ctx.filter = 'brightness(1.7) saturate(.6)';
+  // Contornos brilhantes no corpo (Fenda e Lua de Sangue) usam a sombra do canvas, não `filter: drop-shadow`: o filtro
+  // custava ~70× mais por mob e, com a hunt cheia, levava a placa de vídeo a 97% num PC de sócio (23/12/2026).
+  // A sombra tem uma cor só (o drop-shadow tinha fio claro + brilho). Cores e desfoques PROVISÓRIOS.
   // Influenciado da Fenda (etapa 2): contorno roxo brilhante no próprio corpo, visível mesmo com o bando amontoado.
-  else if (m.fenda === 'influenciado') ctx.filter = 'drop-shadow(0 0 3px #e3a6ff) drop-shadow(0 0 8px #9b30ff)';
-  // Guardião da Fenda (etapa 3): maior, com contorno dourado e roxo.
-  else if (m.fenda === 'guardiao') ctx.filter = 'drop-shadow(0 0 3px #ffd36b) drop-shadow(0 0 10px #9b30ff)';
-  // Lua de Sangue (etapa 2): contorno vermelho brilhante no corpo; com a Fenda, soma ao contorno roxo (as duas auras).
-  if (m.luaDeSangue && !fantasma && !corpoCongelado && !hit) ctx.filter = (m.fenda ? ctx.filter + ' ' : '') + 'drop-shadow(0 0 3px #ff7a5a) drop-shadow(0 0 10px #e00000)';
+  else if (m.fenda === 'influenciado') { ctx.shadowColor = '#a540ff'; ctx.shadowBlur = 10; }
+  // Guardião da Fenda (etapa 3): maior, com contorno roxo (antes dourado + roxo).
+  else if (m.fenda === 'guardiao') { ctx.shadowColor = '#9b30ff'; ctx.shadowBlur = 14; }
+  // Lua de Sangue (etapa 2): contorno vermelho brilhante no corpo; com a Fenda, o vermelho vence (a marca roxa no chão fica).
+  if (m.luaDeSangue && !fantasma && !corpoCongelado && !hit) { ctx.shadowColor = '#ff1a00'; ctx.shadowBlur = 12; }
   const escalaCorpo = m.fenda === 'guardiao' ? FENDA.guardiao.escala : 1;
   if (escalaCorpo !== 1) {
     ctx.translate(pos.x, pos.y); ctx.scale(escalaCorpo, escalaCorpo); ctx.translate(-pos.x, -pos.y);
@@ -725,7 +728,7 @@ function drawMob(m, pos, time, fantasma = false, corpoCongelado = false) {
   const corpoACorpo = ['melee', 'passaro', 'guerreiro'].includes(m.type), voa = m.type in VOADORES;
   const desenharMarca = !fantasma && !corpoCongelado && snapshot.self?.alvoAtacadoId === m.id ? pes => {
     ctx.save();
-    ctx.filter = 'none';
+    ctx.filter = 'none'; ctx.shadowBlur = 0;
     desenharIndicadorAggro(ctx, pes, LARGURA_INDICADOR_AGGRO / escalaCorpo, snapshot.self.preferencias?.reduzirAnimacoes ? 0 : time);
     ctx.restore();
   } : null;

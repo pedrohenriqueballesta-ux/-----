@@ -26,6 +26,10 @@ e `lua-cheia.mjs`; visual em `public/render/mapa/lua-de-sangue.mjs`.
   **20.000 Z** (zeni provisório, mantido em 23/12/2026). É usado pela mochila só na zona segura dos Campos de Lava. Liga a
   Lua por 2 h só para quem usou, ou soma +2 h à Lua ativa, e é gasto. Fica salvo em `p.luaDeSangueAte`. O ícone
   `inventario/novos/lua-cheia.png` é **provisório**; a arte do Pedro vem do ChatGPT.
+- **Desempenho do contorno (23/12/2026):** o contorno dos mobs (Lua vermelho, Fenda roxo) usa `ctx.shadowColor`/
+  `shadowBlur`, nunca `ctx.filter = 'drop-shadow(...)'`. Com 10 Oozarus da Lua, o filtro levava a GPU 3D de ~14% para
+  ~91% (RTX 2060 SUPER, 28 fps); com a sombra fica em ~15% (98 fps). A sombra tem uma cor só: o Guardião perdeu o
+  dourado e o Oozaru da Lua que também é da Fenda fica vermelho. Cores e desfoques são provisórios.
 - **Timer:** "LUA DE SANGUE h:mm:ss" ao lado da logo. Só aparece com a Lua ativa para o jogador.
 - **Contas (nível 480, ~458 abates/h fora da Lua):** 100 azuis em ~55 min, 100 vermelhos em ~5 h, 100 esmeralda em
   ~1 h nos Androides. Uma Lua Cheia custa ~6 h de caça. A XP por hora sob a Lua deve cair para ~75% (dobro de vida,
