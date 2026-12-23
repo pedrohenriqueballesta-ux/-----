@@ -6,9 +6,10 @@ import { createPlayer, migrarSave, SAVE_SCHEMA } from '../public/shared/nucleo/c
 import { Mercado } from '../public/shared/sistemas/mercado.mjs';
 
 // Pedro, 01/12/2026: a Couraça Vulcânica deixou de existir. A recompensa da task dos Oozarus (Campos de Lava) é a
-// Armadura do Goku (antigo Gi de Goku), com os atributos da Couraça, exclusiva da task e do Oozaru Dourado BOSS (2%).
+// Armadura do Goku (antigo Gi de Goku), com os atributos da Couraça. Em 23/12/2026 saiu da task dos Oozarus: vem do
+// Oozaru Dourado BOSS (2%) e dos Oozarus sob a Lua de Sangue.
 
-test('Armadura do Goku tem os atributos da Couraça e só duas fontes: task dos Oozarus e Oozaru Dourado BOSS', () => {
+test('Armadura do Goku tem os atributos da Couraça e não é mais recompensa de task', () => {
   const a = NOVOS_ITENS['gi-goku'];
   assert.equal(a.nome, 'Armadura do Goku');
   assert.deepEqual([a.slot, a.nivel, a.defesa, a.kiPorSegundo, a.raridade, a.peso], ['peito', 470, 42, 5.2, 'epico', 6.8]);
@@ -17,7 +18,7 @@ test('Armadura do Goku tem os atributos da Couraça e só duas fontes: task dos 
   assert.equal(a.origem.futura, undefined);
   assert.ok(dropsEspecificos('oozaruDourado').some(d => d.item === 'gi-goku' && d.chance === .02));
   const fontes = tasksHunt().filter(t => t.recompensa.itens['gi-goku']);
-  assert.deepEqual(fontes.map(t => [t.area, t.tipo]), [['vegeta-lava', 'oozaru']]);
+  assert.deepEqual(fontes, []);
   // Nenhum outro mob derruba a armadura.
   for (const item of Object.values(NOVOS_ITENS)) if (item.id !== 'gi-goku') assert.notEqual(item.id, 'couraca-vulcanica');
   assert.equal(NOVOS_ITENS['couraca-vulcanica'], undefined);

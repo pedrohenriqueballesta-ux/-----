@@ -217,6 +217,8 @@ export const art = {
 
 // Objetos recortados do solo do Vegeta (árvores e cristais), carregados só quando aparecem na tela.
 export const objetoVegeta = id => loadImage('/assets/vegeta/objetos/' + id + '.webp');
+// Água dos Campos de Lava fora da Lua de Sangue (camada por cima do solo), carregada só quando aparece.
+export const lavaAdormecidaCamposLava = () => loadImage('/assets/vegeta/lava-adormecida.webp');
 
 // Chão de um planeta (ficha em PLANETS): o de Namekusei carrega com o jogo; o dos outros planetas só quando
 // alguém precisa dele (ao chegar lá, ou no menu Mapa), para não baixar ~16 MB a mais na entrada.

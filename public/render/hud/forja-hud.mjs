@@ -5,6 +5,8 @@ import { FORJA } from '../../shared/sistemas/forja-config.mjs';
 import { infoFusao, chanceFusao, chancePerda } from '../../shared/sistemas/forja.mjs';
 import { JARRA_SELADA } from '../../shared/sistemas/jarra-selada-config.mjs';
 import { PASSAGEM_INFERNAL } from '../../shared/sistemas/passagem-infernal-config.mjs';
+import { LUA_DE_SANGUE } from '../../shared/sistemas/lua-de-sangue.mjs';
+import { faltasLuaCheia } from '../../shared/sistemas/lua-cheia.mjs';
 
 const criar = (tag, texto, classe) => { const e = document.createElement(tag); if (texto != null) e.textContent = texto; if (classe) e.className = classe; return e; };
 const numero = n => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
@@ -34,6 +36,9 @@ export function instalarForja({ janela, obterEstado, acao }) {
   const selar = criar('button', null, 'primary'); selar.type = 'button';
   const forjar = criar('button', null, 'primary'); forjar.type = 'button';
   const secaoPassagem = criar('section', null, 'forja-secao-selo');
+  // Lua Cheia (Lua de Sangue, 22/12/2026): 100 de cada cristal + zeni viram o item que liga a Lua nos Campos de Lava.
+  const secaoLua = criar('section', null, 'forja-secao-selo'), forjarLua = criar('button', null, 'primary'); forjarLua.type = 'button';
+  let forjandoLua = false;
 
   function desenharSelos(s) {
     const fragmentos = s?.inventory?.[JARRA_SELADA.fragmento] ?? 0, jarras = s?.inventory?.[JARRA_SELADA.jarra] ?? 0, zeni = s?.zeni ?? 0;
@@ -70,8 +75,36 @@ export function instalarForja({ janela, obterEstado, acao }) {
       criar('p', 'O Dr. Brief forja ' + P.fragmentosPorPassagem + ' Fragmentos do Inferno numa Passagem Infernal. Use a passagem numa zona segura '
         + '(pelo menu da mochila) para entrar na Sala Infernal: só você enfrenta o Super C17 e tem ' + Math.round(P.duracao / 60)
         + ' minutos para vencer. Fugir, morrer ou deixar o tempo acabar faz a passagem se perder.', 'forja-nota'),
-      linhas, ...(motivo ? [criar('p', motivo, 'forja-aviso')] : []), forjar);
+      linhas, ...(motivo ? [criar('p', motivo, 'forja-aviso')] : []), forjar, secaoLua);
+    desenharLuaCheia(s);
   }
+  function desenharLuaCheia(s) {
+    const L = LUA_DE_SANGUE, zeni = s?.zeni ?? 0, faltas = faltasLuaCheia(s);
+    const seta = criar('div', null, 'forja-seta');
+    for (const id of Object.keys(L.receita)) seta.append(icone(id));
+    seta.append(criar('span', '× 100 →', 'forja-mais'), icone(L.item));
+    const linhas = criar('dl', null, 'forja-dados');
+    for (const [id, n] of Object.entries(L.receita)) linhas.append(criar('dt', NOVOS_ITENS[id].nome), criar('dd', numero(Math.min(s?.inventory?.[id] ?? 0, n)) + ' / ' + numero(n)));
+    linhas.append(criar('dt', 'Custo'), criar('dd', numero(L.zeniPorLua) + ' Z'), criar('dt', 'Luas Cheias na mochila'), criar('dd', numero(s?.inventory?.[L.item])));
+    const motivo = faltas.length ? 'Faltam cristais na mochila.' : zeni < L.zeniPorLua ? 'Zeni insuficiente.' : '';
+    forjarLua.disabled = forjandoLua || Boolean(motivo);
+    forjarLua.textContent = forjandoLua ? 'Forjando…' : 'Forjar Lua Cheia · ' + numero(L.zeniPorLua) + ' Z';
+    secaoLua.replaceChildren(criar('h3', 'Lua Cheia'), seta,
+      criar('p', 'O Dr. Brief forja 100 Cristais Azuis, 100 Esmeralda e 100 Vermelhos numa Lua Cheia. Use a Lua Cheia na zona segura dos '
+        + 'Campos de Lava (pelo menu da mochila): a Lua de Sangue nasce só na sua hunt por ' + Math.round(L.duracaoMs / 3600_000) + ' horas, '
+        + 'ou soma mais ' + Math.round(L.duracaoMs / 3600_000) + ' horas se já estiver valendo. O item é gasto ao usar.', 'forja-nota'),
+      linhas, ...(motivo ? [criar('p', motivo, 'forja-aviso')] : []), forjarLua);
+  }
+  forjarLua.onclick = async () => {
+    if (forjandoLua) return;
+    forjandoLua = true; desenhar(obterEstado(), true);
+    try {
+      const r = await acao({ aba: 'luaCheia', quantidade: 1 });
+      status.textContent = r?.ok ? r.mensagem : r?.reason || 'Não foi possível forjar a Lua Cheia.';
+      status.className = 'forja-status ' + (r?.ok ? 'sucesso' : 'falha');
+    } catch (erro) { status.textContent = erro.message; status.className = 'forja-status falha'; }
+    finally { forjandoLua = false; desenhar(obterEstado(), true); }
+  };
   forjar.onclick = async () => {
     if (forjando) return;
     forjando = true; desenhar(obterEstado(), true);
@@ -126,7 +159,8 @@ export function instalarForja({ janela, obterEstado, acao }) {
   function desenhar(s, forcar = false) {
     const lista_ = pecas(s);
     const chave = JSON.stringify([lista_, s?.zeni, s?.inventory?.[FORJA.nucleo], s?.inventory?.[JARRA_SELADA.fragmento], s?.inventory?.[JARRA_SELADA.jarra],
-      s?.inventory?.[PASSAGEM_INFERNAL.fragmento], s?.inventory?.[PASSAGEM_INFERNAL.passagem], selecionado, fundindo, selando, forjando, aba]);
+      s?.inventory?.[PASSAGEM_INFERNAL.fragmento], s?.inventory?.[PASSAGEM_INFERNAL.passagem], selecionado, fundindo, selando, forjando, aba,
+      ...Object.keys(LUA_DE_SANGUE.receita).map(id => s?.inventory?.[id]), s?.inventory?.[LUA_DE_SANGUE.item], forjandoLua]);
     if (!forcar && chave === assinatura) return;
     assinatura = chave;
     for (const b of abas.children) { b.classList.toggle('ativa', b.dataset.forjaAba === aba); b.setAttribute('aria-pressed', String(b.dataset.forjaAba === aba)); }

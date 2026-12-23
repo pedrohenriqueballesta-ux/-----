@@ -73,6 +73,8 @@ import { DURACAO_EXTENSOR, ITENS_PREMIUM, consumivelPremium, extensorValido, poc
 import { avancarPocaoXp, bonusXpPremium, DURACAO_POCAO_XP, pocaoXpEmUso } from '../sistemas/bonus-premium.mjs';
 import { fatorDanoDaHunt, progressoAposMorte, xpAjustadoPorNivel } from '../sistemas/progressao.mjs';
 import { taxasRegeneracao } from '../sistemas/regeneracao.mjs';
+import { motivoSemLuaCheia, usarLuaCheia } from '../sistemas/lua-cheia.mjs';
+import { LUA_DE_SANGUE, aplicarLuaDeSangue, luaDeSangueAtiva, luaDeSangueGlobal, luaDeSangueRestante, mobDaLuaDeSangue } from '../sistemas/lua-de-sangue.mjs';
 
 // Mobs que socam de perto e disparam ki de longe (têm folha de soco e de ki).
 export const SOCA_E_ATIRA = new Set(TIPOS_SOCA_E_ATIRA);
@@ -110,7 +112,7 @@ const mobDeSalaDeChefe = m => Boolean(m.jarra || m.infernal);
 const textosDaSala = sala => SALAS_DE_CHEFE[sala?.tipo] ?? SALAS_DE_CHEFE.jarra;
 
 export class Game {
-  constructor({ now = Date.now() / 1000, random = Math.random, randomCombat = () => 0.5, populate = true, chefeJa = false, beneficiosDeTeste = false, telemetria = null, eventoCombate = null, nivelConfirmado = null, abateCondecoracaoConfirmado = null } = {}) {
+  constructor({ now = Date.now() / 1000, random = Math.random, randomCombat = () => 0.5, populate = true, chefeJa = false, beneficiosDeTeste = false, telemetria = null, eventoCombate = null, nivelConfirmado = null, abateCondecoracaoConfirmado = null, luaDeSangueAutomatica = false } = {}) {
     this.time = now; this.random = random; this.chefeJa = chefeJa; this.players = new Map(); this.mobs = new Map();
     this.randomCombat = randomCombat;
     this.beneficiosDeTeste = beneficiosDeTeste;
@@ -119,6 +121,9 @@ export class Game {
     this.eventoCombate = eventoCombate;
     this.nivelConfirmado = nivelConfirmado;
     this.abateCondecoracaoConfirmado = abateCondecoracaoConfirmado;
+    // Lua de Sangue de todos: o ciclo automático só vale no servidor (os testes não dependem do relógio real);
+    // luaGlobalForcadaAte é o teste de dev (/lua todos).
+    this.luaDeSangueAutomatica = luaDeSangueAutomatica; this.luaGlobalForcadaAte = 0; this.estadoLuaGlobal = null;
     this.combateBoo = new CombateBoo(this);
     this.projectiles = []; this.kamehamehas = []; this.loot = []; this.events = []; this.serial = 0;
     this.genkiCharges = []; this.genkiExplosions = []; this.ryukenExplosoes = []; this.mercado = new Mercado();this.trocas = new Trocas();this.guildas=new Guildas();this.agora=()=>Date.now();
@@ -154,6 +159,22 @@ export class Game {
     });
   }
   notify(p, text) { this.emit('message', { playerId: p.id, text }); }
+  // Lua de Sangue de todos: quanto falta dela (0 se não está valendo).
+  luaGlobalRestante() {
+    const agora = this.agora();
+    return Math.max(this.luaDeSangueAutomatica ? luaDeSangueGlobal(agora).restante : 0, this.luaGlobalForcadaAte - agora, 0);
+  }
+  // Avisa todo mundo 15 minutos antes, quando ela nasce e quando ela se põe (não avisa ao ligar o servidor no meio dela).
+  anunciarLuaDeSangue() {
+    const agora = this.agora(), ativa = this.luaGlobalRestante() > 0;
+    const perto = !ativa && this.luaDeSangueAutomatica && luaDeSangueGlobal(agora).proxima - agora <= LUA_DE_SANGUE.avisoAntesMs;
+    const estado = ativa ? 'ativa' : perto ? 'aviso' : 'nada', antes = this.estadoLuaGlobal; this.estadoLuaGlobal = estado;
+    if (antes === null || antes === estado) return;
+    const texto = estado === 'aviso' ? 'A Lua de Sangue nasce em ' + Math.round(LUA_DE_SANGUE.avisoAntesMs / 60_000) + ' minutos nos Campos de Lava (Vegeta)!'
+      : estado === 'ativa' ? 'A Lua de Sangue nasceu nos Campos de Lava! Por ' + Math.round(LUA_DE_SANGUE.duracaoMs / 3600_000) + ' horas os Oozarus ficam ' + LUA_DE_SANGUE.vida + '× mais fortes e dão ' + Math.round((LUA_DE_SANGUE.xp - 1) * 100) + '% a mais de XP.'
+      : antes === 'ativa' ? 'A Lua de Sangue se pôs. A lava dos Campos de Lava adormeceu de novo.' : null;
+    if (texto) for (const p of this.players.values()) if (p.connected) this.notify(p, texto);
+  }
   notificarNovidade(p, novidade) {
     if (!p || !validarNovidade(novidade) || p.novidades.some(n => n.id === novidade.id)) return false;
     p.novidades.push(...restaurarNovidades([{...novidade,data:this.agora(),lida:false,resgatada:p.correioResgatadas.includes(novidade.id)}]));
@@ -695,7 +716,7 @@ export class Game {
   processarAcao(id, data, carteiraPremium) {
     const p = this.players.get(id); if (!p || !p.connected || p.observacaoCriador || p.hp <= 0) return { ok: false, reason: 'Personagem indisponível.' };
     const kind = data.type;
-    if (p.salaTreino && ['usarConsumivel','food','seed','potion','godmode','godmodeConfig','godmodeGrantItem','godmodeSpawnBoss','abrirJarra','usarPassagem'].includes(kind))
+    if (p.salaTreino && ['usarConsumivel','food','seed','potion','godmode','godmodeConfig','godmodeGrantItem','godmodeSpawnBoss','abrirJarra','usarPassagem','usarLuaCheia'].includes(kind))
       return this.reject(p, 'Use os controles da Sala de Treino para ajustar os recursos de teste.');
     if (kind === 'salaTreinoRecursos') {
       if (!p.salaTreino) return {ok:false, reason:'Entre na Sala de Treino.'};
@@ -962,6 +983,7 @@ export class Game {
     }
     if (kind === 'abrirJarra') return this.abrirJarraSelada(p);
     if (kind === 'usarPassagem') return this.usarPassagemInfernal(p);
+    if (kind === 'usarLuaCheia') return this.usarLuaCheia(p);
     if (kind === 'food') return this.useFood(p);
     if (kind === 'seed') return this.useSeed(p, Number(data.potency) || p.seedSelected);
     if (kind === 'potion') return this.usePotion(p);
@@ -1752,7 +1774,7 @@ export class Game {
             attacker.abatesRecentes = [...anteriores, target.id].slice(-4);
           }
           const xpBase=variarExperiencia(target.xp,this.randomCombat),nivelMob=Number.isInteger(target.level)?target.level:attacker.level;
-          const experiencia=attacker.level>=CONFIG.progression.nivelMaximo?0:xpAjustadoPorNivel(xpBase,attacker.level,nivelMob);
+          const experiencia=attacker.level>=CONFIG.progression.nivelMaximo?0:(target.luaDeSangue?Math.round(xpAjustadoPorNivel(xpBase,attacker.level,nivelMob)*LUA_DE_SANGUE.xp):xpAjustadoPorNivel(xpBase,attacker.level,nivelMob));
           const xpGanho = this.awardXp(attacker, experiencia, true, true, target.type); attacker.kills++;
           // XP do abate na tela, sobre o monstro, e na aba Sistema do chat: só para quem matou (pedido do Pedro, 16/12/2026).
           if (xpGanho > 0) this.emit('xp', { playerId: attacker.id, x: target.x, y: target.y - 20, amount: xpGanho, nome: target.name }); registrarAtividadePasse(attacker,'kills',1,this.agora());
@@ -1802,6 +1824,10 @@ export class Game {
           for (const drop of dropsEspecificos(target.type)) {
             if (this.random() >= Math.min(1,drop.chance*fatorLoot)) continue;
             this.entregarDrop(attacker, drop.item, target.x - 14 - posicaoDrop++ * 9, target.y, perdidos, sortearQuantidade(drop, () => this.random()));
+          }
+          // Lua de Sangue (etapa 4): o Oozaru fortalecido pela Lua deixa cair as peças do conjunto do Goku.
+          if (target.luaDeSangue) for (const drop of LUA_DE_SANGUE.drops) {
+            if (this.random() < Math.min(1, drop.chance * fatorLoot)) this.entregarDrop(attacker, drop.item, target.x + 14 + posicaoDrop++ * 9, target.y, perdidos);
           }
           this.avisarLootPerdido(attacker, perdidos);
           if (this.mobs.get(target.id)===target &&
@@ -3023,6 +3049,15 @@ export class Game {
   // Passagem Infernal (20/12/2026): usar a passagem numa zona segura leva para a Sala Infernal (cópia só do jogador, com
   // o cenário da Sala de Treino), onde o Super C17 aparece com a força dele (a da Terra da Neve), igual ao da hunt.
   // No God Mode o chefe é de teste (não conta para Bestiário, Bosstiário, saga nem proficiência).
+  // Lua Cheia (Lua de Sangue, etapa 5): na zona segura dos Campos de Lava, liga a Lua de quem usou ou soma +2 horas.
+  usarLuaCheia(p) {
+    const motivo = motivoSemLuaCheia(p, { naZonaSegura: naZonaSegura(p) });
+    if (motivo) return this.reject(p, motivo);
+    const somou = usarLuaCheia(p, this.agora(), this.luaGlobalRestante());
+    const horas = Math.round(luaDeSangueRestante(p, this.agora(), this.luaGlobalRestante()) / 360_000) / 10;
+    this.notify(p, (somou ? 'A Lua Cheia somou mais 2 horas à Lua de Sangue: ' : 'A Lua de Sangue nasceu na sua hunt dos Campos de Lava: ') + horas.toLocaleString('pt-BR') + ' h de Lua.');
+    return { ok: true };
+  }
   usarPassagemInfernal(p) {
     const seguro = (p.planet === 'terra' && !p.area) || Boolean(areaPorId(p.area)?.segura) || naZonaSegura(p);
     const motivo = motivoSemPassagem(p, { naZonaSegura: seguro });
@@ -3098,6 +3133,8 @@ export class Game {
   }
   updateMob(m, dt, {invocacaoDeTeste=false}={}) {
     if (m.bonecoTreino) return;
+    // Lua de Sangue: o Oozaru da cópia de quem está com a Lua ativa fica mais forte (e volta ao normal quando ela acaba).
+    if (mobDaLuaDeSangue(m)) aplicarLuaDeSangue(m, luaDeSangueAtiva(this.players.get(m.instancia || m.dono), this.agora(), this.luaGlobalRestante()));
     m.moving = false;
     if (m.hp <= 0) { if (this.time >= m.deadUntil) { m.hp = m.maxHp; if (m.raro) { m.invocacaoDeTeste = invocacaoDeTeste || this.chefeJa; const pt = pontoNoCirculo(this.random, m.area, m.type); m.homeX = pt.x; m.homeY = pt.y; this.anunciarChefe(m); } const nascimento = pontoDeSpawnForaDaSafeZone(m.area, { x: m.homeX, y: m.homeY }); m.homeX = nascimento.x; m.homeY = nascimento.y; m.x = m.homeX; m.y = m.homeY; m.attackReady = this.time + 1; if (m.type === 'freezaBoss') this.formaFreeza(m, 'pe'); m.strike = null; } return; }
     this.curarChefeSemDano(m);
@@ -3272,6 +3309,7 @@ export class Game {
     dt = clamp(dt, 0, 0.1); this.time += dt;
     this.events = this.events.filter(e => this.time - e.at < 2);
     for (const p of this.players.values()) this.updatePlayer(p, dt);
+    this.anunciarLuaDeSangue();
     // Safe Trade: cancela a troca que deixou de valer e avisa os dois.
     if (this.trocas.ativas.size) for (const c of this.trocas.verificar(this.players, this.time))
       for (const id of c.ids) { const q = this.players.get(id); if (q) this.notify(q, 'Troca cancelada: ' + c.motivo); }
@@ -3416,13 +3454,14 @@ export class Game {
         treinamentoZonaSegura: podeRedistribuir(self),
         treinamento: { ranks: { ...self.treinamento.ranks } },
         salaTreino: estadoSalaTreino(self,this.time), salaSelo: self.salaSelo ? { tipo: self.salaSelo.tipo, retorno: self.salaSelo.retorno.area ?? 'terra', restante: Math.max(0, self.salaSelo.expira - this.time) } : null,
+        luaDeSangue: luaDeSangueRestante(self, this.agora(), this.luaGlobalRestante()),
         fenda: self.fenda?.aberta && self.fenda.aberta.area === self.area ? { x: self.fenda.aberta.x, y: self.fenda.aberta.y, type: self.fenda.aberta.type } : null,
         invasaoFenda: self.fenda?.invasao && self.fenda.invasao.area === self.area ? { influenciado: self.fenda.invasao.influenciado, guardiao: Boolean(self.fenda.invasao.guardiao), restante: Math.max(0, self.fenda.invasao.expira - this.time), vivos: self.fenda.invasao.mobs.size } : null,
         transformed: self.transformed, kills: self.kills, bossKills: self.bossKills, godmode: !!self.godmode,
         beneficiosDeTeste:this.beneficiosDeTeste, godmodeOptions:{...self.godmodeOptions}, godmodeLevelMax:CONFIG.progression.nivelMaximo,
         penalidadeMorte: self.hp <= 0 ? self.penalidadeMorte ?? null : null,
         respawnRemaining: Math.max(0, self.respawnAt - this.time) } : null,
-      mobs: mobsVisiveis.map(m => ({ id: m.id, type: m.bonecoTreino ? 'bonecoTreino' : m.type, area: m.area, name: m.name, chefe: Boolean(m.raro || CHEFES.has(m.type)), x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, moving: m.moving, facing: m.facing, telegraph: m.telegraph, strike: m.strike && this.time < m.strike.until ? m.strike : null, forma: m.forma, transicao: m.transicao, chocolate: m.chocolate?.until > this.time ? m.chocolate : null, raioContato: Math.max(19, this.raioMob(m)), ...(m.fenda ? { fenda: m.guardiao ? 'guardiao' : m.influenciado ? 'influenciado' : true } : {}) })),
+      mobs: mobsVisiveis.map(m => ({ id: m.id, type: m.bonecoTreino ? 'bonecoTreino' : m.type, area: m.area, name: m.name, chefe: Boolean(m.raro || CHEFES.has(m.type)), x: m.x, y: m.y, hp: m.hp, maxHp: m.maxHp, moving: m.moving, facing: m.facing, telegraph: m.telegraph, strike: m.strike && this.time < m.strike.until ? m.strike : null, forma: m.forma, transicao: m.transicao, chocolate: m.chocolate?.until > this.time ? m.chocolate : null, raioContato: Math.max(19, this.raioMob(m)), ...(m.fenda ? { fenda: m.guardiao ? 'guardiao' : m.influenciado ? 'influenciado' : true } : {}), ...(m.luaDeSangue ? { luaDeSangue: true } : {}) })),
       kamehamehas: this.kamehamehas.filter(aqui).map(({ atingidos, damage, ...k }) => k),
       genkiCharges: this.genkiCharges.filter(aqui).map(({ damage, ...g }) => g),
       genkiExplosions: this.genkiExplosions.filter(aqui),

@@ -467,6 +467,8 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
   const limiteExtraPadrao = Math.round(REGENERACAO_NAMEKUSEIJIN.limiteAuto*100);
   const p = { montaria:montariaValida(saved?.montaria), montariaPreferida:montariaValida(saved?.montariaPreferida)||montariaValida(saved?.montaria)||'nimbus', battlePass:restaurarBattlePass(saved?.battlePass), id, mercadoId: typeof saved?.mercadoId === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(saved.mercadoId) ? saved.mercadoId : id, name: String(name).trim().slice(0, 18) || 'Guerreiro', character:vocacao.personagem,vocacao:vocacao.id, level,
     bonusPremium, entregasPremium, vipAte: 0,
+    // Lua de Sangue do jogador (item Lua Cheia): até quando ela vale, salva para não se perder ao reiniciar o servidor.
+    luaDeSangueAte: Number.isSafeInteger(saved?.luaDeSangueAte) && saved.luaDeSangueAte > 0 ? saved.luaDeSangueAte : 0,
     levelReal: null, xpReal: null, zeniReal: null, hpReal: null, kiReal: null, godmode: false,
     // Preserve XP saved at the old level cap: it may exceed the former per-level threshold.
     xp: Number.isFinite(Number(saved?.xp)) ? clamp(Number(saved.xp), 0, Number.MAX_SAFE_INTEGER) : 0, stats,
@@ -548,7 +550,7 @@ export function exportPlayer(p) {
     bonusPremium: restaurarBonusPremium(p.bonusPremium), entregasPremium: { ...p.entregasPremium },
     lootIgnorado: lootIgnoradoValido(p.lootIgnorado),
     hotkeysConsumiveis:hotkeysConsumiveisValidas(p.hotkeysConsumiveis,p.seedSelected),barraPersonalizada:!!p.barraPersonalizada,barraKameManual:!!p.barraKameManual,barraTecnicas:barraValida(p.barraTecnicas),inventory: p.inventory, equipamentos: { ...p.equipamentos }, setInicialProcessado: true, slots: p.slots, kills: p.kills, bossKills: p.bossKills,
-    foodUntil: p.foodUntil, foodId: p.foodId, seedReady: p.seedReady, kiReady: p.kiReady,
+    luaDeSangueAte: p.luaDeSangueAte || 0, foodUntil: p.foodUntil, foodId: p.foodId, seedReady: p.seedReady, kiReady: p.kiReady,
     autoPocaoXp: p.autoPocaoXp, pocaoXpAuto: p.pocaoXpAuto, autoExtensor: p.autoExtensor, extensorAuto: p.extensorAuto, comidaEscolhida: p.comidaEscolhida,
     healReady: p.healReady, autoHeal: p.autoHeal, healThreshold: p.healThreshold,
     autoHealExtra: p.autoHealExtra, healExtraThreshold: p.healExtraThreshold,

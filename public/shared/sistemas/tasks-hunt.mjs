@@ -24,7 +24,8 @@ const objetivos = [
   ['vegeta-floresta', 'nappa', 2500, { zeni: 140800, xp: 63240 }],
   // Porunga: meta 5.000 (pedido de 22/12/2026; era 2.000), recompensa igual, só no primeiro resgate.
   ['dificil', 'porunga', 5000, { zeni: 50630, xp: 63320, chefe: 'boss' }, { repetivel: true, recompensaUnica: true }],
-  ['vegeta-lava', 'oozaru', 3000, { zeni: 70150, xp: 123900, itens: { 'gi-goku': 1 } }],
+  // Sem a Armadura do Goku (pedido de 23/12/2026): a peça passa a vir da Lua de Sangue e do Oozaru Dourado BOSS.
+  ['vegeta-lava', 'oozaru', 3000, { zeni: 70150, xp: 123900 }],
   ['norte', 'nail', 3050, { zeni: 100248, xp: 173708, chefe: 'neva' }],
   ['vegeta-cratera', 'broly', 5000, { zeni: 150000, xp: 382950 }]
 ];

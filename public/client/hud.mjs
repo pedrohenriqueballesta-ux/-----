@@ -33,6 +33,7 @@ import { instalarProficiencia } from '../render/hud/proficiencia-hud.mjs';
 import { arvoreArma } from '../shared/sistemas/proficiencia.mjs';
 import { JARRA_SELADA } from '../shared/sistemas/jarra-selada-config.mjs';
 import { PASSAGEM_INFERNAL } from '../shared/sistemas/passagem-infernal-config.mjs';
+import { LUA_DE_SANGUE } from '../shared/sistemas/lua-de-sangue.mjs';
 import { instalarRestauracao } from '../render/hud/restauracao-hud.mjs';
 import { instalarBestiario } from '../render/hud/bestiario.mjs';
 import { instalarNovidadesHud } from '../render/hud/novidades-hud.mjs';
@@ -666,6 +667,12 @@ function abrirMenuItem(e, n, item, qtd) {
     menu.append(abrir);
   }
   // Passagem Infernal (20/12/2026): usar numa zona segura leva à Sala Infernal do Super C17 (o servidor confere onde pode).
+  // Lua Cheia (Lua de Sangue, 22/12/2026): usar na zona segura dos Campos de Lava liga a Lua (o servidor confere onde pode).
+  if (item.key === LUA_DE_SANGUE.item) {
+    const usarLua = document.createElement('button'); usarLua.type = 'button'; usarLua.textContent = 'Usar Lua Cheia';
+    usarLua.onclick = () => { fecharMenuItem(); action({ type: 'usarLuaCheia' }); };
+    menu.append(usarLua);
+  }
   if (item.key === PASSAGEM_INFERNAL.passagem) {
     const usarPassagem = document.createElement('button'); usarPassagem.type = 'button'; usarPassagem.textContent = 'Usar passagem';
     usarPassagem.onclick = () => { fecharMenuItem(); action({ type: 'usarPassagem' }); };

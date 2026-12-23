@@ -1309,3 +1309,11 @@ body.mira-troca,body.mira-troca *{cursor:var(--cursor-mira)!important}
 .saga-objetivo[data-feito] span:first-child::after{content:' ✓';color:#8fdc9a}
 .saga-caminho{margin:10px 0;padding:10px 12px;border:1px solid #3a4b6e;border-radius:8px;background:rgba(20,29,48,.55);font-size:13px}.saga-caminho>strong{display:block;color:#ffd45a;margin-bottom:4px}.saga-caminho ol{margin:4px 0 6px;padding-left:20px}.saga-caminho li{margin:2px 0}.saga-caminho>small{display:block;color:#b9c8e6}.saga-caminho-nota{margin:6px 0 0;font-size:12px;color:#b9c8e6}
 .saga-cartao .hud-acoes button{flex:1}
+
+/* Lua de Sangue (22/12/2026): contador ao lado do logo, só enquanto ela vale. */
+.lua-timer{display:flex;align-items:center;gap:calc(6 * var(--u));padding:calc(4 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u));border:calc(2 * var(--u)) solid #c8302a;border-radius:calc(12 * var(--u));background:linear-gradient(155deg,#3a0a10e8,#14040ae8);box-shadow:0 0 calc(12 * var(--u)) #ff2a1f80;color:#ffe9e4;pointer-events:none}
+.lua-timer[hidden]{display:none}
+.lua-timer img{width:calc(30 * var(--u));height:calc(30 * var(--u));filter:drop-shadow(0 0 calc(4 * var(--u)) #ff3a2a)}
+.lua-timer span{display:flex;flex-direction:column;line-height:1.05}
+.lua-timer small{font:700 calc(10 * var(--u))/1.1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ff9b8c}
+.lua-timer strong{font:800 calc(18 * var(--u))/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 calc(6 * var(--u)) #ff3a2a}
