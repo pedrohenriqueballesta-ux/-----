@@ -1,0 +1,10 @@
+[Unit]
+Description=Agenda de snapshot do DBZ Evolution (%i)
+
+[Timer]
+OnCalendar=hourly
+Persistent=yes
+RandomizedDelaySec=90
+
+[Install]
+WantedBy=timers.target

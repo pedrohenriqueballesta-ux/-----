@@ -21,7 +21,12 @@ export function montarEntrada({entrarNoMundo,sairDoMundo,ajustarAudio,preferenci
  const grade=el('div',null,'entrada-grade'),host=el('aside',null,'entrada-anfitriao'),balao=el('div',null,'entrada-balao'),hostTag=el('span','GOKU'),fala=el('p'),goku=el('img');goku.src='/assets/login/goku-anfitriao.png';goku.alt='Goku';goku.draggable=false;balao.append(hostTag,fala);host.append(balao,goku);
  const painel=el('section',null,'entrada-painel'),erro=el('p',null,'entrada-erro'),formArea=el('div'),lateral=el('aside',null,'entrada-lateral'),online=el('p',null,'entrada-online'),newsTitulo=el('h2'),newsLista=el('div'),newsTodas=botao('',()=>verNoticias()),rodape=el('footer',null,'entrada-rodape'),links=el('nav'),copyright=el('small');erro.setAttribute('role','alert');painel.append(erro,formArea);lateral.append(online,newsTitulo,newsLista,newsTodas);grade.append(host,painel,lateral);rodape.append(links,copyright);estrutura.append(topo,grade,rodape);janela.append(estrutura);
  const modal=el('dialog',null,'entrada-info'),modalTopo=el('header'),modalTitulo=el('h2'),modalFechar=botao('×',()=>modal.close()),modalCorpo=el('div');modalFechar.setAttribute('aria-label','Fechar informação');modalTopo.append(modalTitulo,modalFechar);modal.append(modalTopo,modalCorpo);document.body.append(modal);
- const traducaoErro=e=>t(e?.code||e?.message||'conexao');
+ const errosOperacionais={
+  mfaCodigoInvalido:{'pt-BR':'Informe um código novo do autenticador.',en:'Enter a fresh authenticator code.',es:'Introduce un código nuevo del autenticador.'},
+  mfaNaoConfigurado:{'pt-BR':'A conta administrativa precisa ser cadastrada no autenticador.',en:'This admin account needs an authenticator.',es:'La cuenta administrativa necesita un autenticador.'},
+  manutencao:{'pt-BR':'O jogo está em manutenção.',en:'The game is undergoing maintenance.',es:'El juego está en mantenimiento.'}
+ };
+ const traducaoErro=e=>{const code=e?.code||e?.message||'conexao';return errosOperacionais[code]?.[idioma]??t(code);};
  const erroVisivel=e=>{erroCode=e?.code||e?.message||'conexao';erro.textContent=traducaoErro(e);fala.textContent=t('hostErro');};
  const guardarUsuario=(u,lembrar)=>{try{if(lembrar)localStorage.setItem('dbi-usuario',u);else localStorage.removeItem('dbi-usuario');}catch{}};
  const limparLegado=()=>{legacyToken=null;try{sessionStorage.removeItem('dbi-session');localStorage.removeItem('dbi-last-session');localStorage.removeItem('dbi-name');}catch{}};
@@ -44,12 +49,14 @@ export function montarEntrada({entrarNoMundo,sairDoMundo,ajustarAudio,preferenci
    const u=textoCampo('usuario');u.i.autocomplete='username';u.i.maxLength=24;u.i.value=usuarioSalvo;
    const senha=textoCampo(fase==='recuperar'?'novaSenha':'senha','password'),lembrar=campo(t('lembrar'),'checkbox');lembrar.i.checked=!!usuarioSalvo;
    const confirmar=fase!=='login'?textoCampo('confirmarSenha','password'):null,rec=fase==='recuperar'?textoCampo('chave'):null;
+   const otp=fase==='login'?campo(({en:'Authenticator code for admins',es:'Código de autenticación para administradores'})[idioma]??'Código do autenticador para administradores','text'):null;
+   if(otp)Object.assign(otp.i,{autocomplete:'one-time-code',inputMode:'numeric',maxLength:6});
    const f=formulario(async()=>{
     if(confirmar&&confirmar.i.value!==senha.i.value)throw Object.assign(new Error(),{code:'senhasDiferentes'});
-    const dados={usuario:u.i.value,senha:senha.i.value,idioma,...(rec?{chave:rec.i.value}:{}),...(legacyToken?{legacyToken}:{})};
+    const dados={usuario:u.i.value,senha:senha.i.value,idioma,...(otp?.i.value?{otp:otp.i.value}:{}),...(rec?{chave:rec.i.value}:{}),...(legacyToken?{legacyToken}:{})};
     const r=await requisitarAuth(fase==='login'?'login':fase==='cadastro'?'cadastro':'recuperar',dados);usuarioSalvo=u.i.value;guardarUsuario(u.i.value,lembrar.i.checked);senha.i.value='';if(confirmar)confirmar.i.value='';
     if(r.conta){atualizarConta(r.conta);if(!r.conta.audio){const pref=await requisitarAuth('preferencias',{audio:audioPref});atualizarConta(pref.conta);}limparLegado();}if(r.chaveRecuperacao){chave=r.chaveRecuperacao;aposChave=r.conta?'selecao':'login';ir('chave');}else ir('selecao');
-   });f.append(u.l,...(rec?[rec.l]:[]),senha.l,...(confirmar?[confirmar.l]:[]),lembrar.l);enviar(f,fase==='login'?'entrar':fase==='cadastro'?'criarConta':'redefinir');formArea.append(f);
+   });f.append(u.l,...(rec?[rec.l]:[]),senha.l,...(otp?[otp.l]:[]),...(confirmar?[confirmar.l]:[]),lembrar.l);enviar(f,fase==='login'?'entrar':fase==='cadastro'?'criarConta':'redefinir');formArea.append(f);
    const alternativas=el('div',null,'entrada-alternativas');if(fase==='login')alternativas.append(botao(t('cadastro'),()=>ir('cadastro')),botao(t('recuperar'),()=>ir('recuperar')));else alternativas.append(botao(t('voltar'),()=>ir('login')));formArea.append(alternativas);
   }else if(fase==='chave'){
    formArea.append(el('h1',t('chaveTitulo')),el('p',t('chaveTexto')),el('code',chave,'entrada-chave'),botao(t('copiar'),async()=>{try{await navigator.clipboard.writeText(chave);erro.textContent=t('copiado');}catch{const r=document.createRange();r.selectNodeContents(formArea.querySelector('code'));const selecao=getSelection();selecao.removeAllRanges();selecao.addRange(r);}}),botao(t('continuar'),()=>{chave=null;ir(aposChave);}));
@@ -86,7 +93,7 @@ export function montarEntrada({entrarNoMundo,sairDoMundo,ajustarAudio,preferenci
   }else if(fase==='loading')formArea.append(el('div','✦','entrada-loading'),el('h1',t('carregando')));
   atualizarNoticias();
  };
- const atualizarNoticias=()=>{online.textContent='● '+t('online')+': '+(news.online==null?t('indisponivel'):news.online);newsLista.replaceChildren(...news.noticias.slice(0,5).map(n=>noticia(n,false)));if(!news.noticias.length)newsLista.append(el('p',t('semNoticias'),'entrada-nota'));devBtn.hidden=!(fase==='login'&&news.devSkip);};
+ const atualizarNoticias=()=>{online.textContent='● '+t('online')+': '+(news.online==null?t('indisponivel'):news.online);newsLista.replaceChildren(...news.noticias.slice(0,5).map(n=>noticia(n,false)));if(!news.noticias.length)newsLista.append(el('p',t('semNoticias'),'entrada-nota'));if(news.manutencao){const m=news.manutencao,min=Math.max(0,Math.ceil((Date.parse(m.inicio)-Date.now())/60000));newsLista.prepend(el('p',m.titulo+' · '+(m.ativa?new Date(m.fim).toLocaleString(idioma):min+' min'),'entrada-nota'));}devBtn.hidden=!(fase==='login'&&news.devSkip);};
  const noticia=(n,completa)=>{const a=el('article');a.append(el('small',t(n.categoria)+' · '+new Date(n.data).toLocaleDateString(idioma)),el('h3',textoLocal(n.titulo,idioma)),el('p',textoLocal(completa?n.conteudo:n.descricao,idioma)));if(!completa)a.append(botao(t('lerMais'),()=>{modalTitulo.textContent=textoLocal(n.titulo,idioma);modalCorpo.replaceChildren(noticia(n,true));modal.showModal();}));return a;};
  const verNoticias=()=>{modalTitulo.textContent=t('novidades');modalCorpo.replaceChildren(...news.noticias.map(n=>noticia(n,true)));if(!news.noticias.length)modalCorpo.append(el('p',t('semNoticias')));modal.showModal();};
  const pararPoll=()=>{clearTimeout(poll);poll=null;};

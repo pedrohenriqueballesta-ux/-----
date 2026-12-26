@@ -1,0 +1,14 @@
+[Unit]
+Description=Snapshot criptografado DBZ Evolution (%i)
+
+[Service]
+Type=oneshot
+User=dbz-backup
+Group=dbz-backup
+UMask=0077
+EnvironmentFile=/etc/dbzevolution/%i-backup.env
+WorkingDirectory=/opt/dbzevolution
+ExecStart=/usr/bin/bash /opt/dbzevolution/infra/backup-periodico.sh
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes

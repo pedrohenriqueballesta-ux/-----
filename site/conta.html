@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101215">
+    <title>Conta — DBZ Evolution</title>
+    <link rel="icon" href="/media/logo.webp" type="image/webp">
+    <link rel="stylesheet" href="/site.css">
+    <script type="module" src="/site.mjs"></script>
+    <script type="module" src="/conta.mjs"></script>
+  </head>
+  <body>
+    <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+    <header class="header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/" aria-label="DBZ Evolution — início"><img src="/media/logo.webp" alt="DBZ Evolution" width="142" height="64"></a>
+        <button class="menu" type="button" aria-controls="navegacao" aria-expanded="false" hidden>Menu</button>
+        <nav id="navegacao" class="nav" aria-label="Navegação principal">
+          <a href="/">Início</a><a href="/#mundo">Mundo</a><a href="/rankings">Comunidade</a><a href="/bazaar">Bazaar</a><a href="/minha-conta" aria-current="location">Minha conta</a>
+        </nav>
+        <a class="button gold small" href="/jogar">Jogar agora <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main class="wrap account-main" id="conteudo" aria-busy="true">
+      <noscript><p>Ative o JavaScript para acessar e gerenciar sua conta.</p></noscript>
+      <p class="account-loading" role="status">Carregando a área da conta…</p>
+    </main>
+    <footer class="footer account-footer">
+      <div class="wrap footer-inner">
+        <a class="brand" href="/" aria-label="Voltar ao início"><img src="/media/logo.webp" alt="DBZ Evolution" width="100" height="46" loading="lazy"></a>
+        <nav aria-label="Links do rodapé"><a href="/">Início</a><a href="/#comunidade">Comunidade</a></nav>
+      </div>
+    </footer>
+  </body>
+</html>

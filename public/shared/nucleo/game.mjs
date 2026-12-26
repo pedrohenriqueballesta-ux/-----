@@ -18,7 +18,7 @@ import {perfilPersonagem} from '../sistemas/perfil.mjs';
 import {listarMissoes,resgatarMissao,aceitarMissao} from '../sistemas/missoes.mjs';
 import {registrarAbateAndroides,chefeInfernalPendente,CHEFE_INFERNAL,superC17Liberado,ESPECIAIS_ANDROIDES} from '../sistemas/saga-androides.mjs';
 import {AREA_FLORESTA,registrarAbateFloresta,chefesFlorestaPendentes,ESPECIAIS_FLORESTA} from '../sistemas/chefes-floresta.mjs';
-import { INSTANCIA_HUNT, INSTANCIA_CIDADE, huntInstanciada, chaveInstancia, lugarCidade, cidadeInstanciada } from '../mundo/instancias.mjs';
+import { INSTANCIA_HUNT, INSTANCIA_CIDADE, RegistroInstancias, huntInstanciada, chaveInstancia, lugarCidade, cidadeInstanciada } from '../mundo/instancias.mjs';
 import { SORTEIO_CHEFES, sortearChefe, ehLendario, CATEGORIAS_CHEFE, CATEGORIA_DO_CHEFE, novoRelogioCaca } from '../sistemas/sorteio-chefes.mjs';
 import {FREEZA_TERCEIRA,CHUVA_RAIOS_MORTE,duracaoChuva,SUPERNOVA_TERCEIRA} from '../sistemas/freeza-terceira.mjs';
 import {registrarAbateSaga,chefePendente,ilhaLiberada,AREA_ILHA,ABSORCAO_C20,BOLA_CAUDA,CELL_PERFEITO} from '../sistemas/saga-cell.mjs';
@@ -112,7 +112,7 @@ const mobDeSalaDeChefe = m => Boolean(m.jarra || m.infernal);
 const textosDaSala = sala => SALAS_DE_CHEFE[sala?.tipo] ?? SALAS_DE_CHEFE.jarra;
 
 export class Game {
-  constructor({ now = Date.now() / 1000, random = Math.random, randomCombat = () => 0.5, populate = true, chefeJa = false, beneficiosDeTeste = false, telemetria = null, eventoCombate = null, nivelConfirmado = null, abateCondecoracaoConfirmado = null, luaDeSangueAutomatica = false } = {}) {
+  constructor({ now = Date.now() / 1000, random = Math.random, randomCombat = () => 0.5, populate = true, chefeJa = false, beneficiosDeTeste = false, telemetria = null, eventoCombate = null, nivelConfirmado = null, abateCondecoracaoConfirmado = null, luaDeSangueAutomatica = false, capacidadeCidade } = {}) {
     this.time = now; this.random = random; this.chefeJa = chefeJa; this.players = new Map(); this.mobs = new Map();
     this.randomCombat = randomCombat;
     this.beneficiosDeTeste = beneficiosDeTeste;
@@ -129,7 +129,9 @@ export class Game {
     this.genkiCharges = []; this.genkiExplosions = []; this.ryukenExplosoes = []; this.mercado = new Mercado();this.trocas = new Trocas();this.guildas=new Guildas();this.agora=()=>Date.now();
     // Hunts instanciadas: o molde de mobs de cada hunt (de spawnPoints), as cópias abertas (jogador|hunt) e o estado do
     // chefe por tempo de cada jogador quando a cópia dele é desfeita (volta igual na próxima cópia).
-    this.moldesHunt = new Map(); this.instanciasHunt = new Map(); this.cidades = new Map(); this.pedidosEncontro = new Map(); this.chefesPorArea = new Map();
+    this.instancias=new RegistroInstancias(capacidadeCidade);
+    this.moldesHunt=this.instancias.moldes;this.instanciasHunt=this.instancias.hunts;this.cidades=this.instancias.cidades;
+    this.pedidosEncontro = new Map(); this.chefesPorArea = new Map();
     // Fenda Dimensional de cada personagem, por id: sobrevive ao relogar (F5, queda de internet), não ao reiniciar o servidor.
     this.estadosFenda = new Map();
     if (populate) this.populate();
@@ -259,23 +261,27 @@ export class Game {
     return p && cidadeInstanciada(p) ? p.instanciaCidade ?? null : null;
   }
   // Instâncias de uma cidade: Map id → Set de jogadores.
-  instanciasDaCidade(lugar) { let m = this.cidades.get(lugar); if (!m) this.cidades.set(lugar, m = new Map()); return m; }
+  instanciasDaCidade(lugar) { return this.instancias.cidade(lugar); }
+  metricasInstancias(){return {...this.instancias.metricas(),entidades:this.players.size+this.mobs.size+this.projectiles.length,
+    projeteis:this.projectiles.length,mobs:this.mobs.size};}
   sairDaCidade(p) {
     const id = p.instanciaCidade; if (!id) return;
     p.instanciaCidade = null;
     const lugar = id.slice(id.indexOf(':') + 1, id.lastIndexOf('#')), mapa = this.cidades.get(lugar), membros = mapa?.get(id);
     if (!membros) return;
     membros.delete(p.id); if (!membros.size) mapa.delete(id);
+    if(!mapa.size)this.cidades.delete(lugar);
   }
   // Põe o jogador numa instância da cidade onde está: `destino` (se tiver vaga, ou sempre com `reservada`) ou a mais
   // cheia com vaga, ou uma nova.
   entrarNaCidade(p, destino = null, vagasNecessarias = 1, reservada = false) {
     this.sairDaCidade(p);
     const lugar = lugarCidade(p), mapa = this.instanciasDaCidade(lugar);
-    let id = destino && (reservada || (mapa.get(destino)?.size ?? 0) + vagasNecessarias <= INSTANCIA_CIDADE.vagas) ? destino : null;
+    let id = destino && destino.startsWith('cidade:'+lugar+'#') &&
+      (reservada || (mapa.get(destino)?.size ?? 0) + vagasNecessarias <= this.instancias.vagas) ? destino : null;
     if (!id) {
       let melhor = -1;
-      for (const [k, membros] of mapa) if (membros.size + vagasNecessarias <= INSTANCIA_CIDADE.vagas && membros.size > melhor) { melhor = membros.size; id = k; }
+      for (const [k, membros] of mapa) if (membros.size + vagasNecessarias <= this.instancias.vagas && membros.size > melhor) { melhor = membros.size; id = k; }
     }
     if (!id) { let n = 1; while (mapa.has('cidade:' + lugar + '#' + n)) n++; id = 'cidade:' + lugar + '#' + n; }
     if (!mapa.has(id)) mapa.set(id, new Set());
@@ -324,7 +330,7 @@ export class Game {
       return this.reject(alvo, 'Vocês não estão mais na mesma cidade.');
     if (p.instanciaCidade !== alvo.instanciaCidade) {
       // Primeiro a instância de quem pediu (se couber quem aceitou), depois a de quem aceitou; senão, a mais cheia com 2 vagas.
-      const mapa = this.instanciasDaCidade(lugarCidade(p)), cabe = id => id && (mapa.get(id)?.size ?? 0) < INSTANCIA_CIDADE.vagas;
+      const mapa = this.instanciasDaCidade(lugarCidade(p)), cabe = id => id && (mapa.get(id)?.size ?? 0) < this.instancias.vagas;
       if (cabe(p.instanciaCidade)) this.entrarNaCidade(alvo, p.instanciaCidade);
       else if (cabe(alvo.instanciaCidade)) this.entrarNaCidade(p, alvo.instanciaCidade);
       else { this.sairDaCidade(p); const id = this.entrarNaCidade(alvo, null, 2); this.entrarNaCidade(p, id, 1, true); }   // a vaga de p já foi reservada
@@ -995,7 +1001,7 @@ export class Game {
     if (['mercadoAnunciar','mercadoComprar','mercadoCancelar','mercadoReceber'].includes(kind)) {
       const metodo={mercadoAnunciar:'anunciar',mercadoComprar:'comprar',mercadoCancelar:'cancelar',mercadoReceber:'receber'}[kind];
       const resultado=metodo === 'anunciar' ? this.mercado.anunciar(p, data, this.time, carteiraPremium)
-        : this.mercado[metodo](p, data, carteiraPremium);
+        : metodo === 'receber' ? this.mercado.receber(p) : this.mercado[metodo](p, data, carteiraPremium);
       if(!resultado.ok)return this.reject(p,resultado.reason);
       this.notify(p,({mercadoAnunciar:'Anúncio publicado. Os itens estão reservados no mercado.',mercadoComprar:'Compra no mercado concluída.',mercadoCancelar:'Anúncio cancelado. Itens devolvidos.',mercadoReceber:'Saldo de vendas recebido.'})[kind]);
       return resultado;
@@ -3369,7 +3375,19 @@ export class Game {
     this.projectiles = this.projectiles.filter(s => s.ttl > 0);
     this.loot = this.loot.filter(l => !l.taken && this.time < l.until);
   }
-  snapshot(id, saldoPremium = 0) {
+  indiceDeVisibilidade() {
+    const porLugar=new Map();
+    let ordem=0;
+    for(const m of this.mobs.values()){
+      if(m.hp<=0)continue;
+      const local=lugarCidade(m),id=this.instanciaDe(m),canais=porLugar.get(local)??new Map();
+      if(!porLugar.has(local))porLugar.set(local,canais);
+      if(!canais.has(id))canais.set(id,[]);
+      canais.get(id).push({m,ordem:ordem++});
+    }
+    return porLugar;
+  }
+  snapshot(id, saldoPremium = 0, indice = null) {
     const self = this.players.get(id);
     // Mantém o layout dos espaços da mochila coerente com os totais (loot/uso/compra mudam o estoque por fora).
     if (self) reconciliarSlots(self);
@@ -3379,7 +3397,11 @@ export class Game {
     const instanciaAqui = this.instanciaDe(here);
     const podeVerAggro = self?.connected && self.hp > 0 && !self.observacaoCriador && !this.protegido(self);
     const aqui = e => this.mesmoLugar(here, e);
-    const mobsVisiveis = [...this.mobs.values()].filter(m => m.hp > 0 && aqui(m) && this.podeEnfrentarMob(alvoObservado || self, m));
+    const canais=indice?.get(lugarCidade(here));
+    const candidatos=!indice?[...this.mobs.values()]:
+      !canais?[]:!instanciaAqui?[...canais.values()].flat().sort((a,b)=>a.ordem-b.ordem).map(x=>x.m):
+        [...(canais.get(instanciaAqui)??[]),...(canais.get(null)??[])].sort((a,b)=>a.ordem-b.ordem).map(x=>x.m);
+    const mobsVisiveis = candidatos.filter(m => m.hp > 0 && aqui(m) && this.podeEnfrentarMob(alvoObservado || self, m));
     const alvoAtual = podeVerAggro && this.targetOf(self);
     const alvoAtacadoId = podeVerAggro && mobsVisiveis.find(m =>
       m.id === self.mobAtacado?.id && (!alvoAtual || alvoAtual === m) && !m.voltando && m.ameaca?.has(self.id)

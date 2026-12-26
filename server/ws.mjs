@@ -17,7 +17,8 @@ export function chaveDeAceitacao(chaveCliente) {
 export function ehUpgradeWebSocket(req) {
   return String(req.headers.upgrade || '').toLowerCase() === 'websocket'
     && typeof req.headers['sec-websocket-key'] === 'string'
-    && req.headers['sec-websocket-key'].length > 0;
+    && /^[A-Za-z0-9+/]{22}==$/.test(req.headers['sec-websocket-key'])
+    && req.headers['sec-websocket-version']==='13';
 }
 
 // Monta um quadro servidor→cliente (nunca mascarado, por especificação). opcode: 0x1 texto,
@@ -36,11 +37,13 @@ export function montarQuadro(dados, opcode = 0x1) {
 // Conexão já estabelecida. Acumula bytes do socket, remonta os quadros (inclusive fragmentados
 // e mascarados, como o navegador envia) e entrega mensagens de texto por `aoMensagem`.
 export class ConexaoWS {
-  constructor(socket, { aoMensagem, aoFechar, maxBytes = 1 << 20 } = {}) {
+  constructor(socket, { aoMensagem, aoFechar, maxBytes = 1 << 20, exigirMascara = false } = {}) {
     this.socket = socket;
     this.aoMensagem = aoMensagem;
     this.aoFechar = aoFechar;
     this.maxBytes = maxBytes;
+    this.exigirMascara = exigirMascara;
+    this.totalFragmentos = 0;
     this.buffer = Buffer.alloc(0);
     this.fragmentos = [];
     this.fragOpcode = 0;
@@ -58,7 +61,7 @@ export class ConexaoWS {
     // memória sem limite. O estado é completo a cada envio (não é incremental), então pular um
     // não corrompe nada — o próximo snapshot já traz tudo.
     if (this.socket.writableLength > this.maxBytes) return;
-    try { this.socket.write(montarQuadro(texto, 0x1)); } catch {}
+    try { this.socket.write(montarQuadro(texto, 0x1));return true; } catch {return false;}
   }
 
   ping() {
@@ -72,6 +75,7 @@ export class ConexaoWS {
     const corpo = Buffer.alloc(2); corpo.writeUInt16BE(codigo, 0);
     try { this.socket.write(montarQuadro(corpo, 0x8)); } catch {}
     try { this.socket.end(); } catch {}
+    const timer=setTimeout(()=>this.socket.destroy?.(),1000);timer.unref?.();
   }
 
   _encerrar() {
@@ -95,6 +99,10 @@ export class ConexaoWS {
     if (b.length < 2) return null;
     const fin = (b[0] & 0x80) !== 0, opcode = b[0] & 0x0f;
     const mascarado = (b[1] & 0x80) !== 0;
+    const controle=opcode>=8;
+    if((b[0]&0x70)!==0||this.exigirMascara&&!mascarado||controle&&(!fin||(b[1]&127)>125)){
+      this.fechar(1002);return null;
+    }
     let len = b[1] & 0x7f, desloc = 2;
     if (len === 126) { if (b.length < 4) return null; len = b.readUInt16BE(2); desloc = 4; }
     else if (len === 127) {
@@ -123,14 +131,17 @@ export class ConexaoWS {
     }
     if (opcode === 0xA) return;                                   // pong: ignora
     if (opcode !== 0x0 && opcode !== 0x1 && opcode !== 0x2) { this.fechar(1002); return; }
+    if(opcode===0&&!this.fragOpcode||opcode!==0&&this.fragOpcode){this.fechar(1002);return;}
     this.fragmentos.push(payload);
     if (opcode !== 0x0) this.fragOpcode = opcode;                 // primeiro fragmento define o tipo
-    let total = 0; for (const f of this.fragmentos) total += f.length;
-    if (total > this.maxBytes) { this.fechar(1009); return; }
+    this.totalFragmentos+=payload.length;
+    if (this.totalFragmentos>this.maxBytes||this.fragmentos.length>256) { this.fechar(1009); return; }
     if (!fin) return;
     const completo = Buffer.concat(this.fragmentos);
     this.fragmentos = [];
-    if (this.fragOpcode === 0x1) { try { this.aoMensagem?.(completo.toString('utf8')); } catch {} }
+    this.totalFragmentos=0;
+    const tipo=this.fragOpcode;this.fragOpcode=0;
+    if (tipo === 0x1) { try { this.aoMensagem?.(completo.toString('utf8')); } catch {} }
   }
 }
 
@@ -143,5 +154,7 @@ export function aceitarUpgrade(req, socket, opcoes) {
     'Connection: Upgrade\r\n' +
     'Sec-WebSocket-Accept: ' + chaveDeAceitacao(chave) + '\r\n\r\n'
   );
-  return new ConexaoWS(socket, opcoes);
+  const conexao=new ConexaoWS(socket,{...opcoes,exigirMascara:true});
+  if(opcoes?.head?.length)queueMicrotask(()=>conexao._receber(opcoes.head));
+  return conexao;
 }

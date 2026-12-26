@@ -1,0 +1,81 @@
+map $http_upgrade $dbz_connection {
+    default upgrade;
+    '' close;
+}
+limit_req_zone $binary_remote_addr zone=dbz_api:10m rate=20r/s;
+limit_conn_zone $binary_remote_addr zone=dbz_ws:10m;
+
+server {
+    listen 80 default_server;
+    server_name _;
+    return 444;
+}
+server {
+    listen 80;
+    server_name ${DBZ_PORTAL_HOST} ${DBZ_PLAY_HOST};
+    return 308 https://$host$request_uri;
+}
+server {
+    listen 443 ssl default_server;
+    ssl_reject_handshake on;
+}
+server {
+    listen 443 ssl;
+    server_name ${DBZ_PORTAL_HOST};
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=86400" always;
+    add_header X-Content-Type-Options nosniff always;
+    client_max_body_size 740k;
+    client_body_timeout 12s;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-DBZ-Client-IP $remote_addr;
+    proxy_set_header X-DBZ-Proxy "${DBZ_PROXY_TOKEN}";
+    location / {
+        proxy_pass http://portal:3100;
+    }
+    location /api/ {
+        limit_req zone=dbz_api burst=40 nodelay;
+        limit_req_status 429;
+        proxy_pass http://portal:3100;
+    }
+}
+server {
+    listen 443 ssl;
+    server_name ${DBZ_PLAY_HOST};
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=86400" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    client_max_body_size 740k;
+    client_body_timeout 12s;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-DBZ-Client-IP $remote_addr;
+    proxy_set_header X-DBZ-Proxy "${DBZ_PROXY_TOKEN}";
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $dbz_connection;
+    location / { proxy_pass http://jogo:3000; }
+    location /api/ {
+        limit_req zone=dbz_api burst=60 nodelay;
+        limit_req_status 429;
+        proxy_pass http://jogo:3000;
+    }
+    location = /api/events {
+        limit_conn dbz_ws 24;
+        proxy_buffering off;
+        proxy_read_timeout 75s;
+        proxy_pass http://jogo:3000;
+    }
+    location = /ws {
+        limit_conn dbz_ws 24;
+        proxy_buffering off;
+        proxy_read_timeout 75s;
+        proxy_pass http://jogo:3000;
+    }
+}

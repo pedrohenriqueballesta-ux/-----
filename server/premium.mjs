@@ -16,10 +16,20 @@ export class EconomiaPremium{
   if(!this.inicializadas.has(a)){
    const v=a.premium;a.premium={saldo:Number.isSafeInteger(v?.saldo)&&v.saldo>=0?Math.min(MAX_PREMIUM,v.saldo):0,vipAte:Number.isSafeInteger(v?.vipAte)&&v.vipAte>0?v.vipAte:0,
     colecao:[...new Set((Array.isArray(v?.colecao)?v.colecao:[]).filter(id=>Object.hasOwn(COLECIONAVEIS,id)))],transacoes:(Array.isArray(v?.transacoes)?v.transacoes:[]).filter(t=>t&&typeof t.id==='string'&&Number.isSafeInteger(t.quando))};this.inicializadas.add(a);
+   Object.defineProperty(a.premium,'limiteBazaar',{get:()=>this.limiteSaldo?.(a)??MAX_PREMIUM});
   }return a.premium;
  }
  vincularVip(a,p){p.vipAte=this.carteira(a).vipAte;}
- catalogo(){const t=temporadaEm(this.agora());return PRODUTOS_STORE.map(x=>x.temporada?{...x,id:"passe-"+t.id,temporada:t.id,preco:t.precoPremium,nome:"Passe Premium · "+t.nome}:x);}
+ catalogo({incluirOcultos=false}={}){
+  const t=temporadaEm(this.agora());
+  return PRODUTOS_STORE.map(x=>x.temporada?{...x,id:"passe-"+t.id,temporada:t.id,preco:t.precoPremium,nome:"Passe Premium · "+t.nome}:x)
+   .flatMap(produto=>{
+    const dados=this.edicaoCatalogo?.(produto.id);
+    if(!dados)return [produto];
+    if(dados.oculto&&!incluirOcultos)return [];
+    return [{...produto,descricao:dados.descricao||produto.descricao,destaque:dados.destaque,oculto:dados.oculto}];
+   });
+ }
  quantidadeNaMochila(p, item, quantidade) {
   const pesoLivre = p.stats.capacity - bagWeight(p.inventory);
   const limite = Math.min(quantidade, LIMITE_ESTOQUE_LOJA - (p.inventory[item] ?? 0),
@@ -42,7 +52,7 @@ export class EconomiaPremium{
   if(produto.item && (p.entregasPremium[produto.item] ?? 0) + quantidade - this.quantidadeNaMochila(p,produto.item,quantidade) > LIMITE_ESTOQUE_LOJA)
    return 'Recolha os itens pendentes antes de comprar mais.';
   if((produto.preco||0)*quantidade>w.saldo)return 'Saldo premium insuficiente.';
-  if(produto.moedas&&w.saldo+produto.moedas>MAX_PREMIUM)return 'Limite do saldo premium atingido.';
+  if(produto.moedas&&w.saldo+produto.moedas>w.limiteBazaar)return 'Limite do saldo premium atingido.';
   return null;
  }
  estado(a,p){
@@ -132,7 +142,7 @@ export class EconomiaPremium{
   if(s.resgatadas.includes(chave))return falha('Recompensa já recebida.');
   if(s.xp<nivel*TEMPORADA.xpPorNivel||trilha==='premium'&&!s.premium)return falha('Nível ou trilha ainda bloqueado.');
   const r=recompensaPasse(nivel,trilha),w=this.carteira(a),itens=r.itens||{},peso=Object.entries(itens).reduce((n,[id,q])=>n+CONFIG.itemWeights[id]*q,0);
-  if(w.saldo+(r.moedas||0)>MAX_PREMIUM||saldoReal(p)+(r.zeni||0)>MAX_ZENI_NORMAL||bagWeight(p.inventory)+peso>p.stats.capacity+.0001||Object.entries(itens).some(([id,q])=>(p.inventory[id]||0)+q>99999))return falha('Libere espaço na mochila ou na carteira antes do resgate.');
+  if(w.saldo+(r.moedas||0)>w.limiteBazaar||saldoReal(p)+(r.zeni||0)>MAX_ZENI_NORMAL||bagWeight(p.inventory)+peso>p.stats.capacity+.0001||Object.entries(itens).some(([id,q])=>(p.inventory[id]||0)+q>99999))return falha('Libere espaço na mochila ou na carteira antes do resgate.');
   s.resgatadas.push(chave);if(r.zeni)creditarZeni(p,r.zeni);for(const [id,q]of Object.entries(itens))p.inventory[id]=(p.inventory[id]||0)+q;
   w.saldo+=r.moedas||0;for(const id of r.colecao||[])if(!w.colecao.includes(id))w.colecao.push(id);
   w.transacoes.push({id:'bp-'+a.id+'-'+TEMPORADA.id+'-'+chave,produto:'recompensa-bp',nome:'Battle Pass · '+trilha+' · nível '+nivel,quando:this.agora(),personagem:p.name,personagemId:p.personagemId||p.id,moedasDelta:r.moedas||0,simulada:false});

@@ -1,0 +1,6 @@
+DBZ_PROXY_TOKEN=$(cat /run/secrets/proxy)
+case "$DBZ_PROXY_TOKEN" in
+  *[!a-zA-Z0-9_-]*|'') echo 'O segredo do proxy deve usar alfabeto base64url.' >&2; exit 1 ;;
+esac
+[ "${#DBZ_PROXY_TOKEN}" -ge 32 ] || { echo 'O segredo do proxy deve ter pelo menos 32 bytes.' >&2; exit 1; }
+export DBZ_PROXY_TOKEN

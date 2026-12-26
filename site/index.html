@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore o mundo de DBZ Evolution, um RPG idle online com combate em tempo real e progressão por vocação.">
+    <meta name="theme-color" content="#101215">
+    <title>DBZ Evolution — Site oficial</title>
+    <link rel="icon" href="/media/logo.webp" type="image/webp">
+    <link rel="stylesheet" href="/site.css">
+    <script type="module" src="/site.mjs"></script>
+    <script type="module" src="/explorar.mjs"></script>
+  </head>
+  <body>
+    <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+    <header class="header" id="inicio">
+      <div class="wrap header-inner">
+        <a class="brand" href="#inicio" aria-label="DBZ Evolution — início"><img src="/media/logo.webp" alt="DBZ Evolution" width="142" height="64"></a>
+        <button class="menu" type="button" aria-controls="navegacao" aria-expanded="false" hidden>Menu</button>
+        <nav id="navegacao" class="nav" aria-label="Navegação principal">
+          <a href="#mundo">Mundo</a>
+          <a href="#vocacoes">Vocações</a>
+          <a href="/noticias">Novidades</a>
+          <a href="/store">Store</a>
+          <a href="/rankings">Comunidade</a>
+          <a href="/bazaar">Bazaar</a>
+          <a class="mobile-account" href="/minha-conta">Minha conta</a>
+        </nav>
+        <div class="account" data-conta-menu>
+          <a href="/minha-conta" data-conta-perfil>Minha conta</a>
+          <a href="/entrar" data-conta-visitante hidden>Entrar</a>
+          <a class="button outline small" href="/criar-conta" data-conta-visitante hidden>Criar conta</a>
+        </div>
+      </div>
+    </header>
+    <main id="conteudo">
+      <section class="hero" aria-labelledby="titulo">
+        <img class="hero-image" src="/media/capa.webp" alt="" fetchpriority="high">
+        <div class="wrap hero-content">
+          <p class="eyebrow">RPG idle online</p>
+          <h1 id="titulo">Treine. Lute.<br><em>Evolua.</em></h1>
+          <p class="lead">Escolha sua vocação, domine técnicas de combate e explore a Terra, Namekusei e o Planeta Vegeta.</p>
+          <div class="actions">
+            <a class="button gold" href="/jogar">Jogar agora <span aria-hidden="true">↗</span></a>
+            <a class="button outline" href="#gameplay">Ver gameplay <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+      </section>
+      <section class="section wrap gameplay" id="gameplay" aria-labelledby="titulo-gameplay">
+        <div>
+          <p class="eyebrow">Dentro do jogo</p>
+          <h2 id="titulo-gameplay">Sua próxima parada é a Cidade do Oeste.</h2>
+          <p>Veja o combate e os cenários como aparecem no jogo. Navegue pelas capturas da cidade e das hunts.</p>
+          <a class="text-link" href="#mundo">Explorar os planetas <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="gameplay-gallery" data-gameplay>
+          <figure class="capture">
+            <button class="capture-open" type="button" aria-label="Ampliar captura da Cidade do Oeste">
+              <img src="/media/gameplay.webp" alt="Goku na Cidade do Oeste" width="1000" height="600" loading="lazy">
+            </button>
+            <figcaption aria-live="polite">Cidade do Oeste · Terra</figcaption>
+          </figure>
+          <div class="gallery-controls"><button type="button" data-prev aria-label="Captura anterior">←</button><span data-contagem></span><button type="button" data-next aria-label="Próxima captura">→</button></div>
+        </div>
+      </section>
+      <section class="section world" id="mundo" aria-labelledby="titulo-mundo">
+        <div class="wrap">
+          <div class="section-title"><p class="eyebrow">Mundo</p><h2 id="titulo-mundo">Três planetas para explorar</h2></div>
+          <div class="world-grid">
+            <article class="world-card"><h3><button type="button" data-planeta="terra" aria-haspopup="dialog"><span class="planet-frame"><img src="/media/terra.webp" alt="" width="480" height="290" loading="lazy"><img class="planet-preview" alt=""></span><span class="planet-label"><strong>Terra</strong><span data-hunt>Ver hunts</span></span></button></h3></article>
+            <article class="world-card"><h3><button type="button" data-planeta="namek" aria-haspopup="dialog"><span class="planet-frame"><img src="/media/namek.webp" alt="" width="480" height="290" loading="lazy"><img class="planet-preview" alt=""></span><span class="planet-label"><strong>Namekusei</strong><span data-hunt>Ver hunts</span></span></button></h3></article>
+            <article class="world-card"><h3><button type="button" data-planeta="vegeta" aria-haspopup="dialog"><span class="planet-frame"><img src="/media/vegeta.webp" alt="" width="480" height="290" loading="lazy"><img class="planet-preview" alt=""></span><span class="planet-label"><strong>Planeta Vegeta</strong><span data-hunt>Ver hunts</span></span></button></h3></article>
+          </div>
+        </div>
+      </section>
+      <section class="section wrap vocations" id="vocacoes" aria-labelledby="titulo-vocacoes">
+        <div class="section-title"><p class="eyebrow">Vocações</p><h2 id="titulo-vocacoes">Escolha seu guerreiro</h2></div>
+        <div class="vocation-grid">
+          <article data-vocacao="goku"><div class="vocation-scene"><img src="/assets/hud/vocacoes/goku.png" alt="" loading="lazy"><canvas width="320" height="165" role="img" aria-label="Goku carrega e dispara uma rajada azul à distância"></canvas></div><h3>Goku</h3><p>Um lutador versátil que ganha força a cada transformação.</p><button type="button">Demonstrar</button></article>
+          <article data-vocacao="vegeta"><div class="vocation-scene"><img src="/assets/hud/vocacoes/vegeta.png" alt="" loading="lazy"><canvas width="320" height="165" role="img" aria-label="Vegeta concentra energia e dispara uma rajada violeta"></canvas></div><h3>Vegeta</h3><p>Pressão ofensiva e rajadas concentradas para abrir espaço.</p><button type="button">Demonstrar</button></article>
+          <article data-vocacao="boo"><div class="vocation-scene"><img src="/assets/skills/majin-boo/majin_boo_chocolate_beam.png" alt="" loading="lazy"><canvas width="320" height="165" role="img" aria-label="Majin Boo usa magia para transformar o alvo em chocolate"></canvas></div><h3>Majin Boo</h3><p>Magia imprevisível e resistência para prolongar a luta.</p><button type="button">Demonstrar</button></article>
+          <article data-vocacao="piccolo"><div class="vocation-scene"><img src="/assets/hud/vocacoes/profile_piccolo.png" alt="" loading="lazy"><canvas width="320" height="165" role="img" aria-label="Piccolo dispara um feixe em espiral depois de concentrar energia"></canvas></div><h3>Piccolo</h3><p>Controle de distância, boa defesa e precisão à distância.</p><button type="button">Demonstrar</button></article>
+        </div>
+      </section>
+      <section class="section news" id="novidades" aria-labelledby="titulo-noticias">
+        <div class="wrap news-inner">
+          <div><p class="eyebrow">Novidades</p><h2 id="titulo-noticias">Acompanhe as atualizações</h2><p id="estado-jogo" role="status" hidden></p><div id="noticia-home" hidden></div><a class="text-link" href="/noticias">Ver notícias e patch notes</a></div>
+        </div>
+      </section>
+    </main>
+    <dialog class="hunt-dialog" id="hunt-dialog" aria-labelledby="hunt-dialog-title">
+      <div class="hunt-dialog-head"><h2 id="hunt-dialog-title">Capturas do jogo</h2><button type="button" data-close aria-label="Fechar galeria">×</button></div>
+      <figure><img alt=""><figcaption aria-live="polite"></figcaption></figure>
+      <div class="gallery-controls"><button type="button" data-prev aria-label="Captura anterior">←</button><span data-contagem></span><button type="button" data-next aria-label="Próxima captura">→</button></div>
+    </dialog>
+    <footer class="footer" id="comunidade">
+      <div class="wrap footer-inner">
+        <a class="brand" href="#inicio" aria-label="Voltar ao início"><img src="/media/logo.webp" alt="DBZ Evolution" width="100" height="46" loading="lazy"></a>
+        <div><h2>Comunidade</h2></div>
+        <nav aria-label="Links do rodapé"><a href="/rankings">Rankings</a><a href="/personagens">Personagens</a><a href="/online">Jogadores online</a><a href="/mercado">Mercado de itens</a><a href="/guildas">Guildas</a><a href="/forum">Fórum</a><a href="/eventos">Eventos</a><a href="/criadores">Criadores</a><a href="/suporte">Suporte</a><a href="/minha-conta">Minha conta</a></nav>
+      </div>
+    </footer>
+  </body>
+</html>

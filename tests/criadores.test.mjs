@@ -47,7 +47,7 @@ test('atalho de login só aparece no desenvolvimento local explícito', async ()
   }
 });
 
-test('alpha libera God Mode para todos e mantém a moderação restrita aos criadores', async () => {
+test('produção bloqueia God Mode e mantém a moderação restrita aos criadores', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'dbi-criadores-alpha-'));
   let app;
   try {
@@ -56,31 +56,30 @@ test('alpha libera God Mode para todos e mantém a moderação restrita aos cria
     const jogador = await criarSessaoTeste(url(app), 'Jogador QA');
     const p = app.game.players.get(jogador.playerId);
     p.connected = true;
-    assert.equal((await postTeste(url(app), 'action', {type:'godmode'}, jogador.token)).dados.ok, true);
-    assert.ok(p.level > 1);
-    assert.equal((await postTeste(url(app), 'action', {type:'godmodeLimparEfeitos'}, jogador.token)).dados.ok, false);
-    assert.equal((await postTeste(url(app), 'action', {type:'godmode'}, jogador.token)).dados.ok, true);
+    assert.equal((await postTeste(url(app), 'action', {type:'godmode'}, jogador.token)).res.status,403);
+    assert.equal((await postTeste(url(app), 'action', {type:'godmodeLimparEfeitos'}, jogador.token)).res.status,403);
     assert.equal(p.level, 1);
+    app.game.action(p.id,{type:'godmode'}); // fixture de save legado com God Mode ligado
     await app.close();
 
-    const config = { port:0, ambiente:'production', dataDir:dir, idsCriadores:criador.conta.id };
+    const config = { port:0, ambiente:'production', dataDir:dir, idsCriadores:criador.conta.id, mfaObrigatorio:false };
     app = await createGameServer(config);
     await entrar(app, criador.token);
     const j = await entrar(app, jogador.token);
     assert.equal(app.game.players.get(j.playerId).godmode, false);
     assert.equal(app.game.players.get(j.playerId).level, 1);
-    assert.equal((await postTeste(url(app), 'action', {type:'godmode'}, criador.token)).dados.ok, true);
-    assert.equal((await postTeste(url(app), 'action', {type:'godmodeLimparEfeitos'}, criador.token)).dados.ok, false);
+    assert.equal((await postTeste(url(app), 'action', {type:'godmode'}, criador.token)).res.status,403);
+    assert.equal((await postTeste(url(app), 'action', {type:'godmodeLimparEfeitos'}, criador.token)).res.status,403);
     const painel = (token, op = {}) => postTeste(url(app), 'hud', {aba:'criadores', ...op}, token);
     assert.equal((await painel(jogador.token)).res.status, 403);
     assert.equal((await painel(criador.token)).dados.ambiente, 'production');
-    assert.deepEqual(await permissoes(app, criador.token), {criador:true, ferramentasDev:true, contato:false});
+    assert.deepEqual(await permissoes(app, criador.token), {criador:true, ferramentasDev:false, contato:false});
     await entrar(app, criador.token);
     assert.equal((await painel(criador.token, {operacao:'silenciar', personagem:'Jogador QA'})).dados.ok, true);
     for (const canal of ['local', 'global', 'trade']) {
       assert.equal((await postTeste(url(app), 'action', {type:'chat', texto:'Teste', canal}, jogador.token)).dados.ok, false);
     }
-    assert.deepEqual(await permissoes(app, jogador.token), {criador:false, ferramentasDev:true, contato:false});
+    assert.deepEqual(await permissoes(app, jogador.token), {criador:false, ferramentasDev:false, contato:false});
     await app.close();
 
     app = await createGameServer(config);
@@ -95,7 +94,7 @@ test('alpha libera God Mode para todos e mantém a moderação restrita aos cria
     app = await createGameServer({ ...config, idsCriadores:'' });
     await entrar(app, criador.token);
     assert.equal((await painel(criador.token)).res.status, 403);
-    assert.deepEqual(await permissoes(app, criador.token), {criador:false, ferramentasDev:true, contato:false});
+    assert.deepEqual(await permissoes(app, criador.token), {criador:false, ferramentasDev:false, contato:false});
     await app.close();
     app = null;
 
@@ -202,7 +201,7 @@ test('comandos do painel e do chat exigem conta autorizada, encerram com a saíd
   const dir = await mkdtemp(join(tmpdir(), 'dbi-observacao-criadores-'));
   let app;
   try {
-    const config = {port:0, ambiente:'production', dataDir:dir};
+    const config = {port:0, ambiente:'production', dataDir:dir, mfaObrigatorio:false};
     app = await createGameServer({...config, idsCriadores:''});
     const criador = await criarSessaoTeste(url(app), 'Observador QA');
     const jogador = await criarSessaoTeste(url(app), 'Jogador QA');

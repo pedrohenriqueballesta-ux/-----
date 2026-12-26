@@ -1,0 +1,29 @@
+name: Validar DBZ Evolution
+on:
+  push:
+    branches: [main, feature/site-oficial-dbz-evolution]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm run check
+      - run: node --import ./tests/_setup.mjs --test --test-concurrency=3 tests/*.test.mjs
+      - name: Verificar dependências e configuração
+        run: |
+          node -e 'const p=require("./package.json"); for(const k of ["dependencies","devDependencies","optionalDependencies"]) if(Object.keys(p[k]||{}).length) throw Error("Revise o novo lockfile e habilite npm audit e atualizações automatizadas.");'
+          for f in infra/deploy.sh infra/backup-periodico.sh; do bash -n "$f"; done
+          for f in infra/entrada.sh infra/nginx/12-ler-segredo.envsh; do sh -n "$f"; done
+          mkdir -p "$RUNNER_TEMP/dbz-ci"
+          cp infra/game.env.exemplo "$RUNNER_TEMP/dbz-ci/jogo.env"
+          DBZ_GAME_ENV="$RUNNER_TEMP/dbz-ci/jogo.env" docker compose --env-file infra/compose.env.exemplo -f infra/compose.yml config --quiet
+      - name: Construir imagem
+        run: docker build --pull -t dbz-evolution:ci .

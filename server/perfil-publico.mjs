@@ -3,7 +3,7 @@ import { formasDaVocacao } from '../public/shared/tecnicas/formas.mjs';
 import { poderCombate } from '../public/shared/sistemas/perfil.mjs';
 import { vocacaoDoPersonagem } from '../public/shared/sistemas/vocacoes.mjs';
 
-function medalhasPublicas(perfil, mostrarPrevia) {
+export function medalhasPublicas(perfil, mostrarPrevia) {
   const porId=new Map();
   for (const d of perfil.colecao) {
     const obtidas=d.obtidas.filter(m=>mostrarPrevia||!m.previa);

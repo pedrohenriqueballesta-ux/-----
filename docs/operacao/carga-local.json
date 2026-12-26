@@ -1,0 +1,460 @@
+{
+  "quando": "2026-12-26T13:53:31.876Z",
+  "ambiente": {
+    "node": "v24.22.1",
+    "sistema": "win32 10.0.19045",
+    "cpu": "AMD Ryzen 7 5700X 8-Core Processor             ",
+    "cpus": 16,
+    "ramGiB": 31.93,
+    "transporte": "WebSocket e HTTP em loopback",
+    "observacao": "Cliente, portal e jogo no mesmo processo de benchmark. O consumo inclui o gerador."
+  },
+  "segundos": 8,
+  "patamares": [
+    {
+      "n": 10,
+      "cacadores": 3,
+      "online": 10,
+      "instancias": {
+        "canais": 1,
+        "membros": 7,
+        "hunts": 3,
+        "huntsGuardadas": 0,
+        "mobsEmHunts": 30,
+        "vagasPorCanal": 150,
+        "entidades": 40,
+        "projeteis": 0,
+        "mobs": 30
+      },
+      "acoes": {
+        "login": 4,
+        "selecionar": 10,
+        "entrar": 10,
+        "anunciar": 1,
+        "comprar": 1,
+        "chat": 1,
+        "habilidade": 3,
+        "rankings": 4,
+        "mercado": 4,
+        "portal": 4
+      },
+      "codigos": {
+        "login:200": 4,
+        "selecionar:200": 10,
+        "entrar:200": 10,
+        "anunciar:200": 1,
+        "comprar:200": 1,
+        "chat:200": 1,
+        "habilidade:200": 3,
+        "rankings:200": 4,
+        "mercado:200": 4,
+        "portal:200": 4
+      },
+      "abates": 0,
+      "segundos": 8.01,
+      "totalS": 9.87,
+      "cpuUmNucleoPct": 16.38,
+      "rssInicioMiB": 110.11,
+      "rssMaxMiB": 114.03,
+      "rssFimMiB": 113.59,
+      "redeWebSocketMiB": 24.29,
+      "frames": 1300,
+      "desconexoes": 0,
+      "wsErros": 0,
+      "erros": [],
+      "recusasDeRegra": [],
+      "latenciaP95Ms": {
+        "login": 238.38,
+        "selecionar": 13.39,
+        "entrar": 49.74,
+        "anunciar": 7.69,
+        "comprar": 2.89,
+        "chat": 2.32,
+        "habilidade": 3.35,
+        "rankings": 11.19,
+        "mercado": 11.17,
+        "portal": 11.24
+      },
+      "monitor": {
+        "uptimeS": 9,
+        "cpuPorcentoUmNucleo": 16.38,
+        "memoria": {
+          "rss": 117952512,
+          "heap": 23002776
+        },
+        "eventLoopP95Ms": 33.91,
+        "apiMs": {
+          "amostras": 42,
+          "p95": 223.81,
+          "max": 225.4
+        },
+        "errosApi": 0,
+        "simulacaoMs": {
+          "amostras": 332,
+          "p95": 3.41,
+          "max": 578.68
+        },
+        "broadcastMs": {
+          "amostras": 131,
+          "p95": 2.81,
+          "max": 3.55
+        },
+        "bancoMs": {
+          "amostras": 17,
+          "p95": 4.74,
+          "max": 4.74
+        },
+        "ultimaGravacao": 1798293218146,
+        "ultimoErroBanco": null,
+        "disco": {
+          "livres": 441464446976,
+          "total": 959489523712,
+          "banco": 4096,
+          "wal": 32992
+        },
+        "errosSimulacao": 0,
+        "fechamentos": 0,
+        "bytes": 25660913
+      },
+      "tempoCpuTotalMs": 3282
+    },
+    {
+      "n": 50,
+      "cacadores": 16,
+      "online": 50,
+      "instancias": {
+        "canais": 1,
+        "membros": 34,
+        "hunts": 16,
+        "huntsGuardadas": 0,
+        "mobsEmHunts": 160,
+        "vagasPorCanal": 150,
+        "entidades": 210,
+        "projeteis": 0,
+        "mobs": 160
+      },
+      "acoes": {
+        "login": 4,
+        "selecionar": 50,
+        "entrar": 50,
+        "anunciar": 1,
+        "comprar": 1,
+        "chat": 1,
+        "habilidade": 16,
+        "mercado": 4,
+        "portal": 4,
+        "rankings": 4
+      },
+      "codigos": {
+        "login:200": 4,
+        "selecionar:200": 50,
+        "entrar:200": 50,
+        "anunciar:200": 1,
+        "comprar:200": 1,
+        "chat:200": 1,
+        "habilidade:200": 16,
+        "mercado:200": 4,
+        "portal:200": 4,
+        "rankings:200": 4
+      },
+      "abates": 0,
+      "segundos": 8.01,
+      "totalS": 10.75,
+      "cpuUmNucleoPct": 64.33,
+      "rssInicioMiB": 136.33,
+      "rssMaxMiB": 179.96,
+      "rssFimMiB": 178.27,
+      "redeWebSocketMiB": 170.43,
+      "frames": 5700,
+      "desconexoes": 0,
+      "wsErros": 0,
+      "erros": [],
+      "recusasDeRegra": [],
+      "latenciaP95Ms": {
+        "login": 227.1,
+        "selecionar": 15.84,
+        "entrar": 82.61,
+        "anunciar": 31.93,
+        "comprar": 10.04,
+        "chat": 1.2,
+        "habilidade": 11.13,
+        "mercado": 31.16,
+        "portal": 31.19,
+        "rankings": 31.81
+      },
+      "monitor": {
+        "uptimeS": 10,
+        "cpuPorcentoUmNucleo": 64.33,
+        "memoria": {
+          "rss": 187199488,
+          "heap": 23900376
+        },
+        "eventLoopP95Ms": 64.23,
+        "apiMs": {
+          "amostras": 135,
+          "p95": 10.18,
+          "max": 225.95
+        },
+        "errosApi": 0,
+        "simulacaoMs": {
+          "amostras": 214,
+          "p95": 18.44,
+          "max": 1190.72
+        },
+        "broadcastMs": {
+          "amostras": 117,
+          "p95": 16.79,
+          "max": 20.6
+        },
+        "bancoMs": {
+          "amostras": 58,
+          "p95": 6.17,
+          "max": 26.52
+        },
+        "ultimaGravacao": 1798293233088,
+        "ultimoErroBanco": null,
+        "disco": {
+          "livres": 441464193024,
+          "total": 959489523712,
+          "banco": 4096,
+          "wal": 32992
+        },
+        "errosSimulacao": 0,
+        "fechamentos": 0,
+        "bytes": 183256163
+      },
+      "tempoCpuTotalMs": 7813
+    },
+    {
+      "n": 100,
+      "cacadores": 33,
+      "online": 100,
+      "instancias": {
+        "canais": 1,
+        "membros": 67,
+        "hunts": 33,
+        "huntsGuardadas": 0,
+        "mobsEmHunts": 330,
+        "vagasPorCanal": 150,
+        "entidades": 430,
+        "projeteis": 0,
+        "mobs": 330
+      },
+      "acoes": {
+        "login": 4,
+        "selecionar": 100,
+        "entrar": 100,
+        "anunciar": 1,
+        "comprar": 1,
+        "chat": 1,
+        "habilidade": 16,
+        "rankings": 4,
+        "mercado": 4,
+        "portal": 4
+      },
+      "codigos": {
+        "login:200": 4,
+        "selecionar:200": 100,
+        "entrar:200": 100,
+        "anunciar:200": 1,
+        "comprar:200": 1,
+        "chat:200": 1,
+        "habilidade:200": 16,
+        "rankings:200": 4,
+        "mercado:200": 4,
+        "portal:200": 4
+      },
+      "abates": 0,
+      "segundos": 8.03,
+      "totalS": 12.7,
+      "cpuUmNucleoPct": 91.28,
+      "rssInicioMiB": 261.13,
+      "rssMaxMiB": 274.62,
+      "rssFimMiB": 274.32,
+      "redeWebSocketMiB": 310.28,
+      "frames": 7200,
+      "desconexoes": 0,
+      "wsErros": 0,
+      "erros": [],
+      "recusasDeRegra": [],
+      "latenciaP95Ms": {
+        "login": 231.17,
+        "selecionar": 10.5,
+        "entrar": 198.05,
+        "anunciar": 78.45,
+        "comprar": 75.79,
+        "chat": 0.93,
+        "habilidade": 9.28,
+        "rankings": 131.03,
+        "mercado": 131.13,
+        "portal": 131.16
+      },
+      "monitor": {
+        "uptimeS": 12,
+        "cpuPorcentoUmNucleo": 91.28,
+        "memoria": {
+          "rss": 287649792,
+          "heap": 53249368
+        },
+        "eventLoopP95Ms": 125.04,
+        "apiMs": {
+          "amostras": 235,
+          "p95": 18.18,
+          "max": 230.63
+        },
+        "errosApi": 0,
+        "simulacaoMs": {
+          "amostras": 162,
+          "p95": 58.86,
+          "max": 1929.92
+        },
+        "broadcastMs": {
+          "amostras": 81,
+          "p95": 49.79,
+          "max": 58.59
+        },
+        "bancoMs": {
+          "amostras": 108,
+          "p95": 18.32,
+          "max": 133.17
+        },
+        "ultimaGravacao": 1798293244018,
+        "ultimoErroBanco": null,
+        "disco": {
+          "livres": 441463402496,
+          "total": 959489523712,
+          "banco": 4096,
+          "wal": 32992
+        },
+        "errosSimulacao": 0,
+        "fechamentos": 0,
+        "bytes": 379867301
+      },
+      "tempoCpuTotalMs": 11985
+    },
+    {
+      "n": 250,
+      "cacadores": 83,
+      "online": 250,
+      "instancias": {
+        "canais": 2,
+        "membros": 167,
+        "hunts": 83,
+        "huntsGuardadas": 0,
+        "mobsEmHunts": 830,
+        "vagasPorCanal": 150,
+        "entidades": 1080,
+        "projeteis": 0,
+        "mobs": 830
+      },
+      "acoes": {
+        "login": 4,
+        "selecionar": 250,
+        "entrar": 250,
+        "anunciar": 1,
+        "comprar": 1,
+        "chat": 1,
+        "mercado": 4,
+        "portal": 4,
+        "rankings": 4
+      },
+      "codigos": {
+        "login:200": 4,
+        "selecionar:200": 250,
+        "entrar:200": 250,
+        "anunciar:200": 1,
+        "comprar:200": 1,
+        "chat:200": 1,
+        "habilidade:200": 16,
+        "mercado:200": 4,
+        "portal:200": 4,
+        "rankings:200": 4
+      },
+      "abates": 0,
+      "segundos": 8.06,
+      "totalS": 30.24,
+      "cpuUmNucleoPct": 101.15,
+      "rssInicioMiB": 319.16,
+      "rssMaxMiB": 326.05,
+      "rssFimMiB": 323.64,
+      "redeWebSocketMiB": 305.59,
+      "frames": 5966,
+      "desconexoes": 0,
+      "wsErros": 0,
+      "erros": [],
+      "recusasDeRegra": [
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade",
+        "habilidade"
+      ],
+      "latenciaP95Ms": {
+        "login": 229.56,
+        "selecionar": 8.52,
+        "entrar": 538.11,
+        "anunciar": 391.56,
+        "comprar": 369.09,
+        "chat": 584.15,
+        "habilidade": 1021.7,
+        "mercado": 1375.8,
+        "portal": 1375.86,
+        "rankings": 2040.54
+      },
+      "monitor": {
+        "uptimeS": 30,
+        "cpuPorcentoUmNucleo": 108.02,
+        "memoria": {
+          "rss": 341889024,
+          "heap": 107375184
+        },
+        "eventLoopP95Ms": 358.88,
+        "apiMs": {
+          "amostras": 535,
+          "p95": 45.68,
+          "max": 228.64
+        },
+        "errosApi": 0,
+        "simulacaoMs": {
+          "amostras": 177,
+          "p95": 214.75,
+          "max": 4593.9
+        },
+        "broadcastMs": {
+          "amostras": 86,
+          "p95": 154.53,
+          "max": 157.28
+        },
+        "bancoMs": {
+          "amostras": 261,
+          "p95": 38.37,
+          "max": 46.14
+        },
+        "ultimaGravacao": 1798293273580,
+        "ultimoErroBanco": null,
+        "disco": {
+          "livres": 441461534720,
+          "total": 959489523712,
+          "banco": 4096,
+          "wal": 32992
+        },
+        "errosSimulacao": 0,
+        "fechamentos": 0,
+        "bytes": 1336737099
+      },
+      "tempoCpuTotalMs": 30094
+    }
+  ],
+  "parada": "O teste encerrou novos aumentos ao ultrapassar o critério de proteção local."
+}
