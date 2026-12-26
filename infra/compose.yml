@@ -1,0 +1,82 @@
+services:
+  jogo:
+    image: ${DBZ_IMAGE:?URL da imagem do DBZ Evolution}
+    init: true
+    restart: unless-stopped
+    read_only: true
+    env_file: ${DBZ_GAME_ENV:?Arquivo privado de configuração do jogo}
+    environment:
+      NODE_ENV: ${DBZ_AMBIENTE:?staging ou production}
+      DBI_OPERACAO_GERENCIADA: '1'
+      DBI_DATA_DIR: /var/lib/dbz/production
+      DBI_STAGING_DATA_DIR: /var/lib/dbz/staging
+      DBI_ADMIN_TOTP_FILE: /run/secrets/totp
+      DBI_GODMODE: '0'
+      DBI_SKIP_LOGIN: '0'
+      COOKIE_SECURE: 'true'
+      HOST: 0.0.0.0
+      PORT: '3000'
+    volumes:
+      - type: bind
+        source: ${DBZ_DATA_PATH:?Caminho validado do volume exclusivo}
+        target: /var/lib/dbz/${DBZ_AMBIENTE}
+        bind:
+          create_host_path: false
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 45s
+    secrets: [proxy, totp, mp_token, mp_webhook]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+  portal:
+    image: ${DBZ_IMAGE}
+    command: [node, site/server.mjs]
+    init: true
+    restart: unless-stopped
+    read_only: true
+    environment:
+      DBZ_SITE_HOST: 0.0.0.0
+      DBZ_SITE_PORT: '3100'
+      DBZ_SITE_ORIGIN: https://${DBZ_PORTAL_HOST:?Domínio do portal}
+      DBZ_PLAY_URL: https://${DBZ_PLAY_HOST:?Domínio do jogo}/
+      DBZ_GAME_API_URL: http://jogo:3000/
+      DBZ_GAME_SESSION_COOKIE: ${DBZ_GAME_SESSION_COOKIE:-dbi_session}
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    secrets: [proxy]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3100/healthz').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+  proxy:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on: [portal, jogo]
+    environment:
+      DBZ_PORTAL_HOST: ${DBZ_PORTAL_HOST}
+      DBZ_PLAY_HOST: ${DBZ_PLAY_HOST}
+      NGINX_ENVSUBST_FILTER: "^DBZ_"
+    ports:
+      - "${DBZ_BIND_IP:-127.0.0.1}:${DBZ_HTTP_PORT:-8080}:80"
+      - "${DBZ_BIND_IP:-127.0.0.1}:${DBZ_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/12-ler-segredo.envsh:/docker-entrypoint.d/12-ler-segredo.envsh:ro
+      - ${DBZ_TLS_DIR:?Diretório de TLS}:/etc/nginx/tls:ro
+    secrets: [proxy]
+secrets:
+  proxy:
+    file: ${DBZ_PROXY_SECRET_FILE:?Arquivo com segredo do proxy}
+  totp:
+    file: ${DBZ_TOTP_FILE:?Arquivo JSON de TOTP}
+  mp_token:
+    file: ${DBZ_MP_TOKEN_FILE:?Arquivo vazio se Mercado Pago estiver desativado}
+  mp_webhook:
+    file: ${DBZ_MP_WEBHOOK_FILE:?Arquivo vazio se Mercado Pago estiver desativado}

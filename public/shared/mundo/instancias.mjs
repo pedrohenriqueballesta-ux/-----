@@ -35,3 +35,27 @@ export function huntInstanciada(area) {
 
 // Chave da cópia de um jogador numa hunt.
 export const chaveInstancia = (jogadorId, area) => jogadorId + '|' + area;
+
+// As salas lógicas compartilham o processo e os moldes do mapa. As entradas continuam
+// sendo autorizadas pelos portais, pelo encontro entre jogadores ou pelo evento.
+export class RegistroInstancias {
+  constructor(vagas=INSTANCIA_CIDADE.vagas) {
+    if(!Number.isSafeInteger(vagas)||vagas<2||vagas>1000)throw Error('Capacidade provisória de cidade inválida.');
+    this.vagas=vagas;
+    this.cidades=new Map();
+    this.hunts=new Map();
+    this.moldes=new Map();
+  }
+
+  cidade(lugar) {
+    if(!this.cidades.has(lugar))this.cidades.set(lugar,new Map());
+    return this.cidades.get(lugar);
+  }
+
+  metricas() {
+    let canais=0, membros=0, mobsEmHunts=0, huntsGuardadas=0;
+    for(const mapa of this.cidades.values())for(const canal of mapa.values()){canais++;membros+=canal.size;}
+    for(const h of this.hunts.values()){mobsEmHunts+=h.mobs.size;if(h.saiuEm!==null)huntsGuardadas++;}
+    return {canais,membros,hunts:this.hunts.size,huntsGuardadas,mobsEmHunts,vagasPorCanal:this.vagas};
+  }
+}

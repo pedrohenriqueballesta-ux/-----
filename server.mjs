@@ -16,6 +16,16 @@ import { forjarLuaCheia } from './public/shared/sistemas/lua-cheia.mjs';
 import { restaurarItem } from './public/shared/sistemas/restauracao.mjs';
 import {EconomiaPremium} from './server/premium.mjs';
 import {Autenticacao,FalhaAuth,AUTH_CONFIG,digest} from './server/auth.mjs';
+import { criarContaPortal, entregaLocalDeEmail } from './server/conta-portal.mjs';
+import { criarComunidadePortal, recuperarGodModeLegado } from './server/comunidade-portal.mjs';
+import { criarBazaar } from './server/bazaar.mjs';
+import { fotografiaBazaar, separarRecursosDaConta } from './server/bazaar-recursos.mjs';
+import { criarOperacoesPortal } from './server/mercado-guildas-portal.mjs';
+import { checkoutMercadoPago, criarCheckoutPortal, simuladorCheckout } from './server/checkout-portal.mjs';
+import { criarCentralPortal } from './server/central-portal.mjs';
+import { horariosDoEvento } from './server/eventos/agenda.mjs';
+import { createPlayer } from './public/shared/nucleo/characters.mjs';
+import { ITENS_NEGOCIAVEIS } from './public/shared/sistemas/itens-negociaveis.mjs';
 import {conteudoEntrada} from './server/entrada-conteudo.mjs';
 import {preferenciasValidas} from './public/shared/sistemas/preferencias.mjs';
 import {contasDoServidor,rankingServidor} from './public/shared/nucleo/hud-servidor.mjs';
@@ -33,6 +43,8 @@ import { Game } from './public/shared/index.mjs';
 import { ehUpgradeWebSocket, aceitarUpgrade } from './server/ws.mjs';
 import { Telemetria } from './server/telemetria.mjs';
 import { Armazenamento, migrarSaveJson } from './server/armazenamento.mjs';
+import { carregarMfa } from './server/mfa-admin.mjs';
+import { carregarAgenda, criarMonitorOperacional, criarTransporte, estadoDaManutencao } from './server/operacao.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const publicRoot = resolve(root, 'public');
@@ -65,8 +77,26 @@ export async function createGameServer({
   noticiasMain = new NovidadesMain({cacheFile:dataDir?resolve(dataDir,'novidades-main-cache.json'):null}),
   toleranciaReconexaoMs = TOLERANCIA_RECONEXAO_MS,
   luaDeSangueAutomatica = true,   // Lua de Sangue de todos a cada 7 dias e 9 horas (shared/sistemas/lua-de-sangue.mjs)
+  enviarEmailPortal,
+  portalDemonstracao = process.env.DBI_PORTAL_DEMO === '1',
+  bazaarDemonstracao = false, bazaarAgora = Date.now,
+  checkoutDemonstracao = false,
+  operacaoGerenciada = process.env.DBI_OPERACAO_GERENCIADA === '1',
+  arquivoMfa = process.env.DBI_ADMIN_TOTP_FILE,
+  mfaObrigatorio = ambiente === 'production' || operacaoGerenciada,
+  segredoProxy = process.env.DBI_PROXY_SECRET || '',
+  capacidadeCidade = process.env.DBI_CAPACIDADE_CIDADE ? Number(process.env.DBI_CAPACIDADE_CIDADE) : undefined,
+  configuracaoCheckout = process.env.DBI_MP_SANDBOX === '1' ? {
+    token:process.env.DBI_MP_TEST_TOKEN, segredo:process.env.DBI_MP_WEBHOOK_SECRET,
+    origem:process.env.DBI_PORTAL_ORIGIN, recebedor:process.env.DBI_MP_TEST_COLLECTOR
+  } : null
 } = {}) {
   const staging = ambiente === 'staging';
+  if(operacaoGerenciada&&(!dataDir||!['staging','production'].includes(ambiente)||!mfaObrigatorio||!segredoProxy))
+    throw Error('Operação gerenciada exige staging ou produção, volume persistente, MFA e segredo do proxy.');
+  const transporte=criarTransporte({segredo:segredoProxy});
+  const ipDoCliente=transporte.ip;
+  const verificarMfa=carregarMfa(arquivoMfa?JSON.parse(await readFile(arquivoMfa,'utf8')):{});
   const cookieSessao = staging ? 'dbi_staging_session=' : 'dbi_session=';
   const devLocal = ambiente === 'development' && loopback.has(host);
   const criadores = new Set(idsCriadores.split(',').map(id => id.trim().toLowerCase()).filter(Boolean));
@@ -82,8 +112,7 @@ export async function createGameServer({
     && !Object.keys(req.headers).some(nome => nome === 'forwarded' || nome.startsWith('x-forwarded-'))
     && nomesLocais.has(req.headers.host?.replace(/:\d+$/, '').toLowerCase());
   const criador = id => criadores.has(id);
-  // Durante o alpha, todo jogador autenticado pode usar o God Mode.
-  const ferramentasDev = id => devLocal || ambiente === 'production' || (staging && criador(id));
+  const ferramentasDev = id => devLocal || (staging && criador(id));
   const economiaPremium = new EconomiaPremium({ ambiente: devLocal ? 'development' : staging ? 'staging' : 'production' });
   const telemetria = new Telemetria({ dir: dataDir ? resolve(dataDir, 'telemetria') : null });
   const TELE_UI = new Set(['loja_aberta']); // eventos de UI que o cliente pode enviar (whitelist)
@@ -92,10 +121,16 @@ export async function createGameServer({
   const adminEventos = conta => conta && conta.usuario !== 'dev' && administradoresEventos.includes(conta.id);
   let eventos;
   const pendentesAbates=new Map();
-  const game = new Game({ luaDeSangueAutomatica,
+  const game = new Game({ luaDeSangueAutomatica, capacidadeCidade,
     chefeJa: (devLocal || staging) && process.env.DBI_CHEFE_JA === '1',
     randomCombat: Math.random, beneficiosDeTeste: devLocal || staging,
-    telemetria: (tipo, dados) => telemetria.registrar(tipo, dados),
+    telemetria: (tipo, dados) => {
+      telemetria.registrar(tipo, dados);
+      if (tipo !== 'morte') return;
+      const p = game.players.get('p' + dados.personagem);
+      const c = !p?.godmode && autenticacao.contas.get(p?.contaId)?.personagens.find(c => c.id === dados.personagem);
+      if (c) c.mortesPortal = [{ quando: Date.now(), nivel: dados.nivel }, ...(c.mortesPortal ?? [])].slice(0, 10);
+    },
     nivelConfirmado:(p,anterior)=>{
       if (p.personagemId && cruzouMarcoNivel(anterior,p.level)) sincronizarMedalhas(p);
     },
@@ -111,9 +146,9 @@ export async function createGameServer({
       try { eventos.registrarCombate(dados); } catch (e) { telemetria.erro('eventos-combate', e); }
     },
   });
-  const snapshotJogador = (p, conta) => {
+  const snapshotJogador = (p, conta, indice) => {
     sincronizarBosstiario(p);
-    const estado = game.snapshot(p.id, economiaPremium.carteira(conta).saldo);
+    const estado = game.snapshot(p.id, economiaPremium.carteira(conta).saldo,indice);
     // contato: camada e editor de contato dos mapas, só no jogo rodando local (o editor grava em mapas/contato).
     estado.permissoes = { criador: criador(conta.id), ferramentasDev: ferramentasDev(conta.id), contato: devLocal };
     estado.bestiarioAcompanhado = fichaAcompanhada(p);
@@ -173,28 +208,49 @@ export async function createGameServer({
   let stored = {}, closing = false, filaSave = Promise.resolve(), armazenamento = null;
   if (dataDir) {
     await mkdir(dataDir, { recursive: true });
-    armazenamento = new Armazenamento(dataDir);
-    await migrarSaveJson(armazenamento, dataDir); // traz o save.json antigo pro banco na 1ª vez
-    try { stored = armazenamento.carregar({chavesRigorosas:['__eventos']}); }
+    armazenamento = new Armazenamento(dataDir,{ambienteGerenciado:operacaoGerenciada?ambiente:null});
+    try {
+      if(!operacaoGerenciada)await migrarSaveJson(armazenamento,dataDir);
+      stored=armazenamento.carregar({chavesRigorosas:['__auth','__eventos','__bazaar','__mercado','__guildas','__operacoesPortal','__centralPortal']});
+    }
     catch (e) { armazenamento.fechar(); throw e; }
   }
   const autenticacao=new Autenticacao();autenticacao.restaurar(stored.__auth);
+  try { await recuperarGodModeLegado(autenticacao.contas, dataDir && resolve(dataDir, 'telemetria')); }
+  catch (e) { telemetria.erro('ranking-telemetria', e); }
+  const estadoPortal = stored.__portalPublico ?? {};
+  const estadoOperacoes = stored.__operacoesPortal ?? {};
+  const estadoCentral = stored.__centralPortal ?? {};
+  autenticacao.exigirMfa=a=>mfaObrigatorio&&Boolean(criador(a.id)||adminEventos(a)||a.administrador===true||estadoCentral.papeis?.[a.id]?.length);
+  autenticacao.verificarMfa=verificarMfa;
+  economiaPremium.edicaoCatalogo = id => estadoCentral.catalogo?.[id];
+  const idsForaDoRanking = new Set((process.env.DBI_RANKING_EXCLUDED_IDS ?? '').split(',').map(x => x.trim().toLowerCase()).filter(x => idContaValido.test(x)));
+  let agendaManutencao = [];
+  try { agendaManutencao=await carregarAgenda(dataDir); }
+  catch (e) { if(operacaoGerenciada){armazenamento?.fechar();throw e;}telemetria.erro('manutencoes-site',e); }
+  const manutencao=()=>estadoDaManutencao(agendaManutencao);
+  const monitor=criarMonitorOperacional(dataDir);
   if(dataDir&&!stored.__auth&&Object.keys(stored).some(k=>!k.startsWith('__')))await writeFile(resolve(dataDir,'save-antes-auth-'+Date.now()+'.json'),JSON.stringify(stored),'utf8');
   let chatSilenciado = new Set((Array.isArray(stored.__chatSilenciado) ? stored.__chatSilenciado : [])
     .filter(id => autenticacao.contas.has(id)));
   game.mercado.restaurar(stored.__mercado);game.guildas.restaurar(stored.__guildas);
   const json = (res, code, data) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
-  const body = req => new Promise((resolveBody, reject) => {
-    let text = '';
-    req.on('data', chunk => { text += chunk; if (text.length > 8192) { reject(new Error('Requisição grande demais.')); req.destroy(); } });
-    req.on('end', () => { try { resolveBody(text ? JSON.parse(text) : {}); } catch { reject(new Error('JSON inválido.')); } });
-    req.on('error', reject);
-  });
+  const body=async(req,limite=8192)=>{
+    if(Number(req.headers['content-length'])>limite){req.resume();throw new FalhaAuth('requisicaoGrande',413);}
+    const partes=[];let bytes=0;
+    for await(const parte of req.iterator({destroyOnReturn:false})){
+      bytes+=parte.length;
+      if(bytes>limite){req.resume();throw new FalhaAuth('requisicaoGrande',413);}
+      partes.push(parte);
+    }
+    try{return bytes?JSON.parse(Buffer.concat(partes).toString('utf8')):{};}
+    catch{throw new FalhaAuth('requisicaoInvalida',400);}
+  };
   const auth = req => {
     const cookie=String(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(cookieSessao));
     return cookie?cookie.slice(cookieSessao.length):String(req.headers.authorization||'').replace(/^Bearer /,'');
   };
-  const cookie=(req,token,limpar=false)=>cookieSessao+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(limpar?0:Math.floor(AUTH_CONFIG.sessaoMs/1000))+((req.socket.encrypted||req.headers['x-forwarded-proto']==='https'||process.env.COOKIE_SECURE==='true')?'; Secure':'');
+  const cookie=(req,token,limpar=false)=>cookieSessao+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+(limpar?0:Math.floor(AUTH_CONFIG.sessaoMs/1000))+((transporte.https(req)||process.env.COOKIE_SECURE==='true')?'; Secure':'');
   const guardar=p=>{const a=autenticacao.contas.get(p.contaId),c=a?.personagens.find(c=>c.id===p.personagemId);if(c)c.save=game.exportPlayer(p);};
   // Contagens de tolerância em andamento (token da sessão → timer); ver TOLERANCIA_RECONEXAO_MS.
   const quedas=new Map();
@@ -202,7 +258,7 @@ export async function createGameServer({
   const congelar=id=>{cancelarQueda(id);const p=sessions.get(id);if(p){eventos.desconectar(p.personagemId);encerrarObservacao(p,'observador_saiu');if(p.sessaoInicio)telemetria.registrar('sessao_fim',{conta:p.contaId,personagem:p.personagemId,nivel:p.level,duracaoS:Math.round((Date.now()-p.sessaoInicio)/1000)});game.sairDaSalaTreino(p);guardar(p);p.forma='base';p.connected=false;p.autoHunt=false;p.input={x:0,y:0};p.moveTo=null;p.targetId=null;sessions.delete(id);}const respostas=streams.get(id);streams.delete(id);for(const r of respostas||[])r.end();const conexoes=sockets.get(id);sockets.delete(id);for(const c of conexoes||[])c.fechar();const sessao=autenticacao.sessoes.get(id);if(sessao){sessao.ativo=null;sessao.selecionado=null;}};
   const congelarConta=id=>{for(const[h,p]of sessions)if(p.contaId===id)congelar(h);};
   const exigir=req=>{const a=autenticacao.sessao(auth(req));if(!a)throw new FalhaAuth('sessaoExpirada',401);return a;};
-  const mundo=req=>{const a=exigir(req),p=sessions.get(a.id);if(!p||!a.ativo||a.ativo!==a.selecionado||p.personagemId!==a.ativo||p.contaId!==a.conta.id)throw new FalhaAuth('selecionePersonagem',403);return{...a,p};};
+  const mundo=req=>{const a=exigir(req),p=sessions.get(a.id);if(!p||!a.ativo||a.ativo!==a.selecionado||p.personagemId!==a.ativo||p.contaId!==a.conta.id)throw new FalhaAuth('selecionePersonagem',403);if(bazaar.personagemBloqueado(p.personagemId)||!a.conta.personagens.some(c=>c.id===p.personagemId))throw new FalhaAuth('bloqueioBazaar',403);return{...a,p};};
   const temConexao=id=>(streams.get(id)?.size||0)+(sockets.get(id)?.size||0)>0;
   // Caiu a última conexão: em vez de congelar na hora, espera a tolerância. A hunt automática
   // continua; só o input de movimento é zerado, para ninguém seguir andando com uma tecla presa.
@@ -212,11 +268,15 @@ export async function createGameServer({
     const t=setTimeout(()=>{quedas.delete(id);if(!temConexao(id)&&sessions.get(id)===p)congelar(id);},toleranciaReconexaoMs);
     t.unref?.();quedas.set(id,t);
   };
-  const online=()=>new Set([...new Set([...streams.keys(),...sockets.keys()])].filter(id=>temConexao(id)&&sessions.get(id)?.connected).map(id=>sessions.get(id).id)).size;
+  const conectados = () => [...new Map([...new Set([...streams.keys(), ...sockets.keys()])].flatMap(id => {
+    const p = sessions.get(id), sessao = autenticacao.sessoes.get(id);
+    return p?.connected && sessao?.expira > Date.now() && temConexao(id) ? [[p.id, p]] : [];
+  })).values()];
+  const online = () => conectados().length;
   const contasPublicas=()=>{const personagens={};for(const a of autenticacao.contas.values())for(const c of a.personagens)personagens[c.id]=c.save;return contasDoServidor({...stored,...personagens},sessions);};
-  const importarLegado=(a,token)=>{if(typeof token!=='string'||!/^[a-f0-9]{40}$/.test(token)||!stored[token]?.name||a.personagens.length>=autenticacao.maxPersonagens)return false;const salvo=stored[token];if(salvo.mercadoId&&[...autenticacao.contas.values()].some(a=>a.personagens.some(c=>c.save.mercadoId===salvo.mercadoId)))return false;a.personagens.push({id:randomBytes(16).toString('hex'),criadoEm:null,save:{...structuredClone(salvo),mercadoId:salvo.mercadoId||'c'+randomBytes(12).toString('hex')}});delete stored[token];return true;};
+  const importarLegado=(a,token)=>{if(typeof token!=='string'||!/^[a-f0-9]{40}$/.test(token)||!stored[token]?.name||a.personagens.length+bazaar.vagasReservadas(a.id)>=autenticacao.maxPersonagens)return false;const salvo=stored[token];if(salvo.mercadoId&&[...autenticacao.contas.values()].some(a=>a.personagens.some(c=>c.save.mercadoId===salvo.mercadoId)))return false;a.personagens.push({id:randomBytes(16).toString('hex'),criadoEm:null,save:{...structuredClone(salvo),mercadoId:salvo.mercadoId||'c'+randomBytes(12).toString('hex')}});delete stored[token];return true;};
   // A entrega e seu comprovante entram na mesma transação que a conta e a mochila.
-  const gravarAgora=(silenciados=chatSilenciado)=>{
+  const gravarAgora=(silenciados=chatSilenciado, duravel=false)=>{
     eventos.gravarComCondecoracoes([...pendentesAbates.values()],()=>{
       if (!armazenamento) return;
       for (const p of sessions.values()) guardar(p);
@@ -224,8 +284,14 @@ export async function createGameServer({
       stored.__mercado=game.mercado.exportar();
       stored.__guildas=game.guildas.exportar();
       stored.__eventos=eventos.exportar();
+      stored.__portalPublico = estadoPortal;
+      stored.__bazaar = bazaar.estado;
+      stored.__operacoesPortal = estadoOperacoes;
+      stored.__centralPortal = estadoCentral;
       stored.__chatSilenciado=[...silenciados];
-      armazenamento.salvar(stored);
+      const iniciou=performance.now();
+      try{armazenamento.salvar(stored,{duravel});monitor.gravacao(performance.now()-iniciou,true);}
+      catch(e){monitor.gravacao(performance.now()-iniciou,false);throw e;}
     });
     pendentesAbates.clear();
   };
@@ -238,6 +304,176 @@ export async function createGameServer({
     filaSave = tarefa;
     return tarefa;
   };
+  const portal = criarContaPortal({
+    auth: autenticacao, economia: economiaPremium, exigir, salvar: save, congelar,
+    personagemSalvo: (acesso, c) => {
+      const ativo = [...sessions.values()].find(p => p.contaId === acesso.conta.id && p.personagemId === c.id);
+      return ativo ? game.exportPlayer(ativo) : c.save;
+    },
+    nomesLegados: () => Object.entries(stored).filter(([k]) => !k.startsWith('__')).map(([, p]) => p?.name),
+    definirCookie: (req, res, token, limpar) => res.setHeader('Set-Cookie', cookie(req, token, limpar)),
+    enviarEmail: enviarEmailPortal ?? (devLocal && dataDir && process.env.DBI_EMAIL_OUTBOX === '1' ? entregaLocalDeEmail(dataDir) : null),
+    registrarCadastro: id => telemetria.registrar('conta_criada', { conta: id }),
+    invalidarComunidade: () => comunidade.invalidar(),
+    personagemBloqueado: id => bazaar.personagemBloqueado(id),
+    podeAdministrar: a => criador(a.id) || adminEventos(a) || a.administrador === true,
+    papeisPortal: a => central.papeis(a)
+  });
+  const comunidade = criarComunidadePortal({
+    contas: autenticacao.contas, jogo: game, conectados,
+    eventos: { perfil: (p, ...args) => eventos.estado.condecoracoes[p.personagem]?.obtidas
+      ? eventos.perfil(p, ...args) : { colecao: [], destaques: [] } },
+    metadados: estadoPortal, demonstracao: devLocal && portalDemonstracao,
+    excluir: a => criador(a.id) || adminEventos(a) || a.administrador === true || idsForaDoRanking.has(a.id),
+    manutencoes: () => agendaManutencao.filter(m => Date.parse(m.fim) > Date.now()).sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio))
+  });
+  const bazaar = criarBazaar({
+    salvo: stored.__bazaar, contas: autenticacao.contas, maxPersonagens: autenticacao.maxPersonagens,
+    carteira: a => economiaPremium.carteira(a), agora: bazaarAgora, demonstracao: devLocal && bazaarDemonstracao,
+    gravar: () => {
+      if (!armazenamento) throw new FalhaAuth('persistenciaBazaar', 503);
+      try { gravarAgora(chatSilenciado, true); }
+      catch (e) { telemetria.erro('persistencia-bazaar', e); throw new FalhaAuth('persistenciaBazaar', 503); }
+    },
+    bloqueios: (a, c) => {
+      if ([...sessions.values()].some(p => p.personagemId === c.id)) return 'personagemEmJogo';
+      const id = c.save.mercadoId;
+      if (game.guildas.doJogador(id) || [...game.guildas.lista.values()].some(g => g.convites?.includes(id) || g.solicitacoes?.includes(id))) return 'vinculoGuilda';
+      if (game.mercado.creditos.get(id) > 0 || [...game.mercado.ofertas.values()].some(o => o.vendedorId === id)) return 'vinculoMercado';
+      if (Object.values(eventos.estado.recompensas).some(r => r.personagem === c.id && r.entregueEm === null) ||
+          Object.values(eventos.estado.ocorrencias).some(o => !['CLOSED', 'CANCELLED'].includes(o.estado) && o.participantes?.[c.id])) return 'vinculoEvento';
+      return null;
+    },
+    fotografia: c => fotografiaBazaar(c, eventos),
+    transferirRecursos: (alterar, a, c) => separarRecursosDaConta(alterar, a, c, eventos),
+    invalidar: comunidade.invalidar,
+    revogarSelecao: (a, c) => {
+      for (const [, s] of autenticacao.sessoesDaConta(a)) if (s.selecionado === c.id) s.selecionado = null;
+      const id = 'p' + c.id;
+      for (const [chave, instancia] of game.instanciasHunt) if (instancia.dono === id) game.encerrarInstancia(chave, instancia);
+      game.players.delete(id);
+    },
+    admin: a => criador(a.id) || adminEventos(a) || a.administrador === true,
+    reautenticar: (a, senha, ip) => autenticacao.reautenticar(a, senha, ip),
+    validarSessao: a => autenticacao.validarSessao(a)
+  });
+  autenticacao.vagasReservadas = a => bazaar.vagasReservadas(a.id);
+  economiaPremium.limiteSaldo = a => bazaar.limiteSaldo(a.id);
+  const operacoes = criarOperacoesPortal({
+    jogo: game, auth: autenticacao, economia: economiaPremium, estado: estadoOperacoes, conectados, bazaar, comunidade,
+    sessoes: id => [...sessions.values()].find(p=>p.personagemId===id),
+    admin: a => criador(a.id) || adminEventos(a) || a.administrador === true,
+    demonstracao: devLocal && portalDemonstracao,
+    gravar: exigirPersistencia => {
+      if (exigirPersistencia && !armazenamento) throw new FalhaAuth('persistenciaOperacao', 503);
+      gravarAgora(chatSilenciado,true);
+    }
+  });
+  const gateway = !armazenamento||ambiente==='production'?null:
+    devLocal&&checkoutDemonstracao?simuladorCheckout():
+      configuracaoCheckout?checkoutMercadoPago(configuracaoCheckout):null;
+  const gravarCentral = () => {
+    if(!armazenamento)throw new FalhaAuth('persistenciaCentral',503);
+    try{gravarAgora(chatSilenciado,true);}catch(e){telemetria.erro('central-portal',e);throw new FalhaAuth('persistenciaCentral',503);}
+  };
+  const checkout = criarCheckoutPortal({
+    estado:estadoCentral,auth:autenticacao,economia:economiaPremium,gateway,gravar:gravarCentral,
+    avisar:(...args)=>central.avisar(...args),eventoAtivo:id=>central.eventoAtivo(id)
+  });
+  const ultimasVendasMercado=(a)=>{
+    const ids=new Set(a.personagens.map(c=>c.save.mercadoId));
+    return game.mercado.historico.slice(-500).flatMap((h,i)=>{
+      if(h.tipo!=='compra'||!ids.has(h.vendedor)&&!ids.has(h.personagem))return [];
+      const tipo=ids.has(h.vendedor)?'Venda':'Compra',nome=ITENS_NEGOCIAVEIS[h.item]?.nome??h.item;
+      return [{id:'mercado-'+h.id+'-'+h.quando+'-'+h.personagem+'-'+h.quantidade,quando:h.quando,tipo:'mercado',
+        titulo:tipo+' concluída · '+nome,link:'/mercado/minhas'}];
+    });
+  };
+  function comprarNaStore(a,d) {
+    const c=autenticacao.dono(a,d.personagem);
+    if(bazaar.personagemBloqueado(c.id))throw new FalhaAuth('bloqueioBazaar',403);
+    if([...sessions.values()].some(p=>p.personagemId===c.id)||c.save.godmode)throw new FalhaAuth('personagemEmJogo',409);
+    const produto=economiaPremium.catalogo().find(p=>p.id===d.produto&&!p.moedas);
+    if(!produto||produto.preco!==d.preco||!Number.isSafeInteger(d.quantidade)||!/^[a-f0-9-]{36}$/.test(d.chave??''))
+      throw new FalhaAuth('precoAlterado',409);
+    const w=economiaPremium.carteira(a), anterior=w.transacoes.find(t=>t.portalChave===d.chave);
+    if(anterior){
+      if(anterior.produto!==d.produto||anterior.personagemId!==c.id||anterior.quantidade!==d.quantidade)throw new FalhaAuth('chaveRepetida',409);
+      return {ok:true,transacao:anterior};
+    }
+    const p=createPlayer('p'+c.id,c.save.name,c.save), salvo=c.save, passe=structuredClone(a.battlePass);
+    const bolsa={saldo:w.saldo,vipAte:w.vipAte,colecao:[...w.colecao],transacoes:[...w.transacoes]};
+    Object.assign(p,{connected:true,personagemId:c.id});
+    try{
+      const cot=economiaPremium.preparar(a,p,d.produto,d.quantidade);
+      if(!cot.ok)throw new FalhaAuth(cot.reason,409);
+      const r=economiaPremium.confirmar(a,p,cot.cotacao.id);
+      if(!r.ok)throw new FalhaAuth(r.reason,409);
+      r.transacao.portalChave=d.chave;
+      const exportado=game.exportPlayer(p);
+      c.save={...salvo,inventory:exportado.inventory,equipamentos:exportado.equipamentos,setInicialProcessado:true,
+        slots:exportado.slots,entregasPremium:exportado.entregasPremium,prey:exportado.prey};
+      gravarCentral();
+      for(const ativo of sessions.values())if(ativo.contaId===a.id)economiaPremium.vincularVip(a,ativo);
+      return r;
+    }catch(e){
+      c.save=salvo;Object.assign(w,bolsa);
+      if(passe===undefined)delete a.battlePass;else a.battlePass=passe;
+      for(const ativo of sessions.values())if(ativo.contaId===a.id)vincularPasseConta(a,ativo);
+      throw e;
+    }
+  }
+  const local = t => typeof t==='string'?t:t?.['pt-BR']??'';
+  const central = criarCentralPortal({
+    estado:estadoCentral,auth:autenticacao,economia:economiaPremium,checkout,gravar:gravarCentral,recomprar:comprarNaStore,
+    admin:a=>criador(a.id)||adminEventos(a)||a.administrador===true,
+    noticiasBase:()=>conteudoEntrada({noticias:noticiasMain.obter()}).noticias.map(n=>({
+      id:n.id,titulo:n.titulo,resumo:n.descricao,texto:n.conteudo,tipo:n.categoria,quando:Date.parse(n.data)
+    })),
+    eventosBase:()=>[
+      ...agendaManutencao.map(m=>({id:'manutencao-'+Date.parse(m.inicio),tipo:'manutencao',titulo:m.titulo,
+        texto:m.descricao??'Manutenção programada.',inicio:Date.parse(m.inicio),fim:Date.parse(m.fim)})),
+      ...[...eventos.registro.values()].filter(d=>!d.teste).flatMap(d=>horariosDoEvento(d,Date.now()).map(inicio=>({
+        id:d.id+'-'+inicio,tipo:d.categoria.includes('boss')?'boss':d.modalidade==='competitivo'?'competicao':'sazonal',
+        titulo:local(d.nome),texto:local(d.descricao),inicio,fim:inicio+d.duracaoMs,
+        requisitos:d.requisitos.map(local).join(' · '),recompensas:d.recompensas.flatMap(r=>r.premios)
+          .map(p=>p.quantidade+' × '+(ITENS_NEGOCIAVEIS[p.item]?.nome??p.item??p.tipo)).join(' · ')
+      })))
+    ],
+    externos:a=>[
+      ...bazaar.privado({conta:a},new URLSearchParams()).notificacoes.map((n,i)=>({
+        id:'bazaar-'+n.anuncio+'-'+n.quando+'-'+n.tipo,quando:n.quando,tipo:'bazaar',
+        titulo:'Bazaar · '+n.personagem+' · '+(n.tipo??'Atualização'),link:'/bazaar/anuncio?id='+n.anuncio
+      })),
+      ...ultimasVendasMercado(a),
+      ...[...game.guildas.lista.values()].filter(g=>a.personagens.some(c=>g.convites.includes(c.save.mercadoId))).map(g=>({
+        id:'convite-'+g.id,quando:g.criadoEm??0,tipo:'guildas',titulo:'Convite de '+g.nome,link:'/guildas/gerenciar'
+      }))
+    ],
+    metricas:funcoes=>{
+      const admin=funcoes.includes('administrador'),comercial=funcoes.includes('comercial');
+      const contas=[...autenticacao.contas.values()];
+      const pedidos=Object.values(estadoCentral.pedidos??{}), tx=comercial?contas.flatMap(a=>economiaPremium.carteira(a).transacoes):[];
+      const adquiridos={};
+      for(const p of pedidos.filter(p=>p.entregueEm&&!p.estornoEm))adquiridos[p.nome]=(adquiridos[p.nome]??0)+1;
+      return {
+        ...(admin&&{'Contas cadastradas':contas.length,'Jogadores simultâneos':online(),
+          'Operação do servidor':monitor.medir(),'Instâncias':game.metricasInstancias(),
+          'Contas com sessão nos últimos 7 dias':new Set([...autenticacao.sessoes.values()]
+            .filter(s=>s.criadaEm>Date.now()-7*86400000).map(s=>s.contaId)).size,
+          'Personagens criados nos últimos 7 dias':contas.flatMap(a=>a.personagens).filter(c=>c.criadoEm>Date.now()-7*86400000).length,
+          'Volume de mercado em Zeni':game.mercado.historico.filter(h=>h.tipo==='compra').reduce((n,h)=>n+h.total,0)}),
+        ...(comercial&&{'Pedidos sandbox':pedidos.length,'Pagamentos sandbox aprovados':pedidos.filter(p=>p.historico.some(h=>h.status==='aprovado')).length,
+          'Produtos sandbox entregues':Object.entries(adquiridos).sort((a,b)=>b[1]-a[1]).map(([p,n])=>p+' × '+n).join(' · '),
+          'Moedas emitidas em recargas simuladas':tx.filter(t=>t.simulada&&t.moedasDelta>0).reduce((n,t)=>n+t.moedasDelta,0),
+          'Moedas removidas em estornos simulados':tx.filter(t=>t.simulada&&t.moedasDelta<0).reduce((n,t)=>n-t.moedasDelta,0)}),
+        ...(funcoes.includes('atendente')&&{'Tickets pendentes':Object.values(estadoCentral.tickets).filter(t=>t.status!=='encerrado').length}),
+        ...(funcoes.includes('moderador')&&{'Denúncias pendentes':Object.values(estadoCentral.denuncias).filter(t=>!t.resolvida).length})
+      };
+    }
+  });
+  const comandosBazaar = new Set(['publicar', 'comprar', 'lance', 'cancelar', 'configurar', 'moderar']);
+  const operacoesPortal = new Set(['login', 'cadastro', 'recuperar', 'criar-personagem', 'sair', 'trocar-senha', 'solicitar-email', 'verificar-email', 'encerrar-sessao', 'privacidade']);
   try {
     eventos=new Eventos({definicoes:[...definicoesEventos.filter(d=>!d.teste||simulador),...(simulador?[EVENTO_TESTE]:[])],
       estado:stored.__eventos, persistir:gravarAgora, instancias:instanciasEventos, salaDoTempo, condecoracoes:definicoesCondecoracoes, assetsCondecoracoes, erroAdaptador:e=>telemetria.erro('eventos-adaptador',e),
@@ -280,19 +516,97 @@ export async function createGameServer({
     ...(typeof data.boss === 'string' ? {chefe:data.boss} : {}),
   });
   const server = http.createServer(async (req, res) => {
+    const inicioApi=performance.now();
+    if(req.url.startsWith('/api/')&&!req.url.startsWith('/api/events'))res.once('finish',()=>monitor.api(performance.now()-inicioApi,res.statusCode));
     try {
       const url = new URL(req.url, 'http://localhost');
       if(req.method==='POST'){
-        const origin=req.headers.origin,protocolo=req.socket.encrypted||req.headers['x-forwarded-proto']==='https'?'https:':'http:';
+        const origin=req.headers.origin,protocolo=transporte.https(req)?'https:':'http:';
         if(origin&&origin!==protocolo+'//'+req.headers.host)throw new FalhaAuth('origemInvalida',403);
         if(!String(req.headers['content-type']||'').toLowerCase().startsWith('application/json')&&url.pathname!=='/api/save')throw new FalhaAuth('requisicaoInvalida',415);
       }
       if(req.method==='GET'&&url.pathname==='/api/entrada'){
         let config={};if(dataDir)try{config=JSON.parse(await readFile(resolve(dataDir,'entrada-conteudo.json'),'utf8'));}catch{}
-        const atualizacoes=noticiasMain.obter();return json(res,200,{...conteudoEntrada({...config,noticias:atualizacoes.length?atualizacoes:config.noticias}),online:online(),devSkip:pularLogin(req)});
+        const atualizacoes=noticiasMain.obter();return json(res,200,{...conteudoEntrada({...config,noticias:[...central.mural(),...(atualizacoes.length?atualizacoes:config.noticias??[])]}),online:online(),devSkip:pularLogin(req),manutencao:manutencao()});
+      }
+      if(url.pathname==='/api/pagamentos/mercadopago'&&req.method==='POST'){
+        if(!gateway?.verificar)throw new FalhaAuth('rotaInvalida',404);
+        autenticacao.limitar(ipDoCliente(req),'mp-webhook','',{janelaMs:60_000,maxTentativas:120});
+        const aviso=await gateway.verificar(url,req.headers,await body(req));
+        checkout.aplicar(aviso);
+        return json(res,200,{ok:true});
+      }
+      const rotaCentral=/^\/api\/central\/(store|pedidos|forum|noticias|eventos|criadores|suporte|notificacoes|admin)(?:\/(privado|acao|anexo))?$/.exec(url.pathname);
+      if(rotaCentral){
+        const [,area,acao]=rotaCentral;
+        if(req.method==='GET'&&!acao)return json(res,200,central.publico(area,url.searchParams));
+        const acesso=exigir(req);
+        if(req.method==='GET'&&acao==='privado')return json(res,200,central.privado(acesso.conta,area,url.searchParams));
+        if(req.method==='GET'&&area==='suporte'&&acao==='anexo'){
+          const f=central.anexo(acesso.conta,url.searchParams.get('ticket'),url.searchParams.get('mensagem'));
+          const bytes=Buffer.from(f.dados,'base64');
+          res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="captura.'+f.tipo+'"',
+            'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Length':bytes.length});
+          return res.end(bytes);
+        }
+        if(req.method!=='POST'||acao!=='acao')throw new FalhaAuth('rotaInvalida',404);
+        const d=await body(req,area==='suporte'?740000:16000);
+        if(!d||typeof d!=='object'||Array.isArray(d))throw new FalhaAuth('requisicaoInvalida');
+        autenticacao.limitar(acesso.conta.id,'central-'+area,'',{janelaMs:60_000,maxTentativas:area==='suporte'?8:30});
+        if(manutencao()?.bloqueiaSessoes&&['store','pedidos'].includes(area))throw new FalhaAuth('manutencao',503);
+        return json(res,200,await central.agir(acesso,area,d,ipDoCliente(req)));
+      }
+      if (url.pathname.startsWith('/api/portal/publico/')) {
+        if (req.method !== 'GET') throw new FalhaAuth('metodoInvalido', 405);
+        return json(res, 200, comunidade.consulta(url.pathname.slice('/api/portal/publico/'.length), url.searchParams));
+      }
+      if (url.pathname === '/api/bazaar' || url.pathname.startsWith('/api/bazaar/')) {
+        const rota = url.pathname.slice('/api/bazaar'.length);
+        if (!rota && req.method === 'GET') return json(res, 200, bazaar.consulta(url.searchParams));
+        const acesso = exigir(req);
+        if (rota === '/privado' && req.method === 'GET') return json(res, 200, bazaar.privado(acesso, url.searchParams));
+        if (req.method !== 'POST' || !comandosBazaar.has(rota.slice(1))) throw new FalhaAuth('rotaInvalida', 404);
+        const dados = await body(req);
+        if (!dados || typeof dados !== 'object' || Array.isArray(dados)) throw new FalhaAuth('requisicaoInvalida');
+        if(manutencao()?.bloqueiaSessoes&&!['moderar','configurar'].includes(rota.slice(1)))throw new FalhaAuth('manutencao',503);
+        const ip=ipDoCliente(req);
+        autenticacao.limitar(ip, 'bazaar-' + rota, acesso.conta.usuario);
+        return json(res, 200, await bazaar.operar(acesso, rota.slice(1), dados, ip));
+      }
+      const rotaOperacoes = /^\/api\/operacoes\/(mercado|guildas|gestao)(?:\/(privado|acao))?$/.exec(url.pathname);
+      if (rotaOperacoes) {
+        const [, area, acao] = rotaOperacoes;
+        if (req.method === 'GET' && !acao && area !== 'gestao') return json(res,200,{
+          ...(area==='mercado'?operacoes.mercadoPublico(url.searchParams):operacoes.guildaPublica(url.searchParams)),
+          demonstracao:devLocal&&portalDemonstracao
+        });
+        const acesso=exigir(req);
+        if(req.method==='GET'&&acao==='privado')return json(res,200,operacoes.privado(acesso,area,url.searchParams));
+        if(req.method!=='POST'||acao!=='acao')throw new FalhaAuth('rotaInvalida',404);
+        const d=await body(req);
+        if(!d||typeof d!=='object'||Array.isArray(d))throw new FalhaAuth('requisicaoInvalida');
+        const ip=ipDoCliente(req);
+        if(manutencao()?.bloqueiaSessoes&&area==='mercado')throw new FalhaAuth('manutencao',503);
+        autenticacao.limitar(acesso.conta.id,'operacoes-'+area,'',{janelaMs:60_000,maxTentativas:60});
+        const r=await operacoes.operar(acesso,area,d,ip);
+        return json(res,r.ok?200:409,r);
+      }
+      if (url.pathname.startsWith('/api/portal/')) {
+        const rota = url.pathname.slice('/api/portal/'.length);
+        const consulta = rota === 'conta' || rota === 'sessao';
+        if (!consulta && !operacoesPortal.has(rota)) throw new FalhaAuth('rotaInvalida', 404);
+        if (req.method !== (consulta ? 'GET' : 'POST')) throw new FalhaAuth('metodoInvalido', 405);
+        if (rota === 'sessao') {
+          exigir(req);
+          return json(res, 200, { autenticado: true });
+        }
+        const dados = consulta ? {} : await body(req);
+        if (!dados || typeof dados !== 'object' || Array.isArray(dados)) throw new FalhaAuth('requisicaoInvalida');
+        return json(res, 200, await portal(rota, req, dados, res, ipDoCliente(req)));
       }
       if(url.pathname.startsWith('/api/auth/')){
-        const rota=url.pathname.slice('/api/auth/'.length),ip=req.socket.remoteAddress||'local';
+        const rota=url.pathname.slice('/api/auth/'.length),ip=ipDoCliente(req);
+        if(manutencao()?.bloqueiaSessoes&&['login','cadastro','dev','selecionar','entrar'].includes(rota))throw new FalhaAuth('manutencao',503);
         if(req.method==='GET'&&rota==='sessao'){const a=exigir(req);congelar(a.id);await save();return json(res,200,{ok:true,conta:autenticacao.publico(a.conta)});}
         // Atalho para a conta de desenvolvimento local.
         if(req.method==='GET'&&rota==='dev'){if(!pularLogin(req))return json(res,404,{error:'rotaInvalida'});const conta=autenticacao.contaDev();const token=autenticacao.novaSessao(conta);autenticacao.sessao(token).registro.selecionado=conta.personagens[0].id;congelarConta(conta.id);await save();res.setHeader('Set-Cookie',cookie(req,token));return json(res,200,{ok:true,conta:autenticacao.publico(conta)});}
@@ -305,10 +619,10 @@ export async function createGameServer({
         const a=exigir(req);
         if(rota==='sair'){congelar(a.id);autenticacao.sessoes.delete(a.id);await save();res.setHeader('Set-Cookie',cookie(req,'',true));return json(res,200,{ok:true});}
         if(rota==='voltar'){congelar(a.id);await save();return json(res,200,{ok:true,conta:autenticacao.publico(a.conta)});}
-        if(rota==='criar-personagem'){const c=autenticacao.criarPersonagem(a.conta,d,Object.entries(stored).filter(([k])=>!k.startsWith('__')).map(([,p])=>p?.name));await save();telemetria.registrar('personagem_criado',{conta:a.conta.id,personagem:c.id,vocacao:c.save.vocacao});return json(res,200,{ok:true,id:c.id,conta:autenticacao.publico(a.conta)});}
-        if(rota==='selecionar'){autenticacao.dono(a.conta,d.id);congelar(a.id);a.registro.selecionado=d.id;return json(res,200,{ok:true});}
+        if(rota==='criar-personagem'){const c=autenticacao.criarPersonagem(a.conta,d,Object.entries(stored).filter(([k])=>!k.startsWith('__')).map(([,p])=>p?.name));comunidade.invalidar();await save();telemetria.registrar('personagem_criado',{conta:a.conta.id,personagem:c.id,vocacao:c.save.vocacao});return json(res,200,{ok:true,id:c.id,conta:autenticacao.publico(a.conta)});}
+        if(rota==='selecionar'){autenticacao.dono(a.conta,d.id);if(bazaar.personagemBloqueado(d.id))throw new FalhaAuth('bloqueioBazaar',403);congelar(a.id);a.registro.selecionado=d.id;return json(res,200,{ok:true});}
         if(rota==='entrar'){
-          const c=autenticacao.dono(a.conta,a.registro.selecionado);congelarConta(a.conta.id);a.registro.selecionado=c.id;a.registro.ativo=c.id;
+          const c=autenticacao.dono(a.conta,a.registro.selecionado);if(bazaar.personagemBloqueado(c.id))throw new FalhaAuth('bloqueioBazaar',403);congelarConta(a.conta.id);a.registro.selecionado=c.id;a.registro.ativo=c.id;
           const salvo=ferramentasDev(a.conta.id)?c.save:{...c.save,godmode:false};
           const p=game.addPlayer('p'+c.id,c.save.name,salvo);p.contaId=a.conta.id;p.personagemId=c.id;vincularPasseConta(a.conta,p);vincularDailyReward(a.conta,p);economiaPremium.vincularVip(a.conta,p);if(a.conta.audio)p.preferencias=preferenciasValidas({...p.preferencias,...a.conta.audio});sessions.set(a.id,p);p.sessaoInicio=Date.now();eventos.sincronizarCondecoracoes(pessoaDosEventos(a.conta,p));await save();telemetria.registrar('sessao_inicio',{conta:a.conta.id,personagem:c.id,nivel:p.level});return json(res,200,{ok:true,playerId:p.id,conta:autenticacao.publico(a.conta)});
         }
@@ -320,7 +634,14 @@ export async function createGameServer({
         if(rota==='tutorial'){const r=autenticacao.tutorial(a.conta,d);await save();if(r.ok&&d.operacao&&d.operacao!=='rever')telemetria.registrar(d.operacao==='etapa'?'tutorial_etapa':d.operacao==='concluir'?'tutorial_concluido':'tutorial_pulado',{conta:a.conta.id,...(d.operacao==='etapa'?{etapa:d.etapa}:{})});return json(res,200,{...r,conta:autenticacao.publico(a.conta)});}
         return json(res,404,{error:'rotaInvalida'});
       }
-      if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, version: '0.6.0', players: online() });
+      if (req.method === 'GET' && url.pathname === '/api/health') {
+        const m=manutencao(), pronto=!closing&&monitor.bancoPronto()&&!m?.bloqueiaSessoes;
+        return json(res,200,{ok:true,pronto,version:'0.6.0',players:online(),manutencao:m});
+      }
+      if (req.method === 'GET' && url.pathname === '/api/ready') {
+        const ok=!closing&&monitor.bancoPronto()&&!manutencao()?.bloqueiaSessoes;
+        return json(res,ok?200:503,{ok});
+      }
       if (req.method === 'GET' && url.pathname === '/api/bestiario') {
         const { p } = mundo(req);
         sincronizarBosstiario(p);
@@ -330,7 +651,7 @@ export async function createGameServer({
           chefes:catalogoBosstiario(p), bosstiario:estadoBosstiario(p),
           acompanhado:fichaAcompanhada(p, especies), prey:catalogoPrey() });
       }
-      if (req.method === 'GET' && url.pathname === '/api/mercado') {mundo(req);return json(res,200,game.mercado.publico());}
+      if (req.method === 'GET' && url.pathname === '/api/mercado') {const {p}=mundo(req);return json(res,200,game.mercado.publico(Date.now(),p.mercadoId));}
       if(url.pathname==='/api/join')return json(res,401,{error:'autenticacaoObrigatoria'});
       if (req.method === 'GET' && url.pathname === '/api/events') {
         const acesso=mundo(req),token=acesso.id,p=acesso.p;
@@ -338,7 +659,7 @@ export async function createGameServer({
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
         res.write('retry: 1500\n\n');
         if (!streams.has(token)) streams.set(token, new Set());
-        streams.get(token).add(res); cancelarQueda(token); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
+        streams.get(token).add(res); cancelarQueda(token); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p); comunidade.medir();
         res.write('data: ' + JSON.stringify(snapshotJogador(p,acesso.conta)) + '\n\n');
         req.on('close', () => {
           streams.get(token)?.delete(res);
@@ -356,6 +677,7 @@ export async function createGameServer({
         if (last.count > 65) return json(res, 429, { error: 'Aguarde um instante.' });
         if (url.pathname === '/api/save') { await save(); return json(res, 200, { ok: true }); }
         const data = await body(req);
+        if (mundo(req).p !== p) throw new FalhaAuth('selecionePersonagem', 403);
         if (p.observacaoCriador && (url.pathname === '/api/premium'
           || (url.pathname === '/api/hud' && data.aba !== 'criadores' && data.operacao && !(data.aba==='ranking' && data.operacao==='perfilPublico'))))
           return json(res, 200, {ok:false, reason:'Encerre a observação para jogar.'});
@@ -457,7 +779,14 @@ export async function createGameServer({
           const contas=contasPublicas();
           if(data.aba==='ranking')return json(res,200,rankingServidor(contas,p.mercadoId,data,game.guildas));
           if(data.aba==='guilda'){
-            if(data.operacao){if(!p.connected)return json(res,400,{ok:false,reason:'Personagem desconectado.'});const r=game.guildas.processar(p,data,contas);if(r.ok)await save();return json(res,200,r);}
+            if(data.operacao){
+              if(!p.connected)return json(res,400,{ok:false,reason:'Personagem desconectado.'});
+              if (['transferir','dissolver','expulsar','cargo'].includes(data.operacao)) {
+                await autenticacao.reautenticar(acesso,data.senha,req.socket.remoteAddress||'local');
+                if(mundo(req).p!==p)throw new FalhaAuth('selecionePersonagem',403);
+              }
+              return json(res,200,operacoes.guildaAcao(p,data.operacao,data,acesso,contas));
+            }
             return json(res,200,game.guildas.resumo(p,contas));
           }
           return json(res,400,{ok:false,reason:'Aba inválida.'});
@@ -505,7 +834,17 @@ export async function createGameServer({
           }
           return json(res,200,resultado);
         }
-        const resultado=game.action(p.id,data,data.type?.startsWith?.('mercado') ? economiaPremium.carteira(acesso.conta) : undefined);
+        const acaoMercado = { mercadoAnunciar:'anunciar', mercadoComprar:'comprar', mercadoCancelar:'cancelar', mercadoReceber:'receber' };
+        if (Object.hasOwn(acaoMercado,data.type)) {
+          const resultado=operacoes.mercadoAcao(p,economiaPremium.carteira(acesso.conta),acaoMercado[data.type],data);
+          game.notify(p,resultado.ok?'Operação no mercado concluída.':resultado.reason);
+          return json(res,200,resultado);
+        }
+        const resultado=game.action(p.id,data);
+        if (resultado.ok && (data.type === 'godmodeGrantItem' || acaoDev && p.godmode)) {
+          autenticacao.dono(acesso.conta, p.personagemId).rankingGodMode = true;
+          comunidade.invalidar();
+        }
         if(resultado.ok && p.godmode && ['godmode','godmodeConfig'].includes(data.type)) eventos.invalidarParticipacao(p.personagemId);
         if(resultado.ok&&data.type==='preferencias')acesso.conta.audio={musicaAtiva:p.preferencias.musicaAtiva,volumeMusica:p.preferencias.volumeMusica};
         if(resultado.ok && (resultado.itemPremium || ['buy','buyAll','sell','venderItem','mercadoAnunciar','mercadoComprar','mercadoCancelar','mercadoReceber','montaria','preferencias','configurarBarra','restaurarBarraPadrao','configurarComboAutoHunt','aceitarTask','aceitarMissao','resgatarMissao','acompanharMissao','correio','lerNovidades','godmode','godmodeConfig','godmodeGrantItem','autoloot','proficiencia','trocaAceitar','abrirJarra','usarPassagem','usarLuaCheia'].includes(data.type)))await save();
@@ -525,7 +864,7 @@ export async function createGameServer({
       const data = await readFile(path);
       res.writeHead(200, { 'Content-Type': types[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff','Content-Length':data.length });
       res.end(req.method === 'HEAD' ? undefined : data);
-    } catch (e) { if (!(e instanceof FalhaAuth)) telemetria.erro('http', e, { rota: req.url }); if (!res.headersSent) json(res,e instanceof FalhaAuth?e.status:400,{error:e instanceof FalhaAuth?e.code:'requisicaoInvalida'}); else res.end(); }
+    } catch (e) { if (!(e instanceof FalhaAuth)) telemetria.erro('http', e, { rota: req.url.split('?')[0] }); if (!res.headersSent) json(res,e instanceof FalhaAuth?e.status:400,{error:e instanceof FalhaAuth?e.code:'requisicaoInvalida'}); else res.end(); }
   });
   server.requestTimeout = 15000;
   // Canal do jogo por WebSocket: o estado desce e o input sobe pelo mesmo socket persistente.
@@ -535,12 +874,15 @@ export async function createGameServer({
     try {
       const url = new URL(req.url, 'http://localhost');
       if (url.pathname !== '/ws' || !ehUpgradeWebSocket(req)) return socket.destroy();
-      const origin = req.headers.origin, protocolo = req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https' ? 'https:' : 'http:';
+      const origin = req.headers.origin, protocolo = transporte.https(req) ? 'https:' : 'http:';
       if (origin && origin !== protocolo + '//' + req.headers.host) return socket.destroy();
       const token = auth(req), a = autenticacao.sessao(token), p = a && sessions.get(a.id);
-      if (!a || !p || !a.ativo || a.ativo !== a.selecionado || p.personagemId !== a.ativo || p.contaId !== a.conta.id) return socket.destroy();
+      if (closing||manutencao()?.bloqueiaSessoes||!a||!p||!a.ativo||a.ativo!==a.selecionado||p.personagemId!==a.ativo||p.contaId!==a.conta.id)
+        return socket.destroy();
+      if ((sockets.get(a.id)?.size??0)>=2)return socket.destroy();
       const janela = { desde: Date.now(), conta: 0 };
       const conexao = aceitarUpgrade(req, socket, {
+        maxBytes:8192,head,
         aoMensagem: texto => {
           const agora = Date.now(); if (agora - janela.desde > 1000) { janela.desde = agora; janela.conta = 0; }
           if (++janela.conta > 120) return; // o cliente manda input a ~15 Hz; 120/s é folga contra flood
@@ -550,24 +892,39 @@ export async function createGameServer({
           else if (msg && msg.t === 'tele' && TELE_UI.has(msg.tipo)) telemetria.registrar(msg.tipo, { conta: a.conta.id, personagem: p.personagemId, nivel: p.level });
         },
         aoFechar: () => {
+          monitor.desconexao();
           sockets.get(a.id)?.delete(conexao);
           caiuConexao(a.id, p);
         },
       });
       if (!sockets.has(a.id)) sockets.set(a.id, new Set());
-      sockets.get(a.id).add(conexao); cancelarQueda(a.id); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p);
+      sockets.get(a.id).add(conexao); cancelarQueda(a.id); p.connected = true; eventos.reconectar(p.personagemId); sincronizarMedalhas(p); comunidade.medir();
       conexao.enviar(JSON.stringify(snapshotJogador(p,a.conta)));
     } catch (e) { telemetria.erro('ws-upgrade', e); try { socket.destroy(); } catch {} }
   });
   // Loop auto-corrigido: avança o jogo com o tempo real decorrido (evita a câmera lenta
   // causada pela granularidade do timer do Windows) e transmite o estado a ~20 Hz.
-  let proximoEvento=0, proximasCondecoracoes=0;
+  let proximoEvento=0, proximasCondecoracoes=0, avisoManutencao=null;
   let lastTick = Date.now(), lastBroadcast = 0, tickSomaMs = 0, tickMaxMs = 0, tickN = 0;
   const tickLoop = () => {
     if (closing) return;
     const now = Date.now();
     if (now>=proximoEvento) {
       proximoEvento=now+1000;
+      comunidade.medir();
+      const janela=manutencao(), msAte=janela?Date.parse(janela.inicio)-now:Infinity;
+      const marco=msAte<=60_000?1:msAte<=300_000?5:msAte<=900_000?15:null;
+      const aviso=janela&&!janela.ativa&&marco!==null?janela.inicio+'|'+marco:null;
+      if(aviso&&aviso!==avisoManutencao){
+        for(const p of sessions.values())game.notify(p,janela.titulo+' começa em '+Math.ceil(msAte/60_000)+' min.');
+      }
+      avisoManutencao=aviso;
+      if(janela?.bloqueiaSessoes&&sessions.size){
+        for(const id of sessions.keys())congelar(id);
+        void save().catch(e=>telemetria.erro('manutencao-save',e));
+      }
+      try { bazaar.tick(); } catch (e) { telemetria.erro('bazaar', e); }
+      try { operacoes.expirar(now); checkout.revisar(); } catch (e) { telemetria.erro('expirar-ofertas-pedidos', e); }
       try { eventos.tick(); } catch (e) { telemetria.erro('eventos',e); }
     }
     if (now>=proximasCondecoracoes) {
@@ -588,19 +945,28 @@ export async function createGameServer({
         }
       }
       game.tick((now - lastTick) / 1000); lastTick = now;
+      monitor.simulacao(performance.now()-t0);
       if (now - lastBroadcast >= 50) {
         lastBroadcast = now;
-        for (const token of new Set([...streams.keys(), ...sockets.keys()])) {
+        const broadcastInicio=performance.now(),receptores=new Set([...streams.keys(),...sockets.keys()]);
+        const indice=receptores.size?game.indiceDeVisibilidade():null;
+        let bytes=0;
+        for (const token of receptores) {
           const sse = streams.get(token), ws = sockets.get(token);
           if (!sse?.size && !ws?.size) continue;
-          const p = sessions.get(token);if(!p||!autenticacao.sessoes.has(token)||autenticacao.sessoes.get(token).expira<=Date.now()){congelar(token);continue;}
-          const estado = JSON.stringify(snapshotJogador(p,autenticacao.contas.get(p.contaId)));
-          if (sse?.size) { const payload = 'data: ' + estado + '\n\n'; for (const response of sse) if (!response.destroyed) response.write(payload); }
-          if (ws?.size) for (const conexao of ws) conexao.enviar(estado);
+          const p=sessions.get(token),sessao=autenticacao.sessoes.get(token),conta=p&&autenticacao.contas.get(p.contaId);
+          if(!p||!conta||!sessao||sessao.expira<=Date.now()||!autenticacao.segundoFatorValido(conta,sessao)){congelar(token);continue;}
+          const estado=JSON.stringify(snapshotJogador(p,conta,indice)),tamanho=Buffer.byteLength(estado);
+          if(sse?.size){
+            const payload='data: '+estado+'\n\n';
+            for(const response of sse)if(!response.destroyed&&!response.writableNeedDrain){response.write(payload);bytes+=tamanho+8;}
+          }
+          if(ws?.size)for(const conexao of ws)if(conexao.enviar(estado))bytes+=tamanho;
         }
+        if(receptores.size)monitor.broadcast(performance.now()-broadcastInicio,bytes);
       }
       const ms = performance.now() - t0; tickSomaMs += ms; tickN++; if (ms > tickMaxMs) tickMaxMs = ms;
-    } catch (e) { lastTick = now; telemetria.erro('tick', e); } // um tick com erro não pode matar o loop do jogo
+    } catch (e) { lastTick = now; monitor.erroSimulacao();telemetria.erro('tick', e); }
     timer = setTimeout(tickLoop, 16);
   };
   let timer = setTimeout(tickLoop, 16);
@@ -613,19 +979,33 @@ export async function createGameServer({
       memoriaMB: Math.round(process.memoryUsage().rss / 1048576),
   });
   const metricasTimer = setInterval(() => {
-    telemetria.registrar('metricas_servidor', metricas());
+    monitor.medirCpu();void monitor.medirDisco();
+    const dados=monitor.medir();
+    telemetria.registrar('metricas_servidor',{...metricas(),...dados,instancias:game.metricasInstancias()});
+    if(dados.ultimoErroBanco||dados.eventLoopP95Ms>100||dados.disco&&dados.disco.livres/dados.disco.total<.15)
+      telemetria.registrar('alerta_operacional',{persistencia:!!dados.ultimoErroBanco,eventLoopP95Ms:dados.eventLoopP95Ms,livres:dados.disco?.livres});
     tickSomaMs = 0; tickMaxMs = 0; tickN = 0;
   }, 30000);
   metricasTimer.unref?.();
-  await new Promise((ok, fail) => { server.once('error', fail); server.listen(port, host, ok); });
-  const close = async () => {
-    closing = true; for (const t of quedas.values()) clearTimeout(t); quedas.clear(); clearInterval(timer); clearInterval(saveTimer); clearInterval(metricasTimer); await save(); await telemetria.fechar();
-    for (const connections of streams.values()) for (const response of connections) response.end();
-    for (const conexoes of sockets.values()) for (const conexao of conexoes) conexao.fechar();
-    await new Promise(ok => server.close(ok));
-    armazenamento?.fechar();
-  };
-  return { server, game, sessions, autenticacao, economiaPremium, eventos, close, port: server.address().port };
+  const agendaTimer=setInterval(()=>carregarAgenda(dataDir).then(a=>{agendaManutencao=a;}).catch(e=>telemetria.erro('manutencoes-site',e)),5000);
+  agendaTimer.unref?.();
+  void monitor.medirDisco();
+  try { await new Promise((ok, fail) => { server.once('error', fail); server.listen(port, host, ok); }); }
+  catch(e){clearInterval(agendaTimer);clearInterval(metricasTimer);clearInterval(saveTimer);clearTimeout(timer);monitor.fechar();armazenamento?.fechar();throw e;}
+  let fechamento;
+  const close=()=>fechamento??=(async()=>{
+    closing=true;
+    for(const t of quedas.values())clearTimeout(t);
+    quedas.clear();clearTimeout(timer);clearInterval(agendaTimer);clearInterval(saveTimer);clearInterval(metricasTimer);monitor.fechar();
+    try {await save();await telemetria.fechar();}
+    finally{
+      for(const conexoes of streams.values())for(const resposta of conexoes)resposta.end();
+      for(const conexoes of sockets.values())for(const conexao of conexoes)conexao.fechar();
+      await new Promise(ok=>server.close(ok));
+      armazenamento?.fechar();
+    }
+  })();
+  return { server, game, sessions, autenticacao, economiaPremium, eventos, close, monitor, port: server.address().port };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

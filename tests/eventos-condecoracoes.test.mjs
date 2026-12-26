@@ -216,7 +216,7 @@ test('HUD autenticada recusa controle de terceiros e preserva destaques em SQLit
     const salvo=await postTeste(base,'hud',{aba:'condecoracoes',operacao:'destacar',ids:['tempo-de-servico']},u.token);
     assert.deepEqual(salvo.dados.destaques,['tempo-de-servico']);
     await app.close(); app=null;
-    app=await createGameServer({port:0,dataDir:dir,administradoresEventos:[conta.id]});
+    app=await createGameServer({port:0,dataDir:dir,administradoresEventos:[conta.id],mfaObrigatorio:false});
     base='http://127.0.0.1:'+app.port;
     await reentrarSessaoTeste(base,u.token);
     assert.deepEqual((await postTeste(base,'hud',{aba:'condecoracoes'},u.token)).dados.destaques,['tempo-de-servico']);

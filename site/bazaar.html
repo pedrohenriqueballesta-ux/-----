@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101215">
+    <link rel="icon" href="/media/logo.webp" type="image/webp">
+    <link rel="stylesheet" href="/site.css">
+    <script type="module" src="/site.mjs"></script>
+    <script type="module" src="/bazaar.mjs"></script>
+    <title>Character Bazaar — DBZ Evolution</title>
+  </head>
+  <body>
+    <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+    <header class="header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/" aria-label="DBZ Evolution — início"><img src="/media/logo.webp" alt="DBZ Evolution" width="142" height="64"></a>
+        <button class="menu" type="button" aria-controls="navegacao" aria-expanded="false" hidden>Menu</button>
+        <nav id="navegacao" class="nav" aria-label="Navegação principal">
+          <a href="/">Início</a><a href="/rankings">Comunidade</a><a href="/bazaar" aria-current="location">Bazaar</a><a href="/mercado">Mercado de itens</a><a href="/minha-conta">Minha conta</a>
+        </nav>
+        <a class="button gold small" href="/jogar">Jogar agora <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main id="conteudo" class="wrap account-main">
+      <header class="account-title"><p class="eyebrow">Character Bazaar</p><h1 id="bazaar-titulo">Bazaar</h1></header>
+      <nav id="bazaar-menu" class="account-actions bazaar-menu" aria-label="Seções do Bazaar"></nav>
+      <div id="bazaar-conteudo" aria-busy="true"><p role="status">Carregando anúncios…</p></div>
+      <noscript><p>Ative o JavaScript para consultar o Bazaar.</p></noscript>
+    </main>
+    <footer class="footer account-footer">
+      <div class="wrap footer-inner">
+        <a class="brand" href="/" aria-label="Voltar ao início"><img src="/media/logo.webp" alt="DBZ Evolution" width="100" height="46" loading="lazy"></a>
+        <nav aria-label="Rodapé"><a href="/bazaar">Bazaar</a><a href="/minha-conta">Minha conta</a></nav>
+      </div>
+    </footer>
+  </body>
+</html>

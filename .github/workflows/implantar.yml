@@ -1,0 +1,85 @@
+name: Implantação manual DBZ Evolution
+on:
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente autorizado
+        type: choice
+        options: [staging, production]
+        required: true
+      acao:
+        description: Publicar ou voltar à imagem anterior
+        type: choice
+        options: [publicar, rollback]
+        required: true
+      digest:
+        description: Digest aprovado em staging para produção
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: dbz-deploy-${{ inputs.ambiente }}
+  cancel-in-progress: false
+jobs:
+  staging-imagem:
+    if: inputs.ambiente == 'staging' && inputs.acao == 'publicar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      imagem: ${{ steps.construir.outputs.imagem }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node --import ./tests/_setup.mjs --test --test-concurrency=3 tests/*.test.mjs
+      - id: construir
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          imagem="ghcr.io/${GITHUB_REPOSITORY,,}/dbz-evolution"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --pull -t "$imagem:$GITHUB_SHA" .
+          docker push "$imagem:$GITHUB_SHA"
+          referencia=$(docker inspect --format '{{index .RepoDigests 0}}' "$imagem:$GITHUB_SHA")
+          printf 'imagem=%s\n' "$referencia" >> "$GITHUB_OUTPUT"
+  aplicar:
+    needs: [staging-imagem]
+    if: "!cancelled() && (needs.staging-imagem.result == 'success' || needs.staging-imagem.result == 'skipped')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.ambiente }}
+    env:
+      AMBIENTE: ${{ inputs.ambiente }}
+      ACAO: ${{ inputs.acao }}
+      DIGEST: ${{ inputs.digest }}
+      IMAGEM_STAGING: ${{ needs.staging-imagem.outputs.imagem }}
+      SSH_HOST: ${{ vars.DBZ_DEPLOY_HOST }}
+      SSH_USUARIO: ${{ vars.DBZ_DEPLOY_USER }}
+      SSH_KEY: ${{ secrets.DBZ_DEPLOY_SSH_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.DBZ_DEPLOY_KNOWN_HOSTS }}
+    steps:
+      - name: Aplicar imagem autorizada
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_USUARIO" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$AMBIENTE" == staging || "$AMBIENTE" == production ]]
+          [[ "$ACAO" == publicar || "$ACAO" == rollback ]]
+          imagem="$IMAGEM_STAGING"
+          if [[ "$AMBIENTE" == production && "$ACAO" == publicar ]]; then
+            [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+            imagem="ghcr.io/${GITHUB_REPOSITORY,,}/dbz-evolution@$DIGEST"
+          fi
+          if [[ "$ACAO" == publicar ]]; then [[ "$imagem" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]; fi
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/chave"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$RUNNER_TEMP/known_hosts"
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -i "$RUNNER_TEMP/chave" -- "$SSH_USUARIO@$SSH_HOST" \
+            bash /opt/dbzevolution/infra/deploy.sh "$AMBIENTE" "$ACAO" "$imagem"
+          printf 'Imagem aplicada: %s\n' "$imagem" >> "$GITHUB_STEP_SUMMARY"

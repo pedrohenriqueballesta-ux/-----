@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101215">
+    <title>Comunidade — DBZ Evolution</title>
+    <link rel="icon" href="/media/logo.webp" type="image/webp">
+    <link rel="stylesheet" href="/site.css">
+    <script type="module" src="/site.mjs"></script>
+    <script type="module" src="/comunidade.mjs"></script>
+  </head>
+  <body>
+    <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+    <header class="header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/" aria-label="DBZ Evolution — início"><img src="/media/logo.webp" alt="DBZ Evolution" width="142" height="64"></a>
+        <button class="menu" type="button" aria-controls="navegacao" aria-expanded="false" hidden>Menu</button>
+        <nav class="nav" id="navegacao" aria-label="Navegação principal">
+          <a href="/">Início</a><a href="/rankings">Rankings</a><a href="/personagens">Personagens</a>
+          <a href="/online">Jogadores online</a><a href="/guildas">Guildas</a><a href="/bazaar">Bazaar</a><a href="/minha-conta">Minha conta</a>
+        </nav>
+        <a class="button gold small" href="/jogar">Jogar agora <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+    <main class="wrap account-main comunidade" id="conteudo">
+      <header class="account-title">
+        <p class="eyebrow">Comunidade</p>
+        <h1 id="titulo">Comunidade</h1>
+        <p id="resumo" hidden></p>
+      </header>
+      <div id="filtros"></div>
+      <div id="resultado" aria-busy="true"><p role="status">Consultando o servidor…</p></div>
+      <noscript><p>Ative o JavaScript para consultar a comunidade.</p></noscript>
+    </main>
+    <footer class="footer account-footer">
+      <div class="wrap footer-inner">
+        <a class="brand" href="/" aria-label="Voltar ao início"><img src="/media/logo.webp" alt="DBZ Evolution" width="100" height="46" loading="lazy"></a>
+        <nav aria-label="Links do rodapé"><a href="/rankings">Rankings</a><a href="/personagens">Personagens</a><a href="/online">Jogadores online</a></nav>
+      </div>
+    </footer>
+  </body>
+</html>
