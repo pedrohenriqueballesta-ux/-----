@@ -1700,8 +1700,9 @@ export class Game {
     const prof = !playerTarget && !cloneTarget && credito && this.players.has(credito.id) ? bonusProficiencia(credito) : null;
     let critico = false;
     if (prof) {
-      raw *= 1 + (soco ? prof.danoFisico : prof.danoKi) / 100;
-      if (CHEFES.has(target.type) || target.raro) raw *= 1 + prof.danoChefes / 100;
+      // Peças do set do Goku (28/12/2026): somam com o mesmo bônus da Proficiência, sem multiplicar por ele.
+      raw *= 1 + (soco ? prof.danoFisico / 100 : prof.danoKi / 100 + (credito.stats.danoKi ?? 0));
+      if (CHEFES.has(target.type) || target.raro) raw *= 1 + prof.danoChefes / 100 + (credito.stats.danoChefes ?? 0);
       critico = prof.chanceCritico > 0 && this.randomCombat() < prof.chanceCritico / 100;
       if (critico) raw *= 1 + (CRITICO_BASE + prof.danoCritico) / 100;
     }

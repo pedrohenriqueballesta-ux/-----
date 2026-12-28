@@ -193,7 +193,7 @@ export function detalhesHabilidade(chave, estado) {
     const galick = chave === 'galick';
     return { nome: galick && estado.galickVersao ? 'Galick Gun V' + estado.galickVersao : NOMES[chave], linhas: [
       ['Desbloqueia', 'Nível ' + nivel], ['Custo', custo + ' Ki'], ['Cooldown', segundos(recarga)],
-      ...(chave === 'heal' ? [['Cura', Number((cura.percentual * 100).toFixed(1)).toLocaleString('pt-BR') + '% do HP máximo']] : []),
+      ...(chave === 'heal' ? [['Cura', Number((cura.percentual * 100).toFixed(2)).toLocaleString('pt-BR') + '% do HP máximo']] : []),
       ...(chave === 'barrier' ? [['Duração', segundos(duracaoBarreira(estado.forma, estado.vocacao)) + ' na forma atual (+2 s por transformação)'], ['Recarga', 'Começa quando a barreira acaba']] : []),
       ...(chave === 'kame' ? [['Alvo', 'Mob selecionado'], ['Impacto', 'Dano completo no alvo; dano adicional dividido entre os demais mobs na área da sprite']] : []),
       ...(galick ? [['Alvo', 'Mob selecionado'], ['Alcance', (estagioGalick(estado.level) ?? ESTAGIOS_GALICK[0]).alcance + ' unidades'], ['Origem', 'Mãos do Vegeta']] : []),
@@ -255,6 +255,9 @@ export function detalhesItem(id, estado, local = 'mochila') {
     // Diferente da Defesa da peça (valor fixo): multiplica a defesa do personagem, como um rank de Defesa do treino.
     if (item.defesaPercentual) linhas.push(['Defesa do personagem', '+' + numeroItem(item.defesaPercentual * 100) + '% (como o treino de Defesa)']);
     if (item.vidaPercentual) linhas.push(['Vida do personagem', '+' + numeroItem(item.vidaPercentual * 100) + '% (como o treino de Vida)']);
+    if (item.danoKi) linhas.push(['Dano das técnicas de Ki', '+' + numeroItem(item.danoKi * 100) + '% contra monstros']);
+    if (item.danoChefes) linhas.push(['Dano contra chefes', '+' + numeroItem(item.danoChefes * 100) + '%']);
+    if (item.curaVida) linhas.push(['Técnica Cura de Vida', 'cura +' + numeroItem(item.curaVida * 100) + '% (soma com o treino dela)']);
     linhas.push(...linhasForja(item, estado));
     if (local === 'equipado' && estado?.level < item.nivel) linhas.push(['Estado', 'Bônus inativos no nível atual']);
   }
