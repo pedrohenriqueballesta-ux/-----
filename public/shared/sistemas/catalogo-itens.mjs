@@ -122,7 +122,10 @@ const equipamentos = [
   ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"raro","calca",116,36,6.6,0,{"freezaBoss":0.198,"freezaTerceira":0.22}],
   ["colete-fusao","Colete Metamoru",2.85,14000,"epico","peito",220,21,5.4,0,"@Gogeta ou Gotenks"],
   ["calca-fusao","Calça Metamoru",1.48,14500,"epico","calca",222,19,4.8,0,"@Gogeta ou Gotenks"],
-  ["botas-futuro","Botas do Futuro",1.76,1750,"raro","botas",123,11,2.05,0,"@Trunks do Futuro"],
+  // Botas do Futuro (pedido de 28/12/2026): eram item futuro do Trunks; agora são o drop raro do Androide 16 nas Montanhas
+  // Nevadas (690–830), 0,01% exato (~180 h de caça). Entram no lugar das Botas do Montanhista, que usam a arte das Botas
+  // Brancas. Nível 123 → 690, defesa 11 → 26, Ki/s 2,05 → 4,8, Raro → Épico: acima das do Goku. PROVISÓRIO.
+  ["botas-futuro","Botas do Futuro",1.76,8500,"epico","botas",690,26,4.8,0,{"androide16":0.0001}],
   ["botas-gogeta","Botas de Gogeta",1.55,15500,"lendario","botas",245,20,5.0,0,"@Gogeta"],
   ["traje-gohan","Traje de Gohan",2.45,1200,"raro","peito",72,11,1.7,0,"@Gohan"],
   // Armadura do Goku (Pedro, 01/12/2026): antigo "Gi de Goku" (mesmo id e arte), com os atributos da Couraça Vulcânica,
@@ -179,8 +182,12 @@ const equipamentos = [
   ["armadura-shin","Armadura Celestial de Shin",3.3,12000,"epico","peito",210,20,5.15,0,"@Shin"],
   ["botas-shin","Botas Celestiais de Shin",1.28,7850,"epico","botas",201,11,3.8,0,"@Shin"],
   ["calca-shin","Calça Celestial de Shin",1.12,7200,"epico","calca",198,10,3.45,0,"@Shin"],
-  ["jaqueta-trunks","Jaqueta de Trunks",2.41,3400,"epico","peito",145,17,3.03,0,"@Trunks do Futuro"],
-  ["calca-trunks","Calça de Trunks",1.6,1420,"raro","calca",120,11,1.9,0,"@Trunks do Futuro"],
+  // Jaqueta de Trunks (pedido de 28/12/2026): era item futuro; fecha o set do Trunks no Androide 17 das Montanhas Nevadas, 0,005%
+  // exato (~150 h). Nível 145 → 690, defesa 17 → 32, Ki/s 3,03 → 4,6: entre a Armadura de Cell e a do Goku. PROVISÓRIO.
+  ["jaqueta-trunks","Jaqueta de Trunks",2.41,8500,"epico","peito",690,32,4.6,0,{"androide17":0.00005}],
+  // Calça de Trunks (pedido de 28/12/2026): era item futuro; agora é a peça mais acessível das Montanhas Nevadas, 0,01% exato
+  // na Androide 18 (~70 h). Nível 120 → 690, defesa 11 → 19, Ki/s 1,9 → 3,5, Raro → Épico: entre a Calça Roxa e a de Goku. PROVISÓRIO.
+  ["calca-trunks","Calça de Trunks",1.6,5500,"epico","calca",690,19,3.5,0,{"androide18":0.0001}],
   ["armadura-vegeta","Armadura de Vegeta",6.91,2850,"epico","peito",125,22,1.85,0,{"reiVegeta":0.0058,"oozaruDourado":0.22}],
   // 21/12/2026 (pedido do Pedro): saiu do Bardock e do Nappa (Floresta Seca).
   ["calca-vegeta","Calça de Vegeta",1.67,1710,"raro","calca",112,11,1.2,0,{"reiVegeta":0.013,"oozaruDourado":0.34}],
@@ -201,6 +208,7 @@ const equipamentos = [
   ["manoplas-fronteira","Manoplas da Fronteira",1.05,5500,"epico","braco",295,21,3.4,15,"#task-vegeta-floresta","luvas-hatchiyack"],
   ["botas-batedor","Botas do Batedor",2.2,6800,"epico","botas",380,28,4.3,0,"#task-terra-floresta","botas-vegeta"],
   ["calca-guardiao-cratera","Calça do Guardião da Cratera",1.94,13000,"epico","calca",570,32,5.9,0,"#task-norte","calca-shin-elite"],
+  // Sem fonte: a task não a entrega mais e as Botas do Futuro ficaram com o lugar dela na hunt (28/12/2026).
   ["botas-montanhista","Botas do Montanhista",2.6,16500,"lendario","botas",690,37,6.6,0,"#task-terra-neve","botas-brancas"],
   ["lamina-grande-cratera","Lâmina da Grande Cratera",7.8,26000,"lendario","arma",830,24,6.4,80,"#task-vegeta-cratera","espada-z"],
   // Luvas do Super C17 (pedido de 15/12/2026): luvas que ocupam o encaixe da ARMA. 5% exatos no Super C17 BOSS
@@ -235,7 +243,7 @@ const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'g
   'fragmento-saiyajin:dodoria', 'fragmento-saiyajin:zarbon',
   'minerio:zarbon', 'minerio:dodoria', 'armadura-saiyajin:dodoria', 'armadura-saiyajin:zarbon', FORJA.nucleo,
   'capacete-tao-pai-pai', 'espada-tao-pai-pai', 'chapeu-tsuru', 'capa-daimaoh:reiPiccolo', 'espada-z', 'punho-dragao', 'faixa-saiyajin',
-  'botas-faixas-azuis', 'calca-roxa', 'botas-piccolo']);
+  'botas-faixas-azuis', 'calca-roxa', 'botas-piccolo', 'botas-futuro', 'calca-trunks', 'jaqueta-trunks']);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
@@ -273,7 +281,11 @@ const EXTRAS_EQUIPAMENTO = {
   // Cratera de Nail (pedido de 28/12/2026), PROVISÓRIO.
   'botas-faixas-azuis': { hpPorSegundo: 4 },
   'calca-roxa': { hpPorSegundo: 5 },
-  'botas-piccolo': { hpPorSegundo: 6, reducaoRecarga: .01 }
+  'botas-piccolo': { hpPorSegundo: 6, reducaoRecarga: .01 },
+  // Peças do Trunks nas Montanhas Nevadas (pedido de 28/12/2026), PROVISÓRIO: dano contra chefes, que soma entre as peças.
+  'botas-futuro': { danoChefes: .03 },
+  'calca-trunks': { danoChefes: .02 },
+  'jaqueta-trunks': { danoChefes: .03 }
 };
 
 function calibrarDrops(id, tipo, raridade, fonte) {
