@@ -73,9 +73,12 @@ const equipamentos = [
   ["botas-bardock","Botas de Bardock",2.02,690,"raro","botas",280,12,2.1,0,{"bardock":0.0105,"raditz":0.0026,"nappa":0.0014}],
   // 21/12/2026 (pedido do Pedro): nível 90 → 280, defesa 9 → 13, Ki/s 1,25 → 2,2. PROVISÓRIO.
   ["calca-bardock","Calça de Bardock",1.9,560,"raro","calca",280,13,2.2,0,{"bardock":0.012,"raditz":0.0032}],
-  ["botas-broly","Botas de Broly",2.35,1550,"epico","botas",135,15,1.6,0,{"broly":0.0065}],
-  ["calca-broly","Calça de Broly",2.7,1280,"epico","calca",132,15,1.4,0,{"broly":0.0078}],
-  ["traje-broly-super","Traje de Broly Super",5.35,2850,"epico","peito",145,27,2.3,0,{"broly":0.0035}],
+  // Set do Broly (pedido de 28/12/2026): o set da Grande Cratera (830–1000), exclusivo do Broly. Identidade: força bruta, com
+  // ataque fixo na armadura, que vale para soco, técnicas, chefes e PvP. Entre o set do Goku e o da Força Freeza. Chances
+  // exatas: botas 0,004% (~190 h), calça 0,006% (~130 h) e traje 0,003% (~255 h). Antes: níveis 132–145. PROVISÓRIO.
+  ["botas-broly","Botas de Broly",2.35,13000,"epico","botas",830,32,5.8,25,{"broly":0.00004}],
+  ["calca-broly","Calça de Broly",2.7,10000,"epico","calca",830,29,5.6,35,{"broly":0.00006}],
+  ["traje-broly-super","Traje de Broly Super",5.35,16000,"epico","peito",830,47,6.2,60,{"broly":0.00003}],
   ["bastao-magico","Bastão Mágico",1.35,135,"incomum","arma",22,1,0.38,7,{"nail":0.013,"neva":0.07,"boss":0.24}],
   // Espada do Yamcha (pedido de 15/12/2026): drop de 15% do chefe Yamcha, sem nível mínimo. Atk 14 = ataque físico
   // ×1,28. Preço base 8000 para a venda ao NPC dar 1000 Z (equipamento de drop vende a 12,5% do preço base). PROVISÓRIO.
@@ -89,7 +92,10 @@ const equipamentos = [
   // Botas de Faixas Azuis e Calça Roxa: só do Nail e do Piccolo Daimaoh (~56 h e ~75 h de caça). Botas: nível 34 → 570, defesa
   // 5 → 14, Ki/s 0,58 → 2,6; saíram da Neva. Calça: nível 18 → 570, defesa 3 → 15, Ki/s 0,51 → 2,7. Incomum → Épico.
   ["botas-faixas-azuis","Botas de Faixas Azuis",1.34,3500,"epico","botas",570,14,2.6,0,{"nail":0.00004,"piccoloDaimaoh":0.00008}],
-  ["botas-vegeta","Botas de Vegeta",2.36,2200,"epico","botas",120,17,2.15,0,{"reiVegeta":0.0062,"oozaruDourado":0.31}],
+  // Set do Vegeta (pedido de 28/12/2026): o set de entrada da Grande Cratera, abaixo do set do Trunks, com identidade de ritmo
+  // (menos recarga). Nível 470 porque também cai do Oozaru Dourado nos Campos de Lava. Chances exatas: no Rei Vegeta, botas
+  // 0,015% (~38 h), calça 0,02% (~29 h) e armadura 0,012% (~48 h); no Oozaru Dourado, as de antes. PROVISÓRIO.
+  ["botas-vegeta","Botas de Vegeta",2.36,6000,"epico","botas",470,20,3.8,0,{"reiVegeta":0.00015,"oozaruDourado":0.1395}],
   ["botas-treino","Botas de Prática",0.88,45,"comum","botas",7,1,0.22,0,{"guerreiro":0.018,"veterano":0.024,"yamchaBoss":0.4}],
   ["brincos-potara","Brincos Potara",0.12,20000,"lendario","colar",240,5,5.7,0,"@Shin e fusões"],
   ["armadura-c17","Armadura do Androide 17",4.15,2600,"epico","peito",155,19,3.2,0,{"androide17":0.009,"androide17Pos":0.004,"c17Infernal":0.06,"superC17":0.12}],
@@ -100,7 +106,9 @@ const equipamentos = [
   ["calca-cell","Calça de Cell",2.26,4600,"epico","calca",199,17,3.1,0,{"cellSemiperfeito":0.12,"cellPerfeito":0.22}],   // 20/12/2026: −10 pontos
   ["capacete-cell","Capacete de Cell",1.64,4950,"epico","cabeca",205,13,3.2,0,{"cellPerfeito":0.2}],   // 20/12/2026: −10 pontos
   ["calca-artes-marciais","Calça de Artes Marciais",0.95,115,"incomum","calca",18,4,0.34,0,{"guerreiro":0.0115,"veterano":0.0165,"subboss":0.04}],
-  ["calca-gohan","Calça Roxa de Gohan",1.14,640,"raro","calca",62,7,1.35,0,"@Gohan"],
+  // Calça Roxa de Gohan (pedido de 28/12/2026): era item futuro; agora é a recompensa da task do Dodoria (Cânions), no lugar da
+  // Calça de Vegeta e com os atributos que ela tinha. Nível 62 → 112, defesa 7 → 11, Ki/s 1,35 → 1,2. PROVISÓRIO.
+  ["calca-gohan","Calça Roxa de Gohan",1.14,640,"raro","calca",112,11,1.2,0,"#task-vegeta-canions"],
   ["calca-roxa","Calça Roxa de Treino",0.93,3800,"epico","calca",570,15,2.7,0,{"nail":0.00003,"piccoloDaimaoh":0.00006}],
   ["calca-saiyajin","Calça Saiyajin Azul",1.53,250,"incomum","calca",48,5,0.52,0,{"nappa":0.023,"raditz":0.031,"bardock":0.037}],
   ["capacete-chifres","Chifres do Janemba",1.56,850,"raro","cabeca",96,11,0.8,0,"@Janemba"],
@@ -114,12 +122,15 @@ const equipamentos = [
   // em EXTRAS_EQUIPAMENTO. Identidade (decisão de 15/12/2026): o set Freeza é o "casca grossa" (mais
   // defesa, de propósito acima da Armadura do C17 Infernal); a do C17 é utilidade (velocidade para PvP futuro e para
   // chegar antes nos mobs, o que sobe o XP/h). Antes: armadura 26 / 2,55 · botas 14 / 1,8 · capacete 13 / 1,72 · cintura 10 / 1,32. PROVISÓRIO.
-  ["armadura-freeza","Armadura da Força Freeza",6.71,4600,"epico","peito",140,52,7.5,0,{"freezaBoss":0.18,"freezaTerceira":0.2}],
-  ["botas-freeza","Botas da Força Freeza",2.31,2250,"epico","botas",122,41,7.2,0,{"freezaBoss":0.216,"freezaTerceira":0.24}],
-  ["capacete-freeza","Capacete da Força Freeza",1.78,2150,"epico","cabeca",121,24,6,0,{"freezaBoss":0.225,"freezaTerceira":0.25}],
+  // Força Freeza (pedido de 28/12/2026): o set mais resistente e o mais difícil (os dois Freezas são chefes Lendários). Nível 570 nas
+  // quatro peças (eram 116–140), mais Ki/s, vida/s e % de defesa; defesa fixa e chances não mudam. +120 de ataque (60 / 35 / 25), igual ao set do Broly:
+  // na simulação da hunt o set só de resistência perdia em XP para ele. A Proteção de Cintura passa de Rara a Épica, para não ser vendida ao NPC por engano. PROVISÓRIO.
+  ["armadura-freeza","Armadura da Força Freeza",6.71,4600,"epico","peito",570,52,9,60,{"freezaBoss":0.18,"freezaTerceira":0.2}],
+  ["botas-freeza","Botas da Força Freeza",2.31,2250,"epico","botas",570,41,8.6,25,{"freezaBoss":0.216,"freezaTerceira":0.24}],
+  ["capacete-freeza","Capacete da Força Freeza",1.78,2150,"epico","cabeca",570,24,7.5,0,{"freezaBoss":0.225,"freezaTerceira":0.25}],
   // Peça da Força Freeza: só do Freeza BOSS (Pedro, 01/12/2026: saiu de Dodoria e Zarbon).
   // Rebalanceada com o set (15/12/2026): defesa 10 → 36, Ki/s 1,32 → 6,6, mais velocidade a pé e recarga. PROVISÓRIO.
-  ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"raro","calca",116,36,6.6,0,{"freezaBoss":0.198,"freezaTerceira":0.22}],
+  ["saia-freeza","Proteção de Cintura da Força Freeza",1.37,1560,"epico","calca",570,36,8.4,35,{"freezaBoss":0.198,"freezaTerceira":0.22}],
   ["colete-fusao","Colete Metamoru",2.85,14000,"epico","peito",220,21,5.4,0,"@Gogeta ou Gotenks"],
   ["calca-fusao","Calça Metamoru",1.48,14500,"epico","calca",222,19,4.8,0,"@Gogeta ou Gotenks"],
   // Botas do Futuro (pedido de 28/12/2026): eram item futuro do Trunks; agora são o drop raro do Androide 16 nas Montanhas
@@ -188,9 +199,9 @@ const equipamentos = [
   // Calça de Trunks (pedido de 28/12/2026): era item futuro; agora é a peça mais acessível das Montanhas Nevadas, 0,01% exato
   // na Androide 18 (~70 h). Nível 120 → 690, defesa 11 → 19, Ki/s 1,9 → 3,5, Raro → Épico: entre a Calça Roxa e a de Goku. PROVISÓRIO.
   ["calca-trunks","Calça de Trunks",1.6,5500,"epico","calca",690,19,3.5,0,{"androide18":0.0001}],
-  ["armadura-vegeta","Armadura de Vegeta",6.91,2850,"epico","peito",125,22,1.85,0,{"reiVegeta":0.0058,"oozaruDourado":0.22}],
+  ["armadura-vegeta","Armadura de Vegeta",6.91,7000,"epico","peito",470,31,4.3,0,{"reiVegeta":0.00012,"oozaruDourado":0.099}],
   // 21/12/2026 (pedido do Pedro): saiu do Bardock e do Nappa (Floresta Seca).
-  ["calca-vegeta","Calça de Vegeta",1.67,1710,"raro","calca",112,11,1.2,0,{"reiVegeta":0.013,"oozaruDourado":0.34}],
+  ["calca-vegeta","Calça de Vegeta",1.67,4500,"epico","calca",470,18,3.3,0,{"reiVegeta":0.0002,"oozaruDourado":0.153}],
   ["traje-vegetto","Traje de Vegetto",3.05,19900,"lendario","peito",235,25,6.1,0,"@Vegetto"],
   ["calca-vegetto","Calça de Vegetto",1.58,14000,"epico","calca",223,18,4.6,0,"@Vegetto"],
   // Drops do Planalto do Porunga (pedido de 22/12/2026), chances exatas (DROPS_SEM_AJUSTE). PROVISÓRIO.
@@ -243,7 +254,8 @@ const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'g
   'fragmento-saiyajin:dodoria', 'fragmento-saiyajin:zarbon',
   'minerio:zarbon', 'minerio:dodoria', 'armadura-saiyajin:dodoria', 'armadura-saiyajin:zarbon', FORJA.nucleo,
   'capacete-tao-pai-pai', 'espada-tao-pai-pai', 'chapeu-tsuru', 'capa-daimaoh:reiPiccolo', 'espada-z', 'punho-dragao', 'faixa-saiyajin',
-  'botas-faixas-azuis', 'calca-roxa', 'botas-piccolo', 'botas-futuro', 'calca-trunks', 'jaqueta-trunks']);
+  'botas-faixas-azuis', 'calca-roxa', 'botas-piccolo', 'botas-futuro', 'calca-trunks', 'jaqueta-trunks',
+  'botas-broly', 'calca-broly', 'traje-broly-super', 'botas-vegeta', 'calca-vegeta', 'armadura-vegeta']);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
@@ -254,10 +266,10 @@ const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'g
 const EXTRAS_EQUIPAMENTO = {
   'luvas-super-c17': { hpPorSegundo: 5, reducaoRecarga: .01 },
   'armadura-c17-infernal': { hpPorSegundo: 4, velocidade: 30 },   // pedido de 15/12/2026, PROVISÓRIO
-  // Set da Força Freeza (rebalanceamento de 15/12/2026), PROVISÓRIO.
-  'armadura-freeza': { hpPorSegundo: 5, defesaPercentual: .02 },
-  'saia-freeza': { velocidade: 10, reducaoRecarga: .005 },
-  'botas-freeza': { velocidade: 15, hpPorSegundo: 3 },
+  // Set da Força Freeza (15/12/2026; vida/s e % de defesa maiores em 28/12/2026), PROVISÓRIO.
+  'armadura-freeza': { hpPorSegundo: 7, defesaPercentual: .04 },
+  'saia-freeza': { velocidade: 10, reducaoRecarga: .005, defesaPercentual: .02 },
+  'botas-freeza': { velocidade: 15, hpPorSegundo: 5.2, defesaPercentual: .02 },
   'capacete-freeza': { reducaoRecarga: .005, defesaPercentual: .02 },
   // Peças da Restauração da Bulma (pedido de 17/12/2026), PROVISÓRIO.
   'armadura-saiyajin': { hpPorSegundo: 2 },
@@ -285,7 +297,11 @@ const EXTRAS_EQUIPAMENTO = {
   // Peças do Trunks nas Montanhas Nevadas (pedido de 28/12/2026), PROVISÓRIO: dano contra chefes, que soma entre as peças.
   'botas-futuro': { danoChefes: .03 },
   'calca-trunks': { danoChefes: .02 },
-  'jaqueta-trunks': { danoChefes: .03 }
+  'jaqueta-trunks': { danoChefes: .03 },
+  // Set do Vegeta (pedido de 28/12/2026), PROVISÓRIO: menos recarga das técnicas, que soma entre as peças (−2% no set).
+  'armadura-vegeta': { reducaoRecarga: .01 },
+  'calca-vegeta': { reducaoRecarga: .005 },
+  'botas-vegeta': { reducaoRecarga: .005 }
 };
 
 function calibrarDrops(id, tipo, raridade, fonte) {

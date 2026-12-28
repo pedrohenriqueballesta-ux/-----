@@ -1,5 +1,35 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Drops da Grande Cratera — 28/12/2026
+
+Ramo `feature/grande-cratera-drops`. **DECIDIDO:** o set do Broly é o principal da hunt, exclusivo dele, com identidade de força
+bruta (ataque fixo na armadura) que vale também no PvP. **PROVISÓRIO:** os números, com ~130 Brolys por hora no Auto Hunt:
+
+| Peça | Nível | Defesa | Ki/s | Ataque | Chance | Preço base |
+|---|---|---|---|---|---|---|
+| Traje de Broly Super | 145 → 830 | 27 → 47 | 2,3 → 6,2 | +60 | 0,028% → 0,003% (~255 h) | 2.850 → 16.000 |
+| Calça de Broly | 132 → 830 | 15 → 29 | 1,4 → 5,6 | +35 | 0,0624% → 0,006% (~130 h) | 1.280 → 10.000 |
+| Botas de Broly | 135 → 830 | 15 → 32 | 1,6 → 5,8 | +25 | 0,052% → 0,004% (~190 h) | 1.550 → 13.000 |
+
+- Set completo: +120 de ataque, ~5% (Goku) e ~5,6% (Piccolo) no nível 850.
+- **Set do Vegeta. DECIDIDO:** é o set de entrada da hunt, abaixo do Trunks, com identidade de ritmo (menos recarga), e a task do
+  Dodoria (Cânions) dá a Calça Roxa de Gohan no lugar da Calça de Vegeta. **PROVISÓRIO:** os números (nível 470, porque também cai
+  do Oozaru Dourado, cujas chances não mudam; ~175 Reis Vegeta por hora):
+  Armadura nv 125 → 470, def 22 → 31, Ki/s 1,85 → 4,3, −1% de recarga, 0,0464% → 0,012% (~48 h), preço base 2.850 → 7.000;
+  Calça nv 112 → 470, def 11 → 18, Ki/s 1,2 → 3,3, −0,5%, 0,13% → 0,02% (~29 h), Rara → Épica, preço base 1.710 → 4.500;
+  Botas nv 120 → 470, def 17 → 20, Ki/s 2,15 → 3,8, −0,5%, 0,0496% → 0,015% (~38 h), preço base 2.200 → 6.000.
+- Calça Roxa de Gohan (antes sem fonte): nível 62 → 112, def 7 → 11, Ki/s 1,35 → 1,2, os atributos que a do Vegeta tinha.
+- **Set da Força Freeza. DECIDIDO:** é o set mais resistente e tem o mesmo ataque do set do Broly (+120: armadura 60, cintura 35,
+  botas 25), porque na simulação da hunt o set só de resistência perdia em XP; Ki/s e vida/s escolhidos pelo usuário. **PROVISÓRIO:** os
+  números. Nível 116–140 → 570 nas quatro (faixa da Cratera de Nail, onde o Freeza 3ª Forma aparece); defesa fixa e chances iguais:
+  Armadura Ki/s 7,5 → 9, vida/s 5 → 7, defesa do personagem 2% → 4%; Proteção de Cintura Ki/s 6,6 → 8,4, defesa 0 → 2%;
+  Botas Ki/s 7,2 → 8,6, vida/s 3 → 5,2, defesa 0 → 2%; Capacete Ki/s 6 → 7,5, defesa 2% (igual).
+- **DECIDIDO:** a Proteção de Cintura passa de Rara a Épica: valia 195 zeni no NPC e entrava no "Vender Tudo".
+- Em aberto (fora da hunt): a poção de Ki automática dá prejuízo ao Piccolo e ao Boo na simulação (250 zeni por 50 de Ki).
+- Em aberto na hunt: a Lâmina da Grande Cratera
+  (sem fonte e com a arte da Espada Z).
+- Testes em `tests/grande-cratera-drops.test.mjs`.
+
 ## Drops das Montanhas Nevadas — 28/12/2026
 
 Ramo `feature/montanhas-nevadas-drops`. **DECIDIDO:** as Botas do Futuro (arte própria, antes sem fonte) caem do Androide 16 no
@@ -31,7 +61,7 @@ Botas de Piccolo só da Neva; task da Neva repetível. **PROVISÓRIO:** os valor
 - Task da Neva: 3.050 Nails (~18 h), 100.248 Z e 173.708 de XP só no primeiro resgate. Save sem o contador da Neva em
   `missoes.chefesTaskEncontros`: quem cumpriu a task e não a venceu mantém o encontro; quem já venceu refaz a task.
 - Kimono, Manto, Turbante e Calça de Piccolo também caem no Campo de Batalha e não mudaram.
-- Pendente na hunt: nível do set da Força Freeza (Freeza 3ª Forma) e as peças fracas que ainda caem dela.
+- Pendente na hunt (o nível do set da Força Freeza foi resolvido na Grande Cratera, 28/12/2026): as peças fracas que ainda caem dela.
 - Testes em `tests/cratera-nail-drops.test.mjs`.
 
 ## Set do Goku rebalanceado — 28/12/2026

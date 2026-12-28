@@ -32,7 +32,8 @@ test('catálogo integra os ícones, pesos, descrições e preços sem mudar os c
     }
   }
   assert.ok(NOVOS_ITENS['botas-vegeta'].peso < NOVOS_ITENS['armadura-vegeta'].peso);
-  assert.ok(NOVOS_ITENS['botas-vegeta'].kiPorSegundo > NOVOS_ITENS['armadura-vegeta'].kiPorSegundo);
+  // Desde 28/12/2026 a armadura do set do Vegeta dá mais Ki/s que as botas (antes era o contrário).
+  assert.ok(NOVOS_ITENS['botas-vegeta'].kiPorSegundo < NOVOS_ITENS['armadura-vegeta'].kiPorSegundo);
   assert.ok(NOVOS_ITENS['calca-goku'].defesa > NOVOS_ITENS['calca-shin-elite'].defesa);
   assert.equal(CONFIG.itemWeights.ki, .2);
   assert.equal(NOVOS_ITENS['carne-oozaru'].precoNpc, 30);
@@ -72,7 +73,7 @@ test('personagem existente recebe o conjunto uma vez mesmo com a mochila acima d
   assert.deepEqual(game.addPlayer('retorno', 'Vegeta', salvo).equipamentos, {});
 
   const ocupado = game.addPlayer('ocupado', 'Goku', {
-    level: 150, mercadoId: 'conta150', inventory: {}, equipamentos: { peito: 'armadura-vegeta' }
+    level: 480, mercadoId: 'conta150', inventory: {}, equipamentos: { peito: 'armadura-vegeta' }
   });
   assert.deepEqual(ocupado.equipamentos, { ...SET_INICIAL, peito: 'armadura-vegeta' });
   const anterior = game.addPlayer('anterior', 'Goku', {
@@ -85,13 +86,13 @@ test('personagem existente recebe o conjunto uma vez mesmo com a mochila acima d
 test('equipar valida nível, combina sets, aplica atributos e restaura Ki durante a transformação', () => {
   const game = new Game({ populate: false });
   const p = game.addPlayer('goku', 'Goku', { level: 248, inventory: {
-    'armadura-shin-elite': 1, 'calca-goku': 1, 'botas-vegeta': 1, 'espada-z': 1, 'bastao-magico': 1
+    'armadura-shin-elite': 1, 'calca-goku': 1, 'botas-cell': 1, 'espada-z': 1, 'bastao-magico': 1
   } });
   const equipar = item => game.action(p.id, { type: 'equiparItem', item });
   assert.equal(equipar('espada-z').ok, false);
   assert.equal(p.inventory['espada-z'], 1);
-  for (const id of ['armadura-shin-elite', 'calca-goku', 'botas-vegeta', 'bastao-magico']) assert.ok(equipar(id).ok);
-  assert.equal(p.stats.defense, statsFor(p.level).defense + 35 + 23 + 17 + 1);
+  for (const id of ['armadura-shin-elite', 'calca-goku', 'botas-cell', 'bastao-magico']) assert.ok(equipar(id).ok);
+  assert.equal(p.stats.defense, statsFor(p.level).defense + 35 + 23 + 16 + 1);
   // Arma estilo Tibia (02/12/2026): o Bastão não soma no ataque; fica como Atk 7 (multiplica o ataque físico).
   assert.equal(p.stats.attack, statsFor(p.level).attack);
   assert.equal(p.stats.atkArma, 7);
@@ -143,7 +144,7 @@ test('God Mode permite equipar no nível ativo e suspende o bônus ao restaurar 
 
 test('arrasto usa o encaixe correto, consome a pilha escolhida e respeita o destino da mochila', () => {
   const game = new Game({ populate: false });
-  const p = game.addPlayer('arrasto', 'Vegeta', { level: 150, inventory: { 'armadura-vegeta': 2, food: 1 },
+  const p = game.addPlayer('arrasto', 'Vegeta', { level: 480, inventory: { 'armadura-vegeta': 2, food: 1 },
     equipamentos: { peito: 'camisa-inicial' }, slots: [null, { item: 'armadura-vegeta', qty: 1 },
       { item: 'armadura-vegeta', qty: 1 }, { item: 'food', qty: 1 }] });
   const equipar = slot => game.action(p.id, { type: 'equiparItem', slot, item: 'armadura-vegeta', de: 1 });
@@ -160,7 +161,7 @@ test('arrasto usa o encaixe correto, consome a pilha escolhida e respeita o dest
 
 test('venda e market tratam somente as cópias na mochila e usam pesos e preços do catálogo', () => {
   const game = new Game({ populate: false });
-  const a = game.addPlayer('a', 'Goku', { level: 150, inventory: { 'armadura-vegeta': 2, 'fruta-namek': 2 } });
+  const a = game.addPlayer('a', 'Goku', { level: 480, inventory: { 'armadura-vegeta': 2, 'fruta-namek': 2 } });
   const b = game.addPlayer('b', 'Vegeta', { level: 150, zeni: 5000, inventory: {} });
   Object.assign(a, MERCHANT); Object.assign(b, MERCHANT);
   assert.ok(game.action(a.id, { type: 'equiparItem', item: 'armadura-vegeta' }).ok);
@@ -180,7 +181,7 @@ test('venda e market tratam somente as cópias na mochila e usam pesos e preços
 
 test('mochila cheia recusa novos tipos e troca reaproveitando a vaga da peça retirada', () => {
   const game = new Game({ populate: false });
-  const p = game.addPlayer('a', 'Goku', { level: 240, inventory: { 'armadura-vegeta': 1 }, equipamentos: { peito: 'camisa-inicial' } });
+  const p = game.addPlayer('a', 'Goku', { level: 480, inventory: { 'armadura-vegeta': 1 }, equipamentos: { peito: 'camisa-inicial' } });
   for (const item of Object.values(NOVOS_ITENS).filter(i => !['armadura-vegeta', 'camisa-inicial'].includes(i.id)).slice(0, 29)) {
     assert.ok(game.addItem(p, item.id));
   }
