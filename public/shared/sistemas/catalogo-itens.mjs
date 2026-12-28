@@ -84,7 +84,11 @@ const equipamentos = [
   // Janemba, como a espada. Os ids antigos ficam para não mexer em quem já tem as peças no save.
   ["botas-blindadas-roxas","Botas do Janemba",2.82,620,"raro","botas",72,9,0.56,0,"@Janemba"],
   ["botas-brancas","Botas Brancas de Treino",1.03,72,"comum","botas",12,2,0.27,0,{"veterano":0.017,"subboss":0.045}],
-  ["botas-faixas-azuis","Botas de Faixas Azuis",1.34,210,"incomum","botas",34,5,0.58,0,{"nail":0.018,"piccoloDaimaoh":0.0135,"neva":0.075}],
+  // Equipamentos da Cratera de Nail, hunt 570–690 (pedido de 28/12/2026): melhores que os de Bardock e piores que os do Goku;
+  // identidade: vida por segundo (EXTRAS_EQUIPAMENTO). Chances exatas (DROPS_SEM_AJUSTE). PROVISÓRIO.
+  // Botas de Faixas Azuis e Calça Roxa: só do Nail e do Piccolo Daimaoh (~56 h e ~75 h de caça). Botas: nível 34 → 570, defesa
+  // 5 → 14, Ki/s 0,58 → 2,6; saíram da Neva. Calça: nível 18 → 570, defesa 3 → 15, Ki/s 0,51 → 2,7. Incomum → Épico.
+  ["botas-faixas-azuis","Botas de Faixas Azuis",1.34,3500,"epico","botas",570,14,2.6,0,{"nail":0.00004,"piccoloDaimaoh":0.00008}],
   ["botas-vegeta","Botas de Vegeta",2.36,2200,"epico","botas",120,17,2.15,0,{"reiVegeta":0.0062,"oozaruDourado":0.31}],
   ["botas-treino","Botas de Prática",0.88,45,"comum","botas",7,1,0.22,0,{"guerreiro":0.018,"veterano":0.024,"yamchaBoss":0.4}],
   ["brincos-potara","Brincos Potara",0.12,20000,"lendario","colar",240,5,5.7,0,"@Shin e fusões"],
@@ -97,7 +101,7 @@ const equipamentos = [
   ["capacete-cell","Capacete de Cell",1.64,4950,"epico","cabeca",205,13,3.2,0,{"cellPerfeito":0.2}],   // 20/12/2026: −10 pontos
   ["calca-artes-marciais","Calça de Artes Marciais",0.95,115,"incomum","calca",18,4,0.34,0,{"guerreiro":0.0115,"veterano":0.0165,"subboss":0.04}],
   ["calca-gohan","Calça Roxa de Gohan",1.14,640,"raro","calca",62,7,1.35,0,"@Gohan"],
-  ["calca-roxa","Calça Roxa de Treino",0.93,115,"incomum","calca",18,3,0.51,0,{"nail":0.0155,"piccoloDaimaoh":0.012}],
+  ["calca-roxa","Calça Roxa de Treino",0.93,3800,"epico","calca",570,15,2.7,0,{"nail":0.00003,"piccoloDaimaoh":0.00006}],
   ["calca-saiyajin","Calça Saiyajin Azul",1.53,250,"incomum","calca",48,5,0.52,0,{"nappa":0.023,"raditz":0.031,"bardock":0.037}],
   ["capacete-chifres","Chifres do Janemba",1.56,850,"raro","cabeca",96,11,0.8,0,"@Janemba"],
   ["armadura-shin-elite","Armadura Celestial de Elite",4.75,24000,"lendario","peito",245,35,6.4,0,"@Shin de Elite"],
@@ -146,7 +150,9 @@ const equipamentos = [
   ["capacete-buu","Capuz de Majin Buu",0.85,5150,"epico","cabeca",205,9,3.1,0,"@Majin Buu"],
   ["jaqueta-buu","Jaqueta de Majin Buu",2.95,8200,"lendario","peito",219,23,4.6,0,"@Majin Buu"],
   ["calca-buu","Calça de Majin Buu",1.48,5950,"epico","calca",212,15,3.7,0,"@Majin Buu"],
-  ["botas-piccolo","Botas de Piccolo",1.5,265,"incomum","botas",32,4,0.68,0,{"nail":0.016,"piccoloDaimaoh":0.022,"neva":0.07}],
+  // Drop único da Neva BOSS, 10% exatos (pedido de 28/12/2026, com a task dela repetível: ~18 h por Neva). Nível 32 → 570,
+  // defesa 4 → 18, Ki/s 0,68 → 3,4, Incomum → Épico; vida por segundo e recarga em EXTRAS_EQUIPAMENTO. PROVISÓRIO.
+  ["botas-piccolo","Botas de Piccolo",1.5,5200,"epico","botas",570,18,3.4,0,{"neva":0.1}],
   // Também nos Veteranos de Namek, 0,5% exato (pedido do Pedro, 17/12/2026; chance final em DROPS_SEM_AJUSTE). PROVISÓRIO.
   ["capa-piccolo","Manto de Piccolo",2.95,700,"raro","peito",40,9,1.3,0,{"nail":0.0033,"piccoloDaimaoh":0.0058,"neva":0.04,"boss":0.14,"veterano":0.005}],
   // Manto de Piccolo Daimaoh (pedido de 19/12/2026): só dos chefes. Saiu do Piccolo Daimaoh comum; Neva BOSS 0,99% (2,2% × 0,45)
@@ -228,7 +234,8 @@ const DROPS_SEM_AJUSTE = new Set(['luvas-super-c17', 'armadura-c17-infernal', 'g
   'botas-saiyajin:cellImperfeito', 'fragmento-saiyajin:cellImperfeito',
   'fragmento-saiyajin:dodoria', 'fragmento-saiyajin:zarbon',
   'minerio:zarbon', 'minerio:dodoria', 'armadura-saiyajin:dodoria', 'armadura-saiyajin:zarbon', FORJA.nucleo,
-  'capacete-tao-pai-pai', 'espada-tao-pai-pai', 'chapeu-tsuru', 'capa-daimaoh:reiPiccolo', 'espada-z', 'punho-dragao', 'faixa-saiyajin']);
+  'capacete-tao-pai-pai', 'espada-tao-pai-pai', 'chapeu-tsuru', 'capa-daimaoh:reiPiccolo', 'espada-z', 'punho-dragao', 'faixa-saiyajin',
+  'botas-faixas-azuis', 'calca-roxa', 'botas-piccolo']);
 // Atributos de equipamento além dos da tabela: regeneração de vida (por segundo) e redução da recarga das técnicas
 // (fração: .01 = 1%). Por enquanto só as Luvas do Super C17 têm (pedido de 15/12/2026, PROVISÓRIO).
 // `velocidade` soma na velocidade de movimento a pé (montarias têm velocidade fixa).
@@ -262,7 +269,11 @@ const EXTRAS_EQUIPAMENTO = {
   // treino dela; não vale para poções, comida, sementes nem para a Regeneração Namekuseijin.
   'gi-goku': { danoKi: .05 },
   'calca-goku': { danoChefes: .06 },
-  'botas-goku': { curaVida: .1 }
+  'botas-goku': { curaVida: .1 },
+  // Cratera de Nail (pedido de 28/12/2026), PROVISÓRIO.
+  'botas-faixas-azuis': { hpPorSegundo: 4 },
+  'calca-roxa': { hpPorSegundo: 5 },
+  'botas-piccolo': { hpPorSegundo: 6, reducaoRecarga: .01 }
 };
 
 function calibrarDrops(id, tipo, raridade, fonte) {

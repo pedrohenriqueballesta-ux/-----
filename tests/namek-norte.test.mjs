@@ -8,6 +8,7 @@ import {spawnPoints,CHEFES_RAROS,TEMPO_CHEFE_RARO,pontoNoCirculo,mobStats} from 
 import {PROJETEIS_POR_MOB} from '../public/shared/mundo/projetil-mob.mjs';
 import {criarBestiario} from '../public/shared/sistemas/bestiario.mjs';
 import {faixaZeniMob} from '../public/shared/sistemas/recompensas-mobs.mjs';
+import {registrarAbateTask} from '../public/shared/sistemas/tasks-hunt.mjs';
 import {FOLHAS_NAMEK_NORTE} from '../public/art/cenario/namek-norte.mjs';
 import {duelo,caca} from '../ferramentas/simular_namek_norte.mjs';
 import { abrirHunts } from './_instancias.mjs';
@@ -60,7 +61,7 @@ test('Neva nasce na cratera ao cumprir a task de Nail e avisa o dono',()=>{
   const n=[...g.mobs.values()].find(m=>m.type==='neva');assert.ok(n.raro);assert.equal(n.hp,0);assert.equal(n.deadUntil,Infinity);assert.ok(CHEFES.has(n.type));
   // Mesmo no modo de teste, a Neva depende da task.
   p.connected=true;p.ultimoAbate=g.time;passar(g,10.05);assert.equal(n.hp,0);
-  p.missoes.tasksAtivas['task-norte']=3050;g.proximaSincroniaSaga=0;g.sincronizarChefesPessoais();
+  p.missoes.tasksAtivas['task-norte']=3049;registrarAbateTask(p,{type:'nail',area:'norte'});g.proximaSincroniaSaga=0;g.sincronizarChefesPessoais();
   const chefe=[...g.mobs.values()].find(m=>m.type==='neva'&&m.dono===p.id),c=CHEFES_RAROS.norte;
   assert.ok(chefe.hp>0);assert.ok(Math.hypot(chefe.x-c.x,chefe.y-c.y)<=c.r+1);
   assert.ok(g.events.some(e=>e.playerId===p.id&&e.text?.includes('Neva')));assert.equal(g.events.some(e=>e.playerId===outro.id&&e.text?.includes('Neva')),false);

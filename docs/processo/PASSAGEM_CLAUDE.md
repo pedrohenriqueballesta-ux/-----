@@ -1,5 +1,23 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Drops da Cratera de Nail — 28/12/2026
+
+Ramo `feature/cratera-nail-drops`. **DECIDIDO:** a força segue a dificuldade de conseguir; as peças ficam entre Bardock e Goku;
+Botas de Piccolo só da Neva; task da Neva repetível. **PROVISÓRIO:** os valores.
+
+| Peça (nível 570, Épica) | Defesa | Ki/s | Extra | Fonte | Tempo médio |
+|---|---:|---:|---|---|---:|
+| Botas de Faixas Azuis | 5 → 14 | 0,58 → 2,6 | +4 vida/s | Nail 0,004%, Daimaoh 0,008% | ~56 h |
+| Calça Roxa de Treino | 3 → 15 | 0,51 → 2,7 | +5 vida/s | Nail 0,003%, Daimaoh 0,006% | ~75 h |
+| Botas de Piccolo | 4 → 18 | 0,68 → 3,4 | +6 vida/s, −1% recarga | Neva BOSS 10% | ~185 h |
+
+- Tempos estimados com ~165 Nails e ~140 Daimaohs por hora (Auto Hunt, nível 600), sem bônus de loot.
+- Task da Neva: 3.050 Nails (~18 h), 100.248 Z e 173.708 de XP só no primeiro resgate. Save sem o contador da Neva em
+  `missoes.chefesTaskEncontros`: quem cumpriu a task e não a venceu mantém o encontro; quem já venceu refaz a task.
+- Kimono, Manto, Turbante e Calça de Piccolo também caem no Campo de Batalha e não mudaram.
+- Pendente na hunt: nível do set da Força Freeza (Freeza 3ª Forma) e as peças fracas que ainda caem dela.
+- Testes em `tests/cratera-nail-drops.test.mjs`.
+
 ## Set do Goku rebalanceado — 28/12/2026
 
 Ramo `feature/rebalanceia-set-goku`. **DECIDIDO:** o set do Goku fica acima do set do Cell, por ser mais difícil de conseguir;

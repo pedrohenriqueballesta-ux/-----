@@ -25,7 +25,8 @@ export function restaurarMissoes(v){
  // ainda devia (task cumprida ou resgatada e chefe nunca vencido) vira 1.
  const chefesTaskEncontros=Object.fromEntries(CHEFES_TASK.filter(c=>c.repetivel).map(c=>{
   const id='task-'+c.area;
-  const n=saveAntigo?Number(!chefesTaskVencidos.includes(c.type)&&(resgatadas.has(id)||tasksAtivas[id]>=tasksHunt().find(t=>t.id===id).meta))
+  // Chefe que virou repetível depois (Neva, 28/12/2026): o save ainda não tem o contador dele e segue a mesma regra.
+  const n=saveAntigo||!Object.hasOwn(v.chefesTaskEncontros,c.type)?Number(!chefesTaskVencidos.includes(c.type)&&(resgatadas.has(id)||tasksAtivas[id]>=tasksHunt().find(t=>t.id===id).meta))
    :numero(v.chefesTaskEncontros[c.type]);
   return [c.type,n];
  }));
@@ -54,7 +55,7 @@ export function resgatarMissao(g,p,id){
  if(r.niveisXp)g.awardXp(p,Math.round(xpForLevel(p.level)*r.niveisXp),false,false);
  else if(r.xp)g.awardXp(p,r.xp);
  // Etapa repetida da Saga do Cell (sem recompensa): avisa só que a etapa foi concluída.
- // Task repetida com recompensa só na primeira vez (Yamcha, Porunga): só avisa a conclusão.
+ // Task repetida com recompensa só na primeira vez (Yamcha, Porunga, Neva): só avisa a conclusão.
  g.notify(p,(r.zeni||r.xp||r.niveisXp||Object.keys(itens).length?'Recompensa recebida: ':m.categoria==='task'?'Task concluída: ':'Etapa concluída: ')+m.nome+'.');return{ok:true};
 }
 // Task que precisa ser aceita antes de contar (Saga dos Androides, 26/11/2026).
