@@ -68,7 +68,7 @@ export function detalhesHabilidade(chave, estado) {
     const situacao = estado.level < t.nivel ? 'Bloqueada · requer nível '+t.nivel
       : restante > 0 ? 'Em recarga · '+segundos(restante)
       : estado.ki < custoTecnicaBoo(t, estado.stats.ki) ? 'Ki insuficiente' : 'Disponível';
-    return {nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo',t.ki+'% do Ki máximo'],
+    return {nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo',t.ki+'% do Ki máximo, até '+t.kiLimite+' de Ki'],
       ['Cooldown',segundos(t.recarga)],['Conjuração',segundos(t.carga)],['Efeito',t.descricao],...atributos[chave],['Estado',situacao]]};
   }
   const granada = Object.hasOwn(GRANADAS_PICCOLO,chave) ? GRANADAS_PICCOLO[chave] : null;
@@ -78,7 +78,7 @@ export function detalhesHabilidade(chave, estado) {
     const situacao=estado.level<t.nivel ? 'Requer nível '+t.nivel
       : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<custoGranadaPiccolo(t,estado.stats?.ki) ? 'Ki insuficiente' : 'Disponível';
     return {nome:t.nome,linhas:[['Desbloqueia','Nível '+t.nivel],['Conjuração',segundos(t.carga)],['Alcance',t.alcance/KAME.tile+' tiles'],
-      ['Dano',Math.round(t.dano*danoDaFormaPiccolo(estado.forma)*100)+'% do ataque'],['Custo',t.ki+'% do Ki máximo'],['Cooldown',segundos(t.recarga)],
+      ['Dano',Math.round(t.dano*danoDaFormaPiccolo(estado.forma)*100)+'% do ataque'],['Custo',t.ki+'% do Ki máximo, até '+t.kiLimite+' de Ki'],['Cooldown',segundos(t.recarga)],
       ['Efeito',t===HELLZONE ? 'Oito esferas em direções diferentes' : 'Segue o alvo marcado e explode num raio de '+t.raio/KAME.tile+' tiles'],['Estado',situacao]]};
   }
   if (chave === REGENERACAO_NAMEKUSEIJIN.id) {
@@ -95,7 +95,7 @@ export function detalhesHabilidade(chave, estado) {
     const t=MYSTIC_ATTACK, custo=custoMysticAttack(estado.stats?.ki), restante=estado.mysticAttackRemaining ?? 0;
     const situacao=estado.level<t.nivel ? 'Requer nível '+t.nivel
       : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<custo ? 'Ki insuficiente' : 'Disponível';
-    return { nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo','8% do Ki máximo'],
+    return { nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo',Math.round(t.ki*100)+'% do Ki máximo, até '+t.kiLimite+' de Ki'],
       ['Cooldown',segundos(t.recarga)],['Alcance',t.alcance/KAME.tile+' tiles'],
       ['Dano físico',Math.round(t.dano*danoDaFormaPiccolo(estado.forma)*100)+'% do ataque'],['Controle','Imobiliza e puxa inimigos comuns. Chefes recebem apenas dano.'],['Estado',situacao]] };
   }
