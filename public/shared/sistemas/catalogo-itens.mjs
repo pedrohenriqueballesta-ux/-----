@@ -126,7 +126,10 @@ const equipamentos = [
   // (PROVISÓRIO; a escala de chefe .45 é aplicada em calibrarDrops: .044445 × .45 = 2%).
   ["gi-goku","Armadura do Goku",6.8,9600,"epico","peito",470,42,5.2,0,{"oozaruDourado":0.044445}],
   ["gi-goku-costas","Gi de Goku com Kanji",2.73,3200,"epico","peito",155,18,3.4,0,"@Goku"],
-  ["botas-goku","Botas de Goku",1.48,750,"raro","botas",70,6,1.38,0,"@Goku"],
+  // Rebalanceamento do set do Goku (pedido de 28/12/2026): mais forte que o do Cell, por ser mais difícil de conseguir. O Cell
+  // fica com a vida; o Goku, com o ataque das técnicas de Ki e a Cura de Vida (EXTRAS_EQUIPAMENTO). Armadura e calça mantêm
+  // os atributos. Botas: nível 70 → 470, defesa 6 → 22, Ki/s 1,38 → 4,2, Raro → Épico (fora do Vender Tudo). PROVISÓRIO.
+  ["botas-goku","Botas de Goku",1.48,6800,"epico","botas",470,22,4.2,0,"@Goku"],
   ["calca-goku","Calça de Goku",1.42,19000,"lendario","calca",235,23,4.55,0,"@Goku"],
   ["traje-saiyaman","Traje do Grande Saiyaman",2.98,3800,"epico","peito",175,23,2.9,0,"@Grande Saiyaman"],
   ["capacete-saiyaman","Capacete do Grande Saiyaman",1.12,1800,"raro","cabeca",125,10,1.9,0,"@Grande Saiyaman"],
@@ -253,7 +256,13 @@ const EXTRAS_EQUIPAMENTO = {
   // Peças do Cell (pedido de 21/12/2026), PROVISÓRIO.
   'armadura-cell': { vidaMaxima: 600, kiMaximo: 600 },
   'botas-cell': { velocidade: 20 },
-  'capacete-cell': { vidaMaxima: 400, kiMaximo: 400 }
+  'capacete-cell': { vidaMaxima: 400, kiMaximo: 400 },
+  // Set do Goku (pedido de 28/12/2026), PROVISÓRIO. Frações (.05 = 5%). `danoKi` (técnicas, menos o soco) e `danoChefes` valem
+  // só contra monstros e somam com os da Proficiência de Armas. `curaVida` fortalece a técnica Cura de Vida e soma com o
+  // treino dela; não vale para poções, comida, sementes nem para a Regeneração Namekuseijin.
+  'gi-goku': { danoKi: .05 },
+  'calca-goku': { danoChefes: .06 },
+  'botas-goku': { curaVida: .1 }
 };
 
 function calibrarDrops(id, tipo, raridade, fonte) {
@@ -288,7 +297,8 @@ function registrar([id, nome, peso, precoBase, raridade, ...resto], tipo) {
     hpPorSegundo: EXTRAS_EQUIPAMENTO[id]?.hpPorSegundo ?? 0, reducaoRecarga: EXTRAS_EQUIPAMENTO[id]?.reducaoRecarga ?? 0,
     velocidade: EXTRAS_EQUIPAMENTO[id]?.velocidade ?? 0, defesaPercentual: EXTRAS_EQUIPAMENTO[id]?.defesaPercentual ?? 0,
     vidaMaxima: EXTRAS_EQUIPAMENTO[id]?.vidaMaxima ?? 0, kiMaximo: EXTRAS_EQUIPAMENTO[id]?.kiMaximo ?? 0,
-    vidaPercentual: EXTRAS_EQUIPAMENTO[id]?.vidaPercentual ?? 0,
+    vidaPercentual: EXTRAS_EQUIPAMENTO[id]?.vidaPercentual ?? 0, danoKi: EXTRAS_EQUIPAMENTO[id]?.danoKi ?? 0,
+    danoChefes: EXTRAS_EQUIPAMENTO[id]?.danoChefes ?? 0, curaVida: EXTRAS_EQUIPAMENTO[id]?.curaVida ?? 0,
     origem: Object.freeze(origem),
     icone: '/assets/inventario/novos/' + arte + '.png', negociavel: true
   });
@@ -374,6 +384,9 @@ export function descricaoItem(item) {
     if (item.velocidade) dados.push('Velocidade a pé +' + numero(item.velocidade));
     if (item.defesaPercentual) dados.push('Defesa do personagem +' + numero(item.defesaPercentual * 100) + '%');
     if (item.vidaPercentual) dados.push('Vida do personagem +' + numero(item.vidaPercentual * 100) + '%');
+    if (item.danoKi) dados.push('Dano das técnicas de Ki +' + numero(item.danoKi * 100) + '%');
+    if (item.danoChefes) dados.push('Dano contra chefes +' + numero(item.danoChefes * 100) + '%');
+    if (item.curaVida) dados.push('Cura de Vida +' + numero(item.curaVida * 100) + '%');
   }
   if (item.tier) dados.push('Tier ' + item.tier + ' de ' + tierMaximo(item), textoEfeitoTier(item.slot, item.tier));
   else if (tierMaximo(item)) dados.push('Forja até o tier ' + tierMaximo(item));

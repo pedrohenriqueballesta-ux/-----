@@ -26,6 +26,8 @@ export function bonusAtributosTreino(treinamento) {
 export function fatorTreinamento(p, tecnica, melhoria) {
   const rank = p.treinamento?.ranks['skill:' + tecnica + ':' + melhoria] ?? 0;
   const fator = 1 + rank * (TREINAMENTO.porRank[melhoria] ?? 0);
+  // Equipamento que fortalece a Cura de Vida (Botas de Goku, 28/12/2026): soma com o treino dela, como mais ranks.
+  if (tecnica === 'heal' && melhoria === 'cura') return fator + (p.stats?.curaVida ?? 0);
   // Equipamento que reduz a recarga (Luvas do Super C17, 1%): vale para todas as técnicas, menos o golpe básico.
   return melhoria === 'recarga' && tecnica !== 'basic' ? fator * (1 - (p.stats?.reducaoRecarga ?? 0)) : fator;
 }

@@ -1,5 +1,26 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Set do Goku rebalanceado — 28/12/2026
+
+Ramo `feature/rebalanceia-set-goku`. **DECIDIDO:** o set do Goku fica acima do set do Cell, por ser mais difícil de conseguir;
+a vida é do Cell e o Goku tem ataque de Ki e cura. A armadura e a calça mantêm os atributos e ganham um novo cada; nas botas
+muda tudo. **PROVISÓRIO:** os valores.
+
+| Peça | Nível | Defesa | Ki/s | Novo |
+|---|---:|---:|---:|---|
+| Armadura do Goku | 470 | 42 | 5,2 | `danoKi` +5% (técnicas, menos o soco) |
+| Calça de Goku | 235 | 23 | 4,55 | `danoChefes` +6% |
+| Botas de Goku | 70 → 470 | 6 → 22 | 1,38 → 4,2 | `curaVida` +10%; Raro → Épico; preço base 750 → 6.800 |
+
+- Os três atributos ficam em `EXTRAS_EQUIPAMENTO` e em `p.stats`. `danoKi` e `danoChefes` valem só contra monstros e somam com
+  os da Proficiência de Armas (`Game.hit`). `curaVida` soma com o treino da Cura de Vida (`fatorTreinamento`) e não vale para
+  poções, comida, sementes nem para a Regeneração Namekuseijin.
+- **Medido (Goku nível 480, Campos de Lava, Auto Hunt):** a cura extra não muda abates por hora (~375; ~195 sob a Lua) e,
+  fora da Lua, ninguém morre com nem sem ela. Cura no nível 470: ~596 → ~656 de vida/s no máximo teórico. As técnicas são
+  ~34% do dano do Goku na caça automática, então +5% nelas dá ~+1,7% no total.
+- Quem já tem as Botas de Goku abaixo do nível 470 fica com o bônus suspenso até alcançá-lo.
+- Testes em `tests/set-goku.test.mjs`.
+
 ## Lua de Sangue nos Campos de Lava — 23/12/2026
 
 Ramo `feature/lua-de-sangue`. Evento dos Campos de Lava (`vegeta-lava`). Regras em `public/shared/sistemas/lua-de-sangue.mjs`
@@ -34,7 +55,7 @@ e `lua-cheia.mjs`; visual em `public/render/mapa/lua-de-sangue.mjs`.
 - **Contas (nível 480, ~458 abates/h fora da Lua):** 100 azuis em ~55 min, 100 vermelhos em ~5 h, 100 esmeralda em
   ~1 h nos Androides. Uma Lua Cheia custa ~6 h de caça. A XP por hora sob a Lua deve cair para ~75% (dobro de vida,
   1,5× de XP).
-- **Pendente:** rebalancear os atributos das peças (24/12/2026); âncora definitiva; ícone definitivo.
+- **Pendente:** âncora definitiva; ícone definitivo.
 - Testes em `tests/lua-de-sangue.test.mjs`; `armadura-goku` ajustado (sem task); contagens do catálogo em `novos-itens`.
 
 ## Saga do Cell repetível e loot do Cell 10 pontos menor — 20/12/2026

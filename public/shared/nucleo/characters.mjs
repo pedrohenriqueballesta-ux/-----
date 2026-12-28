@@ -38,6 +38,7 @@ export { xpForLevel } from '../sistemas/progressao.mjs';
 // existe skill, a base é o ataque do personagem: dano físico = ataque × (1 + Atk ÷ DIVISOR_ATK_ARMA). Atk 30 → ×1,6;
 // Atk 12 → ×1,24. Vale só para golpes físicos (soco); técnicas de Ki não usam a arma. Valores PROVISÓRIOS.
 export const DIVISOR_ATK_ARMA = 50;
+const BONUS_COMBATE_PECA = Object.freeze(['danoKi', 'danoChefes', 'curaVida']);
 export const fatorArma = atkArma => 1 + Math.max(0, Number(atkArma) || 0) / DIVISOR_ATK_ARMA;
 // Os atributos são sempre recalculados do zero a partir do nível, da vocação, dos equipamentos e dos ranks de
 // treino; nada é somado sobre p.stats anterior, então nenhum recálculo acumula o bônus do treino duas vezes.
@@ -71,6 +72,8 @@ export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade 
     if (item.velocidade) stats.mobility += item.velocidade;   // só a pé: montarias têm velocidade fixa
     if (item.vidaMaxima) stats.hp += item.vidaMaxima;          // Chapéu do Mestre Tsuru
     if (item.kiMaximo) stats.ki += item.kiMaximo;
+    // Set do Goku (28/12/2026): dano das técnicas de Ki, dano contra chefes e Cura de Vida (frações).
+    for (const chave of BONUS_COMBATE_PECA) if (item[chave]) stats[chave] = (stats[chave] ?? 0) + item[chave];
   }
   // Proficiência de Armas (18/12/2026): bônus de atributo da arma equipada (só com o nível dela atingido).
   const arma = proficiencia && itens.find(item => item.slot === 'arma');
@@ -85,7 +88,7 @@ export function statsFor(level, vocacao = 'goku', equipamentos, bonusCapacidade 
 }
 
 export function atualizarAtributosEquipamento(p) {
-  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, defesaPercentual, vidaPercentual, mobility, hp, ki } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
+  const { attack, defense, kiEquipamento = 0, atkArma, hpEquipamento, reducaoRecarga, defesaPercentual, vidaPercentual, danoKi, danoChefes, curaVida, mobility, hp, ki } = statsFor(p.level, p.vocacao, p.equipamentos, 0, p.treinamento, p.proficiencia);
   // Vida e Ki máximos de peça (Chapéu do Mestre Tsuru): equipar soma no máximo e no atual; tirar subtrai dos dois, então
   // trocar a peça várias vezes não cura nada. A vida não cai abaixo de 1.
   const difVida = hp - p.stats.hp, difKi = ki - p.stats.ki;
@@ -94,7 +97,8 @@ export function atualizarAtributosEquipamento(p) {
   // mobility já vem com o treino e com a velocidade dos equipamentos, calculada do zero (não acumula).
   Object.assign(p.stats, { attack, defense, kiEquipamento, atkArma, mobility, hp, ki });
   // Atributos raros: presentes só com a peça equipada; ao tirar, saem de stats (nada fica acumulado).
-  for (const [chave, valor] of [['hpEquipamento', hpEquipamento], ['reducaoRecarga', reducaoRecarga], ['defesaPercentual', defesaPercentual], ['vidaPercentual', vidaPercentual]])
+  for (const [chave, valor] of [['hpEquipamento', hpEquipamento], ['reducaoRecarga', reducaoRecarga], ['defesaPercentual', defesaPercentual], ['vidaPercentual', vidaPercentual],
+    ['danoKi', danoKi], ['danoChefes', danoChefes], ['curaVida', curaVida]])
     if (valor) p.stats[chave] = valor; else delete p.stats[chave];
 }
 
