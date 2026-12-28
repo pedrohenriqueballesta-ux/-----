@@ -5,5 +5,5 @@
 export const CHEFES_TASK = Object.freeze([
   { type: 'yamchaBoss', area: 'terra-montanhas', distancia: 240, repetivel: true },
   { type: 'boss', area: 'dificil', raro: true, repetivel: true },
-  { type: 'neva', area: 'norte', raro: true }
+  { type: 'neva', area: 'norte', raro: true, repetivel: true }   // repetível desde 28/12/2026
 ]);

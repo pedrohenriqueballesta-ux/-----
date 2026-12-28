@@ -548,10 +548,10 @@ test('save de antes da meta de 5.000: task do Porunga com 2.000 continua pronta 
   const antigo = game.addPlayer('antigo', 'Goku', { level: 230, missoes: { resgatadas: [], tasksAtivas: { 'task-dificil': 2000, 'task-terra-montanhas': 120 }, chefesTaskVencidos: [] } });
   assert.equal(antigo.missoes.tasksAtivas['task-dificil'], 5000);
   assert.equal(antigo.missoes.tasksAtivas['task-terra-montanhas'], 120);
-  assert.deepEqual(antigo.missoes.chefesTaskEncontros, { yamchaBoss: 0, boss: 1 });
+  assert.deepEqual(antigo.missoes.chefesTaskEncontros, { yamchaBoss: 0, boss: 1, neva: 0 });
   // Já venceu os dois chefes no tempo da regra antiga: nada fica devido.
   const vencido = game.addPlayer('vencido', 'Goku', { level: 230, missoes: { resgatadas: ['task-terra-montanhas', 'task-dificil'], tasksAtivas: {}, chefesTaskVencidos: ['yamchaBoss', 'boss'] } });
-  assert.deepEqual(vencido.missoes.chefesTaskEncontros, { yamchaBoss: 0, boss: 0 });
+  assert.deepEqual(vencido.missoes.chefesTaskEncontros, { yamchaBoss: 0, boss: 0, neva: 0 });
   // Resgatou mas nunca venceu: o encontro devido continua.
   const devido = game.addPlayer('devido', 'Goku', { level: 230, missoes: { resgatadas: ['task-terra-montanhas'], tasksAtivas: {}, chefesTaskVencidos: [] } });
   assert.equal(devido.missoes.chefesTaskEncontros.yamchaBoss, 1);

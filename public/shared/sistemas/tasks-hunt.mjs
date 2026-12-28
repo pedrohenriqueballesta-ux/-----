@@ -26,7 +26,8 @@ const objetivos = [
   ['dificil', 'porunga', 5000, { zeni: 50630, xp: 63320, chefe: 'boss' }, { repetivel: true, recompensaUnica: true }],
   // Sem a Armadura do Goku (pedido de 23/12/2026): a peça passa a vir da Lua de Sangue e do Oozaru Dourado BOSS.
   ['vegeta-lava', 'oozaru', 3000, { zeni: 70150, xp: 123900 }],
-  ['norte', 'nail', 3050, { zeni: 100248, xp: 173708, chefe: 'neva' }],
+  // Neva repetível (pedido de 28/12/2026): ela é a única fonte das Botas de Piccolo. Zeni e XP só no primeiro resgate.
+  ['norte', 'nail', 3050, { zeni: 100248, xp: 173708, chefe: 'neva' }, { repetivel: true, recompensaUnica: true }],
   ['vegeta-cratera', 'broly', 5000, { zeni: 150000, xp: 382950 }]
 ];
 
