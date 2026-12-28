@@ -57,9 +57,9 @@ test('janela fica acima da barra e se mantém dentro das bordas em HUDs reposici
 test('balão dos itens usa os atributos do catálogo e mantém os efeitos dos consumíveis', () => {
   const armadura = detalhesItem('armadura-vegeta', estado, 'equipado');
   assert.equal(armadura.nome, 'Armadura de Vegeta');
-  assert.equal(campos(armadura)['Nível exigido'], 125);
-  assert.equal(campos(armadura).Defesa, '+22');
-  assert.equal(campos(armadura)['Regeneração de Ki'], '+1,85 Ki/s');
+  assert.equal(campos(armadura)['Nível exigido'], 470);
+  assert.equal(campos(armadura).Defesa, '+31');
+  assert.equal(campos(armadura)['Regeneração de Ki'], '+4,3 Ki/s');
   assert.equal(campos(armadura).Peso, '6,91 kg');
   assert.equal(campos(armadura).Mover, 'Arraste para a mochila');
   assert.equal(campos(armadura).Estado, 'Bônus inativos no nível atual');
@@ -72,7 +72,7 @@ test('balão dos itens usa os atributos do catálogo e mantém os efeitos dos co
 
 test('prévia de recompensa mostra defesa e efeito sem instruções da mochila', () => {
   const armadura = campos(detalhesItem('armadura-vegeta', estado, 'previa'));
-  assert.equal(armadura.Defesa, '+22');
+  assert.equal(armadura.Defesa, '+31');
   assert.equal(armadura.Mover, undefined);
   const semente = campos(detalhesItem('seed30', estado, 'previa'));
   assert.equal(semente.Efeito, 'Recupera 30% do HP e do Ki máximos');

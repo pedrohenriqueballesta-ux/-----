@@ -19,7 +19,8 @@ const objetivos = [
   ['terra-floresta', 'taoPaiPai', TAOS_POR_CYBORG, { zeni: 1756, chefe: 'taoCyborg' }, { repetivel: true }],
   ['vegeta-planicies', 'hatchiyack', 1000, { zeni: 3045, niveisXp: .5, itens: { 'luvas-hatchiyack': 1 } }],
   ['media', 'guerreiro', 1200, { zeni: 4800 }],
-  ['vegeta-canions', 'dodoria', 2000, { zeni: 5650, xp: 10075, itens: { 'calca-vegeta': 1 } }],
+  // Calça Roxa de Gohan no lugar da Calça de Vegeta, que passou a ser de nível 470 (pedido de 28/12/2026).
+  ['vegeta-canions', 'dodoria', 2000, { zeni: 5650, xp: 10075, itens: { 'calca-gohan': 1 } }],
   ['terra-ilha', 'androide18Pos', 2000, { zeni: 50000, niveisXp: 1 }],
   ['vegeta-floresta', 'nappa', 2500, { zeni: 140800, xp: 63240 }],
   // Porunga: meta 5.000 (pedido de 22/12/2026; era 2.000), recompensa igual, só no primeiro resgate.
