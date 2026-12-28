@@ -1,5 +1,21 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Drops das Montanhas Nevadas — 28/12/2026
+
+Ramo `feature/montanhas-nevadas-drops`. **DECIDIDO:** as Botas do Futuro (arte própria, antes sem fonte) caem do Androide 16 no
+lugar das Botas do Montanhista, que usam a arte das Botas Brancas de Treino e seguem no catálogo sem fonte.
+**PROVISÓRIO:** nível 123 → 690, defesa 11 → 26, Ki/s 2,05 → 4,8, Raro → Épico, +3% de dano contra chefes
+(`danoChefes`, soma com a Calça de Goku e a Proficiência), preço base 1.750 → 8.500 e chance de 0,01%
+(~180 h, com ~55 Androides 16 por hora no Auto Hunt, nível 720).
+
+- **Calça de Trunks** (antes sem fonte) na Androide 18, 0,01% (~70 h, com ~147 por hora): nível 120 → 690, defesa 11 → 19, Ki/s
+  1,9 → 3,5, Raro → Épico, +2% de dano contra chefes, preço base 1.420 → 5.500. Tudo **PROVISÓRIO**.
+- **Jaqueta de Trunks** (antes sem fonte) no Androide 17, 0,005% (~150 h, com ~135 por hora): nível 145 → 690, defesa 17 → 32,
+  Ki/s 3,03 → 4,6, +3% de dano contra chefes, preço base 3.400 → 8.500. O set do Trunks soma +8% contra chefes.
+  A Armadura do Androide 17 não muda (também cai na Ilha da Arena). Tudo **PROVISÓRIO**.
+- Em aberto: a dificuldade das Luvas do Super C17 (~2.000 h).
+- Testes em `tests/montanhas-nevadas-drops.test.mjs`.
+
 ## Drops da Cratera de Nail — 28/12/2026
 
 Ramo `feature/cratera-nail-drops`. **DECIDIDO:** a força segue a dificuldade de conseguir; as peças ficam entre Bardock e Goku;
