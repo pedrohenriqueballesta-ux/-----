@@ -5,19 +5,19 @@ const tecnica = (id, nome, icone, parametros) => Object.freeze({
 });
 
 export const CLONES_BOO = tecnica('cloneSummoning', 'Invocação de Clones', 'clone_summoning', {
-  nivel: 60, ki: 25, recarga: 45, carga: 1.2, materializa: .6, revela: .9, duracao: 20,
+  nivel: 60, ki: 25, kiLimite: 150, recarga: 45, carga: 1.2, materializa: .6, revela: .9, duracao: 20,
   vida: .24, dano: .12, defesa: .22, alcanceSoco: 70, cadencia: .45,
   distanciaMaxima: 5 * KAME.tile, raioProtecao: 4 * KAME.tile,
   descricao: 'Os clones seguem o Boo e atacam o inimigo marcado por até 20 s.'
 });
 export const SUPERNOVA_BOO = tecnica('supernova', 'Supernova', 'supernova', {
-  nivel: 100, ki: 20, recarga: 25, carga: 1.2, alcance: 6 * KAME.tile,
+  nivel: 100, ki: 20, kiLimite: 120, recarga: 25, carga: 1.2, alcance: 6 * KAME.tile,
   duracao: 6, abertura: .5, fechamento: .5, pulsoInicial: .5, intervalo: 1, pulsos: 6,
   lentidao: .35, parada: .25 * KAME.tile, minimoCombo: 2,
   descricao: 'Abre um vórtice nos pés do alvo marcado. Puxa e desacelera inimigos e aplica até seis pulsos de dano.'
 });
 export const ANGRY_BOO = tecnica('angryExplosion', 'Angry Explosion', 'angry_explosion', {
-  nivel: 100, ki: 30, recarga: 35, carga: 1, duracao: 1, explosao: .35,
+  nivel: 100, ki: 30, kiLimite: 180, recarga: 35, carga: 1, duracao: 1, explosao: .35,
   minimoCombo: 3,
   descricao: 'Causa uma explosão instantânea em todos os inimigos dentro do raio ao redor do Boo.'
 });
@@ -39,4 +39,5 @@ const ESTAGIOS_BOO = Object.freeze(Object.fromEntries([
 ])));
 export const estagioTecnicasBoo = forma => Object.hasOwn(ESTAGIOS_BOO, forma) ? ESTAGIOS_BOO[forma] : ESTAGIOS_BOO.base;
 
-export const custoTecnicaBoo = (tecnica, maxKi) => Math.ceil(maxKi * tecnica.ki / 100);
+// % do Ki máximo, até o limite fixo da técnica (pedido de 28/12/2026, PROVISÓRIO).
+export const custoTecnicaBoo = (tecnica, maxKi) => Math.min(tecnica.kiLimite, Math.ceil(maxKi * tecnica.ki / 100));

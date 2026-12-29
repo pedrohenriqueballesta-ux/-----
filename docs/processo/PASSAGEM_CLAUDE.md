@@ -1,5 +1,18 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Limite de Ki do Piccolo e do Boo — 28/12/2026
+
+Ramo `feature/limite-ki-piccolo-boo`. As técnicas do Goku e do Vegeta custam Ki fixo (7 a 180); seis do Piccolo e do Boo custavam só
+% do Ki máximo e encareciam com o nível (Mystic Attack ~790 e Light Grenade ~2.950 de Ki no nível 850).
+**DECIDIDO:** elas ganham um teto fixo (`kiLimite`) e vale o menor entre a % e o teto; a Regeneração Namekuseijin não muda (cura 30%).
+**PROVISÓRIO:** os tetos: Mystic Attack 40, Hellzone Grenade 100, Light Grenade 180, Supernova 120, Invocação de Clones 150, Angry
+Explosion 180.
+
+- Simulação (nível 850, Grande Cratera, set do Broly, 1 h): poções de Ki de ~3.500/h (Piccolo) e ~3.000/h (Boo) para 0; saldo de −850 mil
+  para +36 mil e de −718 mil para +30 mil zeni/h. O XP quase não sobe (421 → 431 mil e 358 → 377 mil).
+- Em aberto: a diferença de XP para o Goku (~730 mil/h) vem do dano das técnicas, não do Ki.
+- Testes em `tests/limite-ki-tecnicas.test.mjs`.
+
 ## Drops da Grande Cratera — 28/12/2026
 
 Ramo `feature/grande-cratera-drops`. **DECIDIDO:** o set do Broly é o principal da hunt, exclusivo dele, com identidade de força
@@ -25,7 +38,7 @@ bruta (ataque fixo na armadura) que vale também no PvP. **PROVISÓRIO:** os nú
   Armadura Ki/s 7,5 → 9, vida/s 5 → 7, defesa do personagem 2% → 4%; Proteção de Cintura Ki/s 6,6 → 8,4, defesa 0 → 2%;
   Botas Ki/s 7,2 → 8,6, vida/s 3 → 5,2, defesa 0 → 2%; Capacete Ki/s 6 → 7,5, defesa 2% (igual).
 - **DECIDIDO:** a Proteção de Cintura passa de Rara a Épica: valia 195 zeni no NPC e entrava no "Vender Tudo".
-- Em aberto (fora da hunt): a poção de Ki automática dá prejuízo ao Piccolo e ao Boo na simulação (250 zeni por 50 de Ki).
+- Resolvido depois (seção "Limite de Ki do Piccolo e do Boo"): a poção de Ki automática dava prejuízo ao Piccolo e ao Boo na simulação (250 zeni por 50 de Ki).
 - Em aberto na hunt: a Lâmina da Grande Cratera
   (sem fonte e com a arte da Espada Z).
 - Testes em `tests/grande-cratera-drops.test.mjs`.
