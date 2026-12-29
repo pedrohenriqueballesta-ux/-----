@@ -2131,7 +2131,7 @@ export class Game {
           const alvoNoAlcance = alvo?.hp > 0 && this.mesmoLugar(p, alvo) && !naZonaSegura(alvo) && this.distanciaAoCorpo(p, alvo) <= 70;
           this.emitirArDoSoco(p, ataque.direction, alvoNoAlcance && alvo);
           if (alvoNoAlcance)
-            this.hit(p, alvo, p.stats.attack * fatorArma(p.stats.atkArma) * danoDaFormaPiccolo(p.forma) * fatorTreinamento(p, 'basic', 'dano'), { soco: true });   // Socos com animação de preparo também usam a arma.
+            this.hit(p, alvo, p.stats.attack * fatorArma(p.stats.atkArma) * multiplicadorDaForma(p.forma, 'soco') * fatorTreinamento(p, 'basic', 'dano'), { soco: true });   // Piccolo e Boo. Socos com animação de preparo também usam a arma.
         }
       }
       return;
