@@ -21,7 +21,7 @@ import { EFEITOS_FORJA, tierMaximo } from '../../shared/sistemas/forja-config.mj
 import { amplificacao } from '../../shared/sistemas/forja-efeitos.mjs';
 import { restauracaoDoDanificado } from '../../shared/sistemas/restauracao.mjs';
 import { RYUKEN, danoRyuken, usaRyuken } from '../../shared/tecnicas/ryuken.mjs';
-import { KAME, SUPER_KAME, usaSuperKame } from '../../shared/tecnicas/kamehameha.mjs';
+import { KAME, SUPER_KAME, custoKame, usaSuperKame } from '../../shared/tecnicas/kamehameha.mjs';
 import { ESTAGIOS_GALICK, estagioGalick } from '../../shared/tecnicas/galick-gun.mjs';
 import { BIG_BANG_ATTACK, formaBigBangAttack } from '../../shared/tecnicas/big-bang-attack.mjs';
 import { FINAL_FLASH, formaFinalFlash } from '../../shared/tecnicas/final-flash.mjs';
@@ -186,7 +186,7 @@ export function detalhesHabilidade(chave, estado) {
     }
     const cura = estado.cura || { ...curaPorNivel(estado.level), cooldown: CURA.cooldown };
     const nivel = chave === 'heal' ? 1 : CONFIG.skills[chave];
-    const custo = chave === 'heal' ? cura.custo : CONFIG.skillCosts[chave];
+    const custo = chave === 'heal' ? cura.custo : chave === 'kame' ? custoKame(estado.level) : CONFIG.skillCosts[chave];
     const recarga = chave === 'heal' ? cura.cooldown : CONFIG.skillCooldowns[chave];
     const restante = chave === 'heal' ? cura.remaining : estado[chave + 'Remaining'];
     const galick = chave === 'galick';

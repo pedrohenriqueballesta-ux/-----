@@ -60,7 +60,9 @@ export const CONFIG = Object.freeze({
   prices: { food: 12, ...PRECOS_POCOES, seed15: 90, seed30: 210, seed50: 480, seed100: 1400 },
   // VALOR PROVISÓRIO: manutenção comum a todas as formas (Pedro, 09/11/2026).
   transformacao: Object.freeze({ drenoKi: 3.5, limiteAutomatico: 0.5, gogetaDuracao: 3600 }),
-  skillCosts: { ki: 7, kame: 25, galick: 25, bigBangAttack: 120, finalFlash: 180, kaioken: 0, barrier: 30, transform: 0, genki: 60 },
+  // Kamehameha: 15 até o nível 99 e 40 do 100 em diante (custoKame em kamehameha.mjs). Big Bang Attack e Final Flash custavam 120 e 180
+  // até 29/12/2026: o Vegeta gastava poção de Ki até com set bom. Valores PROVISÓRIOS.
+  skillCosts: { ki: 7, kame: 15, galick: 25, bigBangAttack: 50, finalFlash: 80, kaioken: 0, barrier: 30, transform: 0, genki: 60 },
   skillCooldowns: { ki: 0.7, kame: 5, galick: 5, bigBangAttack: 10, finalFlash: 18, kaioken: 0, barrier: 8, transform: 0, genki: 45 },
   // Marcos atuais das formas de Goku; parâmetros e comportamento compartilhados em shared/formas.mjs.
   // Habilidades implementadas progridem até a Genki Dama, alinhada ao marco do SSJ2.

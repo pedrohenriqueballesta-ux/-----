@@ -12,6 +12,10 @@ export const ESTAGIOS_KAME = NIVEIS_ESTAGIO_KAME.map((nivel, i) => {
   return Object.freeze({ nivel, alcance, quadros, escala: alcance / Math.max(...quadros.slice(4).map(q => q.ponta - q.origemX)),
     pacote, imagem: '/assets/skills/kamehameha/nivel-' + pacote + '/spritesheet.png' });
 });
+// A partir deste nível o Kamehameha custa mais (pedido de 29/12/2026, PROVISÓRIO): sem isso o Goku mal equipado não gastava poção de
+// Ki. Abaixo dele vale CONFIG.skillCosts.kame.
+export const KAME_AVANCADO = Object.freeze({ nivel: 100, custo: 40 });
+export const custoKame = nivel => nivel >= KAME_AVANCADO.nivel ? KAME_AVANCADO.custo : CONFIG.skillCosts.kame;
 // Super Kamehameha (Pedro, 16/11/2026): técnica do Goku a partir do Super Saiyajin 4, atribuível à barra, vermelho-carmesim e sempre
 // no visual e no alcance do último nível; o Kamehameha azul continua disponível. Mesma mecânica do Kamehameha
 // (carga, feixe, dano completo no alvo e área no impacto). Mesmo desenho da folha azul do nivel-150, só a cor muda.

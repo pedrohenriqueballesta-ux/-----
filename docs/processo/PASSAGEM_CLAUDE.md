@@ -1,5 +1,32 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Custo de Ki do Goku e do Vegeta — 29/12/2026
+
+Ramo `feature/custo-ki-goku-vegeta`. **DECIDIDO:** no começo e no meio do jogo, quem tem set fraco gasta mais poção que quem tem set bom, em
+todas as classes; o dinheiro precisa sair do servidor. A regra de Ki do Auto Hunt é a mesma para todas as classes. **PROVISÓRIO:** os valores.
+
+- Auto Hunt sem combo: o Goku guardava 35% do Ki para as técnicas e as outras classes não. A trava saiu em todos os níveis (vale também para
+  Ryuken e Super Kamehameha). A Rajada segue só acima de 15% do Ki, em todas as classes.
+- Kamehameha: era 25 de Ki em todos os níveis; agora 15 até o nível 99 e 40 do 100 em diante (`custoKame`). Sem a trava e com 25, o Goku do
+  nível 85 com set bom gastava 345 poções de Ki por hora; com 15, 225.
+- Alternativa medida e descartada: a trava de 35% para todas as classes até o 99. No 85 o Vegeta com set fraco cairia de 675 para 338 poções
+  de Ki por hora e o Piccolo de 518 para 210, o contrário da regra acima.
+- Big Bang Attack 120 → 50 e Final Flash 180 → 80.
+
+| Nível | Goku antes | Goku depois | Vegeta antes | Vegeta depois |
+|---:|---|---|---|---|
+| 120 | 225 / 15 / 15 | 630 / 375 / 398 | 1.245 / 945 / 953 | 773 / 488 / 503 |
+| 160 | 0 / 8 / 0 | 360 / 360 / 158 | 1.035 / 1.028 / 840 | 593 / 585 / 390 |
+| 205 | 75 / 0 / 0 | 488 / 293 / 0 | 1.755 / 1.553 / 1.148 | 900 / 698 / 293 |
+| 265 | 0 / 0 / 0 | 143 / 0 / 0 | 1.403 / 885 / 698 | 593 / 120 / 0 |
+| 340 | 0 / 0 / 0 | 75 / 0 / 0 | 1.058 / 863 / 608 | 255 / 60 / 0 |
+
+- Poções de Ki por hora com set fraco / médio / bom (duas faixas abaixo, uma abaixo, da faixa). Auto Hunt, 1 simulação de 8 min por caso,
+  começando com 30% do Ki, poções automáticas ligadas.
+- Em aberto: as peças do nível 96 ao 175 dão pouco Ki/s (no 120 o set bom gasta o mesmo que o médio); no 340 Piccolo e Boo não gastam
+  nem com set fraco; a comida comum cura quase tudo no nível alto (~146 de vida/s no 850).
+- Testes em `tests/custo-ki-goku-vegeta.test.mjs`.
+
 ## Custo de Ki fixo em todas as técnicas — 29/12/2026
 
 Ramo `feature/custo-ki-fixo`. **DECIDIDO:** todas as técnicas de todas as classes cobram Ki fixo, no lugar da % do Ki máximo com teto
@@ -16,9 +43,9 @@ Ramo `feature/custo-ki-fixo`. **DECIDIDO:** todas as técnicas de todas as class
   gasto cai de ~150 a 170 poções por hora para 0, com o mesmo XP/h (30 min de Auto Hunt por nível).
 - Regra do jogo (pedido de 29/12/2026): set bom serve para gastar menos poção; quem está mal equipado tem que sofrer mais. Piccolo com
   set fraco segue gastando 310 (nível 35), 460 (85), 640 (265) e 555 (850) poções de Ki por hora; com set bom, 0.
-- Em aberto: Big Bang Attack do Vegeta (120 de Ki) gasta ~560 a 770 poções por hora do nível 120 ao 205.
+- Big Bang Attack do Vegeta: ajustado em 29/12/2026 (seção acima).
 - Em aberto: Goku mal equipado não gasta poção do nível 265 em diante, nem o Boo no 850; nenhuma classe usa poção de vida na caça
-  (a Cura de Vida custa no máximo 18 de Ki).
+  (quase tudo vem da comida comum).
 - Testes em `tests/custo-ki-fixo.test.mjs`.
 
 ## Dano das formas dos níveis 100 e 200 do Piccolo e do Boo — 29/12/2026
