@@ -1,5 +1,5 @@
 import { KAME } from './kamehameha.mjs';
-import { CLONES_BOO as CLONES, SUPERNOVA_BOO as NOVA, ANGRY_BOO as ANGRY, TECNICAS_BOO, custoTecnicaBoo, estagioTecnicasBoo } from './majin-boo.mjs';
+import { CLONES_BOO as CLONES, SUPERNOVA_BOO as NOVA, ANGRY_BOO as ANGRY, TECNICAS_BOO, estagioTecnicasBoo } from './majin-boo.mjs';
 import { naZonaSegura } from '../nucleo/config.mjs';
 import { velocidadeMovimento } from '../sistemas/montarias.mjs';
 import { distance, norm } from '../nucleo/math.mjs';
@@ -65,7 +65,7 @@ export class CombateBoo {
     if (p.vocacao !== 'boo') return falha('Técnica exclusiva do Majin Boo.');
     if (p.level < tecnica.nivel) return falha(tecnica.nome + ' libera no nível ' + tecnica.nivel + '.');
     if (naZonaSegura(p)) return falha('Saia da safe zone para usar esta técnica.');
-    if (p.charge || p.dashUntil > g.time || p.ki < custoTreinado(p, tecnica.id, custoTecnicaBoo(tecnica, p.stats.ki))
+    if (p.charge || p.dashUntil > g.time || p.ki < custoTreinado(p, tecnica.id, tecnica.custo)
       || p[tecnica.id + 'Ready'] > g.time) return falha(tecnica.nome + ' indisponível: verifique Ki, recarga e conjuração.');
     const alvo = tecnica === NOVA ? this.alvoSupernova(p, p.targetId) : null;
     if (tecnica === NOVA && !alvo) return falha('Marque um inimigo dentro do alcance da Supernova.');
@@ -104,7 +104,7 @@ export class CombateBoo {
       const falha = motivo => { p.charge = null; if (!carga.automated) g.notify(p, motivo); };
       const alvo = tecnica === NOVA ? this.alvoSupernova(p, carga.targetId) : null;
       const pontos = tecnica === CLONES ? this.pontosDosClones({ ...carga.origem, id: p.id }, carga.direction, estagio.clones) : null;
-      const custo = custoTreinado(p, tecnica.id, custoTecnicaBoo(tecnica, p.stats.ki));
+      const custo = custoTreinado(p, tecnica.id, tecnica.custo);
       if (p.ki < custo) return falha('Ki insuficiente ao concluir a conjuração.');
       if (tecnica === NOVA && !alvo) return falha('O alvo saiu do alcance da Supernova.');
       if (tecnica === CLONES && !pontos) return falha('Não há espaço para a invocação.');

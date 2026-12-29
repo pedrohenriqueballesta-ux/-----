@@ -1,10 +1,10 @@
 import {ITENS_PREMIUM} from '../sistemas/itens-premium.mjs';
 import {custoTreinado} from './treinamento-config.mjs';
-import { REGENERACAO_NAMEKUSEIJIN, custoRegeneracaoNamekuseijin } from './regeneracao-namekuseijin.mjs';
-import { MYSTIC_ATTACK, custoMysticAttack } from './mystic-attack.mjs';
-import { HELLZONE, LIGHT_GRENADE, GRANADAS_PICCOLO, custoGranadaPiccolo } from './granadas-piccolo.mjs';
+import { REGENERACAO_NAMEKUSEIJIN } from './regeneracao-namekuseijin.mjs';
+import { MYSTIC_ATTACK } from './mystic-attack.mjs';
+import { HELLZONE, LIGHT_GRENADE, GRANADAS_PICCOLO } from './granadas-piccolo.mjs';
 import { MAKANKOSAPPO } from './makankosappo.mjs';
-import {TECNICAS_BOO,custoTecnicaBoo} from './majin-boo.mjs';
+import {TECNICAS_BOO} from './majin-boo.mjs';
 import {CHOCOLATE_BEAM} from './chocolate-beam.mjs';
 import {NOVOS_ITENS} from '../sistemas/catalogo-itens.mjs';
 import {ITENS_NEGOCIAVEIS} from '../sistemas/itens-negociaveis.mjs';
@@ -29,11 +29,11 @@ export const TECNICA_RAJADA_KI=Object.freeze({id:'skill:ki',nome:'Rajada de Ki',
 export const TECNICAS=Object.freeze([
  ...(RAJADA_KI_NA_BARRA?[TECNICA_RAJADA_KI]:[]),
  {id:'skill:makankosappo',nome:MAKANKOSAPPO.nome,nivel:MAKANKOSAPPO.nivel,imagem:MAKANKOSAPPO.icone,custo:MAKANKOSAPPO.custo+' Ki',recarga:MAKANKOSAPPO.recarga+' s'},
- {id:'skill:mysticAttack',nome:MYSTIC_ATTACK.nome,nivel:MYSTIC_ATTACK.nivel,imagem:MYSTIC_ATTACK.icone,custo:'8% do Ki máximo, até '+MYSTIC_ATTACK.kiLimite,recarga:MYSTIC_ATTACK.recarga+' s'},
+ {id:'skill:mysticAttack',nome:MYSTIC_ATTACK.nome,nivel:MYSTIC_ATTACK.nivel,imagem:MYSTIC_ATTACK.icone,custo:MYSTIC_ATTACK.custo+' Ki',recarga:MYSTIC_ATTACK.recarga+' s'},
  {id:'skill:regeneracaoNamekuseijin',nome:REGENERACAO_NAMEKUSEIJIN.nome,nivel:REGENERACAO_NAMEKUSEIJIN.nivel,imagem:REGENERACAO_NAMEKUSEIJIN.icone,
-  custo:Math.round(REGENERACAO_NAMEKUSEIJIN.ki*100)+'% do Ki máximo',recarga:REGENERACAO_NAMEKUSEIJIN.recarga+' s'},
- ...Object.values(GRANADAS_PICCOLO).map(t=>({id:'skill:'+t.id,nome:t.nome,nivel:t.nivel,imagem:t.icone,custo:t.ki+'% do Ki máximo, até '+t.kiLimite,recarga:t.recarga+' s'})),
- ...Object.values(TECNICAS_BOO).map(t=>({id:'skill:'+t.id,nome:t.nome,nivel:t.nivel,imagem:t.icone,custo:t.ki+'% do Ki máximo, até '+t.kiLimite,recarga:t.recarga+' s'})),
+  custo:REGENERACAO_NAMEKUSEIJIN.custo+' Ki',recarga:REGENERACAO_NAMEKUSEIJIN.recarga+' s'},
+ ...Object.values(GRANADAS_PICCOLO).map(t=>({id:'skill:'+t.id,nome:t.nome,nivel:t.nivel,imagem:t.icone,custo:t.custo+' Ki',recarga:t.recarga+' s'})),
+ ...Object.values(TECNICAS_BOO).map(t=>({id:'skill:'+t.id,nome:t.nome,nivel:t.nivel,imagem:t.icone,custo:t.custo+' Ki',recarga:t.recarga+' s'})),
  {id:'skill:chocolateBeam',nome:CHOCOLATE_BEAM.nome,nivel:CHOCOLATE_BEAM.nivel,imagem:CHOCOLATE_BEAM.icone,custo:CHOCOLATE_BEAM.custo+' Ki',recarga:CHOCOLATE_BEAM.recarga.toLocaleString('pt-BR')+' s'},
  {id:'skill:heal',nome:'Cura de Vida',nivel:1,icone:'sprite-cura',custo:'Conforme o nível',recarga:'0,7 s'},
  {id:'skill:basic',nome:'Ataque básico',nivel:1,icone:'sprite-soco',custo:'0 Ki',recarga:'0,45 s'},
@@ -120,15 +120,15 @@ export function tecnicaDisponivel(id,estado){
  const temKi=custo=>estado.ki>=custoTreinado(estado,id.slice(6),custo);
  const granada=GRANADAS_PICCOLO[id?.slice(6)];
  if(granada&&estado) return estado.vocacao==='piccolo'&&formaValidaPiccolo(estado.forma)&&estado.level>=granada.nivel&&
-  temKi(custoGranadaPiccolo(granada,estado.stats?.ki))&&!(estado[granada.id+'Remaining']>0);
+  temKi(granada.custo)&&!(estado[granada.id+'Remaining']>0);
  const boo=TECNICAS_BOO[id?.slice(6)];
  if(boo&&estado) return estado.vocacao==='boo'&&estado.level>=boo.nivel&&
-  temKi(custoTecnicaBoo(boo,estado.stats.ki))&&!(estado[boo.id+'Remaining']>0);
+  temKi(boo.custo)&&!(estado[boo.id+'Remaining']>0);
  return Boolean(tecnica&&estado&&estado.level>=nivelDaTecnica(tecnica,estado.vocacao)&&tecnicaDaVocacao(id,estado.vocacao)&&
    (id!=='skill:ki'||(temKi(CONFIG.skillCosts.ki)&&!(estado.shotRemaining>0)))&&
    (id!=='skill:chocolateBeam'||(temKi(CHOCOLATE_BEAM.custo)&&!(estado.chocolateBeamRemaining>0)))&&
-   (id!=='skill:regeneracaoNamekuseijin'||(formaValidaPiccolo(estado.forma)&&temKi(custoRegeneracaoNamekuseijin(estado.stats?.ki))&&!(estado.regeneracaoNamekuseijinRemaining>0)))&&
-   (id!=='skill:mysticAttack'||(formaValidaPiccolo(estado.forma)&&temKi(custoMysticAttack(estado.stats?.ki))&&!(estado.mysticAttackRemaining>0)))&&
+   (id!=='skill:regeneracaoNamekuseijin'||(formaValidaPiccolo(estado.forma)&&temKi(REGENERACAO_NAMEKUSEIJIN.custo)&&!(estado.regeneracaoNamekuseijinRemaining>0)))&&
+   (id!=='skill:mysticAttack'||(formaValidaPiccolo(estado.forma)&&temKi(MYSTIC_ATTACK.custo)&&!(estado.mysticAttackRemaining>0)))&&
    (id!=='skill:makankosappo'||(formaValidaPiccolo(estado.forma)&&temKi(MAKANKOSAPPO.custo)&&!(estado.makankosappoRemaining>0)))&&
    (id!=='skill:galick'||(temKi(GALICK.custo)&&!(estado.galickRemaining>0)))&&
    (id!=='skill:finalFlash'||(formaFinalFlash(estado.forma)&&temKi(FINAL_FLASH.custo)&&!(estado.finalFlashRemaining>0)))&&

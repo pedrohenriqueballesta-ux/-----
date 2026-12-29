@@ -1,8 +1,8 @@
-import { REGENERACAO_NAMEKUSEIJIN, custoRegeneracaoNamekuseijin } from '../../shared/tecnicas/regeneracao-namekuseijin.mjs';
-import { MYSTIC_ATTACK, custoMysticAttack } from '../../shared/tecnicas/mystic-attack.mjs';
-import { GRANADAS_PICCOLO, HELLZONE, custoGranadaPiccolo } from '../../shared/tecnicas/granadas-piccolo.mjs';
+import { REGENERACAO_NAMEKUSEIJIN } from '../../shared/tecnicas/regeneracao-namekuseijin.mjs';
+import { MYSTIC_ATTACK } from '../../shared/tecnicas/mystic-attack.mjs';
+import { GRANADAS_PICCOLO, HELLZONE } from '../../shared/tecnicas/granadas-piccolo.mjs';
 import { MAKANKOSAPPO, estagioMakankosappo } from '../../shared/tecnicas/makankosappo.mjs';
-import { TECNICAS_BOO, custoTecnicaBoo, estagioTecnicasBoo } from '../../shared/tecnicas/majin-boo.mjs';
+import { TECNICAS_BOO, estagioTecnicasBoo } from '../../shared/tecnicas/majin-boo.mjs';
 import { CHOCOLATE_BEAM } from '../../shared/tecnicas/chocolate-beam.mjs';
 import { CONFIG } from '../../shared/nucleo/config.mjs';
 import { fatorArma } from '../../shared/nucleo/characters.mjs';
@@ -66,8 +66,8 @@ export function detalhesHabilidade(chave, estado) {
     };
     const situacao = estado.level < t.nivel ? 'Bloqueada · requer nível '+t.nivel
       : restante > 0 ? 'Em recarga · '+segundos(restante)
-      : estado.ki < custoTecnicaBoo(t, estado.stats.ki) ? 'Ki insuficiente' : 'Disponível';
-    return {nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo',t.ki+'% do Ki máximo, até '+t.kiLimite+' de Ki'],
+      : estado.ki < t.custo ? 'Ki insuficiente' : 'Disponível';
+    return {nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo',t.custo+' Ki'],
       ['Cooldown',segundos(t.recarga)],['Conjuração',segundos(t.carga)],['Efeito',t.descricao],...atributos[chave],['Estado',situacao]]};
   }
   const granada = Object.hasOwn(GRANADAS_PICCOLO,chave) ? GRANADAS_PICCOLO[chave] : null;
@@ -75,26 +75,26 @@ export function detalhesHabilidade(chave, estado) {
     if (estado.vocacao!=='piccolo') return null;
     const t=granada, restante=estado[t.id+'Remaining'] ?? 0;
     const situacao=estado.level<t.nivel ? 'Requer nível '+t.nivel
-      : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<custoGranadaPiccolo(t,estado.stats?.ki) ? 'Ki insuficiente' : 'Disponível';
+      : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<t.custo ? 'Ki insuficiente' : 'Disponível';
     return {nome:t.nome,linhas:[['Desbloqueia','Nível '+t.nivel],['Conjuração',segundos(t.carga)],['Alcance',t.alcance/KAME.tile+' tiles'],
-      ['Dano',Math.round(t.dano*danoDaFormaPiccolo(estado.forma)*100)+'% do ataque'],['Custo',t.ki+'% do Ki máximo, até '+t.kiLimite+' de Ki'],['Cooldown',segundos(t.recarga)],
+      ['Dano',Math.round(t.dano*danoDaFormaPiccolo(estado.forma)*100)+'% do ataque'],['Custo',t.custo+' Ki'],['Cooldown',segundos(t.recarga)],
       ['Efeito',t===HELLZONE ? 'Oito esferas em direções diferentes' : 'Segue o alvo marcado e explode num raio de '+t.raio/KAME.tile+' tiles'],['Estado',situacao]]};
   }
   if (chave === REGENERACAO_NAMEKUSEIJIN.id) {
     if (estado.vocacao !== 'piccolo') return null;
-    const t=REGENERACAO_NAMEKUSEIJIN, custo=custoRegeneracaoNamekuseijin(estado.stats?.ki), restante=estado.regeneracaoNamekuseijinRemaining ?? 0;
+    const t=REGENERACAO_NAMEKUSEIJIN, custo=t.custo, restante=estado.regeneracaoNamekuseijinRemaining ?? 0;
     const situacao=estado.level<t.nivel ? 'Requer nível '+t.nivel
       : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<custo ? 'Ki insuficiente' : 'Disponível';
     return { nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Cura',Math.round(t.cura*100)+'% do HP máximo'],
-      ['Custo',Math.round(t.ki*100)+'% do Ki máximo'],['Cooldown',segundos(t.recarga)],
+      ['Custo',t.custo+' Ki'],['Cooldown',segundos(t.recarga)],
       ['Estado',situacao]] };
   }
   if (chave === MYSTIC_ATTACK.id) {
     if (estado.vocacao !== 'piccolo') return null;
-    const t=MYSTIC_ATTACK, custo=custoMysticAttack(estado.stats?.ki), restante=estado.mysticAttackRemaining ?? 0;
+    const t=MYSTIC_ATTACK, custo=t.custo, restante=estado.mysticAttackRemaining ?? 0;
     const situacao=estado.level<t.nivel ? 'Requer nível '+t.nivel
       : restante>0 ? 'Em recarga · '+segundos(restante) : estado.ki<custo ? 'Ki insuficiente' : 'Disponível';
-    return { nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo',Math.round(t.ki*100)+'% do Ki máximo, até '+t.kiLimite+' de Ki'],
+    return { nome:t.nome, linhas:[['Desbloqueia','Nível '+t.nivel],['Custo',t.custo+' Ki'],
       ['Cooldown',segundos(t.recarga)],['Alcance',t.alcance/KAME.tile+' tiles'],
       ['Dano físico',Math.round(t.dano*danoDaFormaPiccolo(estado.forma)*100)+'% do ataque'],['Controle','Imobiliza e puxa inimigos comuns. Chefes recebem apenas dano.'],['Estado',situacao]] };
   }

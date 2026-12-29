@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Game} from '../public/shared/nucleo/game.mjs';
 import {lugar} from '../public/shared/nucleo/config.mjs';
-import {HELLZONE,LIGHT_GRENADE,custoGranadaPiccolo} from '../public/shared/tecnicas/granadas-piccolo.mjs';
+import {HELLZONE,LIGHT_GRENADE} from '../public/shared/tecnicas/granadas-piccolo.mjs';
 import {REGENERACAO_NAMEKUSEIJIN} from '../public/shared/tecnicas/regeneracao-namekuseijin.mjs';
 
 function cena(level=400,vocacao='piccolo') {
@@ -32,7 +32,7 @@ test('granadas validam vocação, nível, Ki, recarga e segurança antes de cobr
       assert.equal(g.cast(p,t.id,true).ok,false);
     }
     const {g,p,mob}=cena(t.nivel);p.targetId=mob(92,0).id;
-    const custo=custoGranadaPiccolo(t,p.stats.ki);
+    const custo=t.custo;
     p.ki=custo-1;assert.equal(g.cast(p,t.id).ok,false);
     p.ki=custo;p.seguroAte=g.time+1;assert.equal(g.cast(p,t.id).ok,false);p.seguroAte=0;
     assert.ok(g.cast(p,t.id).ok);assert.equal(p.ki,0);

@@ -1,5 +1,26 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Custo de Ki fixo em todas as técnicas — 29/12/2026
+
+Ramo `feature/custo-ki-fixo`. **DECIDIDO:** todas as técnicas de todas as classes cobram Ki fixo, no lugar da % do Ki máximo com teto
+(`kiLimite`, 28/12/2026); cada técnica tem o seu valor. **PROVISÓRIO:** os valores.
+
+| Técnica | Antes | Depois |
+|---|---|---|
+| Mystic Attack | 8%, até 40 | 15 |
+| Regeneração Namekuseijin | 14%, sem teto (~400 no nível 250, ~1.300 no 850) | 400 |
+| Hellzone Grenade / Light Grenade | 20%, até 100 / 30%, até 180 | 100 / 180 (já cobravam isso) |
+| Clones / Supernova / Angry Explosion | 25%, até 150 / 20%, até 120 / 30%, até 180 | 150 / 120 / 180 (já cobravam isso) |
+
+- Mystic Attack: era 62% do Ki do Piccolo no nível 35. Com a poção de Ki automática ligada (o padrão é desligada), do nível 35 ao 85 o
+  gasto cai de ~150 a 170 poções por hora para 0, com o mesmo XP/h (30 min de Auto Hunt por nível).
+- Regra do jogo (pedido de 29/12/2026): set bom serve para gastar menos poção; quem está mal equipado tem que sofrer mais. Piccolo com
+  set fraco segue gastando 310 (nível 35), 460 (85), 640 (265) e 555 (850) poções de Ki por hora; com set bom, 0.
+- Em aberto: Big Bang Attack do Vegeta (120 de Ki) gasta ~560 a 770 poções por hora do nível 120 ao 205.
+- Em aberto: Goku mal equipado não gasta poção do nível 265 em diante, nem o Boo no 850; nenhuma classe usa poção de vida na caça
+  (a Cura de Vida custa no máximo 18 de Ki).
+- Testes em `tests/custo-ki-fixo.test.mjs`.
+
 ## Dano das formas dos níveis 100 e 200 do Piccolo e do Boo — 29/12/2026
 
 Ramo `feature/dano-formas-nivel-100-200`. **DECIDIDO:** aumento médio nas três formas abaixo do nível 300. **PROVISÓRIO:** os números.
@@ -65,7 +86,7 @@ Explosion 180.
 - Simulação (nível 850, Grande Cratera, set do Broly, 1 h): poções de Ki de ~3.500/h (Piccolo) e ~3.000/h (Boo) para 0; saldo de −850 mil
   para +36 mil e de −718 mil para +30 mil zeni/h. O XP quase não sobe (421 → 431 mil e 358 → 377 mil).
 - Em aberto: a diferença de XP para o Goku (~730 mil/h) vem do dano das técnicas, não do Ki.
-- Testes em `tests/limite-ki-tecnicas.test.mjs`.
+- Substituído em 29/12/2026 pelo custo fixo (seção acima); os testes agora estão em `tests/custo-ki-fixo.test.mjs`.
 
 ## Drops da Grande Cratera — 28/12/2026
 
