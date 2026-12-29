@@ -1,4 +1,3 @@
-import { nivelRajadaKi } from '../../shared/tecnicas/barra-tecnicas.mjs';
 import { REGENERACAO_NAMEKUSEIJIN, custoRegeneracaoNamekuseijin } from '../../shared/tecnicas/regeneracao-namekuseijin.mjs';
 import { MYSTIC_ATTACK, custoMysticAttack } from '../../shared/tecnicas/mystic-attack.mjs';
 import { GRANADAS_PICCOLO, HELLZONE, custoGranadaPiccolo } from '../../shared/tecnicas/granadas-piccolo.mjs';
@@ -40,7 +39,7 @@ export function detalhesHabilidade(chave, estado) {
     chave = chave.slice(6);
     // Rajada de Ki de volta à barra (Pedro, 01/12/2026): mesmo nível, custo e recarga do servidor.
     if (chave === 'ki') {
-      const nivel = nivelRajadaKi(estado.vocacao), restante = estado.shotRemaining || 0, custo = CONFIG.skillCosts.ki;
+      const nivel = CONFIG.skills.ki, restante = estado.shotRemaining || 0, custo = CONFIG.skillCosts.ki;
       return { nome: 'Rajada de Ki', linhas: [
         ['Desbloqueia', 'Nível ' + nivel], ['Custo', custo + ' Ki'], ['Cooldown', segundos(CONFIG.skillCooldowns.ki)],
         ['Efeito', 'Disparo de ki à distância, de todas as vocações. O Ataque automático do Auto Hunt também usa.'],

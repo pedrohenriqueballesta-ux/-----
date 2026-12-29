@@ -16,7 +16,7 @@ test('Piccolo Base tem ataques comuns no nível 1, sem golpes de outras vocaçõ
   assert.equal(p.level, 1);
   assert.equal(p.forma, 'base');
   assert.deepEqual(tecnicasDoPerfil(p.vocacao).filter(t=>!t.planejada).map(t=>t.id).sort(), ['skill:basic','skill:ki','skill:makankosappo','skill:mysticAttack','skill:regeneracaoNamekuseijin','skill:hellzoneGrenade','skill:lightGrenade','skill:heal','form:fusaoNail','form:fusaoKami','form:'+POTENCIAL_PICCOLO,'form:'+ORANGE_PICCOLO].sort());
-  assert.equal(nivelDaTecnica(tecnicaPorId('skill:ki'),p.vocacao),1);
+  assert.equal(nivelDaTecnica(tecnicaPorId('skill:ki'),p.vocacao),CONFIG.skills.ki);
   assert.deepEqual(formasDaVocacao(p.vocacao).map(f=>[f.forma,f.nivel]), [['fusaoNail',100],['fusaoKami',300],[POTENCIAL_PICCOLO,500],[ORANGE_PICCOLO,900]]);
   assert.equal(p.barraTecnicas[4],'form:auto');
   assert.equal(tecnicaDisponivel('form:auto',p),false);
@@ -32,6 +32,8 @@ test('Piccolo Base tem ataques comuns no nível 1, sem golpes de outras vocaçõ
   game.time += .18;
   game.updatePlayer(p, 0);
   assert.ok(alvo.hp < alvo.maxHp);
+  assert.equal(game.cast(p, 'ki', true).ok, false, 'Rajada de Ki só no nível 30');
+  p.level = CONFIG.skills.ki;
   const kiAntes = p.ki;
   assert.ok(game.cast(p, 'ki').ok);
   assert.equal(p.ki, kiAntes - CONFIG.skillCosts.ki);
@@ -53,7 +55,7 @@ test('Piccolo Base tem ataques comuns no nível 1, sem golpes de outras vocaçõ
 
 test('Piccolo usa rajada no Auto Hunt e cancela ataques pendentes em mudança de área e ao morrer', () => {
   const game = new Game({ now:1000, populate:false });
-  const p = game.addPlayer('p', 'Piccolo', { vocacao:'piccolo' });
+  const p = game.addPlayer('p', 'Piccolo', { vocacao:'piccolo', level:CONFIG.skills.ki });
   game.levar(p, lugar('inicial'));
   p.x = 3300; p.y = 2150; p.seguroAte = 0;
   const alvo = game.addMob('inseto', p.x + 170, p.y, p.area);

@@ -1,5 +1,23 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Dano das formas dos níveis 100 e 200 do Piccolo e do Boo — 29/12/2026
+
+Ramo `feature/dano-formas-nivel-100-200`. **DECIDIDO:** aumento médio nas três formas abaixo do nível 300. **PROVISÓRIO:** os números.
+
+| Classe | Forma (nível) | Antes | Depois | XP/h em relação ao Vegeta, antes → depois |
+|---|---|---|---|---|
+| Piccolo | Fusão com Nail (100) | 1,1× | 1,4× | 79 → 95% (120), 53 → 65% (205), 61 → 76% (265) |
+| Boo | Evil Boo (100) | 1× | 1,4× | 73 → 87% (120) |
+| Boo | Super Boo (200) | 1× | 1,6× | 48 → 67% (205), 57 → 76% (265) |
+
+- Motivo: SSJ dá 1,5× no nível 100; SSJ2 (2,25×) e Majin (3,4×) saltam no 200. Até o nível 85 as duas classes já fazem 84% ou mais.
+- No Boo vale só para soco e rajada. Os valores ficam abaixo das formas do 300 (Kami-Sama 2× e Buutenks 1,8×).
+- Medido no Auto Hunt, na hunt de cada faixa, mesmo equipamento para as classes, sem Forja nem Prey, 3 simulações de 6 min por caso.
+- **DECIDIDO:** a Rajada de Ki libera no nível 30 em todas as classes; acabou a exceção do Piccolo (nível 1), que gastava ~137 poções
+  de Ki/h no nível 5. Piccolos de 1 a 29 ficam sem ela até o 30, sem migração. O aviso de nível 30 agora vale também para ele.
+- Em aberto: no nível 200 seguem bem atrás do Majin.
+- Testes em `tests/dano-formas-piccolo-boo.test.mjs`.
+
 ## Luvas do Super C17: 5% → 10% — 29/12/2026
 
 Ramo `feature/luvas-super-c17-chance`. **DECIDIDO:** dobrar a chance no Super C17 (o da Passagem Infernal e o lendário da hunt), no
@@ -33,7 +51,7 @@ as duas classes chegarem mais perto do Vegeta, e não mexer nas fusões do Goku 
 
 - Referência do Vegeta: 392 mil (350), 362 mil (520), 695 mil (850) e 563 mil (950).
 - No Boo o valor vale só para soco e rajada: as formas dele nunca tinham aumentado esses golpes. As técnicas já crescem por forma.
-- Em aberto: PvP não simulado; abaixo do nível 300 as duas classes também ficam atrás do Vegeta.
+- Em aberto: PvP não simulado; abaixo do nível 300 as duas classes também ficam atrás do Vegeta (ajustado em 29/12/2026, seção acima).
 - Testes em `tests/dano-formas-piccolo-boo.test.mjs`.
 
 ## Limite de Ki do Piccolo e do Boo — 28/12/2026

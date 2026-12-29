@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { CONFIG, lugar } from '../public/shared/nucleo/config.mjs';
+import { xpForLevel } from '../public/shared/sistemas/progressao.mjs';
 
 function jogador(level) {
   const game = new Game({ now: 1000, populate: false });
@@ -21,8 +22,8 @@ test('a progressão de habilidades preserva cura inicial e espaça os demais des
 });
 
 // Pedro, 01/12/2026: todas as vocações começam só com o soco (e a Cura); a Rajada de Ki libera no nível 30.
-test('Rajada de Ki libera no nível 30 para Goku, Vegeta e Majin Boo; Imagem Residual continua no 20', () => {
-  for (const vocacao of ['goku', 'vegeta', 'boo']) {
+test('Rajada de Ki libera no nível 30 para todas as classes; Imagem Residual continua no 20', () => {
+  for (const vocacao of ['goku', 'vegeta', 'boo', 'piccolo']) {
     for (const [level, libera] of [[1, false], [29, false], [30, true]]) {
       // Um jogo por golpe: no Majin Boo o soco e a rajada deixam uma carga curta que bloqueia o golpe seguinte.
       const novo = () => {
@@ -67,7 +68,7 @@ test('Ryuken no marco do SSJ3 e Super Kamehameha no do SSJ4, ambos implementados
 });
 
 test('Auto Hunt não usa a Rajada de Ki antes do nível 30, em nenhuma vocação', () => {
-  for (const vocacao of ['goku', 'vegeta', 'boo']) {
+  for (const vocacao of ['goku', 'vegeta', 'boo', 'piccolo']) {
     for (const [level, usa] of [[29, false], [30, true]]) {
       const game = new Game({ now: 1000, populate: false });
       const p = game.addPlayer(vocacao + level, 'Teste', { level, vocacao });
@@ -75,11 +76,23 @@ test('Auto Hunt não usa a Rajada de Ki antes do nível 30, em nenhuma vocação
       const alvo = game.addMob('saibaman', p.x + 180, p.y, p.area);
       alvo.hp = alvo.maxHp = 1e6;
       game.alvoMaisProximo = () => alvo; game.steer = () => true;
-      Object.assign(p, { autoHunt: true, autoAttack: true, autoSkills: true, autoHeal: false });
+      // Piccolo sem técnicas: o Mystic Attack (nível 20) também gasta Ki; a rajada vem do Ataque automático.
+      Object.assign(p, { autoHunt: true, autoAttack: true, autoSkills: vocacao !== 'piccolo', autoHeal: false });
       const ki = p.ki;
       for (let i = 0; i < 30; i++) game.updatePlayer(p, .02);
-      const rajadas = game.projectiles.some(s => s.owner === p.id && s.kind === 'ki') || Boolean(p.charge?.booKi) || p.ki < ki;
+      const rajadas = game.projectiles.some(s => s.owner === p.id && s.kind === 'ki') || Boolean(p.charge?.booKi || p.charge?.piccoloBasico === 'rajada') || p.ki < ki;
       assert.equal(rajadas, usa, vocacao + ' nível ' + level);
     }
+  }
+});
+
+test('ao chegar ao nível 30, todas as classes recebem o aviso da Rajada de Ki', () => {
+  for (const vocacao of ['goku', 'vegeta', 'boo', 'piccolo']) {
+    const game = new Game({ now: 1000, populate: false });
+    const p = game.addPlayer(vocacao, 'Teste', { level: 29, vocacao }), avisos = [];
+    game.notify = (_, texto) => avisos.push(texto);
+    game.awardXp(p, xpForLevel(29));
+    assert.equal(p.level, 30, vocacao);
+    assert.ok(avisos.some(a => a.includes('Rajada de Ki')), vocacao);
   }
 });

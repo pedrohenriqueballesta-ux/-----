@@ -28,7 +28,7 @@ import {Guildas} from '../sistemas/guildas.mjs';
 // Regras autoritativas do jogo: combate, movimento, inventário e mundo.
 // Rodam no servidor; o navegador apenas apresenta o estado que chega daqui.
 import { montariaValida, velocidadeMovimento, vipMontariaAtiva } from '../sistemas/montarias.mjs';
-import { tecnicaPorId, nivelRajadaKi } from '../tecnicas/barra-tecnicas.mjs';
+import { tecnicaPorId } from '../tecnicas/barra-tecnicas.mjs';
 import { CONFIG, OBSTACLES, PLANETS, RAIO_PORTAL, SALA_TREINO, SALA_SELO, idSalaSelo, idSalaInfernal, areaPorId, lugar, mercadorPerto, naZonaSegura, pontoNaZonaSegura, portaisNoLugar, zonaSeguraDaHunt } from './config.mjs';
 import { entrarNaSalaTreino, sairDaSalaTreino, estadoSalaTreino, registrarDanoDaSala, registrarTecnicaDaSala } from '../sistemas/sala-treino.mjs';
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
@@ -1264,8 +1264,7 @@ export class Game {
       this.emit('dash', { x: p.x, y: p.y, playerId: p.id }); return { ok: true };
     }
     if (skill === 'ki') {
-      const nivelRajada = nivelRajadaKi(p.vocacao);
-      if (p.level < nivelRajada) return automated ? { ok: false } : this.reject(p, 'Rajada de Ki libera no nível ' + nivelRajada + '.');
+      if (p.level < CONFIG.skills.ki) return automated ? { ok: false } : this.reject(p, 'Rajada de Ki libera no nível ' + CONFIG.skills.ki + '.');
       if (this.time < p.shotReady || p.ki < custoTreinado(p, 'ki', CONFIG.skillCosts.ki) || p.charge) return { ok: false };
       p.ki -= custoTreinado(p, 'ki', CONFIG.skillCosts.ki); p.shotReady = this.time + CONFIG.skillCooldowns.ki * fatorTreinamento(p, 'ki', 'recarga');
       const dir = this.aimDirection(p, target); if (p.autoHunt) p.facing = dir;
@@ -1911,7 +1910,7 @@ export class Game {
       const skillsUnlock = [
         ['ki', 'Rajada de Ki'], ['dash', 'Imagem Residual'], ['kame', 'Kamehameha'],
         ['barrier', 'Barreira de Ki'], ['genki', 'Genki Dama'], ['ryuken', 'Ryuken'], ['superKamehameha', 'Super Kamehameha']
-      ].filter(([key]) => p.vocacao !== 'piccolo' && CONFIG.skills[key] === p.level).map(([, name]) => name);
+      ].filter(([key]) => (key === 'ki' || p.vocacao !== 'piccolo') && CONFIG.skills[key] === p.level).map(([, name]) => name);
       const formsUnlock = formasDaVocacao(p.vocacao).filter(forma => forma.nivel === p.level).map(forma => forma.nome);
       const booUnlock = p.vocacao === 'boo' ? [CHOCOLATE_BEAM, ...Object.values(TECNICAS_BOO)].filter(t => t.nivel === p.level).map(t => t.nome) : [];
       const piccoloUnlock = p.vocacao === 'piccolo' ? [MAKANKOSAPPO,MYSTIC_ATTACK,HELLZONE,REGENERACAO_NAMEKUSEIJIN,LIGHT_GRENADE].filter(t=>t.nivel===p.level).map(t=>t.nome) : [];
