@@ -18,13 +18,13 @@ function jogador(level = 700) {
   return { g, p, equipar: () => g.action(p.id, { type: 'equiparItem', item: ID, slot: 'arma' }) };
 }
 
-test('Luvas do Super C17: lendárias, encaixe da arma, 5% exatos no Super C17 e sem venda ao NPC', () => {
+test('Luvas do Super C17: lendárias, encaixe da arma, 10% exatos no Super C17 e sem venda ao NPC', () => {
   const item = NOVOS_ITENS[ID];
   assert.deepEqual({ nome: item.nome, raridade: item.raridade, slot: item.slot, nivel: item.nivel, peso: item.peso, defesa: item.defesa,
     ataque: item.ataque, kiPorSegundo: item.kiPorSegundo, hpPorSegundo: item.hpPorSegundo, reducaoRecarga: item.reducaoRecarga, precoNpc: item.precoNpc },
   { nome: 'Luvas do Super C17', raridade: 'lendario', slot: 'arma', nivel: 690, peso: 1.5, defesa: 20,
     ataque: 80, kiPorSegundo: 7, hpPorSegundo: 5, reducaoRecarga: .01, precoNpc: null });
-  assert.equal(dropsEspecificos('superC17').find(d => d.item === ID).chance, .05);
+  assert.equal(dropsEspecificos('superC17').find(d => d.item === ID).chance, .1);
   assert.equal(itemElegivelVendaNpc(ID), false);
   assert.equal(descricaoItem(item), 'Lendário · Peso 1,5 kg · Nível 690 · Defesa +20 · Ki/s +7 · Atk 80 (ataque físico ×2,6) · Vida/s +5 · Recarga das técnicas −1% · Forja até o tier 10');
   // Nenhuma peça reduz mais a recarga que as luvas; as Botas de Piccolo empatam em 1% (pedido de 28/12/2026).
@@ -104,8 +104,8 @@ test('Cura lançada de verdade fica com a recarga 1% menor usando as luvas', () 
   assert.ok(Math.abs((p.healReady - g.time) - semLuvas * .99) < 1e-6, `${p.healReady - g.time} ≈ ${semLuvas * .99}`);
 });
 
-test('Super C17 morto deixa cair as luvas quando o sorteio sai abaixo de 5%', () => {
-  for (const [sorteio, cai] of [[.049, 1], [.051, 0]]) {
+test('Super C17 morto deixa cair as luvas quando o sorteio sai abaixo de 10%', () => {
+  for (const [sorteio, cai] of [[.099, 1], [.101, 0]]) {
     const g = new Game({ populate: false, random: () => sorteio }), p = g.addPlayer('k', 'Teste', { level: 830 });
     p.connected = true; g.levar(p, lugar('terra-neve')); p.stats.capacity = 1e6;
     const ponto = spawnPoints(() => .5).find(s => s.type === 'superC17');   // fora da zona segura da chegada

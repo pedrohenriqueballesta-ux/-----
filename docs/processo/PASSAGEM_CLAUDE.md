@@ -1,5 +1,22 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Luvas do Super C17: 5% → 10% — 29/12/2026
+
+Ramo `feature/luvas-super-c17-chance`. **DECIDIDO:** dobrar a chance no Super C17 (o da Passagem Infernal e o lendário da hunt), no
+lugar dos 5% aprovados em 20/12/2026. **PROVISÓRIO:** o valor. Atributos, fragmento e os outros drops não mudam.
+
+| Classe | Androides por hora | Horas por Super C17 | Luvas com 5% | Luvas com 10% |
+|---|---:|---:|---:|---:|
+| Goku | 613 | 66 | 1.311 h | 655 h |
+| Vegeta | 551 | 71 | 1.427 h | 713 h |
+| Piccolo | 444 | 84 | 1.684 h | 842 h |
+| Boo | 427 | 87 | 1.733 h | 867 h |
+
+- São 27 a 36 dias caçando 24 h por dia. Medido no Auto Hunt, nível 760, com o set do Trunks e a Espada Z, sem bônus de loot. A conta
+  de 20/12 (94 a 112 dias com 5%) usava 222 a 294 androides por hora; nesse ritmo, 10% dão 47 a 56 dias.
+- Contra a Espada Z: até +11% de XP/h na hunt (Piccolo) e Freeza BOSS 15% a 30% mais rápido (nível 850).
+- Ordem de dificuldade: Broly 130 a 255 h, Espada Z ~350 a 375 h, Luvas 655 a 867 h, Força Freeza 3.000 h ou mais.
+
 ## Dano das formas altas do Piccolo e do Boo — 28/12/2026
 
 Ramo `feature/dano-formas-piccolo-boo` (em cima do `feature/limite-ki-piccolo-boo`). **DECIDIDO:** aumentar o dano das formas altas para
@@ -75,7 +92,7 @@ lugar das Botas do Montanhista, que usam a arte das Botas Brancas de Treino e se
 - **Jaqueta de Trunks** (antes sem fonte) no Androide 17, 0,005% (~150 h, com ~135 por hora): nível 145 → 690, defesa 17 → 32,
   Ki/s 3,03 → 4,6, +3% de dano contra chefes, preço base 3.400 → 8.500. O set do Trunks soma +8% contra chefes.
   A Armadura do Androide 17 não muda (também cai na Ilha da Arena). Tudo **PROVISÓRIO**.
-- Em aberto: a dificuldade das Luvas do Super C17 (~2.000 h).
+- A dificuldade das Luvas do Super C17 foi resolvida em 29/12/2026 (10%, seção acima).
 - Testes em `tests/montanhas-nevadas-drops.test.mjs`.
 
 ## Drops da Cratera de Nail — 28/12/2026

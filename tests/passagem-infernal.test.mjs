@@ -241,7 +241,7 @@ test('drops do Super C17: Núcleo da Forja 3% e Poção de XP +10% 2%, que entra
   assert.equal(drops['nucleo-forja'].chance, 0.03);
   assert.equal(drops['pocao-xp-10'].chance, 0.02);
   assert.equal(drops['pocao-xp-10'].nome, 'Poção de XP · +10%');
-  assert.equal(drops['luvas-super-c17'].chance, 0.05);
+  assert.equal(drops['luvas-super-c17'].chance, 0.1);
   assert.equal(drops['prey-card'], undefined);
   // Com a sorte toda a favor, o Super C17 da passagem entrega a poção e o núcleo na mochila.
   const { game, p, chefe, usar } = pronto('terra-neve', 1, 400);
