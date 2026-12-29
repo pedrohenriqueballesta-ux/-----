@@ -24,7 +24,6 @@ import {BIG_BANG_ATTACK,formaBigBangAttack} from './big-bang-attack.mjs';
 // RAJADA_KI_NA_BARRA para true: a rajada entra no catálogo, na aba Técnicas de todas as vocações e na action bar.
 export const ICONE_RAJADA_KI='/assets/skills/rajada-ki/icone.png';
 export const RAJADA_KI_NA_BARRA=true;
-export const nivelRajadaKi = vocacao => vocacao==='piccolo' ? 1 : CONFIG.skills.ki;
 export const TECNICA_RAJADA_KI=Object.freeze({id:'skill:ki',nome:'Rajada de Ki',nivel:CONFIG.skills.ki,imagem:ICONE_RAJADA_KI,custo:`${CONFIG.skillCosts.ki} Ki`,recarga:`${CONFIG.skillCooldowns.ki.toLocaleString('pt-BR')} s`});
 
 export const TECNICAS=Object.freeze([
@@ -110,7 +109,6 @@ export function atualizarBarraPadrao(p){
  if(!p.barraTecnicas.includes(proxima))p.barraTecnicas[1]=proxima;
 }
 export function nivelDaTecnica(tecnica, vocacao) {
- if (tecnica.id==='skill:ki') return nivelRajadaKi(vocacao);
  if (!tecnica.id.startsWith('form:')) return tecnica.nivel;
  const formas = formasDaVocacao(vocacao);
  const forma = tecnica.id==='form:auto' ? formas[0] : formas.find(f => f.forma === tecnica.id.slice(5));

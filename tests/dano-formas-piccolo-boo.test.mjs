@@ -5,9 +5,9 @@ import { lugar } from '../public/shared/nucleo/config.mjs';
 import { DANO_DA_FORMA, FORMAS_BOO, danoDaFormaPiccolo, multiplicadorDaForma } from '../public/shared/tecnicas/formas.mjs';
 import { estagioTecnicasBoo } from '../public/shared/tecnicas/majin-boo.mjs';
 
-// Dano das formas altas (pedido de 28/12/2026), PROVISÓRIO.
-const PICCOLO = { fusaoNail: 1.1, fusaoKami: 2, potencialDespertado: 2.3, orangePiccolo: 2.6 };
-const BOO = { evilBoo: 1, superBoo: 1, buutenks: 1.8, buuhan: 2.1, kidBoo: 2.4 };
+// Dano das formas altas (pedido de 28/12/2026) e das formas dos níveis 100 e 200 (29/12/2026), PROVISÓRIO.
+const PICCOLO = { fusaoNail: 1.4, fusaoKami: 2, potencialDespertado: 2.3, orangePiccolo: 2.6 };
+const BOO = { evilBoo: 1.4, superBoo: 1.6, buutenks: 1.8, buuhan: 2.1, kidBoo: 2.4 };
 const perto = (a, b, folga, msg) => assert.ok(Math.abs(a - b) <= folga, msg + ': ' + a + ' × ' + b);
 
 test('multiplicadores das formas do Piccolo e do Boo', () => {

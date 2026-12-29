@@ -5,10 +5,10 @@ import { CONFIG } from '../nucleo/config.mjs';
 
 // Cinco marcos iniciais compartilhados com a progressão do Vegeta.
 // O último valor é o dano da forma no soco e na rajada (pedido de 28/12/2026, PROVISÓRIO; antes nenhuma forma do Boo os
-// aumentava). As técnicas próprias do Boo não usam este valor: elas já crescem por forma em majin-boo.mjs.
+// aumentava; Evil Boo 1 → 1,4 e Super Boo 1 → 1,6 em 29/12/2026). As técnicas próprias do Boo não usam este valor: elas já crescem por forma em majin-boo.mjs.
 export const FORMAS_BOO = Object.freeze([
-  ['evilBoo', 'Evil Boo', 'evil_boo', CONFIG.skills.transform, 1],
-  ['superBoo', 'Super Boo', 'super_boo', CONFIG.skills.majin, 1],
+  ['evilBoo', 'Evil Boo', 'evil_boo', CONFIG.skills.transform, 1.4],
+  ['superBoo', 'Super Boo', 'super_boo', CONFIG.skills.majin, 1.6],
   ['buutenks', 'Buutenks', 'super_boo_gotenks', CONFIG.skills.ssj4Vegeta, 1.8],
   ['buuhan', 'Buuhan', 'buuhan', CONFIG.skills.ssjGod, 2.1],
   ['kidBoo', 'Kid Boo', 'kid_boo', CONFIG.skills.ssjBlue, 2.4]
@@ -17,12 +17,12 @@ export const FORMAS_BOO = Object.freeze([
 })));
 
 // Bônus ofensivos provisórios específicos do Piccolo; a cura mantém os valores da técnica. As três formas altas subiram em
-// 28/12/2026 (Kami-Sama 1,2 → 2, Potencial 1,3 → 2,3 e Orange 1,3 → 2,6) para a classe chegar mais perto do Vegeta.
+// 28/12/2026 (Kami-Sama 1,2 → 2, Potencial 1,3 → 2,3 e Orange 1,3 → 2,6) e a Fusão com Nail em 29/12/2026 (1,1 → 1,4), para a classe chegar mais perto do Vegeta.
 export const POTENCIAL_PICCOLO = 'potencialDespertado';
 export const ORANGE_PICCOLO = 'orangePiccolo';
 const ICONES_PICCOLO = '/assets/skills/transformacoes/piccolo/';
 export const FORMAS_PICCOLO = Object.freeze([
-  Object.freeze({ forma: 'fusaoNail', nome: 'Fusão com Nail', nivel: 100, dano: 1.10, icone: ICONES_PICCOLO + 'fusao-nail.png' }),
+  Object.freeze({ forma: 'fusaoNail', nome: 'Fusão com Nail', nivel: 100, dano: 1.4, icone: ICONES_PICCOLO + 'fusao-nail.png' }),
   Object.freeze({ forma: 'fusaoKami', nome: 'Fusão com Kami-Sama', nivel: 300, dano: 2, icone: ICONES_PICCOLO + 'fusao-kami.png' }),
   Object.freeze({ forma: POTENCIAL_PICCOLO, nome: 'Potencial Despertado', nivel: 500, dano: 2.3, icone: ICONES_PICCOLO + 'potencial-despertado.png' }),
   Object.freeze({ forma: ORANGE_PICCOLO, nome: 'Orange Piccolo', nivel: 900, dano: 2.6, icone: ICONES_PICCOLO + 'orange-piccolo.png' })
