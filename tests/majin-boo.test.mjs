@@ -7,7 +7,7 @@ import { DIRECTIONS } from '../public/render/mapa/camera.mjs';
 import { jatosVaporBoo, quadrosPreviaVaporBoo } from '../public/render/vfx/boo-vapor.mjs';
 import { CHOCOLATE_BEAM } from '../public/shared/tecnicas/chocolate-beam.mjs';
 import { tecnicasDoPerfil } from '../public/shared/tecnicas/barra-tecnicas.mjs';
-import { CLONES_BOO, custoTecnicaBoo, estagioTecnicasBoo } from '../public/shared/tecnicas/majin-boo.mjs';
+import { CLONES_BOO, estagioTecnicasBoo } from '../public/shared/tecnicas/majin-boo.mjs';
 import { FORMAS_BOO, formaDisponivel } from '../public/shared/tecnicas/formas.mjs';
 import { Autenticacao } from '../server/auth.mjs';
 
@@ -212,7 +212,7 @@ test('Clones materializam juntos, recebem aggro e dano reais e creditam o abate 
   assert.equal(new Set(grupo.map(c=>`${c.x}:${c.y}`)).size,1);
   assert.equal(g.players.size,1);
   assert.equal(p.cloneSummoningReady, g.time + 45);
-  assert.equal(p.ki,ki-custoTecnicaBoo(CLONES_BOO,p.stats.ki));
+  assert.equal(p.ki,ki-CLONES_BOO.custo);
   assert.ok(grupo.every(c=>g.alvoDoCombate(c.id)===null));
   assert.ok(grupo.every(c=>g.hit(m,c,100)===false));
   assert.equal(m.hp,m.maxHp);

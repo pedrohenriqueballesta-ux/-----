@@ -39,9 +39,9 @@ import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../
 import { mobStats, renasceEm, spawnPoints, pontoNoCirculo, chefeRaroDe, CHEFES_RAROS, CHEFES_TESTE, pontoDeSpawnForaDaSafeZone, TIPOS_CHEFE } from './enemies.mjs';
 import { deslocar, caminhoPorTerra, temMascara, pesLivres, planejarClique } from '../mundo/passagem.mjs';
 import { KAME, ESTAGIOS_KAME, SUPER_KAME, usaSuperKame, estagioKame, geometriaKame, origemKame, atingidoPeloKame, IMPACTO_KAME, distanciaContatoKame, atingidoPeloImpactoKame } from '../tecnicas/kamehameha.mjs';
-import { REGENERACAO_NAMEKUSEIJIN, custoRegeneracaoNamekuseijin } from '../tecnicas/regeneracao-namekuseijin.mjs';
-import { HELLZONE, LIGHT_GRENADE, GRANADAS_PICCOLO, DIRECOES_HELLZONE, custoGranadaPiccolo } from '../tecnicas/granadas-piccolo.mjs';
-import { MYSTIC_ATTACK, custoMysticAttack } from '../tecnicas/mystic-attack.mjs';
+import { REGENERACAO_NAMEKUSEIJIN } from '../tecnicas/regeneracao-namekuseijin.mjs';
+import { HELLZONE, LIGHT_GRENADE, GRANADAS_PICCOLO, DIRECOES_HELLZONE } from '../tecnicas/granadas-piccolo.mjs';
+import { MYSTIC_ATTACK } from '../tecnicas/mystic-attack.mjs';
 import { MAKANKOSAPPO, ESTAGIOS_MAKANKOSAPPO, estagioMakankosappo, entradaDoFeixe } from '../tecnicas/makankosappo.mjs';
 import { TECNICAS_BOO, estagioTecnicasBoo } from '../tecnicas/majin-boo.mjs';
 import { CombateBoo } from '../tecnicas/combate-boo.mjs';
@@ -1646,7 +1646,7 @@ export class Game {
     const t=REGENERACAO_NAMEKUSEIJIN, falha=motivo=>automated?{ok:false}:this.reject(p,motivo);
     if (p.vocacao !== 'piccolo' || !formaValidaPiccolo(p.forma) || p.level < t.nivel)
       return falha('Regeneração Namekuseijin libera no nível '+t.nivel+' do Piccolo.');
-    const custo=custoTreinado(p,t.id,custoRegeneracaoNamekuseijin(p.stats.ki));
+    const custo=custoTreinado(p,t.id,REGENERACAO_NAMEKUSEIJIN.custo);
     if (p.hp>=p.stats.hp) return falha('Sua vida já está cheia.');
     if (p.charge || (p.regeneracaoNamekuseijinReady ?? 0)>this.time || p.ki<custo)
       return falha('Regeneração Namekuseijin em recarga ou Ki insuficiente.');
@@ -2647,7 +2647,7 @@ export class Game {
     const falha=motivo=>automated?{ok:false}:this.reject(p,motivo);
     if (p.vocacao!=='piccolo' || !formaValidaPiccolo(p.forma) || p.level<t.nivel)
       return falha(t.nome+' libera no nível '+t.nivel+' do Piccolo.');
-    const custo=custoTreinado(p,t.id,custoGranadaPiccolo(t,p.stats.ki));
+    const custo=custoTreinado(p,t.id,t.custo);
     if (p.charge || this.time<(p[t.id+'Ready'] ?? 0) || p.ki<custo)
       return falha(t.nome+' em recarga, outra conjuração ativa ou Ki insuficiente.');
     if (this.protegido(p)) return falha('Saia da safe zone para atacar.');
@@ -2729,14 +2729,14 @@ export class Game {
     const t=MYSTIC_ATTACK, falha=mensagem=>automated?{ok:false}:this.reject(p,mensagem);
     if (p.vocacao !== 'piccolo' || !formaValidaPiccolo(p.forma)) return falha('Mystic Attack é exclusivo do Piccolo.');
     if (p.level < t.nivel) return falha('Mystic Attack libera no nível '+t.nivel+'.');
-    if (p.charge || (p.mysticAttackReady ?? 0)>this.time || p.ki<custoTreinado(p,t.id,custoMysticAttack(p.stats.ki))) return falha('Mystic Attack em recarga ou Ki insuficiente.');
+    if (p.charge || (p.mysticAttackReady ?? 0)>this.time || p.ki<custoTreinado(p,t.id,MYSTIC_ATTACK.custo)) return falha('Mystic Attack em recarga ou Ki insuficiente.');
     if (naZonaSegura(p)) return falha('Saia da safe zone para atacar.');
     const alvo=this.targetOf(p) || this.nearestMob(p,t.alcance+48);
     if (!this.alvoValidoFeixe(p,alvo)) return falha('Selecione um inimigo ao alcance de Mystic Attack.');
     const direction=distance(p,alvo)?this.aimDirection(p,alvo):p.facing;
     const fim=this.contatoMysticAttack(p,alvo,direction);
     if (!fim) return falha('O alvo está fora de alcance ou encoberto.');
-    p.ki-=custoTreinado(p,t.id,custoMysticAttack(p.stats.ki));
+    p.ki-=custoTreinado(p,t.id,MYSTIC_ATTACK.custo);
     p.mysticAttackReady=this.time+this.recarga(p,t.recarga,t.id);
     p.moving=false;
     p.facing=direction;

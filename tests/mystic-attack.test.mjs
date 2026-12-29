@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { lugar } from '../public/shared/nucleo/config.mjs';
-import { MYSTIC_ATTACK, custoMysticAttack, quadroMysticAttack } from '../public/shared/tecnicas/mystic-attack.mjs';
-import { REGENERACAO_NAMEKUSEIJIN, custoRegeneracaoNamekuseijin } from '../public/shared/tecnicas/regeneracao-namekuseijin.mjs';
+import { MYSTIC_ATTACK, quadroMysticAttack } from '../public/shared/tecnicas/mystic-attack.mjs';
+import { REGENERACAO_NAMEKUSEIJIN } from '../public/shared/tecnicas/regeneracao-namekuseijin.mjs';
 import { estagioMakankosappo } from '../public/shared/tecnicas/makankosappo.mjs';
 import { tecnicaPorId, tecnicaDisponivel } from '../public/shared/tecnicas/barra-tecnicas.mjs';
 import { segmentosMystic } from '../public/render/vfx/mystic-attack.mjs';
@@ -27,7 +27,7 @@ test('Mystic Attack valida nível 20, vocação, Ki, alcance, recarga e obstácu
     assert.equal(mystic(g,p).ok,false);
   }
   const {g,p,alvo}=cena();
-  const antes=p.ki,custo=custoMysticAttack(p.stats.ki);
+  const antes=p.ki,custo=MYSTIC_ATTACK.custo;
   alvo.x+=200;assert.equal(mystic(g,p).ok,false);alvo.x-=200;
   const obstaculo=g.obstaculoNoTrajeto;
   g.obstaculoNoTrajeto=()=>40;assert.equal(mystic(g,p).ok,false);g.obstaculoNoTrajeto=obstaculo;
@@ -92,7 +92,7 @@ test('Auto Hunt inclui Mystic Attack e prefere Regeneração se a vida estiver b
   assert.ok(Math.abs(p.hp-p.stats.hp*.33)<1e-8);
   avance(g,p,REGENERACAO_NAMEKUSEIJIN.pulso);
   assert.ok(Math.abs(p.hp-p.stats.hp*.63)<1e-8);
-  assert.equal(p.ki,ki-custoRegeneracaoNamekuseijin(p.stats.ki));
+  assert.equal(p.ki,ki-REGENERACAO_NAMEKUSEIJIN.custo);
   assert.ok(Math.abs(g.snapshot(p.id).self.regeneracaoNamekuseijinRemaining-(12-REGENERACAO_NAMEKUSEIJIN.pulso))<1e-8);
   assert.ok(p.charge?.regeneracaoNamekuseijin);
   avance(g,p,REGENERACAO_NAMEKUSEIJIN.pose);
@@ -131,7 +131,7 @@ test('as duas autocuras têm limites independentes e a Regeneração respeita Ki
   assert.ok(alternar('autoHeal',false).ok);
   p.regeneracaoNamekuseijinReady=0;
   p.hp=p.stats.hp*.44;
-  p.ki=custoRegeneracaoNamekuseijin(p.stats.ki)-1;
+  p.ki=REGENERACAO_NAMEKUSEIJIN.custo-1;
   g.updatePlayer(p,0);
   assert.equal(p.charge,null,'a segunda cura exige Ki');
   p.ki=p.stats.ki;
