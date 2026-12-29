@@ -222,10 +222,11 @@ const equipamentos = [
   // Sem fonte: a task não a entrega mais e as Botas do Futuro ficaram com o lugar dela na hunt (28/12/2026).
   ["botas-montanhista","Botas do Montanhista",2.6,16500,"lendario","botas",690,37,6.6,0,"#task-terra-neve","botas-brancas"],
   ["lamina-grande-cratera","Lâmina da Grande Cratera",7.8,26000,"lendario","arma",830,24,6.4,80,"#task-vegeta-cratera","espada-z"],
-  // Luvas do Super C17 (pedido de 15/12/2026): luvas que ocupam o encaixe da ARMA. 5% exatos no Super C17 BOSS
+  // Luvas do Super C17 (pedido de 15/12/2026): luvas que ocupam o encaixe da ARMA. 10% exatos no Super C17 BOSS
+  // (eram 5% até 29/12/2026: ~655 a 867 h de caça, conforme a classe, somando a Passagem Infernal e o sorteio da hunt)
   // (sem o ajuste de chefe, ver DROPS_SEM_AJUSTE). Lendárias: não vendem ao NPC. Vida/s e recarga em EXTRAS_EQUIPAMENTO.
   // Preço base igual ao da Lâmina da Grande Cratera (referência do Market). Valores PROVISÓRIOS.
-  ["luvas-super-c17","Luvas do Super C17",1.5,26000,"lendario","arma",690,20,7,80,{"superC17":0.05}],
+  ["luvas-super-c17","Luvas do Super C17",1.5,26000,"lendario","arma",690,20,7,80,{"superC17":0.1}],
   // Armadura do C17 Infernal (pedido de 15/12/2026): 5% exatos no C17 Infernal, chefe de task de luta ÚNICA por
   // personagem; ou seja, ~1 em cada 20 personagens a ganha, os outros só pelo Market. Lendária (sem venda ao NPC).
   // Vida/s +4 e velocidade a pé +30 em EXTRAS_EQUIPAMENTO. Preço base da Lâmina da Grande Cratera. PROVISÓRIO.
