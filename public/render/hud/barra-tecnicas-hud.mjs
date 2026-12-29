@@ -12,7 +12,7 @@ import {formasDaVocacao,formaDisponivel,iconeDaForma} from '../../shared/tecnica
 import { atualizarContadorRecarga, recargaTecnica } from './recargas-hud.mjs';
 import {curaPorNivel} from '../../shared/tecnicas/cura.mjs';
 import {usaRyuken} from '../../shared/tecnicas/ryuken.mjs';
-import {usaSuperKame} from '../../shared/tecnicas/kamehameha.mjs';
+import {custoKame,usaSuperKame} from '../../shared/tecnicas/kamehameha.mjs';
 
 let slots=[],acao=null,estado=null,instalado=false;
 const trilho=()=>document.querySelector('.hud-tecnicas-trilho');
@@ -59,8 +59,8 @@ function desenhar(){
   b.classList.toggle('fora-da-forma',Boolean(formaIncorreta));
   b.classList.toggle('active',Boolean(id?.startsWith('form:')&&estado?.forma!=='base'&&(id==='form:auto'?f?.forma===estado?.forma:id==='form:'+estado?.forma)));
   b.draggable=Boolean(id);b.disabled=false;
-  b.querySelector('small').textContent=t?bloqueada?((galick||finalFlash||bigBang)&&estado?.vocacao!=='vegeta'?'Vegeta':'NV. '+nivel):item?`${quantidade}`:semKi?'Ki insuficiente':t.custo:'';
-  b.title=t?`${nome} · Nv. ${nivel} · ${t.custo} · recarga ${t.recarga}${formaIncorreta?' · requer '+formaRequerida:''}`:'Slot vazio · arraste uma técnica';
+  b.querySelector('small').textContent=t?bloqueada?((galick||finalFlash||bigBang)&&estado?.vocacao!=='vegeta'?'Vegeta':'NV. '+nivel):item?`${quantidade}`:semKi?'Ki insuficiente':dadosTecnica(t,estado).custo:'';
+  b.title=t?`${nome} · Nv. ${nivel} · ${dadosTecnica(t,estado).custo} · recarga ${t.recarga}${formaIncorreta?' · requer '+formaRequerida:''}`:'Slot vazio · arraste uma técnica';
   b.setAttribute('aria-label',`Tecla ${i+1}: ${nome}${bloqueada?' · bloqueada até o nível '+nivel:formaIncorreta?' · requer transformação':restante>0?' · recarga de '+Math.ceil(restante)+' segundos':''}`);
  }
 }
@@ -80,6 +80,7 @@ export function instalarBarraTecnicas(enviarAcao){
 export function atualizarBarraTecnicas(s){estado=s;slots=barraValida(s.barraTecnicas,s.hotkeysConsumiveis,s.seedSelected);desenhar();}
 export function dadosTecnica(t,s){
  if(t.id==='skill:heal'){const cura=s?.cura||curaPorNivel(s?.level||1);return {...t,custo:`${cura.custo} Ki`,recarga:`${cura.cooldown} s`};}
+ if(t.id==='skill:kame')return {...t,custo:`${custoKame(s?.level||1)} Ki`};
  return t;
 }
 export {TECNICAS};

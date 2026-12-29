@@ -38,7 +38,7 @@ import { kiPermiteCombo, validarCombo, RAIO_MOBS_COMBO, ehDefensiva } from '../t
 import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../tecnicas/barra-tecnicas.mjs';
 import { mobStats, renasceEm, spawnPoints, pontoNoCirculo, chefeRaroDe, CHEFES_RAROS, CHEFES_TESTE, pontoDeSpawnForaDaSafeZone, TIPOS_CHEFE } from './enemies.mjs';
 import { deslocar, caminhoPorTerra, temMascara, pesLivres, planejarClique } from '../mundo/passagem.mjs';
-import { KAME, ESTAGIOS_KAME, SUPER_KAME, usaSuperKame, estagioKame, geometriaKame, origemKame, atingidoPeloKame, IMPACTO_KAME, distanciaContatoKame, atingidoPeloImpactoKame } from '../tecnicas/kamehameha.mjs';
+import { KAME, custoKame, ESTAGIOS_KAME, SUPER_KAME, usaSuperKame, estagioKame, geometriaKame, origemKame, atingidoPeloKame, IMPACTO_KAME, distanciaContatoKame, atingidoPeloImpactoKame } from '../tecnicas/kamehameha.mjs';
 import { REGENERACAO_NAMEKUSEIJIN } from '../tecnicas/regeneracao-namekuseijin.mjs';
 import { HELLZONE, LIGHT_GRENADE, GRANADAS_PICCOLO, DIRECOES_HELLZONE } from '../tecnicas/granadas-piccolo.mjs';
 import { MYSTIC_ATTACK } from '../tecnicas/mystic-attack.mjs';
@@ -1308,7 +1308,7 @@ export class Game {
       const superKame = skill === 'superKamehameha', nome = superKame ? 'Super Kamehameha' : 'Kamehameha';
       if (p.level < CONFIG.skills[skill]) return automated ? { ok: false } : this.reject(p, nome + ' libera no nível ' + CONFIG.skills[skill] + '.');
       if (superKame && !usaSuperKame(p)) return automated ? { ok: false } : this.reject(p, 'O Super Kamehameha requer Super Saiyajin 4 ou uma forma superior do Goku.');
-      const custo = custoTreinado(p, skill, superKame ? SUPER_KAME.custo : CONFIG.skillCosts.kame), pronto = superKame ? p.superKameReady || 0 : p.kameReady;
+      const custo = custoTreinado(p, skill, superKame ? SUPER_KAME.custo : custoKame(p.level)), pronto = superKame ? p.superKameReady || 0 : p.kameReady;
       if (p.charge || p.ryuken || this.time < pronto || p.ki < custo) return automated ? { ok: false } : this.reject(p, nome + ' em recarga ou Ki insuficiente.');
       const alvoKame = this.mobs.get(p.targetId);
       const nivel = superKame ? ESTAGIOS_KAME.at(-1).nivel : estagioKame(p.level).nivel, alcance = estagioKame(nivel).alcance + KAME.mao;
@@ -2306,7 +2306,7 @@ export class Game {
         usouTecnica = tentar(LIGHT_GRENADE.id) || tentar(HELLZONE.id) || tentar(MAKANKOSAPPO.id) || tentar(MYSTIC_ATTACK.id);
       } else if (p.autoSkills && vegeta) {
         usouTecnica = (!morreriaNoBasico && !prefereBasico && (tentar('finalFlash') || tentar('bigBangAttack'))) || tentar('galick');
-      } else if (p.autoSkills && !morreriaNoBasico && !prefereBasico && podeKame && p.ki > p.stats.ki * 0.35 && target.hp > danoKi) {
+      } else if (p.autoSkills && !morreriaNoBasico && !prefereBasico && podeKame && target.hp > danoKi) {
         usouTecnica = (usaSuperKame(p) && tentar('superKamehameha'))
           || (usaRyuken(p) && tentar('ryuken')) || tentar('kame');
       }

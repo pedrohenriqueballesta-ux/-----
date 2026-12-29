@@ -8,7 +8,7 @@ import { TECNICAS_BOO } from './majin-boo.mjs';
 import { CHOCOLATE_BEAM } from './chocolate-beam.mjs';
 import { GALICK } from './galick-gun.mjs';
 import { RYUKEN } from './ryuken.mjs';
-import { KAME, SUPER_KAME } from './kamehameha.mjs';
+import { KAME, SUPER_KAME, custoKame } from './kamehameha.mjs';
 import { PURIFICADOR } from './purificador.mjs';
 import { BIG_BANG_KAME } from './bigbang-kame.mjs';
 
@@ -55,6 +55,6 @@ export function validarCombo(valor, vocacao) {
 }
 
 export function kiPermiteCombo(p, id, minimo = 0) {
-  const custo = Object.hasOwn(GRANADAS_PICCOLO,id) ? GRANADAS_PICCOLO[id].custo : id === MYSTIC_ATTACK.id ? MYSTIC_ATTACK.custo : Object.hasOwn(TECNICAS_BOO, id) ? TECNICAS_BOO[id].custo : custos[id];
+  const custo = Object.hasOwn(GRANADAS_PICCOLO,id) ? GRANADAS_PICCOLO[id].custo : id === MYSTIC_ATTACK.id ? MYSTIC_ATTACK.custo : Object.hasOwn(TECNICAS_BOO, id) ? TECNICAS_BOO[id].custo : id === 'kame' ? custoKame(p.level) : custos[id];
   return p.ki >= p.stats.ki * minimo / 100 && p.ki - custoTreinado(p, id, custo) >= p.stats.ki * p.comboAutoHunt.reserva / 100;
 }

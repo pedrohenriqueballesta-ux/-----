@@ -44,7 +44,7 @@ for (const e of ESTAGIOS_KAME) {
     const a = mob(25), b = mob(57), longe = mob(e.alcance + 2), atras = mob(-30), lado = mob(50, 150), outroLugar = mob(40, 0, 'media');
     p.targetId = a.id;
     const ki = p.ki; assert.equal(g.cast(p, 'kame').ok, true);
-    assert.equal(ki - p.ki, CONFIG.skillCosts.kame); assert.equal(p.kameReady - g.time, CONFIG.skillCooldowns.kame);
+    assert.equal(ki - p.ki, p.level >= 100 ? 40 : 15); assert.equal(p.kameReady - g.time, CONFIG.skillCooldowns.kame);
     passar(g, .6); assert.equal(a.hp, a.maxHp, 'sem dano durante carga');
     passar(g, 1.5);
     for (const m of [a, b]) { assert.ok(m.hp < m.maxHp); assert.equal(g.events.filter(ev => ev.type === 'damage' && ev.targetId === m.id).length, 1); }
