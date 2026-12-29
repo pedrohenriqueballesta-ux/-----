@@ -1,5 +1,24 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Dano das formas altas do Piccolo e do Boo — 28/12/2026
+
+Ramo `feature/dano-formas-piccolo-boo` (em cima do `feature/limite-ki-piccolo-boo`). **DECIDIDO:** aumentar o dano das formas altas para
+as duas classes chegarem mais perto do Vegeta, e não mexer nas fusões do Goku (há planos futuros). **PROVISÓRIO:** os números.
+
+| Classe | Forma | Antes | Depois | XP/h na hunt antes → depois (nível) |
+|---|---|---|---|---|
+| Piccolo | Fusão com Kami-Sama | 1,2× | 2× | 222 → 313 mil (350) |
+| Piccolo | Potencial Despertado | 1,3× | 2,3× | 418 → 623 mil (850) |
+| Piccolo | Orange Piccolo | 1,3× | 2,6× | 387 → 529 mil (950) |
+| Boo | Buutenks | 1× | 1,8× | 197 → 284 mil (350) |
+| Boo | Buuhan | 1× | 2,1× | 248 → 323 mil (520) |
+| Boo | Kid Boo | 1× | 2,4× | 344 → 601 mil (850) |
+
+- Referência do Vegeta: 392 mil (350), 362 mil (520), 695 mil (850) e 563 mil (950).
+- No Boo o valor vale só para soco e rajada: as formas dele nunca tinham aumentado esses golpes. As técnicas já crescem por forma.
+- Em aberto: PvP não simulado; abaixo do nível 300 as duas classes também ficam atrás do Vegeta.
+- Testes em `tests/dano-formas-piccolo-boo.test.mjs`.
+
 ## Limite de Ki do Piccolo e do Boo — 28/12/2026
 
 Ramo `feature/limite-ki-piccolo-boo`. As técnicas do Goku e do Vegeta custam Ki fixo (7 a 180); seis do Piccolo e do Boo custavam só
