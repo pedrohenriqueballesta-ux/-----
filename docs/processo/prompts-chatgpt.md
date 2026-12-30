@@ -11,7 +11,7 @@ Modelos de prompt que já funcionaram, do mais novo para o mais antigo. Os camin
 
 
 
-## Passagem Infernal — ícones do Fragmento do Inferno e da Passagem Infernal (20/12/2026), A FAZER
+## Passagem Infernal — ícones do Fragmento do Inferno e da Passagem Infernal (20/12/2026), SUBSTITUÍDO em 30/12/2026 (o fragmento virou um bloco do portal; não usar este prompt)
 
 Hoje os dois itens usam ícones PROVISÓRIOS feitos por recolor (`public/assets/inventario/novos/fragmento-inferno.png` e
 `passagem-infernal.png`). Anexar `ANEXAR 1` (cópia de `public/assets/inventario/novos/fragmento-selo.png`) e

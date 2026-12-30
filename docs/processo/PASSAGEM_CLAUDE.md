@@ -375,7 +375,7 @@ no **Dr. Brief com zeni**; o Super C17 da passagem tem **a força dele** (a da h
   Armadura do C17 Infernal ~14 a 18,7 dias (20 repetições); Luvas do Super C17 ~94 a 112 dias somando a Passagem
   (1 Super C17 a cada 10 repetições) e o sorteio lendário da hunt (0,3% por hora). Antes só pelo sorteio: ~278 dias.
   Bônus de loot e equipamento melhor encurtam esses tempos.
-- **Arte**: ícones PROVISÓRIOS gerados por recolor (fragmento-selo → fragmento-inferno, bilhete-laboratorio →
+- **Arte** (30/12/2026: os dois fragmentos ganharam ícone próprio; o texto a seguir é o histórico): ícones PROVISÓRIOS gerados por recolor (fragmento-selo → fragmento-inferno, bilhete-laboratorio →
   passagem-infernal). Falta a arte do Pedro.
 - Testes: tests/passagem-infernal.test.mjs; conferido no navegador (forja, menu da mochila, Sala Infernal, portal
   de desistir, volta após vencer e cartão da task repetível).
