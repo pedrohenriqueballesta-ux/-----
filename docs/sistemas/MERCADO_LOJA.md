@@ -13,4 +13,4 @@ Na branch feature/hud-loja, a loja oferece Comprar e Vender / Market. A segunda 
 
 Validação: npm.cmd run check e npm.cmd test (256 testes). Testes cobrem preços, quantidade, peso, saldo, reserva, compra parcial, cancelamento, vendedor offline, créditos, concorrência HTTP e reinício com persistência. Navegador: publicação, atualização de ofertas de outro jogador, compra, recebimento de saldo e janela com rolagem em 420×740.
 
-Para testar: aproxime-se do mercador, abra a loja e selecione Vender / Market. Use uma segunda sessão/jogador para comprar anúncios e verificar o saldo do vendedor. Alterações ainda sem commit/push.
+Para testar: abra a loja e selecione Vender / Market (desde 30/12/2026 o Mercado de Jogadores funciona de qualquer lugar; só a compra e a venda com o NPC exigem estar perto). Use uma segunda sessão/jogador para comprar anúncios e verificar o saldo do vendedor. Alterações ainda sem commit/push.

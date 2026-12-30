@@ -32,6 +32,8 @@ import { instalarSalaTreinoHud } from '../render/hud/sala-treino-hud.mjs';
 import { instalarLoja } from '../render/hud/loja.mjs';
 import { instalarForja } from '../render/hud/forja-hud.mjs';
 import { instalarTroca, CURSOR_MIRA } from '../render/hud/troca-hud.mjs';
+import { noDepot } from '../shared/mundo/depot.mjs';
+import { ARRASTO_DEPOSITO, escolherQuantidade, instalarDeposito } from '../render/hud/deposito-hud.mjs';
 import { instalarProficiencia } from '../render/hud/proficiencia-hud.mjs';
 import { arvoreArma } from '../shared/sistemas/proficiencia.mjs';
 import { JARRA_SELADA } from '../shared/sistemas/jarra-selada-config.mjs';
@@ -40,6 +42,7 @@ import { LUA_DE_SANGUE } from '../shared/sistemas/lua-de-sangue.mjs';
 import { instalarRestauracao } from '../render/hud/restauracao-hud.mjs';
 import { instalarBestiario } from '../render/hud/bestiario.mjs';
 import { instalarNovidadesHud } from '../render/hud/novidades-hud.mjs';
+import { avisarVendasAoEntrar } from '../render/hud/aviso-vendas.mjs';
 import { instalarDetalhesHabilidades } from '../render/hud/detalhes-habilidades.mjs';
 import { instalarPainelCriadores } from '../render/hud/criadores.mjs';
 import { instalarGodmodeHud } from '../render/hud/godmode-hud.mjs';
@@ -51,7 +54,7 @@ let novidadesHud = null;
 let bestiarioHud = null;
 let atualizarSalaTreinoHud = null;
 let atualizarPainelCriadores;
-let lojaHud = null;let forjaHud = null;let proficienciaHud = null;let trocaHud = null;let restauracaoHud = null;let abasHud=null;let godmodeHud=null;
+let lojaHud = null;let forjaHud = null;let proficienciaHud = null;let trocaHud = null;let restauracaoHud = null;let depositoHud = null;let abasHud=null;let godmodeHud=null;
 const avisados = new Set();
 const VAZIO = new Proxy(function () {}, {
   get: (_, chave) => chave === Symbol.toPrimitive ? () => '' : chave === Symbol.iterator ? [][Symbol.iterator].bind([]) : ['options', 'children'].includes(chave) ? [] : VAZIO,
@@ -363,7 +366,8 @@ export function atualizarHud(snapshot, playerId) {
   $('safeZoneAviso').setAttribute('aria-hidden', String(!s.naZonaSegura));
   // Mede a mensagem para manter o alvo logo abaixo em qualquer escala da HUD.
   $('targetHud').style.setProperty('--altura-safe-zone', ($('safeZoneAviso').offsetHeight + 12) + 'px');
-  $('regionName').textContent = z?.name || PLANETS[snapshot.planet]?.name || 'Terra';
+  depositoHud?.posto(s.postoDepot ?? null);
+  $('regionName').textContent = snapshot.planet === 'terra' && !s.area && noDepot(p.x, p.y) ? 'Depot' : z?.name || PLANETS[snapshot.planet]?.name || 'Terra';
   const invasao = s.invasaoFenda, relogioFenda = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   $('regionType').textContent = invasao ? (invasao.guardiao ? 'GUARDIÃO DA FENDA · ' : invasao.influenciado ? 'INVASÃO INFLUENCIADA · ' : 'INVASÃO DA FENDA · ') + relogioFenda(invasao.restante) + ' · ' + invasao.vivos + (invasao.vivos === 1 ? ' INVASOR' : ' INVASORES') : s.fenda ? 'FENDA DIMENSIONAL ABERTA' : z?.pvp ? 'ÁREA PVP' : seguro ? 'ÁREA SEGURA' : s.seguroRemaining > 0 ? 'CHEGADA PROTEGIDA' : z.nivel ? 'HUNT · NÍVEL ' + z.nivel[0] + '–' + z.nivel[1] : 'ÁREA DE COMBATE';   // Sala do Selo e Sala de Treino não têm faixa
   for (const [classe, ligado] of [['pvp', Boolean(z?.pvp)], ['seguro', !z?.pvp && seguro]]) document.querySelector('.hud-mapa')?.classList.toggle(classe, ligado);
@@ -377,6 +381,7 @@ export function atualizarHud(snapshot, playerId) {
   if (target) { $('targetName').textContent = target.name + (target.level ? ' • Nv. ' + target.level : ''); $('targetBar').style.width = 100 * target.hp / target.maxHp + '%'; $('targetHp').textContent = integer(target.hp) + ' / ' + integer(target.maxHp); }
   atualizarDetalhes(s);
   novidadesHud?.atualizar(s);
+  const avisoVendas = avisarVendasAoEntrar(s); if (avisoVendas) notify(avisoVendas);
   lojaHud?.atualizar();
   $('respawn').classList.toggle('hidden', s.hp > 0);
   const perda = s.penalidadeMorte;
@@ -590,6 +595,7 @@ function atualizarMochila(s) {
         arrastandoSlot = true; evitarCliqueConsumivel = performance.now() + 300;
         e.dataTransfer.effectAllowed = item.usar ? 'copyMove' : 'move';
         e.dataTransfer.setData('application/x-dbi-slot', String(n));
+        e.dataTransfer.setData('application/x-dbi-item', item.key);
         if (item.usar) { e.dataTransfer.setData('application/x-dbi-consumivel', item.key); e.dataTransfer.setData('text/plain', item.key); }
         if (item.slot) e.dataTransfer.setData('application/x-dbi-equip-' + item.slot, item.id);
         if (item.usar) arrastandoConsumivel = true;   // habilita soltar na hotkey 7/8
@@ -609,6 +615,12 @@ function atualizarMochila(s) {
         slot.blur();
         if (!arrastandoSlot && performance.now() > evitarCliqueConsumivel) action(item.usar);
       };
+      // Com o depósito aberto, o clique guarda a pilha em vez de usar o item (vem antes do onclick, por isso a captura).
+      slot.addEventListener('click', e => {
+        if (!depositoHud?.aberto()) return;
+        e.stopImmediatePropagation(); slot.blur();
+        if (!arrastandoSlot && performance.now() > evitarCliqueConsumivel) depositoHud.guardar(n, item.key);
+      }, true);
       slot.addEventListener('contextmenu', e => { e.preventDefault(); abrirMenuItem(e, n, item, qtd); });
       return slot;
     }));
@@ -631,11 +643,18 @@ function ligarDropSlot(slot, n, item) {
   slot.addEventListener('dragover', e => {
     const tipos = e.dataTransfer.types;
     const aceitaVestido = tipos.includes('application/x-dbi-vestido') && (!item || tipos.includes('application/x-dbi-peca-' + item));
-    if (!tipos.includes('application/x-dbi-slot') && !aceitaVestido) return;
+    if (!tipos.includes('application/x-dbi-slot') && !tipos.includes(ARRASTO_DEPOSITO) && !aceitaVestido) return;
     e.preventDefault(); e.dataTransfer.dropEffect = 'move'; slot.classList.add('slot-destino');
   });
   slot.addEventListener('dragleave', () => slot.classList.remove('slot-destino'));
   slot.addEventListener('drop', e => {
+    const doDeposito = e.dataTransfer.getData(ARRASTO_DEPOSITO);
+    if (doDeposito) {
+      e.preventDefault(); e.stopPropagation();
+      const origem = JSON.parse(doDeposito);
+      depositoHud?.retirar(origem.de, origem.item, undefined, n);
+      finalizarArrastoMochila(); return;
+    }
     const vestido = e.dataTransfer.getData('application/x-dbi-vestido');
     if (vestido) {
       if (item && item !== e.dataTransfer.getData('application/x-dbi-item')) return;
@@ -658,6 +677,15 @@ function abrirMenuItem(e, n, item, qtd) {
   fecharMenuItem();
   const menu = document.createElement('div'); menu.className = 'mochila-menu'; menuItemEl = menu;
   const titulo = document.createElement('strong'); titulo.textContent = item.nome + ' × ' + qtd; menu.append(titulo);
+  if (depositoHud?.aberto()) {
+    const opcao = (texto, aoClicar) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = texto;
+      b.onclick = () => { fecharMenuItem(); aoClicar(); }; menu.append(b);
+    };
+    opcao('Guardar no depósito', () => depositoHud.guardar(n, item.key));
+    if (qtd > 1) opcao('Guardar quantidade…', () => escolherQuantidade({ janela: $('mochilaDialog'), titulo: 'Guardar ' + item.nome,
+      total: qtd, confirmar: 'Guardar', seguir: quantidade => depositoHud.guardar(n, item.key, quantidade) }));
+  }
   if (Object.hasOwn(ITENS_PREMIUM, item.key)) {
     const usar = document.createElement('button'); usar.type = 'button';
     usar.textContent = item.slot ? 'Equipar' : 'Usar';
@@ -842,6 +870,7 @@ export function alternarAutoHunt() {
 }
 // Interação contextual acionada pela tecla E; a seleção de NPC é feita no cliente
 // e as compras continuam validadas pelo servidor ao confirmar cada item.
+export function abrirDeposito() { depositoHud?.abrir(); }
 export function abrirLojaNpc() { lojaHud?.abrir(); }
 // Forja (16/12/2026): o Dr. Brief abre a janela de fusão de peças.
 export function abrirForja() { forjaHud?.abrir(); }
@@ -873,6 +902,7 @@ export function ligarHud(contexto) {
   bestiarioHud = instalarBestiario(() => ctx?.snapshot(), dados => ctx.api('hud', dados), categoria => telas.store(categoria));
   const telas = {store:instalarStore(ctx),battlepass:instalarBattlePass(ctx), bestiario:bestiarioHud.alternar, loja: () => lojaHud.abrir(), mapa: abrirMapa, mochila: alternarMochila };
   montarMochila();
+  depositoHud = instalarDeposito({ acao: dados => ctx.api('action', dados), mochila: $('mochilaDialog'), abrirMochila: alternarMochila });
   const mochila=$('mochilaDialog'),minimizar=$('mochilaMinimizar');
   const exibirMochilaCompacta=compacta=>{
     mochila.classList.toggle('mochila-compacta',compacta);

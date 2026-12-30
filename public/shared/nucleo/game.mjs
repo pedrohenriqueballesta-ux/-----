@@ -32,6 +32,8 @@ import { tecnicaPorId } from '../tecnicas/barra-tecnicas.mjs';
 import { CONFIG, OBSTACLES, PLANETS, RAIO_PORTAL, SALA_TREINO, SALA_SELO, idSalaSelo, idSalaInfernal, areaPorId, lugar, mercadorPerto, naZonaSegura, pontoNaZonaSegura, portaisNoLugar, zonaSeguraDaHunt } from './config.mjs';
 import { entrarNaSalaTreino, sairDaSalaTreino, estadoSalaTreino, registrarDanoDaSala, registrarTecnicaDaSala } from '../sistemas/sala-treino.mjs';
 import { clamp, distance, norm, segmentDistance } from './math.mjs';
+import { bloqueioDePosto, corredorDoPosto, noDepot, postoEm } from '../mundo/depot.mjs';
+import { acaoDeDeposito, executarDeposito, totaisDoDeposito } from '../sistemas/deposito.mjs';
 import { statsFor, fatorArma, xpForLevel, bagWeight, createPlayer, exportPlayer as serializePlayer, aplicarGodmode, configurarGodmode, opcoesGodmodeValidas, mochilaComporta, LIMITE_LOOT_IGNORADO, atualizarAtributosEquipamento, atualizarCapacidade, encerrarExtensor, reconciliarSlots, moverSlotMochila, dividirSlotMochila, descartarSlotMochila } from './characters.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, multiplicadorDaForma, danoDaFormaPiccolo, formaValidaPiccolo, POTENCIAL_PICCOLO, ORANGE_PICCOLO } from '../tecnicas/formas.mjs';
 import { kiPermiteCombo, validarCombo, RAIO_MOBS_COMBO, ehDefensiva } from '../tecnicas/combo-auto-hunt.mjs';
@@ -52,7 +54,7 @@ import { BIG_BANG_ATTACK, formaBigBangAttack, maoBigBang } from '../tecnicas/big
 import { PURIFICADOR, usaPurificador } from '../tecnicas/purificador.mjs';
 import { BIG_BANG_KAME, usaBigBangKame } from '../tecnicas/bigbang-kame.mjs';
 import { TIPOS_SOCA_E_ATIRA, iniciarVooTarget, avancarVooTarget } from '../mundo/projetil-mob.mjs';
-import { Mercado } from '../sistemas/mercado.mjs';
+import { Mercado, produtoMarket } from '../sistemas/mercado.mjs';
 import { avaliarVendaNpc, itensVendaNpc } from '../sistemas/venda-npc.mjs';
 import { avancarVendaAutomatica, podeVenderAutomatico, venderDropAutomatico, vendaAutomaticaEmUso, vendaNoLimite } from '../sistemas/venda-automatica.mjs';
 import { ITENS_NEGOCIAVEIS, creditarZeni } from '../sistemas/itens-negociaveis.mjs';
@@ -162,6 +164,12 @@ export class Game {
     });
   }
   notify(p, text) { this.emit('message', { playerId: p.id, text }); }
+  // Venda no Mercado de Jogadores: avisa na hora o vendedor que está jogando. Quem está fora vê ao entrar (aviso-vendas.mjs).
+  avisarVenda(vendedorId, r) {
+    const vendedor = [...this.players.values()].find(p => p.connected && p.mercadoId === vendedorId);
+    if (vendedor) this.notify(vendedor, 'Venda no Mercado de Jogadores: ' + r.quantidade.toLocaleString('pt-BR') + ' × ' + produtoMarket(r.item).nome +
+      ' por ' + r.total.toLocaleString('pt-BR') + ' Zeni. Abra a Loja para receber.');
+  }
   // Lua de Sangue de todos: quanto falta dela (0 se não está valendo).
   luaGlobalRestante() {
     const agora = this.agora();
@@ -297,12 +305,37 @@ export class Game {
       const id = p.instanciaCidade;
       if (!id || !id.startsWith('cidade:' + lugarCidade(p) + '#') || !this.cidades.get(lugarCidade(p))?.get(id)?.has(p.id)) this.entrarNaCidade(p);
     }
+    for (const p of this.players.values()) if (p.postoDepot || this.estaNoDepot(p)) {
+      this.atualizarPostoDepot(p);
+      if (p.postoDepot && !p.moving) p.facing = { x: 0, y: -1 };   // parado no posto: de frente para o baú
+    }
     for (const [para, pedidos] of this.pedidosEncontro) for (const [de, pedido] of pedidos) {
       if (pedido.ate > this.time) continue;
       pedidos.delete(de); if (!pedidos.size) this.pedidosEncontro.delete(para);
       const quem = this.players.get(de), alvo = this.players.get(para);
       if (quem && alvo) this.notify(quem, alvo.name + ' não respondeu ao pedido de encontro.');
     }
+  }
+  // Depot (30/12/2026): um jogador por posto. Quem está nele fica o tempo que quiser; o posto é liberado ao sair, trocar
+  // de lugar ou desconectar. A ocupação vale por instância da cidade.
+  estaNoDepot(p, folga = 0) { return p.planet === 'terra' && !p.area && noDepot(p.x, p.y, folga); }
+  postosOcupadosPorOutros(p) {
+    const ocupados = new Set();
+    for (const id of this.cidades.get(lugarCidade(p))?.get(p.instanciaCidade) ?? []) {
+      const q = this.players.get(id);
+      if (q && q !== p && q.connected && !q.observacaoCriador && q.postoDepot?.instancia === p.instanciaCidade) ocupados.add(q.postoDepot.n);
+    }
+    return ocupados;
+  }
+  atualizarPostoDepot(p) {
+    if (!this.estaNoDepot(p) || !p.connected || p.observacaoCriador) { p.postoDepot = null; return; }
+    const n = postoEm(p.x, p.y);
+    if (p.postoDepot?.n === n && p.postoDepot.instancia === p.instanciaCidade) return;
+    p.postoDepot = null;
+    if (n === null) return;
+    // Dois no mesmo posto (encontro entre instâncias, volta da conexão): quem chegou depois vai para o corredor.
+    if (this.postosOcupadosPorOutros(p).has(n)) { Object.assign(p, corredorDoPosto(n)); p.moveTo = null; return; }
+    p.postoDepot = { n, instancia: p.instanciaCidade };
   }
   // Pedido de encontro (Pedro, 10/12/2026): os dois na mesma cidade; o outro aceita em até 1 min.
   pedirEncontro(p, nome) {
@@ -541,7 +574,7 @@ export class Game {
     // Entrou numa hunt: a cópia dele já existe ao chegar (não espera o próximo tick).
     if (!p.observacaoCriador && huntInstanciada(p.area)) this.garantirInstancia(p, p.area);
     // Cidade: cada chegada vai para a instância mais cheia com vaga (Pedro, 10/12/2026).
-    this.sairDaCidade(p);
+    p.postoDepot = null; this.sairDaCidade(p);
     if (p.connected && !p.observacaoCriador && cidadeInstanciada(p)) this.entrarNaCidade(p);
     this.telemetria?.('mapa_entrou', { personagem: p.personagemId ?? p.id, planeta: p.planet, area: p.area ?? null, nivel: p.level });
   }
@@ -786,6 +819,12 @@ export class Game {
     if (kind === 'desequiparItem') return this.equiparItem(p, null, { slot: data.slot, esperado: data.item, para: data.para });
     if(kind==='moverSlot') return moverSlotMochila(p,Math.floor(Number(data.de)),Math.floor(Number(data.para)))?{ok:true}:{ok:false};
     if(kind==='dividirSlot') return dividirSlotMochila(p,Math.floor(Number(data.de)),data.quantidade)?{ok:true}:{ok:false};
+    if (acaoDeDeposito(kind)) {
+      // Depósito do Depot (30/12/2026): só abre com o jogador num posto do salão.
+      this.atualizarPostoDepot(p);
+      if (!p.postoDepot) return this.reject(p, 'Entre num lugar livre do Depot para usar o depósito.');
+      return executarDeposito(p, data);
+    }
     if (kind === 'autoloot') {
       // Autoloot (Pedro, 02/12/2026): marca ou desmarca um item para não ser recolhido dos drops.
       if (typeof data.item !== 'string' || !Object.hasOwn(CONFIG.itemWeights, data.item)) return { ok: false, reason: 'Item inválido.' };
@@ -988,6 +1027,7 @@ export class Game {
     }
     if (kind === 'moveTo' && Number.isFinite(data.x) && Number.isFinite(data.y)) {
       p.autoHunt = false; const w = PLANETS[p.planet] || PLANETS.namek;
+      if (p.planet === 'terra' && !p.area && postoEm(data.x, data.y) !== null && this.postosOcupadosPorOutros(p).has(postoEm(data.x, data.y))) return this.reject(p, 'Esse lugar do Depot está ocupado. Escolha outro ou espere alguém sair.');
       const plano = planejarClique(p.planet, p, { x: clamp(data.x, 30, w.w - 30), y: clamp(data.y, 30, w.h - 30) }, p.area);
       p.rota = null;
       p.moveTo = { ...plano.destino, pontos: plano.pontos, progresso: { x: p.x, y: p.y, em: this.time } };
@@ -1011,12 +1051,16 @@ export class Game {
     if (kind === 'sell') return this.sell(p);
     if (kind === 'venderSelecionados') return this.venderLoteNpc(p, data.itens);
     if (kind === 'venderItem') return this.venderItem(p,data.item,data.quantidade);
+    // O que dá para anunciar: só o que está no Depot. Leitura, de qualquer lugar.
+    if (kind === 'mercadoEstoque') return { ok: true, estoque: totaisDoDeposito(p.deposito) };
     if (['mercadoAnunciar','mercadoComprar','mercadoCancelar','mercadoReceber'].includes(kind)) {
       const metodo={mercadoAnunciar:'anunciar',mercadoComprar:'comprar',mercadoCancelar:'cancelar',mercadoReceber:'receber'}[kind];
+      const vendedorId=metodo==='comprar'?this.mercado.ofertas.get(data.id)?.vendedorId:null;
       const resultado=metodo === 'anunciar' ? this.mercado.anunciar(p, data, this.time, carteiraPremium)
         : metodo === 'receber' ? this.mercado.receber(p) : this.mercado[metodo](p, data, carteiraPremium);
       if(!resultado.ok)return this.reject(p,resultado.reason);
-      this.notify(p,({mercadoAnunciar:'Anúncio publicado. Os itens estão reservados no mercado.',mercadoComprar:'Compra no mercado concluída.',mercadoCancelar:'Anúncio cancelado. Itens devolvidos.',mercadoReceber:'Saldo de vendas recebido.'})[kind]);
+      if(metodo==='comprar')this.avisarVenda(vendedorId,resultado);
+      this.notify(p,({mercadoAnunciar:'Anúncio publicado. Os itens estão reservados no mercado.',mercadoComprar:'Compra concluída. O item está no seu Depot.',mercadoCancelar:'Anúncio cancelado. Itens devolvidos.',mercadoReceber:'Saldo de vendas recebido.'})[kind]);
       return resultado;
     }
     if (kind === 'transform') {
@@ -1961,13 +2005,16 @@ export class Game {
       entity.moving = distance(antes, entity) > 0.01;
       return;
     }
-    const [x, y] = deslocar(entity.planet, entity.x, entity.y, dx, dy, speed * dt, radius, entity.area, Boolean(entity.autoHunt && !naZonaSegura(entity)));
+    const perto = this.estaNoDepot(entity, 80) && this.players.get(entity.id) === entity;
+    const [x, y] = deslocar(entity.planet, entity.x, entity.y, dx, dy, speed * dt, radius, entity.area, Boolean(entity.autoHunt && !naZonaSegura(entity)),
+      perto ? bloqueioDePosto(this.postosOcupadosPorOutros(entity)) : null);
     if (this.combateBoo.clones.has(entity.id) && !this.combateBoo.passoLivre(entity, { x, y })) {
       entity.moving = false;
       return;
     }
     entity.x = x; entity.y = y;
     entity.moving = Math.hypot(dx, dy) > 0.05;
+    if (perto) this.atualizarPostoDepot(entity);
   }
   // Raio no chão, incluindo a largura extra dos gigantes (pedido do Pedro, 07/11).
   raioMob(m) { return 22 + (m.corpo || 0); }
@@ -3479,7 +3526,7 @@ export class Game {
         granadaPiccoloLancada: p.hp>0 && this.time-(p.granadaPiccoloLancada?.liberadaEm ?? -Infinity)<.16 ? p.granadaPiccoloLancada : null,
         charge: p.charge, dashing: this.time < p.dashUntil, dead: p.hp <= 0, selado: p.seladoAte > this.time ? p.seladoAte : null })),
       self: self ? { alvoAtacadoId, pedidosEncontro:this.pedidosEncontroPara(self), name:self.name,character:self.character,vocacao:self.vocacao,montaria:self.montaria,montariaPreferida:self.montariaPreferida,velocidadeMovimento:velocidadeMovimento(self,this.agora()),vipMontaria:vipMontariaAtiva(self,this.agora()),huntAnalyzer:resumoHunt(self), perfil:perfilPersonagem(self,this.time,this.agora()),preferencias:self.preferencias,missoes:listarMissoes(self),recompensaDiaria:resumoDaily(self,this.agora()),prey:estadoPrey(self,this.agora(),this.time),missaoAcompanhada:self.missoes.acompanhada,guildasRevisao:this.guildas.revisao,guildasPendentes:[...this.guildas.lista.values()].reduce((n,g)=>n+(g.convites.includes(self.mercadoId)?1:0)+(g.membros.some(m=>m.id===self.mercadoId&&m.cargo!=='membro')?g.solicitacoes.length:0),0),
-        naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
+        postoDepot: self.postoDepot?.n ?? null, naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
         hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],lootVenda:[...self.lootVenda],autoVenda:self.autoVenda,vendaAtiva:self.bonusPremium.venda?{...self.bonusPremium.venda,pausada:!vendaAutomaticaEmUso(self)}:null,proficiencia:self.proficiencia,troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, mochilaExpandida: self.mochilaExpandida, weight: bagWeight(self.inventory), extensorAtivo: self.bonusPremium.extensor ? { ...self.bonusPremium.extensor } : null, pocaoXpAtiva: self.bonusPremium.xp ? { ...self.bonusPremium.xp, pausada: !pocaoXpEmUso(self) } : null,
@@ -3505,7 +3552,7 @@ export class Game {
         barrierRemaining: Math.max(0, self.barrierReady - this.time), barrierActive: this.time < self.barrierUntil,
         genkiRemaining: Math.max(0, self.genkiReady - this.time), transformRemaining: self.forma === 'gogeta' ? Math.max(0, self.formaAte - this.time) : 0,
         ryukenRemaining: Math.max(0, (self.ryukenReady || 0) - this.time),
-        novidades: self.novidades.map(n => ({...n})), mercado:{...this.mercado.resumo(self),saldoPremium,pertoDoMercador:Boolean(mercadorPerto(self)),entregasPremium:{...self.entregasPremium}},
+        novidades: self.novidades.map(n => ({...n})), mercado:{...this.mercado.resumo(self),saldoPremium,entregasPremium:{...self.entregasPremium}},
         bestiarioRevisao: self.bestiarioRevisao, bosstiarioVersao:self.bosstiario.versao,
         treinamentoVersao: self.treinamento.versao, treinamentoNivel: self.levelReal ?? self.level,
         treinamentoZonaSegura: podeRedistribuir(self),

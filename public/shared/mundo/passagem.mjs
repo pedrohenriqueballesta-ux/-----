@@ -89,12 +89,14 @@ export function pesLivres(planet, x, y, radius, area = null) {
 // longe dos obstáculos e com os pés em terra. Servidor (Game.move) e predição do cliente usam
 // esta mesma regra; se divergirem, o cliente anda onde o servidor não deixa e o personagem treme.
 // `area` prende o passo à área fechada onde a entidade está (null: sem área, como na Terra).
-export function deslocar(planet, x, y, dx, dy, dist, radius = 15, area = null, evitarZonaSegura = false) {
+// `bloqueado(x, y)`: impedimento a mais, que muda com o tempo (posto do Depot com outro jogador).
+export function deslocar(planet, x, y, dx, dy, dist, radius = 15, area = null, evitarZonaSegura = false, bloqueado = null) {
   const world = PLANETS[planet] || PLANETS.namek;
   // Quem já está num ponto bloqueado (save antigo, mob nascido na água) pode sair dele.
   const preso = !pesLivres(planet, x, y, radius, area);
   const livre = (nx, ny) => nx >= radius && ny >= radius && nx <= world.w - radius && ny <= world.h - radius
     && !(evitarZonaSegura && pontoNaZonaSegura(planet, area, nx, ny))
+    && !bloqueado?.(nx, ny)
     && !OBSTACLES.some(o => o.planet === planet && Math.hypot(o.x - nx, o.y - ny) < o.r + radius)
     && (preso || pesLivres(planet, nx, ny, radius, area));
   // Avança em sub-passos de no máximo um raio. Um passo grande (a nuvem, ou a extrapolação do

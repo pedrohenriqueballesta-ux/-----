@@ -43,7 +43,7 @@ test('Portal e jogo compartilham reservas, compras, preços, guildas e permissõ
   async function criar(usuario,nome,zeni=1000){
     const r=await app.autenticacao.registrar({usuario,senha},'qa-'+usuario);
     const c=app.autenticacao.criarPersonagem(r.conta,{nome,vocacao:'goku'});
-    Object.assign(c.save,{level:80,zeni,inventory:{food:10},equipamentos:{},setInicialProcessado:true});
+    Object.assign(c.save,{level:80,zeni,inventory:{food:10},deposito:[{item:'food',qty:10}],equipamentos:{},setInicialProcessado:true});
     app.economiaPremium.carteira(r.conta).saldo=1000;
     return {id:c.id,token:r.token,conta:r.conta.id,mercadoId:c.save.mercadoId};
   }
@@ -60,7 +60,9 @@ test('Portal e jogo compartilham reservas, compras, preços, guildas e permissõ
       criar('merc_sem_qa','Candidato QA',1),criar('merc_admin_qa','Moderador QA')]);
     app.autenticacao.contas.get(admin.conta).administrador=true;
     const oferta=ok(await mercado(v,'anunciar',{item:'food',quantidade:2,preco:50})).id;
-    assert.equal(personagem(v).save.inventory.food,8);
+    assert.equal(personagem(v).save.inventory.food,10);
+    assert.equal(personagem(v).save.deposito[0].qty,8);
+    assert.deepEqual((await privado(v)).d.estoque.map(e=>[e.item.id,e.origem,e.quantidade]),[['food','deposito',8]]);
     assert.equal((await publicas('mercado','?q=presunto')).d.linhas[0].id,oferta);
     const r=(await req('/api/bazaar/privado?personagem='+v.id,v)).d;
     const anuncio=await req('/api/bazaar/publicar',v,{personagem:v.id,chave:randomUUID(),senha,modalidade:'direta',valor:250,
@@ -69,7 +71,8 @@ test('Portal e jogo compartilham reservas, compras, preços, guildas e permissõ
     const p=await entrar(b);
     assert.ok((await req('/api/mercado',b,null,true)).d.ofertas.some(o=>o.id===oferta));
     ok(await game(b,{type:'mercadoComprar',id:oferta,quantidade:2}));
-    assert.equal(p.inventory.food,12);
+    assert.equal(p.inventory.food,10);
+    assert.equal(p.deposito[0].qty,12,'a compra no jogo cai no Depot');
     assert.equal((await mercado(b,'anunciar',{item:'food',quantidade:1,preco:32})).d.error,'personagemEmJogo');
     const jogoOferta=ok(await game(b,{type:'mercadoAnunciar',item:'food',quantidade:1,preco:32})).id;
     assert.equal((await publicas('mercado','?oferta='+jogoOferta)).d.unitario,32);
@@ -87,12 +90,13 @@ test('Portal e jogo compartilham reservas, compras, preços, guildas e permissõ
     };
     try{
       assert.equal((await mercado(v,'comprar',compra)).d.error,'persistenciaOperacao');
-      assert.equal(personagem(v).save.inventory.food,8);
+      assert.equal(personagem(v).save.inventory.food,10);
       assert.ok(app.game.mercado.ofertas.has(jogoOferta));
     }finally{Armazenamento.prototype.salvar=original;}
     const cliques=await Promise.all([mercado(v,'comprar',compra),mercado(v,'comprar',compra),mercado(v,'comprar',{...compra,chave:randomUUID()})]);
     assert.equal(cliques.filter(x=>x.status===200).length,2);
-    assert.equal(personagem(v).save.inventory.food,9);
+    assert.equal(personagem(v).save.inventory.food,10);
+    assert.equal(personagem(v).save.deposito[0].qty,9,'a compra no site cai no Depot');
     assert.equal(personagem(v).save.zeni,968);
     assert.equal((await privado(b)).d.credito,32);
     const f=(await req('/api/bazaar/privado?personagem='+c.id,c)).d;
@@ -111,6 +115,8 @@ test('Portal e jogo compartilham reservas, compras, preços, guildas e permissõ
     assert.equal((await publicas('mercado','?oferta='+vencida)).status,404);
     assert.equal((await privado(c)).d.ofertas[0].expirada,true);
     ok(await mercado(c,'cancelar',{id:vencida}));
+    assert.equal(personagem(c).save.deposito[0].qty,10,'o anúncio vencido volta para o Depot');
+    assert.equal(personagem(v).save.deposito[0].qty,9);
     ok(await mercado(v,'receber'));
 
     ok(await guilda(v,'criar',{nome:'Guarda do Portal',sigla:'GQA',descricao:'Grupo QA',emblema:'★',requisito:70}));
@@ -143,13 +149,13 @@ test('Portal e jogo compartilham reservas, compras, preços, guildas e permissõ
     await fechar();
     await abrir();
     assert.equal(personagem(v).save.zeni,1068);
-    assert.equal(personagem(v).save.inventory.food,9);
+    assert.equal(personagem(v).save.inventory.food,10);
     assert.equal(personagem(c).save.inventory.food,10);
     assert.equal((await privado(b)).d.credito,32);
     assert.equal((await privado(c,'guildas')).d.atual.cargo,'lider');
     assert.equal((await publicas('mercado','?item=food&dias=1')).d.quantidade,3);
     ok(await mercado(v,'comprar',compra));
-    assert.equal(personagem(v).save.inventory.food,9);
+    assert.equal(personagem(v).save.inventory.food,10);
     assert.equal((await privado(admin,'gestao')).d.denuncias.length,1);
   }finally {
     await fechar();

@@ -2,7 +2,7 @@
 import {itemElegivelVendaNpc,itensVendaNpc,avaliarVendaNpc} from '../../shared/sistemas/venda-npc.mjs';
 import {marcarItemInspecionavel,nomeComRaridade} from './hud-elementos.mjs';
 import {descricaoItem} from '../../shared/sistemas/catalogo-itens.mjs';
-import {limiteOferta,quantidadeAnunciavel,produtoMarket,ZENI_DOURADO_MARKET} from '../../shared/sistemas/mercado.mjs';
+import {limiteOferta,produtoMarket,ZENI_DOURADO_MARKET} from '../../shared/sistemas/mercado.mjs';
 const criar=(tag,texto,classe)=>{const e=document.createElement(tag);if(texto!=null)e.textContent=texto;if(classe)e.className=classe;return e;};
 const numero=n=>Number(n||0).toLocaleString('pt-BR');
 const itens=Object.values(ITENS_NEGOCIAVEIS);
@@ -137,21 +137,17 @@ export function instalarVendas({janela,obterEstado,acao,avisar}){
  formulario.append(escolhido,rotulo('Quantidade',quantidade),controle,rotulo('Preço por unidade (Z)',preco),resumoAnuncio,anunciar);
  rodapeMarket.append(formulario,statusMarket);inventarioMarket.append(cabecalhoMarket,gradeMarket,rodapeMarket);document.body.append(inventarioMarket);
  janela.addEventListener('close',()=>{if(inventarioMarket.open)inventarioMarket.close();});
- const nota=criar('p','Anuncie da mochila ou das entregas da Store de qualquer lugar. Para comprar, cancelar ou receber Zeni, aproxime-se do mercador.','venda-nota');
+ const nota=criar('p','Só dá para anunciar o que está guardado no Depot. Compras e anúncios cancelados vão para lá. O mercado funciona de qualquer lugar.','venda-nota');
  const barra=criar('div',null,'mercado-filtros'),busca=criar('input');busca.type='search';busca.placeholder='Buscar item ou vendedor';busca.setAttribute('aria-label','Buscar anúncios');
  const filtro=criar('select');filtro.setAttribute('aria-label','Filtrar anúncios');for(const[v,t]of [['todos','Todos os anúncios'],['meus','Meus anúncios']]){const o=criar('option',t);o.value=v;filtro.append(o);}
  const recarregar=criar('button','Atualizar');recarregar.type='button';barra.append(busca,filtro,recarregar);
  const lista=criar('div',null,'mercado-lista'),avisoLista=criar('p','Carregando mercado…','venda-nota');avisoLista.setAttribute('role','status');market.append(saldoBox,abrirAnuncio,nota,barra,avisoLista,lista);
- let selecionado=null, assinaturaMarket='';
+ let selecionado=null, assinaturaMarket='', noDepot={};
+ // O depósito não vem no estado de cada instante: é lido ao abrir a seleção.
+ const lerDepot=async()=>{try{const r=await acao({type:'mercadoEstoque'});if(r?.ok)noDepot=r.estoque;}catch{statusMarket.textContent='Não foi possível ler o Depot.';}atualizarInventarioMarket(obterEstado());};
  const selecaoMarket=s=>{
-  const inventario={...s, entregasPremium:s.mercado?.entregasPremium};
   const entradas=[{id:ZENI_DOURADO_MARKET, origem:'carteira', estoque:s.mercado?.saldoPremium ?? 0}];
-  for (const origem of ['mochila','entrega']) {
-   for (const meta of itens) {
-    const estoque=quantidadeAnunciavel(inventario,meta.id,origem);
-    if (estoque) entradas.push({id:meta.id,origem,estoque});
-   }
-  }
+  for (const meta of itens) if (noDepot[meta.id]) entradas.push({id:meta.id,origem:'deposito',estoque:noDepot[meta.id]});
   return entradas;
  };
  const chaveMarket=d=>d.origem+':'+d.id;
@@ -178,7 +174,7 @@ export function instalarVendas({janela,obterEstado,acao,avisar}){
     card.setAttribute('aria-pressed',String(Boolean(ativo)));card.disabled=pendenteAnuncio||!d.estoque;
     const nome=nomeComRaridade(criar('strong',produtoMarket(d.id).nome),d.id);
     const icone=figura(d.id);icone.dataset.ancoraInspecao='';
-    card.append(icone,nome,criar('small',numero(d.estoque)+' disponíveis · '+({carteira:'Carteira',mochila:'Mochila',entrega:'Entrega da Store'})[d.origem]));
+    card.append(icone,nome,criar('small',numero(d.estoque)+' disponíveis · '+({carteira:'Carteira',deposito:'Depot'})[d.origem]));
     marcarItemInspecionavel(card,d.id);
     card.onclick=()=>{
      selecionado=d;quantidade.value='1';
@@ -191,14 +187,15 @@ export function instalarVendas({janela,obterEstado,acao,avisar}){
   }
   validarAnuncio();
  };
- abrirAnuncio.onclick=()=>{selecionado=null;assinaturaMarket='';statusMarket.textContent='';inventarioMarket.showModal();atualizarInventarioMarket(obterEstado());};
+ abrirAnuncio.onclick=()=>{selecionado=null;assinaturaMarket='';statusMarket.textContent='';noDepot={};inventarioMarket.showModal();atualizarInventarioMarket(obterEstado());lerDepot();};
  quantidade.oninput=preco.oninput=validarAnuncio;
  controle.oninput=()=>{quantidade.value=controle.value;validarAnuncio();};
  formulario.onsubmit=async e=>{
   e.preventDefault();validarAnuncio();if(anunciar.disabled)return;
   pendenteAnuncio=true;validarAnuncio();
-  const r=await executar(anunciar,{type:'mercadoAnunciar',item:selecionado.id,origem:selecionado.origem,quantidade:Number(quantidade.value),preco:Number(preco.value)},statusMarket);
+  const r=await executar(anunciar,{type:'mercadoAnunciar',item:selecionado.id,quantidade:Number(quantidade.value),preco:Number(preco.value)},statusMarket);
   pendenteAnuncio=false;
+  if(!r.ok)lerDepot();
   if(r.ok){inventarioMarket.close();status.textContent='Anúncio publicado.';await carregar(true);}
   atualizar();
  };
@@ -211,9 +208,12 @@ export function instalarVendas({janela,obterEstado,acao,avisar}){
  };
  const atualizarCard=c=>{
   const s=obterEstado();if(!s||c.meu)return;
-  const max=s.mercado?.pertoDoMercador ? limiteOferta(s,c.oferta) : 0;c.qtd.max=String(Math.max(0,max));
-  if(document.activeElement!==c.qtd&&(!Number.isSafeInteger(Number(c.qtd.value))||Number(c.qtd.value)<1||Number(c.qtd.value)>max))c.qtd.value=String(Math.max(0,Math.min(max,Number(c.qtd.value)||0)));
-  const q=Number(c.qtd.value);c.botao.disabled=Boolean(c.botao.dataset.pendente)||!Number.isSafeInteger(q)||q<1||q>max;c.botao.textContent='Comprar · '+numero(q*c.oferta.preco)+' Z';
+  // O botão diz por que não dá para comprar; antes só apagava, e a quantidade começava em 0.
+  const max=limiteOferta(s,c.oferta);c.qtd.max=String(Math.max(1,max));
+  if(document.activeElement!==c.qtd&&(!Number.isSafeInteger(Number(c.qtd.value))||Number(c.qtd.value)<1||Number(c.qtd.value)>max))c.qtd.value=String(Math.max(1,Math.min(max,Math.floor(Number(c.qtd.value))||1)));
+  const q=Number(c.qtd.value);c.botao.disabled=Boolean(c.botao.dataset.pendente)||!Number.isSafeInteger(q)||q<1||q>max;
+  c.botao.textContent=!max?'Zeni insuficiente':q>max?'Máximo: '+numero(max):'Comprar · '+numero(q*c.oferta.preco)+' Z';
+  c.botao.title=c.oferta.item===ZENI_DOURADO_MARKET?'A compra vai para a sua carteira.':'A compra vai para o seu Depot.';
  };
  const desenharLista=()=>{
   const s=obterEstado(),termo=busca.value.trim().toLocaleLowerCase('pt-BR'),minhaConta=s?.mercado?.conta;
@@ -224,7 +224,7 @@ export function instalarVendas({janela,obterEstado,acao,avisar}){
    nome.append(nomeComRaridade(criar('strong',produtoMarket(o.item).nome),o.item),criar('small',(meu?'Seu anúncio':o.vendedor)+' · '+numero(o.quantidade)+' disponíveis'),criar('small',numero(o.preco)+' Z por unidade'));
    row.append(figura(o.item),nome);const c={oferta:o,row,botao,meu};cards.set(o.id,c);
    if(meu){botao.onclick=async()=>{const r=await executar(botao,{type:'mercadoCancelar',id:o.id});if(r.ok)await carregar(true);};row.append(botao);}
-   else{const qtd=campo('number','Quantidade de '+produtoMarket(o.item).nome+' no anúncio');qtd.value=quantidades.get(o.id)||'0';c.qtd=qtd;qtd.oninput=()=>{quantidades.set(o.id,qtd.value);atualizarCard(c);};botao.onclick=async()=>{const r=await executar(botao,{type:'mercadoComprar',id:o.id,quantidade:Number(qtd.value)});if(r.ok)await carregar(true);};const controles=criar('div',null,'mercado-comprar');controles.append(qtd,botao);row.append(controles);atualizarCard(c);}
+   else{const qtd=campo('number','Quantidade de '+produtoMarket(o.item).nome+' no anúncio');qtd.value=quantidades.get(o.id)||'1';c.qtd=qtd;qtd.oninput=()=>{quantidades.set(o.id,qtd.value);atualizarCard(c);};botao.onclick=async()=>{const r=await executar(botao,{type:'mercadoComprar',id:o.id,quantidade:Number(qtd.value)});if(r.ok)await carregar(true);};const controles=criar('div',null,'mercado-comprar');controles.append(qtd,botao);row.append(controles);atualizarCard(c);}
    return row;
   }));
   avisoLista.textContent=filtradas.length?filtradas.length+' anúncios · atualização em tempo real':'Nenhum anúncio encontrado.';
@@ -250,9 +250,9 @@ export function instalarVendas({janela,obterEstado,acao,avisar}){
   }
   if(!market.hidden){
    atualizarInventarioMarket(s);const saldo=s.mercado?.saldo||0,livre=MAX_ZENI_NORMAL-(s.mercado?.carteiraReal??s.zeni);
-   saldoTexto.textContent='Saldo das suas vendas: '+numero(saldo)+' Z';receber.textContent='Receber '+numero(Math.max(0,Math.min(saldo,livre)))+' Z';receber.disabled=pendenteSaldo||!saldo||livre<=0||!s.mercado?.pertoDoMercador;
+   saldoTexto.textContent='Saldo das suas vendas: '+numero(saldo)+' Z';receber.textContent='Receber '+numero(Math.max(0,Math.min(saldo,livre)))+' Z';receber.disabled=pendenteSaldo||!saldo||livre<=0;
    if((s.mercado?.revisao??0)!==revisao)carregar(false);
-   for(const c of cards.values()){if(c.meu)c.botao.disabled=Boolean(c.botao.dataset.pendente)||!s.mercado?.pertoDoMercador;else atualizarCard(c);}
+   for(const c of cards.values()){if(c.meu)c.botao.disabled=Boolean(c.botao.dataset.pendente);else atualizarCard(c);}
   }
  };
  avulsa.addEventListener('toggle',atualizar);

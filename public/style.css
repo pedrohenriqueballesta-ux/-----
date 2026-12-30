@@ -303,6 +303,12 @@ button{cursor:pointer}
 .mochila-grade .slot-oculto{border-color:#223049;background:rgba(5,10,28,.25);opacity:.45;cursor:default}
 .mochila-grade .slot-oculto:hover{border-color:#223049;box-shadow:none}
 .mochila .mochila-grade .slot-destino{border-color:var(--ouro);box-shadow:0 0 calc(8 * var(--um)) #ff9d2a99;background:rgba(40,64,120,.6)}
+/* Depósito do Depot: usa o visual da mochila, com 100 espaços rolando. */
+.deposito .deposito-uso,.deposito .deposito-status{margin:calc(8 * var(--um)) calc(16 * var(--um)) 0;font-size:calc(12.5 * var(--um));color:#c9d6ff}
+.deposito .deposito-uso b{color:var(--ouro-claro)}
+.deposito .deposito-status{min-height:2.6em;line-height:1.3}
+.deposito .deposito-status.erro{color:#ff9c8f}
+.deposito .deposito-grade{max-height:calc(410 * var(--um));margin-right:calc(6 * var(--um));padding-right:calc(4 * var(--um));overflow-y:auto;overscroll-behavior:contain}
 /* Menu de botão direito num item (Dividir/Excluir). */
 /* Aba Autoloot do Hunt Analyzer (painel do Auto Hunt usa px; --um é 1px aqui). */
 .hunt-analyzer .mochila-autoloot{--um:1px}

@@ -32,5 +32,5 @@ export const interacaoPerto = (x, y) => INTERACOES.find(i => Math.abs(x - i.x) <
 export const predioNaPorta = (x, y) => PREDIOS_TERRA.find(p => p.porta && p.menu && Math.hypot(p.porta.x - x, p.porta.y - y) <= RAIO_PORTA) || null;
 export const andavelNaTerra = (x, y) => dentroDaCidade(x, y) && !objetoBloqueia(x, y);
 
-// Grade da busca de caminho (passagem.mjs): células de 20 unidades (a busca junta 4×4 = 80, ≈ 1 Goku de largura).
-export const GRADE_TERRA = Object.freeze({ cols: TAMANHO_TERRA.w / 20, rows: TAMANHO_TERRA.h / 20, cellW: 20, cellH: 20 });
+// Grade da busca de caminho (passagem.mjs): células de 10 unidades (a busca junta 4×4 = 40, para caber nos postos do Depot).
+export const GRADE_TERRA = Object.freeze({ cols: TAMANHO_TERRA.w / 10, rows: TAMANHO_TERRA.h / 10, cellW: 10, cellH: 10 });

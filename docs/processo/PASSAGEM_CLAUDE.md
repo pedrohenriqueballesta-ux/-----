@@ -1,5 +1,26 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Depot: área ao ar livre, postos e depósito — 30/12/2026
+
+**DECIDIDO:** 100 espaços por personagem, com barra de rolar, tudo salvo. O Depot fica **ao ar livre** na Terra, em frente à Loja do Karin: dois quarteirões e a rua entre eles viram uma área só, murada (a versão com prédio e sala fechada foi descartada no mesmo dia). Pelo menos 50 postos: um jogador por posto, sem limite de tempo para quem fica parado, cheio espera alguém sair. O teleporte da Sala de Treino mudou de lugar. A caixa de correio é só enfeite por enquanto.
+
+**PROVISÓRIO (escolha nossa, não contestada):** sem limite de peso, grátis, aceita item da Store, não guarda zeni.
+
+- `p.deposito` é uma lista de 100 espaços e é a fonte da verdade (na mochila é `p.inventory`). Vai para o save sem os vazios do fim.
+- Ações: `depositoAbrir`, `depositoGuardar`, `depositoRetirar`, `depositoMover`. O pedido leva o espaço **e** o item visto; se o espaço mudou (loot, poção), recusa. A resposta traz o depósito inteiro; ele não vai no estado enviado a cada instante, para não pesar na rede.
+- Com o depósito aberto, clicar num item da mochila guarda a pilha em vez de usar o item.
+- A ficha do Bazaar mostra o conteúdo, porque o depósito vai junto com o personagem vendido.
+- O depósito só abre com o jogador num posto (`Game.atualizarPostoDepot`). A janela abre sozinha ao entrar no posto e fecha ao sair; E reabre. Testes em `tests/deposito.test.mjs` e `tests/depot.test.mjs`.
+- **Lugar:** `public/shared/mundo/depot.mjs` tem a área, os 54 postos, os muros e os três portões (norte, em frente ao Karin e na linha da rua; sul, para a ponte). `OBJETOS_DEPOT` entra em `OBJETOS_TERRA`, então desenho em profundidade e bloqueio são os da cidade. Os prédios que havia ali saem depois de a cidade ser montada, para o resto não mudar de lugar. Piso e cores dos postos: `public/render/mapa/depot.mjs`.
+- **Instâncias:** o posto ocupado vale dentro da instância da Terra (até 150 jogadores cada). Se dois caírem no mesmo posto (pedido de encontro, volta da conexão), quem chegou depois vai para o corredor.
+- **Caminhos:** a grade de busca da Terra passou de 80 para 40 unidades, para o clique caber nos postos; os bloqueios da cidade agora são procurados por quadra, para isso não pesar.
+- **PROVISÓRIO:** medidas, cores do piso dos postos e o ponto novo do teleporte da Sala de Treino.
+- **Depois:** o resto da Terra continua seguro por enquanto; a ideia é só o Depot ser zona segura.
+
+**Mercado de Jogadores (DECIDIDO em 30/12/2026):** só vai a anúncio o que está no Depot (antes saía da mochila ou da entrega da Store); cancelado ou vencido volta para o Depot. Vale no jogo e no site. Anúncio antigo da entrega da Store ainda volta para a entrega. A tela lê o que há no Depot pela ação `mercadoEstoque`. A compra no Mercado de Jogadores também entra no Depot; cheio, recusa sem cobrar. NPC, Store, drops, missões e trocas continuam na mochila. O Mercado de Jogadores funciona de qualquer lugar (anunciar, comprar, cancelar e receber); a loja do NPC continua exigindo estar perto. O vendedor é avisado: mensagem na hora da venda (jogando) ou ao entrar (fora do jogo), e selo no botão da Loja enquanto houver Zeni a receber. `tests/deposito-mercado-conservacao.test.mjs` soma itens e zeni de todos os lugares e prova que nada duplica nem some. **Cuidado:** código anterior a este ramo não conhece o campo `deposito`; se ele rodar no mesmo `data/jogo.db` e salvar, o que está no Depot do personagem carregado se perde. Não voltar a versão do servidor depois de publicar sem levar esse campo junto.
+
+**Falta (parte 2):** prédio, salão, 50 postos, mudança do teleporte e a arte da fachada.
+
 ## Janela de confirmação do jogo — 30/12/2026
 
 Ramo `feature/janela-confirmacao`. **DECIDIDO:** as caixas do navegador ("localhost:3000 diz") saem e entra uma janela única com o visual do jogo.

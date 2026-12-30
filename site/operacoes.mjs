@@ -175,12 +175,13 @@ async function mercado() {
   if(c.online||c.bloqueado)return [...partes,cartao('Personagem indisponível',el('p',c.online?mensagens.personagemEmJogo:mensagens.bloqueioBazaar))];
   if(q.get('oferta'))try{
     const a=await api(area,'?oferta='+encodeURIComponent(q.get('oferta')));
-    partes.push(cartao('Confirmar compra',item(a.item),el('p',z(a.unitario)+' por unidade · entrega direta na mochila'),
+    partes.push(cartao('Confirmar compra',item(a.item),el('p',z(a.unitario)+' por unidade · entrega direta no Depot'),
       comando(area,{...base,operacao:'comprar',id:a.id,precoEsperado:a.unitario},'Comprar',
         [campo('quantidade','Quantidade',{type:'number',min:1,max:a.quantidade,value:1,required:true})],v=>v,['quantidade'])));
   }catch(e){partes.push(cartao('Compra',el('p',e.message)));}
-  const estoque=d.estoque.map(s=>[s.origem+':'+s.item.id,s.item.nome+' · '+s.origem+' ×'+s.quantidade]);
+  const estoque=d.estoque.map(s=>[s.origem+':'+s.item.id,s.item.nome+' · Depot ×'+s.quantidade]);
   if(d.premium>0)estoque.push(['moeda:zeni-dourado','Zeni Dourado · Carteira premium']);
+  if(!d.estoque.length)partes.push(cartao('Itens para vender',el('p','Só dá para anunciar o que está guardado no Depot. Guarde o item no jogo e volte aqui.')));
   if(estoque.length)partes.push(cartao('Criar oferta de venda',comando(area,{...base,operacao:'anunciar'},'Reservar e anunciar',
     [select('produto','Item e origem',estoque),numeroCampo('quantidade','Quantidade',1),numeroCampo('preco','Preço unitário em Zeni',1),
       select('dias','Validade',[['','Sem vencimento'],['1','24 horas'],['7','7 dias'],['30','30 dias']])],v=>{

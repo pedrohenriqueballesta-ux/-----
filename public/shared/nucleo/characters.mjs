@@ -26,6 +26,7 @@ import {restaurarProficiencia, somarBonusArma} from '../sistemas/proficiencia.mj
 // podem ser descritos aqui no futuro, sem mexer na lógica de combate.
 import { clamp } from './math.mjs';
 import { CONFIG, PLANETS, GODMODE } from './config.mjs';
+import { exportarDeposito, restaurarDeposito } from '../sistemas/deposito.mjs';
 import { restaurarNovidades } from '../sistemas/novidades.mjs';
 import { REGENERACAO_NAMEKUSEIJIN } from '../tecnicas/regeneracao-namekuseijin.mjs';
 import { CURA } from '../tecnicas/cura.mjs';
@@ -505,6 +506,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     comboAutoHunt: validarCombo(saved?.comboAutoHunt, vocacao.id),
     hotkeysConsumiveis:hotkeys,barraPersonalizada,barraKameManual,barraTecnicas:barraSalva,
     lootIgnorado: lootIgnoradoValido(saved?.lootIgnorado), lootVenda: lootIgnoradoValido(saved?.lootVenda), autoVenda: saved?.autoVenda === true, mochilaExpandida: saved?.mochilaExpandida === true,
+    deposito: restaurarDeposito(saved?.deposito),
     moving: false, moveTo: null, seedSelected: CONFIG.seedPotencies.includes(saved?.seedSelected) ? saved.seedSelected : 15, foodUntil: Number(saved?.foodUntil) || 0, foodId: CONSUMIVEIS_LOOT[saved?.foodId]?.tipo === 'comida' ? saved.foodId : 'food',
     seedReady: Number(saved?.seedReady) || 0, kiReady: Number(saved?.kiReady) || 0,
     basicReady: 0, shotReady: 0, kameReady: 0, galickReady: 0, chocolateBeamReady: 0, finalFlashReady: 0, bigBangAttackReady: 0, superKameReady: 0, ryukenReady: 0, dashReady: 0, dashUntil: 0, charge: null,
@@ -556,6 +558,7 @@ export function exportPlayer(p) {
     novidades: restaurarNovidades(p.novidades),
     bonusPremium: restaurarBonusPremium(p.bonusPremium), entregasPremium: { ...p.entregasPremium },
     lootIgnorado: lootIgnoradoValido(p.lootIgnorado), lootVenda: lootIgnoradoValido(p.lootVenda), autoVenda: p.autoVenda === true, mochilaExpandida: p.mochilaExpandida === true,
+    deposito: exportarDeposito(p.deposito),
     hotkeysConsumiveis:hotkeysConsumiveisValidas(p.hotkeysConsumiveis,p.seedSelected),barraPersonalizada:!!p.barraPersonalizada,barraKameManual:!!p.barraKameManual,barraTecnicas:barraValida(p.barraTecnicas),inventory: p.inventory, equipamentos: { ...p.equipamentos }, setInicialProcessado: true, slots: p.slots, kills: p.kills, bossKills: p.bossKills,
     luaDeSangueAte: p.luaDeSangueAte || 0, foodUntil: p.foodUntil, foodId: p.foodId, seedReady: p.seedReady, kiReady: p.kiReady,
     autoPocaoXp: p.autoPocaoXp, pocaoXpAuto: p.pocaoXpAuto, autoExtensor: p.autoExtensor, extensorAuto: p.extensorAuto, comidaEscolhida: p.comidaEscolhida,

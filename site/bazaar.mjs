@@ -175,6 +175,7 @@ function ficha(c) {
   const extra = el('div', null, 'account-grid');
   extra.append(
     cartao('Inventário incluído', lista(c.inventario, 'Mochila vazia.', i => i.quantidade + ' × ' + i.nome),
+      ...(c.deposito?.length ? [el('h3', 'Depósito do Depot'), lista(c.deposito, '', i => i.quantidade + ' × ' + i.nome)] : []),
       ...(c.entregas.length ? [el('h3', 'Entregas do personagem'), lista(c.entregas, '', i => i.quantidade + ' × ' + i.nome)] : [])),
     cartao('Progressão e atributos', el('p', `Vida ${c.atributos.vida} · Ki ${c.atributos.ki} · Ataque ${c.atributos.ataque} · Defesa ${c.atributos.defesa}`),
       el('p', `Treinamento ${c.progresso.treino} · Bestiário ${c.progresso.bestiario} · Bosstiário ${c.progresso.bosstiario}`),

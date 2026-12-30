@@ -296,7 +296,7 @@ export const PORTAIS = [
   }, { x: 1461, y: 348 }),
   ...['terra','vila','vegeta-cidade','terra-hub'].map(id => {
     const origem = lugar(id);
-    const [dx,dy] = id === 'terra' ? [0,135] : id === 'terra-hub' ? [114,-28] : [135,0];
+    const [dx,dy] = id === 'terra' ? [330,0] : id === 'terra-hub' ? [114,-28] : [135,0];
     return { id:'entrada-treino-'+id, planet:origem.planet, area:origem.area,
       x:origem.chegada.x + dx, y:origem.chegada.y + dy, destinos:[SALA_TREINO.id] };
   }),

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { FalhaAuth, digest } from './auth.mjs';
 import { createPlayer, reconciliarSlots, atualizarCapacidade } from '../public/shared/nucleo/characters.mjs';
 import { produtoMarket, ofertaExpirada, ZENI_DOURADO_MARKET } from '../public/shared/sistemas/mercado.mjs';
+import { exportarDeposito, totaisDoDeposito } from '../public/shared/sistemas/deposito.mjs';
 import { ITENS_NEGOCIAVEIS, saldoReal } from '../public/shared/sistemas/itens-negociaveis.mjs';
 import { vocacaoDoPersonagem } from '../public/shared/sistemas/vocacoes.mjs';
 import { RARIDADES_ITENS, descricaoItem } from '../public/shared/sistemas/catalogo-itens.mjs';
@@ -57,21 +58,22 @@ export function criarOperacoesPortal({ jogo, auth, economia, estado, sessoes, co
       if (c.save.godmode) erro('personagemEmTeste');
     }
     const anterior = mercado.exportar();
-    const bolsa = { inventory: { ...p.inventory }, entregasPremium: { ...p.entregasPremium }, slots: structuredClone(p.slots),
+    const bolsa = { inventory: { ...p.inventory }, entregasPremium: { ...p.entregasPremium }, slots: structuredClone(p.slots), deposito: structuredClone(p.deposito),
       stats: { ...p.stats }, hp: p.hp, ki: p.ki, zeni: p.zeni, zeniReal: p.zeniReal };
     const saldo = carteira.saldo, save = c?.save;
     const opts = { portal };
+    const vendedorId = operacao === 'comprar' ? mercado.ofertas.get(dados.id)?.vendedorId : null;
+    let r;
     try {
-      const r = operacao === 'anunciar' ? mercado.anunciar(p, dados, 0, carteira, opts)
+      r = operacao === 'anunciar' ? mercado.anunciar(p, dados, 0, carteira, opts)
         : operacao === 'receber' ? mercado.receber(p, opts) : mercado[operacao](p, dados, carteira, opts);
       if (!r.ok) return r;
       reconciliarSlots(p);
       atualizarCapacidade(p);
       if (portal) c.save = { ...save, inventory: p.inventory, entregasPremium: p.entregasPremium,
         ...(save.inventory ? {} : { equipamentos: p.equipamentos, setInicialProcessado: true }),
-        slots: p.slots, zeni: p.zeni };
+        slots: p.slots, deposito: exportarDeposito(p.deposito), zeni: p.zeni };
       persistirRecibo(acesso, dados, r);
-      return r;
     } catch (e) {
       mercado.restaurar(anterior);
       carteira.saldo = saldo;
@@ -79,6 +81,8 @@ export function criarOperacoesPortal({ jogo, auth, economia, estado, sessoes, co
       if (c) c.save = save;
       throw e;
     }
+    if (operacao === 'comprar') jogo.avisarVenda(vendedorId, r);   // só depois de gravado
+    return r;
   }
 
   function guildaAcao(p, operacao, d, acesso, dadosPessoas = pessoas(), guardarRecibo = false) {
@@ -220,8 +224,8 @@ export function criarOperacoesPortal({ jogo, auth, economia, estado, sessoes, co
     }
     const w=economia.carteira(acesso.conta);
     return {personagens,zeni:saldoReal(p),premium:w.saldo,credito:mercado.creditos.get(p.mercadoId)??0,
-      estoque:[['mochila',p.inventory],['entrega',p.entregasPremium]].flatMap(([origem,b])=>Object.entries(b??{}).filter(([id,n])=>catalogo.has(id)&&n>0)
-        .map(([id,quantidade])=>({item:catalogo.get(id),origem,quantidade}))),
+      estoque:Object.entries(totaisDoDeposito(p.deposito)).filter(([id])=>catalogo.has(id))
+        .map(([id,quantidade])=>({item:catalogo.get(id),origem:'deposito',quantidade})),
       ofertas:[...mercado.ofertas.values()].filter(o=>o.vendedorId===p.mercadoId&&catalogo.has(o.item)).map(projetarOferta),
       historico:mercado.historico.filter(h=>[h.personagem,h.vendedor].includes(p.mercadoId)).slice(-100).reverse()
         .map(({tipo,quando,item,quantidade,preco,total,vendedor})=>({tipo:tipo==='compra'&&vendedor===p.mercadoId?'venda':tipo,quando,item:catalogo.get(item)?.nome,quantidade,preco,total}))};
