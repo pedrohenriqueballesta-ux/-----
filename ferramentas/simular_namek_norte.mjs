@@ -21,8 +21,9 @@ export function duelo(tipo,area,nivel) {
   }
   return {tipo,nivel,resultado:'limite 180 s',hpJogador:p.hp,hpMob:m.hp};
 }
-export function caca(area,nivel) {
-  const g=new Game({now:1000,random:sorteio(),randomCombat:sorteio()}),p=g.addPlayer('p','Teste',{level:nivel});
+// `equipamentos`: sem eles, o personagem caça só com a roupa inicial.
+export function caca(area,nivel,equipamentos) {
+  const g=new Game({now:1000,random:sorteio(),randomCombat:sorteio()}),p=g.addPlayer('p','Teste',{level:nivel,...(equipamentos&&{equipamentos})});
   for(const [id,m]of g.mobs)if(m.area!==area)g.mobs.delete(id);
   g.levar(p,lugar(area));g.action(p.id,{type:'hunt'});let mortes=0,vivo=true;
   for(let i=0;i<300/.1;i++) {

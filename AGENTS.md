@@ -110,7 +110,7 @@ Este é um protótipo local de RPG idle de Dragon Ball em 2D visto de cima.
 - Velocidade a pé progride com o nível. Nimbus gratuita e Nimbus VIP têm velocidades fixas. O servidor verifica o VIP, e o God Mode tem uma opção independente para testar a velocidade máxima.
 - Aggro por ameaça (decisão do Pedro, 05/11/2026): mob agressivo nota quem chega perto, todo mob reage a quem o ataca, persegue quem causou mais ameaça e volta à origem (curando-se) ao passar do limite. Raio, limite e agressividade configuráveis por mob em enemies.mjs.
 - Técnicas, transformações e todos os atributos progridem automaticamente conforme classe e nível. Não há distribuição manual de atributos.
-- A comida gera a cura ao longo de um período. Não há regeneração gratuita de vida fora desse efeito.
+- A comida gera a cura ao longo de um período. Não há regeneração gratuita de vida fora desse efeito. A comida comum cresce com o nível só até 10 de vida por segundo, perto do nível 50 (pedido de 29/12/2026): a vida por segundo dos sets tem que valer mais que a comida. O valor é provisório.
 - Sementes curam instantaneamente e todas as potências respeitam a mesma recarga. Trocar item ou potência não remove o intervalo.
 - Inventário tem limite de peso que cresce com o nível.
 - A sessão desconectada não continua caçando.

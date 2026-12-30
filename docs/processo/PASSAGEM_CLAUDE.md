@@ -1,5 +1,30 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Teto da cura da comida comum — 29/12/2026
+
+Ramo `feature/teto-cura-comida`. **DECIDIDO:** a comida de 12 zeni não pode curar mais que a vida por segundo de um set bom.
+**PROVISÓRIO:** o teto de 10.
+
+- Comida comum (Presunto): `min(10, 2 × cura)` de vida por segundo (`curaComidaComum`, `CONFIG.foodHealMaximo`), igual para todas as classes.
+  Chega ao teto perto do nível 50; antes disso nada muda. Era 21 no nível 120, 56 no 340 e 138 no 850. Sets: Nail 11, Freeza 12,2.
+- A aba Consumíveis do Auto Hunt mostrava "+2 HP/s" fixo; agora mostra a cura real do personagem.
+- Preço, duração, carnes, Fruta de Namek, poções e Cura de Vida não mudam.
+
+| Nível | Goku antes | Goku depois | Piccolo antes | Piccolo depois |
+|---:|---|---|---|---|
+| 120 | 728 / 375 | 810 / 420 | 585 / 188 | 720 / 315 |
+| 205 | 473 / 23 | 660 / 120 | 600 / 60 | 765 / 203 |
+| 340 | 600 / 0 | 660 / 0 | 525 / 0 | 705 / 0 |
+| 850 | 0 / 0 | 0 / 0 | 465 / 0 | 660 / 0 |
+
+- Poções de Ki por hora com set fraco / bom, só com peças que têm fonte. Auto Hunt, 1 simulação de 8 min por caso, começando com 30% do Ki,
+  com poções e Cura de Vida automáticas. Ninguém morreu. A vida que falta vem da Cura de Vida, que gasta Ki; a poção de energia segue sem uso.
+- Sem nenhuma poção (forma base, 10 min por caso, oito hunts do 45 ao 570): com set fraco e Cura de Vida automática (o padrão), as mortes
+  ficam quase iguais (do 230 em diante, 0 antes e depois). Com a Cura de Vida desligada o jogador já morria e morre mais (Goku no 230: 7 → 9).
+  Só com a roupa inicial no 570, o Goku passa de 0 para 2 mortes; por isso a simulação da Cratera de Nail nos testes agora veste um set fraco.
+- Em aberto: poções melhores e mais caras.
+- Testes em `tests/teto-comida.test.mjs`.
+
 ## Custo de Ki do Goku e do Vegeta — 29/12/2026
 
 Ramo `feature/custo-ki-goku-vegeta`. **DECIDIDO:** no começo e no meio do jogo, quem tem set fraco gasta mais poção que quem tem set bom, em
