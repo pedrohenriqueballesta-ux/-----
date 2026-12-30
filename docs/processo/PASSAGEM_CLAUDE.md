@@ -1,5 +1,17 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Mochila de 60 espaços na Store — 29/12/2026
+
+Ramo `feature/mochila-60-slots`. **DECIDIDO:** compra única, permanente, de 30 para 60 espaços; vale na confirmação, sem item; mesma janela com
+barra de rolar. **PROVISÓRIO:** o preço de 200 moedas.
+
+- Produto `mochila-60` (`mochilaExpansao`) em `premium-config.mjs`; a compra marca `p.mochilaExpandida` (no save e no estado enviado à tela).
+- `slotsDaMochila(p)` diz quantos espaços o personagem tem e é o padrão de todas as funções de espaço. Quem montar um objeto parcial
+  (`{ inventory, slots }`) precisa levar `mochilaExpandida`, senão a conta volta para 30.
+- Não aumenta o peso: no Auto Hunt a mochila costuma encher antes pelo peso (12 a 14 tipos de item por hunt).
+- **DECIDIDO, a fazer em outro ramo:** venda automática de loot, consumível da Store com 24 h de duração, em que o jogador escolhe o que vender.
+- Testes em `tests/mochila-60.test.mjs`.
+
 ## Teto da cura da comida comum — 29/12/2026
 
 Ramo `feature/teto-cura-comida`. **DECIDIDO:** a comida de 12 zeni não pode curar mais que a vida por segundo de um set bom.

@@ -288,6 +288,8 @@ button{cursor:pointer}
 .mochila-abas button{padding:calc(5 * var(--um)) 0;border:calc(1.5 * var(--um)) solid var(--borda-azul);border-radius:calc(8 * var(--um));background:rgba(5,10,28,.55);font-size:calc(12.5 * var(--um));font-weight:700}
 .mochila-abas button.ativa{border-color:var(--ouro);background:linear-gradient(#24418a,#13265a);box-shadow:0 0 calc(6 * var(--um)) #ff9d2a66}
 .mochila-grade{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6 * var(--um));margin:calc(8 * var(--um)) calc(16 * var(--um)) 0}
+/* Mochila de 60 espaços: a janela fica do mesmo tamanho (5 linhas à vista) e o resto aparece rolando. */
+.mochila-grade-rolagem{max-height:calc(286 * var(--um));margin-right:calc(6 * var(--um));padding-right:calc(4 * var(--um));overflow-y:auto;overscroll-behavior:contain}
 .mochila-grade .slot{aspect-ratio:1;font-size:calc(26 * var(--um))}
 .mochila-item-icone{width:88%;height:88%;object-fit:contain;pointer-events:none;image-rendering:pixelated}
 .mochila-grade .slot:disabled{cursor:default}

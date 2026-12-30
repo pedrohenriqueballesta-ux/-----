@@ -26,6 +26,7 @@
 - TPs de saída das hunts ficam dentro das respectivas safe zones de chegada (pedido de 07/11/2026).
 - Cura de Vida é universal: cura HP gastando Ki, recarga de 0,7 s e estágios nos níveis 1/20/50/100/150+. Autocura usa limite configurável, padrão abaixo de 70% (pedido de 07/11/2026).
 - Auto Hunt reúne a automação em painel expansível não modal. Cura, poção de Ki e semente usam limites configuráveis (padrões 70% HP, 25% Ki e 30% HP) validados no servidor; preferências persistem sem reativar a caça ao reconectar (pedido de 07/11/2026).
+- Mochila de 60 espaços (pedido de 29/12/2026): compra única na Store por 200 moedas, permanente, do personagem que comprou; vale na confirmação, sem virar item. A janela da mochila fica do mesmo tamanho e ganha barra de rolar. Não aumenta o peso. O preço é provisório.
 - Extensor de mochila é consumível (pedido de 20/12/2026): usado pela mochila, some e dá a capacidade por 8 h online; um ativo por vez. A aba Consumíveis do Auto Hunt renova a poção de XP e o extensor escolhidos pelo jogador (só dentro das hunts, com a opção marcada) e usa a comida escolhida; se ela acabar, passa para outra e avisa.
 - Minimapa: clique envia destino à navegação do servidor; HUD ajustável de 1× a 2×, cresce só para baixo/esquerda; scroll sobre o minimapa altera seu zoom independentemente da câmera (pedido de 07/11/2026).
 - Minimapa: chefe vivo (sorteado ou de task) aparece como bolinha dourada pulsando, por cima dos mobs; morto não aparece (pedido de 16/12/2026).

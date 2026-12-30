@@ -1,3 +1,4 @@
+import { CONFIG } from '../nucleo/config.mjs';
 import { ITENS_PREMIUM } from './itens-premium.mjs';
 import { PREY } from './prey-config.mjs';
 import { FORJA } from './forja-config.mjs';
@@ -50,6 +51,8 @@ export const PRODUTOS_STORE=Object.freeze([
  {id:'nucleos-forja-'+FORJA.pacoteStore.quantidade,categoria:'beneficios',nome:FORJA.pacoteStore.quantidade+' Núcleos da Forja',descricao:'Pacote com '+FORJA.pacoteStore.quantidade+' Núcleos da Forja, entregues na mochila. Na Forja do Dr. Brief, cada Núcleo aumenta a chance da fusão ou protege o tier na falha.',preco:FORJA.pacoteStore.preco,pacote:{item:FORJA.nucleo,quantidade:FORJA.pacoteStore.quantidade},imagem:'/assets/inventario/novos/'+FORJA.nucleo+'.png'},
  // 2º slot de Prey (Pedro, 16/12/2026): permanente, do personagem que comprou, como o slot permanente do Tibia.
  {id:'prey-slot',categoria:'itens',nome:'2º slot de Prey',descricao:'Libera para sempre o segundo slot de Prey deste personagem: duas criaturas com bônus ao mesmo tempo.',preco:PREY.precoSlot,preySlot:true,imagem:'/assets/inventario/novos/prey-card.png'},
+ // Expansão da mochila (29/12/2026): permanente, do personagem que comprou; não vira item.
+ {id:'mochila-60',categoria:'itens',nome:'Mochila de '+CONFIG.mochilaSlotsExpandida+' espaços',descricao:'Aumenta para sempre a mochila deste personagem de '+CONFIG.mochilaSlots+' para '+CONFIG.mochilaSlotsExpandida+' espaços, na hora da compra. Não aumenta o peso que ele carrega.',preco:CONFIG.mochilaExpansaoPreco,mochilaExpansao:true,imagem:'/assets/hud/mochila.png'},
  {id:'passe-'+TEMPORADA.id,categoria:'passe',nome:'Battle Pass Premium · '+TEMPORADA.nome,descricao:'Libera a trilha premium da conta, inclusive níveis já alcançados. Não compra níveis.',preco:TEMPORADA.precoPremium,temporada:TEMPORADA.id,imagem:'/assets/premium/battle-pass.gif'}
 ]);
 
