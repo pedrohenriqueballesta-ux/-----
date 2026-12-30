@@ -169,13 +169,13 @@ test('venda e market tratam somente as cópias na mochila e usam pesos e preços
   assert.equal(game.venderLoteNpc(a, { 'armadura-vegeta': 1 }).ok, false);
   assert.equal(a.inventory['armadura-vegeta'], 1);
   assert.equal(game.venderItem(a, 'fruta-namek', 2).total, 2 * NOVOS_ITENS['fruta-namek'].precoNpc);
+  a.inventory['armadura-vegeta']--; a.deposito[0] = { item: 'armadura-vegeta', qty: 1 };
   const anuncio = game.mercado.anunciar(a, { item: 'armadura-vegeta', quantidade: 1, preco: 999 }, 1);
   assert.ok(anuncio.ok);
-  b.stats.capacity = 6;
-  assert.equal(game.mercado.comprar(b, { id: anuncio.id, quantidade: 1 }).ok, false);
-  b.stats.capacity = 20;
+  b.stats.capacity = 0;   // a compra vai para o Depot, sem peso
   assert.ok(game.mercado.comprar(b, { id: anuncio.id, quantidade: 1 }).ok);
-  assert.equal(bagWeight(b.inventory), NOVOS_ITENS['armadura-vegeta'].peso);
+  assert.equal(bagWeight(b.inventory), 0);
+  assert.deepEqual(b.deposito[0], { item: 'armadura-vegeta', qty: 1 });
   assert.equal(a.equipamentos.peito, 'armadura-vegeta');
 });
 
@@ -344,7 +344,7 @@ test('cristal roxo legado migra para Cristal Azul na mochila e nos anúncios', (
   const comprador = g.addPlayer('comprador-cristais');
   Object.assign(comprador, MERCHANT);
   assert.equal(g.mercado.comprar(comprador, { id: 'oferta-1', quantidade: 2 }).total, 30);
-  assert.equal(comprador.inventory['cristal-azul'], 2);
+  assert.deepEqual(comprador.deposito[0], { item: 'cristal-azul', qty: 2 });
   assert.equal(g.mercado.resumo(p).saldo, 30);
 });
 

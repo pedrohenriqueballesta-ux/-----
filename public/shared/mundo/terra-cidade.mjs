@@ -5,6 +5,7 @@
 // para a rua de baixo), fileira de dentro nos quarteirões fundos, muro no fundo e o miolo como pátio decorado; não se
 // entra no quarteirão (só nas portas dos prédios de interação, nos lotes guardados).
 // Coordenadas em unidades do mundo (8400×5600). Folhas desenhadas com o Goku de 64 px; no jogo ele mede 70.
+import { AREA_DEPOT, OBJETOS_DEPOT } from './depot.mjs';
 const K = 70 / 64;
 const PX = {
   A: [371, 787], B: [307, 784], C: [691, 414], D: [556, 551], E: [433, 254], F: [371, 270], G: [499, 673], H: [245, 748],
@@ -219,12 +220,24 @@ for (const q of QUARTEIROES) if (q.y1 < 2100) {                 // quarteirões 
 // Na metade de baixo do largo: a de cima fica livre para chegar na frente da Loja do Karin e do Mercado de comida.
 for (const [n, x, y] of [['lixeira', 4262, 2190], ['vaso', 4262, 2290], ['lixeira', 4538, 2190], ['maquina', 4538, 2290]]) objetos.push(objeto(n, x, y, { tipo: 'rua', largo: true }));
 objetos.push(NAVE_GOKU);
+// Depot (30/12/2026; ao ar livre a pedido do dono do jogo): dois quarteirões em frente à Loja do Karin e a rua entre
+// eles. Prédios, muros e enfeites que estavam ali saem só depois de a cidade montada, para o resto não mudar de lugar.
+const TERRENO_DEPOT = { x0: AREA_DEPOT.x0, x1: AREA_DEPOT.x1, y0: AREA_DEPOT.y0, y1: AREA_DEPOT.y1 + 20 };
+for (let i = objetos.length - 1; i >= 0; i--) if (sobra(desenho(objetos[i]), TERRENO_DEPOT)) objetos.splice(i, 1);
+objetos.push(...OBJETOS_DEPOT);
 
 export const OBJETOS_TERRA = Object.freeze(objetos);
 // O piso do quarteirão é andável (Pedro, 17/11/2026: "tem lugares que não consigo passar no quarteirão mesmo sem
 // nenhuma construção"); só bloqueia o que está construído (prédio, muro, nave e o pé das decorações).
-export const objetoBloqueia = (x, y) => OBJETOS_TERRA.some(o => o.bloqueio && x > o.bloqueio.x0 && x < o.bloqueio.x1 && y > o.bloqueio.y0 && y < o.bloqueio.y1)
-  || INTERACOES.some(i => i.npcPos && Math.abs(x - i.npcPos.x) < 18 && y > i.npcPos.y - 14 && y < i.npcPos.y + 6);   // o pé do NPC
+// Bloqueios separados por quadras de 200 unidades: a pergunta é feita muitas vezes por passo e por busca de caminho.
+const QUADRA = 200, porQuadra = new Map();
+const bloqueios = [...OBJETOS_TERRA.map(o => o.bloqueio).filter(Boolean),
+  ...INTERACOES.filter(i => i.npcPos).map(i => ({ x0: i.npcPos.x - 18, x1: i.npcPos.x + 18, y0: i.npcPos.y - 14, y1: i.npcPos.y + 6 }))];   // o pé do NPC
+for (const b of bloqueios) for (let i = Math.floor(b.x0 / QUADRA); i <= Math.floor(b.x1 / QUADRA); i++) for (let j = Math.floor(b.y0 / QUADRA); j <= Math.floor(b.y1 / QUADRA); j++) {
+  const chave = i * 1000 + j; if (!porQuadra.has(chave)) porQuadra.set(chave, []); porQuadra.get(chave).push(b);
+}
+export const objetoBloqueia = (x, y) => (porQuadra.get(Math.floor(x / QUADRA) * 1000 + Math.floor(y / QUADRA)) ?? [])
+  .some(b => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1);
 
 // Conferência da montagem (usada pelos testes): devolve a lista de problemas, vazia se a cidade está certa.
 export function conferirCidade() {

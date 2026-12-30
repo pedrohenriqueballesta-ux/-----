@@ -10,7 +10,7 @@ const carregar = url => {
 };
 const pronta = img => img.complete && img.naturalWidth > 0;
 export const chaoTerra = () => carregar(CHAO_TERRA.url);
-export function carregarTerra() { chaoTerra(); for (const p of PREDIOS_TERRA) { carregar(p.imagem); for (const e of p.estaticos || []) carregar(e.imagem); } carregar(NPC_CHEF_SAIKAN.file); }
+export function carregarTerra() { chaoTerra(); for (const p of PREDIOS_TERRA) { if (p.imagem) carregar(p.imagem); for (const e of p.estaticos || []) carregar(e.imagem); } carregar(NPC_CHEF_SAIKAN.file); }
 
 // Chão inteiro esticado no mundo (sem suavizar: pixel art). Devolve false enquanto carrega.
 export function desenharChaoTerra(ctx, mundo) {
@@ -23,8 +23,9 @@ export function desenharChaoTerra(ctx, mundo) {
 // transparente para o personagem não sumir (decisão do Pedro, 16/11/2026).
 export const jogadorAtras = (p, pos) => Boolean(pos) && pos.y < p.y && pos.y > p.y - p.h && Math.abs(pos.x - p.x) < p.w / 2 + 20;
 export function desenharPredioTerra(ctx, p, pos = null) {
+  if (!p.imagem) return false;
   const img = carregar(p.imagem); if (!pronta(img)) return false;
-  const alfa = ctx.globalAlpha; if (jogadorAtras(p, pos)) ctx.globalAlpha = alfa * .45;
+  const alfa = ctx.globalAlpha; if (!p.solido && jogadorAtras(p, pos)) ctx.globalAlpha = alfa * .45;
   ctx.drawImage(img, Math.round(p.x - p.w / 2), Math.round(p.y - p.h), p.w, p.h);
   ctx.globalAlpha = alfa;
   return true;

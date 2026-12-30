@@ -176,7 +176,8 @@ test('mexer no item ofertado antes do segundo aceite (mesmo antes do tick) cance
     usar: s => { s.a.inventory.food -= 3; },
     equipar: s => { s.a.level = 300; assert.ok(s.ac(s.a, { type: 'equiparItem', item: 'espada-z', slot: 'arma' }).ok); },
     excluir: s => { s.a.inventory = { ...s.a.inventory }; delete s.a.inventory['espada-z']; },
-    anunciarNoMarket: s => { assert.ok(s.game.mercado.anunciar(s.a, { item: 'espada-z', quantidade: 1, preco: 10 }, 0).ok); }
+    guardarEAnunciar: s => { s.a.inventory['espada-z']--; s.a.deposito[0] = { item: 'espada-z', qty: 1 };
+      assert.ok(s.game.mercado.anunciar(s.a, { item: 'espada-z', quantidade: 1, preco: 10 }, 0).ok); }
   };
   for (const [nome, mexer] of Object.entries(mexidas)) {
     const s = cena(), item = nome === 'usar' ? 'food' : 'espada-z', quantidade = nome === 'usar' ? 3 : 1;

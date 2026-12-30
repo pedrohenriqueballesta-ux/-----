@@ -28,6 +28,8 @@ import {instalarTutorial} from './tutorial.mjs';
 import {instalarTrilhaSonora} from './audio.mjs';
 import {PADRAO_PREFERENCIAS} from '../shared/sistemas/preferencias.mjs';
 import { OBSTACLES, MERCADORES, PLANETS, HOUSES, RAIO_PORTAL, DECORACAO, DECORACAO_ESCALA, SALA_TREINO, areaPorId, idSalaTreino, lugar, portaisNoLugar } from '../shared/index.mjs';
+import { AREA_DEPOT, bloqueioDePosto, lugarNoPosto, postoDesenhadoEm, postoEm } from '../shared/mundo/depot.mjs';
+import { desenharMinimapaDepot, desenharPisoDepot } from '../render/mapa/depot.mjs';
 import { desenharPisoTreino, desenharBonecoTreino } from '../render/mapa/sala-treino.mjs';
 import { desenharFenda, marcaInvasor } from '../render/mapa/fenda-dimensional.mjs';
 import { auraLuaDeSangue, desenharClimaLuaDeSangue } from '../render/mapa/lua-de-sangue.mjs';
@@ -68,7 +70,7 @@ import { RYUKEN } from '../shared/tecnicas/ryuken.mjs';
 import { ALTURA_IMPACTO_RYUKEN, punhoRyuken, carregarRyuken, desenharAuraRyuken, desenharLancamentoRyuken, desenharVooRyuken, desenharImpactoRyuken } from '../render/vfx/ryuken.mjs';
 import { LUA_DE_SANGUE } from '../shared/sistemas/lua-de-sangue.mjs';
 import { art, soloDe, objetoVegeta, lavaAdormecidaCamposLava, VEGETA_OBJETOS, VEGETA_OBJETOS_ESCALA, CLEARINGS, drawGroundImage, drawMarket, drawHouse, drawHouseGround, drawTree, drawRock, drawVendor, drawDecoracao, drawSombraDecoracao, drawAlien, drawSaibaman, drawGoku, drawVegeta, drawFreeza, drawPortal, drawVoador, VOADORES, ALTURA_DE_VOO, ALTURA_GOKU, drawGuerreiro, drawVeterano, ALTURA_GUERREIRO, drawLutador, LUTADORES, drawFreezaBoss, FREEZA_ALTURA } from '../art/index.mjs';
-import { $, notify, mensagemChat, mensagemChatPrivada, limparChatPrivado, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirPortal, abrirLojaNpc, abrirForja, abrirRestauracao, COR_DESTINO, encaixarAutoHunt, miraTrocaAtiva, resolverMiraTroca } from './hud.mjs';
+import { $, notify, mensagemChat, mensagemChatPrivada, limparChatPrivado, mensagemSistema, atualizarHud, ligarHud, alternarCaca, alternarAutoHunt, abrirDeposito, abrirPortal, abrirLojaNpc, abrirForja, abrirRestauracao, COR_DESTINO, encaixarAutoHunt, miraTrocaAtiva, resolverMiraTroca } from './hud.mjs';
 import { instalarStatusPopout } from './stats-popout.mjs';
 import { FUMACA_MORTE, carregarFumacaMorte, fumacaMortePronta, desenharFumacaMorte } from '../render/vfx/fumaca-morte.mjs';
 import { DURACAO_FALA_LOCAL, desenharFalaLocal } from '../render/hud/fala-local.mjs';
@@ -178,7 +180,14 @@ function desenharBalaoNpc(ctx, npc, pos) {
   ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x, y + 7); ctx.lineTo(x + 6, y); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.fillText(texto, x, y - 5); ctx.restore();
 }
+// Depot: postos com outro jogador (a mesma conta do servidor, pela posição de cada um).
+function postosOcupados() {
+  const ocupados = new Set();
+  if (snapshot?.planet === 'terra') for (const p of snapshot.players) if (p.id !== playerId && !p.observador) { const n = postoEm(p.x, p.y); if (n !== null) ocupados.add(n); }
+  return ocupados;
+}
 function interagirNpc() {
+  if (snapshot?.self?.postoDepot != null) return abrirDeposito();
   if (!snapshot?.self || snapshot.planet !== 'terra' || snapshot.area != null) return notify('Não há NPC interativo aqui.');
   const self = renderPositions.get(playerId) || snapshot.self;
   const pontos = npcPontosTerra().map(npc => ({ npc, distancia: Math.hypot(self.x - npc.x, self.y - npc.y) }))
@@ -579,7 +588,11 @@ canvas.addEventListener('pointerdown', e => {
   if (miraTrocaAtiva()) { resolverMiraTroca(snapshot.players.find(p => p.id !== playerId && !p.observador && Math.hypot(p.x - point.x, p.y - point.y) < 34)); return; }
   const targets = [...snapshot.mobs, ...snapshot.players.filter(p => p.id !== playerId && !p.observador)];
   const target = targets.find(t => Math.hypot(t.x - point.x, t.y - point.y) < (grande(t) ? 45 : 30));
-  if (target) action({ type: 'target', id: target.id }); else action({ type: 'moveTo', x: point.x, y: point.y });
+  if (target) return action({ type: 'target', id: target.id });
+  // No Depot, clicar no baú, na bancada ou no espaço leva para dentro daquele lugar; no próprio lugar, abre o depósito.
+  const posto = snapshot.planet === 'terra' ? postoDesenhadoEm(point.x, point.y) : null;
+  if (posto && posto.n === snapshot.self?.postoDepot) return abrirDeposito();
+  action({ type: 'moveTo', ...(posto ? lugarNoPosto(posto) : { x: point.x, y: point.y }) });
 });
 ligarHud({action,api,snapshot:()=>snapshot,tele:enviarTele,soltarTeclas:()=>{keys.clear();sendInput();},sairConta:()=>entrada?.sair(),selecionarPersonagem:()=>entrada?.voltar(),reverTutorial:()=>tutorial?.iniciar(true)});
 
@@ -986,6 +999,7 @@ function drawMinimap(world = PLANETS.namek, area = null) {
     if (adormecida?.complete && adormecida.naturalWidth) { const a = adormecida.rect;
       mctx.drawImage(adormecida, (a.x - ox) * sx, (a.y - oy) * sy, a.w * sx, a.h * sy); }
   }
+  if (world.id === 'terra') desenharMinimapaDepot(mctx, X, Y, sx, sy, postosOcupados(), snapshot.self?.postoDepot);
   const hoveraveis = [];
   for (const o of portaisAqui()) { const x = X(o.x), y = Y(o.y); drawMiniPortal(x, y); hoveraveis.push({ x, y, raio: 9, texto: destinosDoPortal(o) }); }
   for (const mob of snapshot.mobs) {
@@ -1008,6 +1022,9 @@ function drawMinimap(world = PLANETS.namek, area = null) {
   if (snapshot.planet === 'terra' && snapshot.area == null) for (const npc of npcPontosTerra()) {
     const x = X(npc.x), y = Y(npc.y); desenharNpcMini(npc, x, y);
     hoveraveis.push({ x, y, raio: 10, texto: `${npc.nome} · ${npc.funcao}` });
+  }
+  if (snapshot.planet === 'terra' && snapshot.area == null) {
+    hoveraveis.push({ x: X((AREA_DEPOT.x0 + AREA_DEPOT.x1) / 2), y: Y((AREA_DEPOT.y0 + AREA_DEPOT.y1) / 2), raio: 26, texto: AREA_DEPOT.nome });
   }
   mctx.strokeStyle = '#fff0c488'; mctx.lineWidth = 1; mctx.strokeRect(X(camera.x), Y(camera.y), width / camera.scale * sx, height / camera.scale * sy);
   if (self) {
@@ -1145,13 +1162,13 @@ function frame(now) {
       // comando (dash, carga de ki, morte, clique-para-andar e caça automática mandam iv = 0).
       const prevendo = !entity.dead && !entity.dashing && !entity.charge && (iv.x || iv.y);
       if (prevendo) {
-        const vel = snapshot.self?.velocidadeMovimento || 175;
+        const vel = snapshot.self?.velocidadeMovimento || 175, bloqueado = bloqueioDePosto(postosOcupados());
         if (!preditoSelf) preditoSelf = { x: entity.x, y: entity.y };
         // Integra a predição a partir dela mesma (contínua) com a regra de passo do servidor.
-        [preditoSelf.x, preditoSelf.y] = deslocar(snapshot.planet, preditoSelf.x, preditoSelf.y, iv.x, iv.y, vel * dt, 15, snapshot.self?.area);
+        [preditoSelf.x, preditoSelf.y] = deslocar(snapshot.planet, preditoSelf.x, preditoSelf.y, iv.x, iv.y, vel * dt, 15, snapshot.self?.area, false, bloqueado);
         // Reconcilia com o servidor extrapolado para "agora" (a posição dele é de alguns ms atrás).
         const el = Math.min(0.2, (now - receivedAt) / 1000);
-        const [sx, sy] = deslocar(snapshot.planet, entity.x, entity.y, iv.x, iv.y, vel * el, 15, snapshot.self?.area);
+        const [sx, sy] = deslocar(snapshot.planet, entity.x, entity.y, iv.x, iv.y, vel * el, 15, snapshot.self?.area, false, bloqueado);
         if (Math.hypot(sx - preditoSelf.x, sy - preditoSelf.y) > 150) { preditoSelf.x = sx; preditoSelf.y = sy; } // correção dura: teleporte, empurrão, portal
         else { const k = Math.min(1, dt * 8); preditoSelf.x += (sx - preditoSelf.x) * k; preditoSelf.y += (sy - preditoSelf.y) * k; }
         screenPosition({ ...entity, x: preditoSelf.x, y: preditoSelf.y }, dt);
@@ -1184,6 +1201,7 @@ function frame(now) {
     else { ctx.fillStyle = world.fundo; ctx.fillRect(0, 0, world.w, world.h); } // solo ainda carregando
     const segura = zonaSeguraDaHunt(snapshot.area);
     if (segura) desenharRachaduras(ctx, segura, snapshot.area);
+    if (world.id === 'terra') desenharPisoDepot(ctx, { x: camera.x, y: camera.y, w: width / camera.scale, h: height / camera.scale }, postosOcupados(), snapshot.self?.postoDepot);
     for (const o of portaisAqui()) drawPortal(ctx, o, time, corDoPortal(o), textoDoPortal(o), RAIO_PORTAL);
     if (snapshot.self?.fenda) desenharFenda(ctx, snapshot.self.fenda.x, snapshot.self.fenda.y, time);
     for (const d of decoVisivel) drawSombraDecoracao(ctx, d, DECORACAO_ESCALA);

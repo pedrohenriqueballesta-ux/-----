@@ -5,6 +5,7 @@ import { statsFor } from '../public/shared/nucleo/characters.mjs';
 import { restaurarProficiencia } from '../public/shared/sistemas/proficiencia.mjs';
 import { vincularPasseConta } from '../public/shared/sistemas/battle-pass.mjs';
 import { vincularDailyReward } from '../public/shared/sistemas/daily-reward.mjs';
+import { totaisDoDeposito } from '../public/shared/sistemas/deposito.mjs';
 import { listarMissoes, restaurarMissoes } from '../public/shared/sistemas/missoes.mjs';
 import { restaurarSagaCell } from '../public/shared/sistemas/saga-cell.mjs';
 import { restaurarSagaAndroides } from '../public/shared/sistemas/saga-androides.mjs';
@@ -38,6 +39,7 @@ export function fotografiaBazaar(c, eventos) {
     formas: formasDaVocacao(vocacao).filter(f => nivel >= f.nivel).map(f => f.nome),
     equipamentos: Object.values(p.equipamentos ?? {}).filter(Boolean).map(id => descrever(id, 1)),
     inventario: Object.entries(p.inventory ?? {}).filter(([, qtd]) => qtd > 0).map(([id, qtd]) => descrever(id, qtd)),
+    deposito: Object.entries(totaisDoDeposito(p.deposito)).map(([id, qtd]) => descrever(id, qtd)),
     entregas: Object.entries(p.entregasPremium ?? {}).filter(([, qtd]) => qtd > 0).map(([id, qtd]) => descrever(id, qtd)),
     montarias: ['Nimbus'], montaria, mortes: [], posicoes: [], missoes,
     progresso: { bestiario: valores.bestiario, bosstiario: valores.bosstiario, treino: Object.values(p.treinamento?.ranks ?? {}).reduce((n, v) => n + v, 0) },

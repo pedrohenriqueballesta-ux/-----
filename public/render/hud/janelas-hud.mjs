@@ -33,13 +33,13 @@ export function instalarJanelasHud(){
   }
   if(!cabecalho)return;
   if(janela.id!=='tutorialDialog'){
-   const eixo=janela.id==='mochilaDialog'?'grade':'livre';
+   const eixo=['mochilaDialog','depositoDialog'].includes(janela.id)?'grade':'livre';
    instalarRedimensionamento(janela,'dbi-janela-'+(janela.id||janela.className.split(' ')[0]),{eixo});
   }
   cabecalho.classList.add('janela-arrastavel');cabecalho.title='Arraste para mover · duplo clique para restaurar a posição';
   const chaveTrava='dbi-janela-'+(janela.id||janela.className.split(' ')[0])+'-travada';
   const cadeado=document.createElement('button');cadeado.type='button';cadeado.className='hud-cadeado';
-  if(janela.id==='mochilaDialog')cadeado.classList.add('mochila-x');
+  if(['mochilaDialog','depositoDialog'].includes(janela.id))cadeado.classList.add('mochila-x');
   const iconeCadeado=document.createElement('img');iconeCadeado.alt='';iconeCadeado.draggable=false;cadeado.append(iconeCadeado);
   const travar=valor=>{
    janela.classList.toggle('hud-posicao-travada',valor);

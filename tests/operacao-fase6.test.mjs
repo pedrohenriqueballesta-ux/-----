@@ -102,7 +102,7 @@ test('backup consistente restaura contas, inventário, dinheiro e registros num 
     app=await createGameServer({port:0,dataDir:dir,ambiente:'development',checkoutDemonstracao:true});
     const a=await app.autenticacao.registrar({usuario:'backup_integracao',senha},'fixture');
     const c=app.autenticacao.criarPersonagem(a.conta,{nome:'Sobrevivente QA'});
-    Object.assign(c.save,{level:40,inventory:{food:10},zeni:625,setInicialProcessado:true});
+    Object.assign(c.save,{level:40,inventory:{food:10},deposito:[{item:'food',qty:10}],zeni:625,setInicialProcessado:true});
     const ordem=await req(app,'/api/central/pedidos/acao',{acao:'criar',produto:'moedas-250',valor:990,metodo:'pix',
       chave:'00000000-0000-4000-8000-000000000001'},a.token);
     assert.equal(ordem.status,200);
@@ -126,7 +126,7 @@ test('backup consistente restaura contas, inventário, dinheiro e registros num 
     assert.equal((await req(app,'/api/central/pedidos/privado',null,a.token)).d.pedidos[0].status,'entregue');
     assert.equal(app.game.mercado.ofertas.get(oferta.d.id).quantidade,3);
     const char=app.autenticacao.contas.get(a.conta.id).personagens[0].save;
-    assert.deepEqual([char.zeni,char.inventory.food],[625,7]);
+    assert.deepEqual([char.zeni,char.inventory.food,char.deposito[0].qty],[625,10,7]);
   }finally{if(app?.server.listening)await app.close();await rm(raiz,{recursive:true,force:true});}
 });
 

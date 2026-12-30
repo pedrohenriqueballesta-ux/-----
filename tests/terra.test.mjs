@@ -38,7 +38,7 @@ test('quarteirões: prédios dentro do quarteirão, sem cruzar outro; nos lotes 
   const { OBJETOS_TERRA, LOTES_INTERACAO, QUARTEIROES } = await import('../public/shared/mundo/terra-cidade.mjs');
   const cruza = (a, b) => a.x0 < b.x1 - 1 && b.x0 < a.x1 - 1 && a.y0 < b.y1 && b.y0 < a.y1;
   const predios = OBJETOS_TERRA.filter(o => o.tipo === 'cenario' || o.tipo === 'muro');
-  assert.ok(predios.length >= 25);
+  assert.ok(predios.length >= 20);   // os prédios e os muros do terreno do Depot saíram em 30/12/2026
   for (const p of predios) {
     const desenho = { x0: p.x - p.w / 2, x1: p.x + p.w / 2, y0: p.y - p.h, y1: p.y };
     assert.ok(QUARTEIROES.some(q => desenho.x0 >= q.x0 - 1 && desenho.x1 <= q.x1 + 1 && p.y <= q.y1 && p.y > q.y0), p.id + ' dentro de um quarteirão');
@@ -80,7 +80,8 @@ test('a nave do Goku é o teleporte da Terra: da chegada, o jogador anda até a 
 test('sem carros por enquanto e nada sobre o piso dos quarteirões além de prédios e muros', async () => {
   const { OBJETOS_TERRA, QUARTEIROES } = await import('../public/shared/mundo/terra-cidade.mjs');
   assert.ok(!OBJETOS_TERRA.some(o => ['taxi', 'onibus'].includes(o.arte)));
-  for (const o of OBJETOS_TERRA) if (!['cenario', 'muro', 'rua'].includes(o.tipo))
+  // O Depot ocupa dois quarteirões (30/12/2026).
+  for (const o of OBJETOS_TERRA) if (!['cenario', 'muro', 'rua'].includes(o.tipo) && o.tipo !== 'depot')
     assert.ok(!QUARTEIROES.some(q => o.x > q.x0 && o.x < q.x1 && o.y > q.y0 && o.y < q.y1), o.id + ' no piso do quarteirão');
 });
 test('varredura da cidade: nada atrás de prédio/muro, nada por cima de rua ou água, mobiliário só no meio-fio, prédios sem passar do fundo', async () => {

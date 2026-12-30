@@ -138,10 +138,14 @@ test('comprador pode negociar um item inativo no Market e usar o item recebido',
   const item = 'extensor-mochila-10';
   comprar(item);
   assert.equal(g.venderItem(p, item, 1).ok, false);
+  p.inventory[item]--; p.deposito[0] = { item, qty: 1 };   // só o que está no Depot vai ao mercado
   const anuncio = g.action(p.id, { type: 'mercadoAnunciar', item, quantidade: 1, preco: 40 });
   assert.ok(anuncio.ok, anuncio.reason);
   assert.equal(g.action(p.id, { type: 'usarConsumivel', item }).ok, false);
   assert.ok(g.action(outro.id, { type: 'mercadoComprar', id: anuncio.id, quantidade: 1 }).ok);
+  assert.equal(outro.inventory[item] || 0, 0);   // a compra cai no Depot; daqui, retira para a mochila
+  const n = outro.deposito.findIndex(s => s?.item === item);
+  outro.deposito[n] = null; outro.inventory[item] = 1;
   assert.ok(g.action(outro.id, { type: 'usarConsumivel', item }).ok);
   assert.equal(outro.bonusPremium.extensor.id, item);
   assert.equal(outro.inventory[item] || 0, 0);
