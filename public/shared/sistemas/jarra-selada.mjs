@@ -32,13 +32,13 @@ export function selarJarra(p, { quantidade = 1 } = {}) {
     mensagem: quantidade === 1 ? 'O Dr. Brief selou uma Jarra Selada.' : 'O Dr. Brief selou ' + quantidade + ' Jarras Seladas.' };
 }
 
-// Onde a jarra abre (pedido de 19/12/2026): numa zona segura (cidade, vila ou o quadrado de chegada de uma hunt). Quem abre
+// Onde a jarra abre (pedido de 19/12/2026): numa zona segura (Depot da Terra, vila ou o quadrado de chegada de uma hunt). Quem abre
 // vai para a Sala do Selo, uma cópia só sua com o cenário da Sala de Treino, e volta ao mesmo ponto no fim da luta.
 export function motivoSemJarra(p, { naZonaSegura }) {
   if (!p.connected || p.hp <= 0) return 'Personagem indisponível.';
   if ((p.inventory[JARRA_SELADA.jarra] ?? 0) < 1) return 'Você não tem uma Jarra Selada.';
   if (p.salaTreino || p.salaSelo) return 'Saia desta sala antes de abrir outra jarra.';
-  if (!naZonaSegura) return 'Abra a jarra numa zona segura: cidade, vila ou o quadrado de chegada de uma hunt.';
+  if (!naZonaSegura) return 'Abra a jarra numa zona segura: Depot da Terra, vila ou o quadrado de chegada de uma hunt.';
   return null;
 }
 

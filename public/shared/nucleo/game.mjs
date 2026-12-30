@@ -736,6 +736,7 @@ export class Game {
   // Sai por um caminho livre antes de procurar alvos, mesmo que haja mobs ao lado.
   saidaDaZonaSegura(p) {
     const q = zonaSeguraDaHunt(p.area), candidatos = [];
+    if (!q) return null;   // no Depot não há mob para caçar
     for (let i = 0; i < 32; i++) {
       const a = i * Math.PI / 16, ponto = { x: q.x + q.w / 2 + Math.cos(a) * 145, y: q.y + q.h / 2 + Math.sin(a) * 145 };
       if (pesLivres(p.planet, ponto.x, ponto.y, 15, p.area) && caminhoPorTerra(p.planet, p, ponto, p.area, 0)) candidatos.push(ponto);
@@ -3117,8 +3118,8 @@ export class Game {
   // cenário da Sala de Treino), onde o Rei Piccolo BOSS sai da jarra com a força da hunt do nível de quem abriu.
   // No God Mode o chefe é de teste (não conta para Bestiário, Bosstiário nem proficiência).
   abrirJarraSelada(p) {
-    // Zona segura: cidade da Terra, vila (área segura) ou o quadrado de chegada de uma hunt.
-    const seguro = (p.planet === 'terra' && !p.area) || Boolean(areaPorId(p.area)?.segura) || naZonaSegura(p);
+    // Zona segura: Depot da Terra, vila (área segura) ou o quadrado de chegada de uma hunt.
+    const seguro = Boolean(areaPorId(p.area)?.segura) || naZonaSegura(p);
     const motivo = motivoSemJarra(p, { naZonaSegura: seguro });
     if (motivo) return this.reject(p, motivo);
     const total = p.inventory[JARRA_SELADA.jarra] - 1;
@@ -3147,7 +3148,7 @@ export class Game {
     return { ok: true };
   }
   usarPassagemInfernal(p) {
-    const seguro = (p.planet === 'terra' && !p.area) || Boolean(areaPorId(p.area)?.segura) || naZonaSegura(p);
+    const seguro = Boolean(areaPorId(p.area)?.segura) || naZonaSegura(p);
     const motivo = motivoSemPassagem(p, { naZonaSegura: seguro });
     if (motivo) return this.reject(p, motivo);
     const total = p.inventory[PASSAGEM_INFERNAL.passagem] - 1;

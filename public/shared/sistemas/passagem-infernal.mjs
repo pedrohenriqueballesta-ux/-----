@@ -31,11 +31,11 @@ export function forjarPassagem(p, { quantidade = 1 } = {}) {
     mensagem: quantidade === 1 ? 'O Dr. Brief forjou uma Passagem Infernal.' : 'O Dr. Brief forjou ' + quantidade + ' Passagens Infernais.' };
 }
 
-// Onde a passagem é usada: numa zona segura (cidade, vila ou o quadrado de chegada de uma hunt), como a Jarra Selada.
+// Onde a passagem é usada: numa zona segura (Depot da Terra, vila ou o quadrado de chegada de uma hunt), como a Jarra Selada.
 export function motivoSemPassagem(p, { naZonaSegura }) {
   if (!p.connected || p.hp <= 0) return 'Personagem indisponível.';
   if ((p.inventory[PASSAGEM_INFERNAL.passagem] ?? 0) < 1) return 'Você não tem uma Passagem Infernal.';
   if (p.salaTreino || p.salaSelo) return 'Saia desta sala antes de usar a passagem.';
-  if (!naZonaSegura) return 'Use a passagem numa zona segura: cidade, vila ou o quadrado de chegada de uma hunt.';
+  if (!naZonaSegura) return 'Use a passagem numa zona segura: Depot da Terra, vila ou o quadrado de chegada de uma hunt.';
   return null;
 }

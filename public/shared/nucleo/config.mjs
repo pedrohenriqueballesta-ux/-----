@@ -7,6 +7,7 @@ import { OBJETOS_DECORACAO } from '../mundo/decoracao-objetos.mjs';
 import { CURA } from '../tecnicas/cura.mjs';
 import { PRECOS_POCOES } from '../tecnicas/consumiveis-loot.mjs';
 import { TAMANHO_TERRA, PRACA_TERRA, MERCADORES_TERRA } from '../mundo/terra.mjs';
+import { noDepot } from '../mundo/depot.mjs';
 
 // Modo de teste GOD MODE (nível máximo + HP/Ki infinitos). DESLIGADO por padrão.
 // Liga so no servidor local com a variavel de ambiente DBI_GODMODE=1.
@@ -152,7 +153,9 @@ export function zonaSeguraDaHunt(area) {
 export function naZonaSegura(p) {
   return pontoNaZonaSegura(p.planet, p.area, p.x, p.y);
 }
+// Na cidade da Terra (sem área) a zona segura é o Depot (30/12/2026); nas hunts, o quadrado da chegada.
 export function pontoNaZonaSegura(planet, area, x, y, margem = 0) {
+  if (planet === 'terra' && !area) return noDepot(x, y, margem);
   const z = areaPorId(area), q = zonaSeguraDaHunt(area);
   return Boolean(q && planet === z.planet && x >= q.x - margem && x <= q.x + q.w + margem && y >= q.y - margem && y <= q.y + q.h + margem);
 }
@@ -296,7 +299,7 @@ export const PORTAIS = [
   }, { x: 1461, y: 348 }),
   ...['terra','vila','vegeta-cidade','terra-hub'].map(id => {
     const origem = lugar(id);
-    const [dx,dy] = id === 'terra' ? [330,0] : id === 'terra-hub' ? [114,-28] : [135,0];
+    const [dx,dy] = id === 'terra' ? [930,-180] : id === 'terra-hub' ? [114,-28] : [135,0];
     return { id:'entrada-treino-'+id, planet:origem.planet, area:origem.area,
       x:origem.chegada.x + dx, y:origem.chegada.y + dy, destinos:[SALA_TREINO.id] };
   }),

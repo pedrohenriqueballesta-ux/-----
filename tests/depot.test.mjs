@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
-import { lugar } from '../public/shared/nucleo/config.mjs';
+import { lugar, naZonaSegura } from '../public/shared/nucleo/config.mjs';
+import { podeRedistribuir } from '../public/shared/tecnicas/treinamento.mjs';
+import { JARRA_SELADA } from '../public/shared/sistemas/jarra-selada.mjs';
 import { caminhoPorTerra, deslocar, pesLivres, planejarClique, podeAndar } from '../public/shared/mundo/passagem.mjs';
 import { AREA_DEPOT, PORTOES_DEPOT, POSTOS_DEPOT, bloqueioDePosto, corredorDoPosto, lugarNoPosto, noDepot, postoDesenhadoEm, postoEm } from '../public/shared/mundo/depot.mjs';
 
@@ -34,8 +36,8 @@ test('o Depot tem pelo menos 50 postos, todos alcançáveis da chegada, com muro
   for (const x of [AREA_DEPOT.x0 + 10, AREA_DEPOT.x1 - 10]) for (let y = 2400; y < AREA_DEPOT.y1; y += 20) assert.equal(podeAndar('terra', x, y), false);
 });
 
-test('a rua fechada continua passando: da chegada dá para atravessar o Depot até a ponte', () => {
-  const rota = caminhoPorTerra('terra', lugar('terra').chegada, { x: 3800, y: 3600 });
+test('a rua fechada continua passando: da frente do Karin dá para atravessar o Depot até a ponte', () => {
+  const rota = caminhoPorTerra('terra', { x: 4400, y: 2300 }, { x: 3800, y: 3600 });
   assert.ok(rota?.some(p => noDepot(p.x, p.y)), 'por dentro do Depot');
 });
 
@@ -81,4 +83,24 @@ test('o Depot cheio faz o próximo esperar, e o cliente prevê o mesmo bloqueio 
     assert.deepEqual([ultimo.x, ultimo.y], [x, y]); assert.equal(ultimo.postoDepot, null);
   }
   ps[33].connected = false; g.tick(passo); por(g, ultimo, 33); assert.equal(ultimo.postoDepot.n, 33);
+});
+
+// Etapa 1 da zona segura da Terra (30/12/2026): só o Depot conta como zona segura; a cidade ainda não tem perigo.
+test('o Depot é a zona segura da Terra: chegada, renascimento, treino e jarra', () => {
+  const g = new Game({ populate: false }), p = g.addPlayer('zs', 'Seguro'), fora = { x: 4400, y: 2250 };
+  const chegada = lugar('terra').chegada;
+  g.levar(p, lugar('terra'));
+  assert.ok(naZonaSegura(p), 'chega dentro do Depot'); assert.equal(postoEm(chegada.x, chegada.y), null, 'fora dos postos');
+  assert.ok(podeRedistribuir(p));
+  assert.match(g.action(p.id, { type: 'skill', skill: 'basic' }).reason, /safe zone/);
+  p.inventory[JARRA_SELADA.jarra] = 1;
+  Object.assign(p, fora); assert.ok(!naZonaSegura(p)); assert.ok(!podeRedistribuir(p));
+  assert.match(g.action(p.id, { type: 'abrirJarra' }).reason, /Depot da Terra/);
+  assert.equal(p.inventory[JARRA_SELADA.jarra], 1, 'a jarra não é gasta');
+  assert.ok(g.protegido(p), 'por enquanto a cidade continua sem perigo');
+  Object.assign(p, { hp: 0, respawnAt: g.time }); p.connected = true; g.tick(.05);
+  assert.ok(p.hp > 0 && naZonaSegura(p), 'renasce no Depot');
+  // Auto Hunt ligado no Depot não quebra o jogo: não há mob nem saída a procurar.
+  p.autoHunt = true; for (let i = 0; i < 5; i++) g.tick(.05); p.autoHunt = false;
+  Object.assign(p, chegada); assert.ok(g.action(p.id, { type: 'abrirJarra' }).ok);
 });

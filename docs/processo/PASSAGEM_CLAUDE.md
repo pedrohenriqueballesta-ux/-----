@@ -15,11 +15,10 @@
 - **Instâncias:** o posto ocupado vale dentro da instância da Terra (até 150 jogadores cada). Se dois caírem no mesmo posto (pedido de encontro, volta da conexão), quem chegou depois vai para o corredor.
 - **Caminhos:** a grade de busca da Terra passou de 80 para 40 unidades, para o clique caber nos postos; os bloqueios da cidade agora são procurados por quadra, para isso não pesar.
 - **PROVISÓRIO:** medidas, cores do piso dos postos e o ponto novo do teleporte da Sala de Treino.
-- **Depois:** o resto da Terra continua seguro por enquanto; a ideia é só o Depot ser zona segura.
+- **Zona segura, etapa 1 (30/12/2026, ramo `feature/depot-zona-segura`):** na Terra, `pontoNaZonaSegura` vale só dentro do Depot. Chegada e renascimento passam a ser ali (`PRACA_TERRA.chegada`, ponto PROVISÓRIO); a HUD mostra ÁREA SEGURA no Depot e CIDADE fora. Dentro dele não se ataca, dá para redistribuir o treino, e a Jarra Selada e a Passagem Infernal só abrem ali (ou em vila e chegada de hunt).
+- **Etapa 2 (A DECIDIR):** a cidade fora do Depot ainda não tem perigo (`Game.protegido` segue valendo na Terra inteira). Opções apresentadas: PvP, invasão de mobs ou os dois. PvP muda a decisão de 03/11/2026 do Pedro e precisa do sim dele.
 
 **Mercado de Jogadores (DECIDIDO em 30/12/2026):** só vai a anúncio o que está no Depot (antes saía da mochila ou da entrega da Store); cancelado ou vencido volta para o Depot. Vale no jogo e no site. Anúncio antigo da entrega da Store ainda volta para a entrega. A tela lê o que há no Depot pela ação `mercadoEstoque`. A compra no Mercado de Jogadores também entra no Depot; cheio, recusa sem cobrar. NPC, Store, drops, missões e trocas continuam na mochila. O Mercado de Jogadores funciona de qualquer lugar (anunciar, comprar, cancelar e receber); a loja do NPC continua exigindo estar perto. O vendedor é avisado: mensagem na hora da venda (jogando) ou ao entrar (fora do jogo), e selo no botão da Loja enquanto houver Zeni a receber. `tests/deposito-mercado-conservacao.test.mjs` soma itens e zeni de todos os lugares e prova que nada duplica nem some. **Cuidado:** código anterior a este ramo não conhece o campo `deposito`; se ele rodar no mesmo `data/jogo.db` e salvar, o que está no Depot do personagem carregado se perde. Não voltar a versão do servidor depois de publicar sem levar esse campo junto.
-
-**Falta (parte 2):** prédio, salão, 50 postos, mudança do teleporte e a arte da fachada.
 
 ## Janela de confirmação do jogo — 30/12/2026
 
