@@ -3,7 +3,8 @@ import {retrato} from './bestiario.mjs';
 import {instalarArrasto} from './painel-movel.mjs';
 import {agruparLootPorRaridade} from '../../shared/sistemas/hunt-analyzer.mjs';
 import {ITENS_NEGOCIAVEIS} from '../../shared/sistemas/itens-negociaveis.mjs';
-let lootIgnoradoAtual=[];
+import {desenharAutoloot} from './autoloot.mjs';
+let selfAtual=null;
 let instalado=false,visto=false,ultimo=-1,amostras=[],identidade=null,huntAtivo=false,aba='resumo',estadoAtual=null,lootFechadoManual=false,lootPosicaoPendente=false,lootPosicaoPersonalizada=false,lootAlturaPersonalizada=false,lootAbrirAoFecharAutoHunt=false,autoHuntPainelAberto=false;
 const tempoHunt=seg=>[Math.floor(seg/3600),Math.floor(seg/60)%60,Math.floor(seg)%60].map(n=>String(n).padStart(2,'0')).join(':');
 const textoElemento=(tag,s,classe)=>{const e=document.createElement(tag);e.textContent=s;if(classe)e.className=classe;return e;};
@@ -29,6 +30,8 @@ function atualizarLootTracker(a){
  corpo.dataset.assinatura=assinatura;
  const total=itens.reduce((n,i)=>n+i.quantidade,0),fragment=document.createDocumentFragment();
  fragment.append(textoElemento('p',`${numero(total)} drop(s) · ${numero(itens.length)} tipo(s) nesta sessão`,'hunt-loot-total'));
+ const vendidos=itens.reduce((n,i)=>n+(i.vendidos||0),0);
+ if(vendidos)fragment.append(textoElemento('p',`Vendidos automaticamente: ${numero(vendidos)} · ${numero(a.zeniVendas)} Z · Guardados: ${numero(total-vendidos)}`,'hunt-loot-vendas'));
  if(!itens.length)fragment.append(textoElemento('p','Nenhum drop registrado nesta sessão.'));
  const grupos=agruparLootPorRaridade(itens);
  for(const [raridade,lista] of Object.entries(grupos).sort(([a],[b])=>a.localeCompare(b))){
@@ -36,11 +39,13 @@ function atualizarLootTracker(a){
    const grade=textoElemento('div','','hunt-loot-grade');
    for(const i of [...lista].sort((a,b)=>a.nome.localeCompare(b.nome))){
      const card=textoElemento('article','','hunt-loot-item'),img=document.createElement('img');img.src=i.icone;img.alt='';img.width=36;img.height=36;
-     card.append(img,nomeComRaridade(textoElemento('strong',i.nome),i.id),textoElemento('b','× '+numero(i.quantidade),'hunt-loot-quantidade'),textoElemento('small',i.raridade||'Não definida','hunt-loot-raridade'));grade.append(card);
+     card.append(img,nomeComRaridade(textoElemento('strong',i.nome),i.id),textoElemento('b','× '+numero(i.quantidade),'hunt-loot-quantidade'),textoElemento('small',i.raridade||'Não definida','hunt-loot-raridade'));
+     if(i.vendidos)card.append(textoElemento('small',`Vendidos: ${numero(i.vendidos)} · ${numero(i.vendidos*ITENS_NEGOCIAVEIS[i.id].precoNpc)} Z`+(i.quantidade>i.vendidos?` · Guardados: ${numero(i.quantidade-i.vendidos)}`:''),'hunt-loot-vendidos'));
+     grade.append(card);
    }
    secao.append(grade);fragment.append(secao);
  }
- fragment.append(textoElemento('p','Conta cada item que entrou na mochila. Com a mochila sem peso ou espaço livre, o item se perde e não aparece aqui. A raridade vem do catálogo; itens sem classificação aparecem como “Não definida”.','hunt-loot-nota'));
+ fragment.append(textoElemento('p','Conta cada item que entrou na mochila ou foi vendido automaticamente. Com a mochila sem peso ou espaço livre, o item se perde e não aparece aqui. A raridade vem do catálogo; itens sem classificação aparecem como “Não definida”.','hunt-loot-nota'));
  corpo.replaceChildren(fragment);
 }
 function visibilidade(){
@@ -96,22 +101,6 @@ function atualizarMini(a,id){
  visibilidade();
 }
 const numero=n=>Math.round(n||0).toLocaleString('pt-BR');
-// Aba Autoloot (Pedro, 02/12/2026): itens que o personagem marcou para não recolher, com "Voltar a recolher".
-function desenharAutoloot(root,lista){
- const corpo=root.querySelector('.hunt-analyzer-dados'),assinatura='autoloot|'+lista.join(',');
- if(corpo.dataset.encontros===assinatura)return;corpo.dataset.encontros=assinatura;
- const caixa=textoElemento('div','','mochila-autoloot');
- caixa.append(textoElemento('h4','Itens que não são recolhidos: '+lista.length));
- caixa.append(textoElemento('p',lista.length?'Quando caem de um inimigo, somem sem ocupar a mochila.'
-  :'Todos os itens são recolhidos. Para parar de recolher um item, clique com o botão direito nele na mochila e escolha "Não recolher mais".'));
- for(const id of lista){
-  const item=ITENS_NEGOCIAVEIS[id],linha=textoElemento('div','','mochila-autoloot-item');linha.dataset.item=id;
-  const img=document.createElement('img');img.src=item?.icone??'';img.alt='';
-  const voltar=textoElemento('button','Voltar a recolher');voltar.type='button';voltar.dataset.autolootRecolher=id;
-  linha.append(img,textoElemento('span',item?.nome??id),voltar);caixa.append(linha);
- }
- corpo.replaceChildren(caixa);
-}
 // Fendas da sessão: total e, quando houver, quantas de cada tipo.
 function textoFendas(a){
  const f=a.fendas??{},total=a.totalFendas??0;if(!total)return '0';
@@ -119,14 +108,14 @@ function textoFendas(a){
   .filter(([n])=>n).map(([n,um,varios])=>numero(n)+' '+(n===1?um:varios));
  return numero(total)+' ('+partes.join(' · ')+')';
 }
-export function atualizarHuntAnalyzer(a,id,lootIgnorado=lootIgnoradoAtual){
- estadoAtual=a;lootIgnoradoAtual=Array.isArray(lootIgnorado)?lootIgnorado:[];
+export function atualizarHuntAnalyzer(a,id,self=selfAtual){
+ estadoAtual=a;selfAtual=self;
  if(!a)return;
  atualizarMini(a,id);atualizarLootTracker(a);
  const root=document.getElementById('huntAnalyzer');if(!root||!root.open)return;
- if(aba==='autoloot'){desenharAutoloot(root,lootIgnoradoAtual);return;}
+ if(aba==='autoloot'){desenharAutoloot(root,selfAtual,a);return;}
  const segundos=Math.floor(a.segundos),tempo=[Math.floor(segundos/3600),Math.floor(segundos/60)%60,segundos%60].map(n=>String(n).padStart(2,'0')).join(':');
- const dados=[['Tempo ativo',tempo],['XP / hora',numero(a.xpHora)],['XP ganho',numero(a.xp)],['Dano causado',numero(a.danoCausado)],['Dano recebido',numero(a.danoRecebido)],['Cura efetiva',numero(a.cura)],['Zeni coletado',numero(a.zeni)+' Z'],['Fendas Dimensionais',textoFendas(a)],['Valor de referência dos materiais e consumíveis',numero(a.valorMateriais)+' Z'],['Valor de referência dos equipamentos',numero(a.valorEquipamentos)+' Z'],['Gastos com consumíveis',numero(a.gastos)+' Z']];
+ const dados=[['Tempo ativo',tempo],['XP / hora',numero(a.xpHora)],['XP ganho',numero(a.xp)],['Dano causado',numero(a.danoCausado)],['Dano recebido',numero(a.danoRecebido)],['Cura efetiva',numero(a.cura)],['Zeni coletado',numero(a.zeni)+' Z'],['Vendido automaticamente (já somado ao Zeni coletado)',numero(a.zeniVendas)+' Z'],['Fendas Dimensionais',textoFendas(a)],['Valor de referência dos materiais e consumíveis',numero(a.valorMateriais)+' Z'],['Valor de referência dos equipamentos',numero(a.valorEquipamentos)+' Z'],['Gastos com consumíveis',numero(a.gastos)+' Z']];
  const fragment=document.createDocumentFragment();
  const texto=(tag,s,classe)=>{const e=document.createElement(tag);e.textContent=s;if(classe)e.className=classe;return e;};
  if(aba==='abates'||aba==='mortes'){

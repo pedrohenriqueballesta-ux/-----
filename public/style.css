@@ -313,6 +313,14 @@ button{cursor:pointer}
 .mochila-autoloot-item img{width:calc(34 * var(--um));height:calc(34 * var(--um));object-fit:contain}
 .mochila-autoloot-item span{font-size:calc(12.5 * var(--um))}
 .mochila-autoloot-item button{padding:calc(5 * var(--um)) calc(9 * var(--um));border:calc(1.5 * var(--um)) solid var(--borda-azul);border-radius:calc(7 * var(--um));background:rgba(10,20,48,.6);color:inherit;font-size:calc(11.5 * var(--um));cursor:pointer}
+.mochila-autoloot-item small{display:block;font-size:calc(11 * var(--um));color:#c9d6ff}
+.mochila-autoloot-item .autoloot-opcoes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:calc(5 * var(--um))}
+.autoloot-opcoes em{flex-basis:100%;font-style:normal;font-size:calc(12 * var(--um));color:#ffd76a}
+.autoloot-opcoes button{flex:1 1 auto}
+#autoHuntDialog .autoloot-opcoes button[aria-pressed=true]{background:linear-gradient(#ffd98a,#e9a72f)!important;border-color:#ffe9b0!important;color:#2a1a00!important;text-shadow:none;font-weight:700}
+.hunt-loot-window .hunt-loot-vendidos{grid-column:2/-1;color:#ffd76a}
+.hunt-loot-window .hunt-loot-vendas{margin:4px 0;color:#ffd76a}
+.mochila-autoloot .autoloot-estado{padding:calc(6 * var(--um)) calc(8 * var(--um));border-left:calc(3 * var(--um)) solid #ffd76a;background:rgba(10,20,48,.6);color:#fff}
 .mochila-menu{position:absolute;z-index:8;display:grid;gap:calc(4 * var(--um));min-width:calc(120 * var(--um));padding:calc(6 * var(--um));border:calc(1.5 * var(--um)) solid var(--ouro);border-radius:calc(9 * var(--um));background:linear-gradient(180deg,#132245,#0a142c);box-shadow:0 calc(6 * var(--um)) calc(16 * var(--um)) #000a}
 .mochila-menu strong{padding:calc(2 * var(--um)) calc(4 * var(--um)) calc(5 * var(--um));font-size:calc(12 * var(--um));color:var(--ouro-claro);border-bottom:calc(1 * var(--um)) solid #ffffff22}
 .mochila-menu button{padding:calc(7 * var(--um)) calc(10 * var(--um));border:calc(1.5 * var(--um)) solid var(--borda-azul);border-radius:calc(7 * var(--um));background:rgba(10,20,48,.6);font-size:calc(13 * var(--um));font-weight:700;text-align:left}
@@ -911,6 +919,7 @@ dialog small{display:block;margin-top:8px;color:var(--suave)}
 .perfil-secao .perfil-atributos dt { border: 0; cursor: auto; }
 .perfil-recurso .perfil-atributos { border-top: 1px solid #274863; padding-top: 8px; font-size: 12px; }
 .perfil-recurso .perfil-atributos:empty { display: none; }
+.perfil-efeitos .perfil-efeito-tempo { color: #ffd76a; font-weight: 700; font-variant-numeric: tabular-nums; }
 .perfil-efeitos { display: grid; gap: 7px; margin: 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.45; }
 
 .mochila .slot[data-raridade-item]:not(.slot-destino) {

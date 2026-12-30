@@ -129,6 +129,7 @@ export class EconomiaPremium{
    return falha('Ative o God Mode no ambiente de testes para limpar efeitos.');
   p.bonusPremium.xp = null;
   p.bonusPremium.restoXp = 0;
+  p.bonusPremium.venda = null;
   p.foodUntil = 0;
   p.foodId = 'food';
   if (p.bonusPremium.extensor) encerrarExtensor(p);

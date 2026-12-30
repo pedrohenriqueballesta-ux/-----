@@ -231,7 +231,7 @@ export function montarPerfil(container,{acao,consultar,abrirTreinamento}={}){
  const efeitos=p.buffs.length?p.buffs:['Nenhum efeito ativo.'];
  if (textoEfeitos!==efeitos.join('\n')) {
   textoEfeitos=efeitos.join('\n');
-  buffs.replaceChildren(...efeitos.map(efeito=>el('li',efeito)));
+  buffs.replaceChildren(...efeitos.map(efeito=>el('li',efeito,efeito.startsWith('Venda automática')?'perfil-efeito-tempo':undefined)));
  }
  const c = canvas.getContext('2d');
  const jogador = personagemParado({ ...s.players.find(v => v.id === s.selfId), vocacao });

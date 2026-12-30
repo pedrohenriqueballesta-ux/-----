@@ -29,6 +29,7 @@ export function instalarConsumiveisAutoHunt(painel, enviar) {
       itens: Object.values(ITENS_PREMIUM).filter(i => i.bonusCapacidade), padrao: 'Usa o extensor escolhido quando o atual acabar, dentro das hunts.' },
   ];
   const botaoComida = $('comidaAutoEscolher'), listaComida = $('comidaAutoLista');
+  const infoVenda = $('autoVendaInfo');
   let estado = null, assinaturaComida = '';
 
   for (const c of campos) {
@@ -95,6 +96,10 @@ export function instalarConsumiveisAutoHunt(painel, enviar) {
         : s[c.ligado] && !escolhido ? 'Escolha abaixo qual usar.' : c.padrao;
       if (c.info.textContent !== texto) c.info.textContent = texto;
     }
+    const naMochila = quantidade(s, 'venda-automatica');
+    const textoVenda = s.vendaAtiva ? 'Ativa: ' + relogio(s.vendaAtiva.segundos) + (s.vendaAtiva.pausada ? ' (pausada em área segura)' : '') + ' · ' + naMochila + ' na mochila'
+      : s.autoVenda && !naMochila ? 'Sem venda automática na mochila.' : 'Usa outra da mochila quando a atual acabar, dentro das hunts.';
+    if (infoVenda && infoVenda.textContent !== textoVenda) infoVenda.textContent = textoVenda;
     const comida = s.comidaEscolhida;
     const rotulo = comida ? ITENS_NEGOCIAVEIS[comida].nome + ' · ' + quantidade(s, comida) : 'Automática';
     if (botaoComida.dataset.rotulo !== rotulo) {
