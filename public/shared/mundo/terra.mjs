@@ -7,9 +7,9 @@ export { LOTES_INTERACAO, NAVE_GOKU, INTERACOES } from './terra-cidade.mjs';
 export const TAMANHO_TERRA = Object.freeze({ w: 8400, h: 5600 });
 export const CHAO_TERRA = Object.freeze({ url: '/assets/terra/chao.webp', w: 8192, h: 5461 });
 
-// Chegada no largo da avenida central. O teleporte da Terra é a NAVE DO GOKU (Pedro, 17/11/2026): a nuvem saiu; o
+// Chegada dentro do Depot, a zona segura da Terra (30/12/2026), logo abaixo do portão da rua. O teleporte da Terra é a NAVE DO GOKU (Pedro, 17/11/2026): a nuvem saiu; o
 // jogador vai até a porta da nave, na pista ao lado da Corporação Cápsula, e escolhe o planeta.
-export const PRACA_TERRA = Object.freeze({ chegada: { x: 4400, y: 2300 }, portal: NAVE_GOKU.porta });
+export const PRACA_TERRA = Object.freeze({ chegada: { x: 3800, y: 2480 }, portal: NAVE_GOKU.porta });
 
 // Onde se anda: dentro da floresta da borda, fora da água (rio e lago), com as 3 pontes e o píer atravessando.
 const CIDADE = { x0: 300, y0: 300, x1: 8100, y1: 5300 };

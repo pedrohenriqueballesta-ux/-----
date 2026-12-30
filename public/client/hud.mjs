@@ -359,17 +359,18 @@ export function atualizarHud(snapshot, playerId) {
     botao.classList.toggle('ligado', Boolean(ligado)); const estado = botao.querySelector('b'); if (estado) estado.textContent = ligado ? 'ON' : 'OFF';
   }
   // Região = a área fechada onde o jogador está (ou o planeta, na Terra).
-  const z = areaPorId(s.area), seguro = !z || z.segura || s.naZonaSegura;
+  const z = areaPorId(s.area), seguro = Boolean(z?.segura || s.naZonaSegura);
   // Janela do portal aberta num lugar que o jogador já deixou (morreu ou voltou da Sala do Selo): fecha.
   if (lugarDoPortal && lugarDoPortal !== snapshot.planet + '|' + (s.area ?? '') && $('portalDialog').open) $('portalDialog').close();
   $('safeZoneAviso').classList.toggle('visivel', Boolean(s.naZonaSegura));
+  $('safeZoneTexto').textContent = z ? 'Você está protegido · Saia para caçar' : 'Você está protegido no Depot';
   $('safeZoneAviso').setAttribute('aria-hidden', String(!s.naZonaSegura));
   // Mede a mensagem para manter o alvo logo abaixo em qualquer escala da HUD.
   $('targetHud').style.setProperty('--altura-safe-zone', ($('safeZoneAviso').offsetHeight + 12) + 'px');
   depositoHud?.posto(s.postoDepot ?? null);
   $('regionName').textContent = snapshot.planet === 'terra' && !s.area && noDepot(p.x, p.y) ? 'Depot' : z?.name || PLANETS[snapshot.planet]?.name || 'Terra';
   const invasao = s.invasaoFenda, relogioFenda = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
-  $('regionType').textContent = invasao ? (invasao.guardiao ? 'GUARDIÃO DA FENDA · ' : invasao.influenciado ? 'INVASÃO INFLUENCIADA · ' : 'INVASÃO DA FENDA · ') + relogioFenda(invasao.restante) + ' · ' + invasao.vivos + (invasao.vivos === 1 ? ' INVASOR' : ' INVASORES') : s.fenda ? 'FENDA DIMENSIONAL ABERTA' : z?.pvp ? 'ÁREA PVP' : seguro ? 'ÁREA SEGURA' : s.seguroRemaining > 0 ? 'CHEGADA PROTEGIDA' : z.nivel ? 'HUNT · NÍVEL ' + z.nivel[0] + '–' + z.nivel[1] : 'ÁREA DE COMBATE';   // Sala do Selo e Sala de Treino não têm faixa
+  $('regionType').textContent = invasao ? (invasao.guardiao ? 'GUARDIÃO DA FENDA · ' : invasao.influenciado ? 'INVASÃO INFLUENCIADA · ' : 'INVASÃO DA FENDA · ') + relogioFenda(invasao.restante) + ' · ' + invasao.vivos + (invasao.vivos === 1 ? ' INVASOR' : ' INVASORES') : s.fenda ? 'FENDA DIMENSIONAL ABERTA' : z?.pvp ? 'ÁREA PVP' : seguro ? 'ÁREA SEGURA' : s.seguroRemaining > 0 ? 'CHEGADA PROTEGIDA' : !z ? 'CIDADE' : z.nivel ? 'HUNT · NÍVEL ' + z.nivel[0] + '–' + z.nivel[1] : 'ÁREA DE COMBATE';   // Sala do Selo e Sala de Treino não têm faixa
   for (const [classe, ligado] of [['pvp', Boolean(z?.pvp)], ['seguro', !z?.pvp && seguro]]) document.querySelector('.hud-mapa')?.classList.toggle(classe, ligado);
   $('onlineText').textContent = snapshot.players.length + (snapshot.players.length === 1 ? ' jogador conectado' : ' jogadores conectados');
   $('coordsText').textContent = 'X: ' + Math.round(p.x) + '   Y: ' + Math.round(p.y);

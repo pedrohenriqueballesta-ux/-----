@@ -36,5 +36,8 @@ export function desenharMinimapaDepot(mctx, X, Y, escalaX, escalaY, ocupados, me
     mctx.fillStyle = p.n === meu ? '#ffd45c' : ocupados.has(p.n) ? '#e05252' : '#5fe08a';
     mctx.fillRect(X(p.x - 40), Y(p.y + 8), 80 * escalaX, 50 * escalaY);
   }
-  mctx.strokeStyle = AREA_DEPOT.cor; mctx.lineWidth = 1.5; mctx.strokeRect(X(x0), Y(y0), (x1 - x0) * escalaX, (y1 - y0) * escalaY);
+  // Contorno e nome destacam a zona segura da Terra.
+  mctx.strokeStyle = AREA_DEPOT.cor; mctx.lineWidth = 2.5; mctx.strokeRect(X(x0), Y(y0), (x1 - x0) * escalaX, (y1 - y0) * escalaY);
+  mctx.save(); mctx.font = 'bold 9px sans-serif'; mctx.textAlign = 'center'; mctx.lineWidth = 3; mctx.strokeStyle = '#06121f'; mctx.fillStyle = '#bfe3ff';
+  const meio = [X((x0 + x1) / 2), Y(y1) + 11]; mctx.strokeText('ZONA SEGURA', ...meio); mctx.fillText('ZONA SEGURA', ...meio); mctx.restore();
 }

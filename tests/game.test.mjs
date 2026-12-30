@@ -37,6 +37,7 @@ test('vida só regenera com comida ativa e o efeito termina após cinco minutos'
 
 test('subir de nível aumenta todos os atributos automaticamente e libera técnicas', () => {
   const game = world(), p = game.addPlayer('a'), before = { ...p.stats };
+  Object.assign(p, { x: 4400, y: 2250 });   // fora do Depot, que é zona segura
   // atkArma vem da arma equipada (não do nível): fica fora.
   const atributosDeNivel = Object.keys(statsFor(p.level, p.vocacao)).filter(k => k !== 'atkArma');
   assert.equal(game.cast(p, 'ki').ok, false);

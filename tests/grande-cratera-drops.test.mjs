@@ -44,7 +44,7 @@ test('o set soma +120 no ataque do personagem, só a partir do nível 830', () =
 test('o ataque do set vale contra monstros, chefes e no PvP', () => {
   const golpe = (equipamentos, tipo) => {
     const g = new Game({ now: 1000, random: () => .5 }), p = g.addPlayer('p', 'P', { level: 850, equipamentos });
-    p.connected = true;
+    p.connected = true; Object.assign(p, { x: 4400, y: 2250 });   // fora do Depot, que é zona segura
     let alvo;
     if (tipo) { alvo = g.addMob(tipo, p.x + 30, p.y, p.area); Object.assign(alvo, { hp: 1e9, maxHp: 1e9, area: p.area, planet: p.planet }); }
     else {
