@@ -163,7 +163,7 @@ test('limpeza de efeitos exige ambiente de desenvolvimento e God Mode e preserva
   assert.equal(economia.carteira(a).vipAte, 0);
   assert.equal(p.vipAte, 0);
   assert.equal(p.foodUntil, 0);
-  assert.deepEqual(p.bonusPremium, { xp: null, extensor: null, capacidadeRetida: 0, restoXp: 0 });
+  assert.deepEqual(p.bonusPremium, { xp: null, extensor: null, venda: null, capacidadeRetida: 0, restoXp: 0 });
   assert.equal(p.inventory['pocao-xp-10'], 1);
   assert.ok(g.action(p.id, { type: 'godmode' }).ok);
   assert.equal(p.stats.capacity, statsFor(p.level, p.vocacao).capacity);
@@ -174,8 +174,8 @@ test('benefícios têm ícones próprios e a primeira recompensa do passe aponta
   const [id] = recompensaPasse(1, 'gratis').colecao;
   assert.equal(id, 'goku-natalino');
   assert.match(COLECIONAVEIS[id].imagem, /goku-natalino-icone\.png$/);
-  // 3 poções de XP, 2 extensores, o pacote de 10 Prey Cards e o de 10 Núcleos da Forja (16/12/2026).
-  assert.equal(new Set(iconFiles).size, 7);
+  // 3 poções de XP, 2 extensores, o pacote de 10 Prey Cards o de 10 Núcleos da Forja (16/12/2026) e a venda automática (29/12/2026).
+  assert.equal(new Set(iconFiles).size, 8);
   for (const imagem of [...iconFiles, COLECIONAVEIS[id].imagem]) {
     assert.ok(existsSync(new URL('../public' + imagem, import.meta.url)), imagem);
   }

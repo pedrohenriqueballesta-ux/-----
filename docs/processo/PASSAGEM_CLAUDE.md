@@ -1,5 +1,20 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Venda automática de loot — 29/12/2026
+
+Ramo `feature/venda-automatica`. **DECIDIDO:** consumível da Store, 24 h, o tempo só corre dentro das hunts e para na zona segura delas (quem morre AFK renasce ali), e o jogador escolhe item por item.
+**PROVISÓRIO:** o preço de 100 moedas e o ícone (usa o do zeni).
+
+- Regras em `public/shared/sistemas/venda-automatica.mjs`; tempo em `p.bonusPremium.venda`, itens marcados em `p.lootVenda` (nunca junto de `lootIgnorado`).
+- A venda acontece em `entregarDrop`, antes da mochila: funciona com ela cheia. Se o zeni estiver no limite, o item vai para a mochila e o jogador é avisado.
+- O timer fica em primeiro nos Efeitos do personagem (`perfil.mjs`), além das abas Autoloot e Consumíveis.
+- Só vende o que o "Vender tudo" do mercador aceita (até Raro, sem consumíveis) e nunca peça com tier. Itens usados em Restauração, Jarra Selada,
+  Lua Cheia ou Saga do Cell pedem confirmação na tela (`utilidadeDoItem`). Item novo com uso no jogo precisa entrar nessa função.
+- No Hunt Analyzer conta como drop e zeni (`zeniVendas` é só a parte vendida), não como loot, para o saldo não somar duas vezes.
+  O Loot Tracker mostra os vendidos por item (`vendas` na sessão).
+- Funciona em God Mode (para teste). A renovação automática (`autoVenda`, aba Consumíveis) começa desligada e não gasta em God Mode.
+- Testes em `tests/venda-automatica.test.mjs`.
+
 ## Mochila de 60 espaços na Store — 29/12/2026
 
 Ramo `feature/mochila-60-slots`. **DECIDIDO:** compra única, permanente, de 30 para 60 espaços; vale na confirmação, sem item; mesma janela com
@@ -9,7 +24,6 @@ barra de rolar. **PROVISÓRIO:** o preço de 200 moedas.
 - `slotsDaMochila(p)` diz quantos espaços o personagem tem e é o padrão de todas as funções de espaço. Quem montar um objeto parcial
   (`{ inventory, slots }`) precisa levar `mochilaExpandida`, senão a conta volta para 30.
 - Não aumenta o peso: no Auto Hunt a mochila costuma encher antes pelo peso (12 a 14 tipos de item por hunt).
-- **DECIDIDO, a fazer em outro ramo:** venda automática de loot, consumível da Store com 24 h de duração, em que o jogador escolhe o que vender.
 - Testes em `tests/mochila-60.test.mjs`.
 
 ## Teto da cura da comida comum — 29/12/2026

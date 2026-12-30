@@ -15,6 +15,8 @@ import {instalarBarraTecnicas,atualizarBarraTecnicas} from '../render/hud/barra-
 import { atualizarContadorRecarga, recargaConsumivel } from '../render/hud/recargas-hud.mjs';
 import { instalarComboAutoHunt } from '../render/hud/combo-auto-hunt.mjs';
 import { instalarConsumiveisAutoHunt } from '../render/hud/consumiveis-auto-hunt.mjs';
+import { instalarAutoloot } from '../render/hud/autoloot.mjs';
+import { podeVenderAutomatico, utilidadeDoItem } from '../shared/sistemas/venda-automatica.mjs';
 import {atualizarHuntAnalyzer,instalarHuntAnalyzer} from '../render/hud/hunt-analyzer.mjs';
 import {instalarJanelasHud} from '../render/hud/janelas-hud.mjs';
 import {instalarAbasHud} from '../render/hud/abas-hud.mjs';
@@ -266,7 +268,7 @@ ajustarEscala(); addEventListener('resize', ajustarEscala);
 export function atualizarHud(snapshot, playerId) {
   const s = snapshot?.self, p = snapshot?.players.find(v => v.id === playerId); if (!s || !p) return;
   renderPedidosEncontro(s.pedidosEncontro);
-  atualizarHuntAnalyzer(s.huntAnalyzer,playerId,s.lootIgnorado);
+  atualizarHuntAnalyzer(s.huntAnalyzer,playerId,s);
   bestiarioHud?.atualizar();
   forjaHud?.atualizar(s);
   proficienciaHud?.atualizar(s);
@@ -299,7 +301,7 @@ export function atualizarHud(snapshot, playerId) {
     ...(s.stats.vidaPercentual ? [['Vida do personagem (equip.)', '+' + (s.stats.vidaPercentual * 100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%']] : []),
     ...(s.stats.reducaoRecarga ? [['Recarga das técnicas', '−' + (s.stats.reducaoRecarga * 100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%']] : []), ...[['danoKi', 'Dano das técnicas de Ki'], ['danoChefes', 'Dano contra chefes'], ['curaVida', 'Técnica Cura de Vida']].filter(([k]) => s.stats[k]).map(([k, nome]) => [nome + ' (equip.)', '+' + (s.stats[k] * 100).toLocaleString('pt-BR', {maximumFractionDigits:2}) + '%']), ['Cura / comida', s.stats.healing.toFixed(2) + '×'], ['Mochila', s.stats.capacity.toFixed(1) + ' kg'], ['Sorte para Cristal Azul', Math.round(s.stats.lootChance * 100) + '%'], ['Movimento', Math.round(s.stats.mobility)]];
   $('stats').replaceChildren(...stats.map(pair => { const div = document.createElement('div'); div.className = 'stat'; const label = document.createElement('span'), value = document.createElement('b'); label.textContent = pair[0]; value.textContent = pair[1]; div.append(label, value); return div; }));
-  for (const key of ['autoAttack', 'autoSkills', 'autoFenda', 'autoFood', 'autoPocaoXp', 'autoExtensor', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).checked = s[key];
+  for (const key of ['autoAttack', 'autoSkills', 'autoFenda', 'autoFood', 'autoPocaoXp', 'autoExtensor', 'autoVenda', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).checked = s[key];
   $('autoHeal').checked = s.autoHeal;
   const curaExtra = REGENERACAO_NAMEKUSEIJIN;
   $('autoHealExtraOpcao').hidden = !tecnicaDaVocacao('skill:'+curaExtra.id,s.vocacao);
@@ -713,6 +715,19 @@ function abrirMenuItem(e, n, item, qtd) {
   ignorar.textContent = ignorado ? 'Voltar a recolher' : 'Não recolher mais';
   ignorar.onclick = () => { fecharMenuItem(); action({ type: 'autoloot', item: item.key, recolher: ignorado }); };
   menu.append(ignorar);
+  // Venda automática (29/12/2026): vale para os próximos drops. Item com uso no jogo pede um segundo clique.
+  if (podeVenderAutomatico(item.key)) {
+    const vendendo = (ctx?.snapshot()?.self?.lootVenda ?? []).includes(item.key), uso = utilidadeDoItem(item.key);
+    const vender = document.createElement('button'); vender.type = 'button';
+    vender.textContent = vendendo ? 'Parar de vender os próximos' : 'Vender os próximos';
+    vender.onclick = () => {
+      if (!vendendo && uso && !vender.dataset.confirmar) {
+        vender.dataset.confirmar = '1'; vender.textContent = 'Usado em: ' + uso + '. Vender mesmo assim?'; return;
+      }
+      fecharMenuItem(); action({ type: 'autoloot', item: item.key, modo: vendendo ? 'guardar' : 'vender' });
+    };
+    menu.append(vender);
+  }
   const excluir = document.createElement('button'); excluir.type = 'button'; excluir.className = 'perigo'; excluir.textContent = 'Excluir';
   excluir.onclick = () => { fecharMenuItem(); confirmarExcluir(n, item, qtd); };
   menu.append(excluir);
@@ -841,11 +856,8 @@ export function ligarHud(contexto) {
   atualizarPainelCriadores = instalarPainelCriadores({ api: dados => ctx.api('hud', dados), soltarTeclas: () => ctx.soltarTeclas() });
   instalarIconesAnimados();
   instalarHuntAnalyzer();
-  // Aba Autoloot do Hunt Analyzer: 'Voltar a recolher' manda a ação ao servidor.
-  $('huntAnalyzer').addEventListener('click', e => {
-    const b = e.target.closest('[data-autoloot-recolher]');
-    if (b) action({ type: 'autoloot', item: b.dataset.autolootRecolher, recolher: true });
-  });
+  // Aba Autoloot do Hunt Analyzer: guardar, vender ou não recolher cada item.
+  instalarAutoloot($('huntAnalyzer'), action);
   atualizarComboAutoHunt = instalarComboAutoHunt($('autoHuntDialog'), dados => ctx.api('action', dados));
   atualizarConsumiveisAutoHunt = instalarConsumiveisAutoHunt($('autoHuntDialog'), dados => ctx.api('action', dados));
   abasHud=instalarAbasHud(ctx,{autoHunt:alternarAutoHunt,avisar:notify,abrirTreinamento:tecnica=>bestiarioHud.abrirTreinamento(tecnica)});
@@ -899,7 +911,7 @@ export function ligarHud(contexto) {
   $('chatInput').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') $('chatInput').blur(); });
   // Ataque e técnicas automáticos (a caça automática é o botão quickHunt).
   for (const btn of document.querySelectorAll('[data-toggle]')) btn.onclick = () => action({ type: 'toggle', key: btn.dataset.toggle, value: !ctx.snapshot()?.self?.[btn.dataset.toggle] });
-  for (const key of ['autoAttack', 'autoSkills', 'autoFenda', 'autoFood', 'autoPocaoXp', 'autoExtensor', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).addEventListener('change', () => action({ type: 'toggle', key, value: $(key).checked }));
+  for (const key of ['autoAttack', 'autoSkills', 'autoFenda', 'autoFood', 'autoPocaoXp', 'autoExtensor', 'autoVenda', 'autoKi', 'autoEnergyPotion', 'autoSeed']) $(key).addEventListener('change', () => action({ type: 'toggle', key, value: $(key).checked }));
   $('autoHeal').onchange = () => action({ type: 'toggle', key: 'autoHeal', value: $('autoHeal').checked });
   $('autoHealExtra').onchange = () => action({type:'toggle',key:'autoHealExtra',value:$('autoHealExtra').value===REGENERACAO_NAMEKUSEIJIN.id});
   for (const key of ['healThreshold', 'healExtraThreshold', 'kiThreshold', 'energyPotionThreshold', 'seedThreshold']) $(key).onchange = () => {

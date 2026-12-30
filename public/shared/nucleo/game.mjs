@@ -54,6 +54,7 @@ import { BIG_BANG_KAME, usaBigBangKame } from '../tecnicas/bigbang-kame.mjs';
 import { TIPOS_SOCA_E_ATIRA, iniciarVooTarget, avancarVooTarget } from '../mundo/projetil-mob.mjs';
 import { Mercado } from '../sistemas/mercado.mjs';
 import { avaliarVendaNpc, itensVendaNpc } from '../sistemas/venda-npc.mjs';
+import { avancarVendaAutomatica, podeVenderAutomatico, venderDropAutomatico, vendaAutomaticaEmUso, vendaNoLimite } from '../sistemas/venda-automatica.mjs';
 import { ITENS_NEGOCIAVEIS, creditarZeni } from '../sistemas/itens-negociaveis.mjs';
 import { LIMITE_ESTOQUE_LOJA, avaliarCarrinho } from '../sistemas/loja.mjs';
 import { CURA, curaPorNivel } from '../tecnicas/cura.mjs';
@@ -69,7 +70,7 @@ import { GENKI } from '../tecnicas/genki.mjs';
 import { duracaoBarreira } from '../tecnicas/barreira-ki.mjs';
 import { RYUKEN, usaRyuken, danoRyuken, estaNaBaseDoRyuken } from '../tecnicas/ryuken.mjs';
 import { fatorCombateAleatorio, variarExperiencia } from '../tecnicas/variacao-combate.mjs';
-import { DURACAO_EXTENSOR, ITENS_PREMIUM, consumivelPremium, extensorValido, pocaoXpValida } from '../sistemas/itens-premium.mjs';
+import { DURACAO_EXTENSOR, DURACAO_VENDA_AUTOMATICA, ITENS_PREMIUM, consumivelPremium, extensorValido, pocaoXpValida } from '../sistemas/itens-premium.mjs';
 import { avancarPocaoXp, bonusXpPremium, DURACAO_POCAO_XP, pocaoXpEmUso } from '../sistemas/bonus-premium.mjs';
 import { fatorDanoDaHunt, progressoAposMorte, xpAjustadoPorNivel } from '../sistemas/progressao.mjs';
 import { taxasRegeneracao } from '../sistemas/regeneracao.mjs';
@@ -789,12 +790,24 @@ export class Game {
       // Autoloot (Pedro, 02/12/2026): marca ou desmarca um item para não ser recolhido dos drops.
       if (typeof data.item !== 'string' || !Object.hasOwn(CONFIG.itemWeights, data.item)) return { ok: false, reason: 'Item inválido.' };
       const nome = ITENS_NEGOCIAVEIS[data.item]?.nome ?? data.item;
+      // Venda automática (29/12/2026): guardar, vender ou ignorar; um item fica em uma lista só.
+      if (data.modo !== undefined) {
+        if (!['guardar', 'vender', 'ignorar'].includes(data.modo)) return { ok: false, reason: 'Opção inválida.' };
+        if (data.modo === 'vender' && !podeVenderAutomatico(data.item)) return this.reject(p, nome + ' não pode ser vendido automaticamente.');
+        const lista = data.modo === 'vender' ? 'lootVenda' : data.modo === 'ignorar' ? 'lootIgnorado' : null;
+        if (lista && !p[lista].includes(data.item) && p[lista].length >= LIMITE_LOOT_IGNORADO) return this.reject(p, 'Lista de itens do Autoloot cheia.');
+        for (const chave of ['lootVenda', 'lootIgnorado']) p[chave] = p[chave].filter(id => id !== data.item);
+        if (lista) p[lista] = [...p[lista], data.item];
+        this.notify(p, 'Autoloot: ' + nome + (data.modo === 'guardar' ? ' vai para a mochila.' : data.modo === 'ignorar' ? ' não será mais recolhido.'
+          : p.bonusPremium.venda ? ' será vendido assim que cair.' : ' será vendido quando você ativar a venda automática.'));
+        return { ok: true };
+      }
       if (data.recolher === true) {
         p.lootIgnorado = p.lootIgnorado.filter(id => id !== data.item);
         this.notify(p, 'Autoloot: ' + nome + ' volta a ser recolhido.');
       } else if (!p.lootIgnorado.includes(data.item)) {
         if (p.lootIgnorado.length >= LIMITE_LOOT_IGNORADO) return this.reject(p, 'Lista de itens ignorados cheia.');
-        p.lootIgnorado = [...p.lootIgnorado, data.item];
+        p.lootIgnorado = [...p.lootIgnorado, data.item]; p.lootVenda = p.lootVenda.filter(id => id !== data.item);
         this.notify(p, 'Autoloot: ' + nome + ' não será mais recolhido.');
       }
       return { ok: true };
@@ -889,7 +902,7 @@ export class Game {
     if (kind === 'toggle') {
       if (data.key === 'autoHealExtra') {
         if (!tecnicaDaVocacao('skill:'+REGENERACAO_NAMEKUSEIJIN.id,p.vocacao) || typeof data.value !== 'boolean') return { ok:false };
-      } else if (!['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed', 'autoHeal', 'autoFenda', 'autoPocaoXp', 'autoExtensor'].includes(data.key)) return { ok: false };
+      } else if (!['autoAttack', 'autoSkills', 'autoFood', 'autoKi', 'autoEnergyPotion', 'autoSeed', 'autoHeal', 'autoFenda', 'autoPocaoXp', 'autoExtensor', 'autoVenda'].includes(data.key)) return { ok: false };
       p[data.key] = Boolean(data.value); return { ok: true };
     }
     // Aba Consumíveis do Auto Hunt: qual poção de XP, extensor ou comida usar (null = nenhum / comida automática).
@@ -1020,6 +1033,19 @@ export class Game {
   entregarDrop(p, item, x, y, perdidos, quantidade = 1) {
     // Item que o jogador marcou para não recolher (Autoloot): some sem aviso e não conta no Loot Tracker.
     if (p.lootIgnorado?.includes(item)) return false;
+    // Item marcado para vender: vira zeni na hora. Conta como drop e zeni da sessão, não como loot guardado (senão o saldo somaria duas vezes).
+    const vendido = venderDropAutomatico(p, item, quantidade);
+    if (vendido) {
+      analisar(p, 'drops', quantidade, item); analisar(p, 'vendas', quantidade, item); analisar(p, 'zeni', vendido); analisar(p, 'zeniVendas', vendido);
+      registrarAtividadePasse(p, 'coleta', 1, this.agora());
+      this.emit('pickup', { x, y, playerId: p.id, item });
+      return true;
+    }
+    // Marcado e não vendido só acontece no limite de zeni: o item vai para a mochila e o jogador é avisado (no máximo a cada 5 min).
+    if (vendaNoLimite(p, item) && !(this.time < p.avisoLimiteVenda)) {
+      p.avisoLimiteVenda = this.time + 300;
+      this.notify(p, 'Venda automática parada: seu zeni está no limite. Os itens marcados vão para a mochila até você gastar.');
+    }
     // Drop em quantidade: entra o que couber na mochila; o resto vai para o aviso de loot perdido.
     let entregues = 0;
     while (entregues < quantidade && this.addItem(p, item)) entregues++;
@@ -1089,9 +1115,11 @@ export class Game {
     if (!(p.inventory[item.id] > 0)) return this.reject(p, 'Você não tem este item na mochila.');
     if (item.bonusXp && p.bonusPremium.xp) return this.reject(p, 'Aguarde a poção de XP atual terminar.');
     if (item.bonusCapacidade && p.bonusPremium.extensor) return this.reject(p, 'Aguarde o extensor de mochila atual terminar.');
+    if (item.vendaAutomatica && p.bonusPremium.venda) return this.reject(p, 'Aguarde a venda automática atual terminar.');
     p.inventory[item.id]--;
     reconciliarSlots(p);
     if (item.bonusXp) p.bonusPremium.xp = { percentual: item.bonusXp, segundos: DURACAO_POCAO_XP };
+    else if (item.vendaAutomatica) p.bonusPremium.venda = { segundos: DURACAO_VENDA_AUTOMATICA };
     else { p.bonusPremium.extensor = { id: item.id, segundos: DURACAO_EXTENSOR }; atualizarCapacidade(p); }
     this.notify(p, item.nome + ' ativado.');
     return { ok: true, itemPremium: true };
@@ -1104,6 +1132,8 @@ export class Game {
       this.usarItemPremium(p, ITENS_PREMIUM[p.pocaoXpAuto]);
     if (p.autoExtensor && !p.bonusPremium.extensor && extensorValido(p.extensorAuto) && p.inventory[p.extensorAuto] > 0)
       this.usarItemPremium(p, ITENS_PREMIUM[p.extensorAuto]);
+    if (p.autoVenda && !p.bonusPremium.venda && p.inventory['venda-automatica'] > 0)
+      this.usarItemPremium(p, ITENS_PREMIUM['venda-automatica']);
   }
   useFood(p, id = 'food') {
     const duracao = id === 'food' ? CONFIG.foodDuration : CONSUMIVEIS_LOOT[id].duracao;
@@ -2071,6 +2101,11 @@ export class Game {
     // Fica antes das saídas de carga (Kamehameha, Genki etc.): na hunt o personagem passa quase o tempo todo carregando.
     if (!naZonaSegura(p) && aplicarCabeca(p, this.time, this.randomCombat)) this.emit('forja', { playerId: p.id, x: p.x, y: p.y - 20, texto: 'Recarga −2 s', efeito: 'cabeca' });
     if (!p.salaTreino) avancarPocaoXp(p, dt);
+    if (avancarVendaAutomatica(p, dt)) {
+      // Renova no mesmo instante: mais abaixo o personagem pode estar carregando um golpe, e o loot desse intervalo não seria vendido.
+      this.usarConsumiveisPagosAutomaticos(p);
+      this.notify(p, p.bonusPremium.venda ? 'Venda automática renovada por mais 24 horas.' : 'A venda automática terminou. Os itens marcados voltam a ir para a mochila.');
+    }
     if (p.forma === 'gogeta' && p.formaAte > 0 && this.time >= p.formaAte) {
       p.forma = 'base'; p.formaAte = 0; atualizarBarraPadrao(p); this.notify(p, 'A fusão de Gogeta terminou. Forma base.');
     }
@@ -3447,7 +3482,7 @@ export class Game {
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
-        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, mochilaExpandida: self.mochilaExpandida, weight: bagWeight(self.inventory), extensorAtivo: self.bonusPremium.extensor ? { ...self.bonusPremium.extensor } : null, pocaoXpAtiva: self.bonusPremium.xp ? { ...self.bonusPremium.xp, pausada: !pocaoXpEmUso(self) } : null,
+        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],lootVenda:[...self.lootVenda],autoVenda:self.autoVenda,vendaAtiva:self.bonusPremium.venda?{...self.bonusPremium.venda,pausada:!vendaAutomaticaEmUso(self)}:null,proficiencia:self.proficiencia,troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, mochilaExpandida: self.mochilaExpandida, weight: bagWeight(self.inventory), extensorAtivo: self.bonusPremium.extensor ? { ...self.bonusPremium.extensor } : null, pocaoXpAtiva: self.bonusPremium.xp ? { ...self.bonusPremium.xp, pausada: !pocaoXpEmUso(self) } : null,
         autoAttack: self.autoAttack, autoSkills: self.autoSkills, autoHunt: self.autoHunt, autoFenda: self.autoFenda, comboAutoHunt: self.comboAutoHunt,
         autoHeal: self.autoHeal, healThreshold: self.healThreshold,
         autoHealExtra: self.autoHealExtra, healExtraThreshold: self.healExtraThreshold,

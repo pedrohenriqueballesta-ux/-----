@@ -1,3 +1,4 @@
+import { vendaAutomaticaEmUso } from './venda-automatica.mjs';
 import { bonusXpPremium, pocaoXpEmUso, XP_VIP_PERCENTUAL } from './bonus-premium.mjs';
 import { multiplicadorDaForma, nomeDaForma } from '../tecnicas/formas.mjs';
 import {bonusDoExtensor,statsFor,fatorArma,xpForLevel} from '../nucleo/characters.mjs';
@@ -50,6 +51,13 @@ export function perfilPersonagem(p,tempo=0,agora=Date.now()){
    const prazo = [Math.floor(segundos / 3600), Math.floor(segundos / 60) % 60, segundos % 60]
      .map(n => String(n).padStart(2, '0')).join(':');
    efeitos.push('Extensor de mochila: +' + extensor + '% na capacidade de peso · ' + prazo + ' restantes.');
+ }
+ const venda = p.bonusPremium?.venda;
+ if (venda) {
+   const segundos = Math.ceil(venda.segundos);
+   const prazo = [Math.floor(segundos / 3600), Math.floor(segundos / 60) % 60, segundos % 60]
+     .map(n => String(n).padStart(2, '0')).join(':');
+   efeitos.unshift('Venda automática de loot · ' + prazo + (vendaAutomaticaEmUso(p) ? ' restantes.' : ' restantes (pausada).'));
  }
  const capacidadeRetida = p.bonusPremium?.capacidadeRetida || 0;
  if (capacidadeRetida) efeitos.push('Limite de peso retido: ' + numeroBonus.format(capacidadeRetida) + ' kg. Diminui conforme você libera peso.');
