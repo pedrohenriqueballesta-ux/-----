@@ -18,10 +18,10 @@ export const ITENS_PREMIUM = Object.freeze(Object.fromEntries([
     'Use pela mochila para aumentar a capacidade de peso por 8 horas online. Um extensor ativo por personagem.',
     { bonusCapacidade: percentual }
   )),
-  // Venda automática de loot (29/12/2026; venda-automatica.mjs). Preço e ícone PROVISÓRIOS.
+  // Venda automática de loot (29/12/2026; venda-automatica.mjs). Preço PROVISÓRIO.
   itemPremium('venda-automatica', 'Venda automática de loot · 24 h', 100, 0.2,
     'Use pela mochila: por 24 horas dentro das hunts, os itens que você marcar para vender viram zeni assim que caem, pelo preço do NPC, sem ocupar a mochila. Escolha os itens no Auto Hunt, em Hunt Analyzer, na aba Autoloot. Uma ativa por personagem.',
-    { vendaAutomatica: true, icone: '/assets/hud/personagem/zeni.png' })
+    { vendaAutomatica: true })
 ].map(item => [item.id, item])));
 
 // Itens da loja que se gastam ao usar (poção de XP, extensor de mochila e venda automática).
