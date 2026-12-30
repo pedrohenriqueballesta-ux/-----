@@ -3,7 +3,7 @@
 ## Venda automática de loot — 29/12/2026
 
 Ramo `feature/venda-automatica`. **DECIDIDO:** consumível da Store, 24 h, o tempo só corre dentro das hunts e para na zona segura delas (quem morre AFK renasce ali), e o jogador escolhe item por item.
-**PROVISÓRIO:** o preço de 100 moedas e o ícone (usa o do zeni).
+**PROVISÓRIO:** o preço de 100 moedas. O ícone próprio (cápsula verde, `premium/catalogo/venda-automatica.png`) entrou em 30/12/2026.
 
 - Regras em `public/shared/sistemas/venda-automatica.mjs`; tempo em `p.bonusPremium.venda`, itens marcados em `p.lootVenda` (nunca junto de `lootIgnorado`).
 - A venda acontece em `entregarDrop`, antes da mochila: funciona com ela cheia. Se o zeni estiver no limite, o item vai para a mochila e o jogador é avisado.
