@@ -25,6 +25,7 @@ import {atualizarRetratoVocacao} from '../render/hud/vocacao-retrato.mjs';
 // `$` devolve um elemento vazio que aceita tudo e não faz nada, e avisa no console uma vez por id.
 import { CONFIG, PLANETS, PORTAIS, SALA_TREINO, ZONES, zonasDe, areaPorId, lugar } from '../shared/index.mjs';
 import { areaDaSalaSelo, areaDaSalaInfernal } from '../shared/nucleo/config.mjs';
+import { slotsDaMochila } from '../shared/nucleo/characters.mjs';
 import { instalarSalaTreinoHud } from '../render/hud/sala-treino-hud.mjs';
 import { instalarLoja } from '../render/hud/loja.mjs';
 import { instalarForja } from '../render/hud/forja-hud.mjs';
@@ -568,12 +569,15 @@ function atualizarMochila(s) {
   // os espaços do tipo filtrado; os demais ocupados ficam ocultos (não recebem arrasto, para não esconder item).
   const slots = Array.isArray(s.slots) ? s.slots : [];
   const visivel = d => d && (abaMochila === 'tudo' || abaMochila === META_ITEM[d.item]?.tipo);
-  const assinatura = abaMochila + '|' + Array.from({ length: CONFIG.mochilaSlots }, (_, n) => {
+  const espacos = slotsDaMochila(s);
+  const assinatura = abaMochila + '|' + Array.from({ length: espacos }, (_, n) => {
     const d = slots[n]; return d ? d.item + ':' + d.qty : '';
   }).join(',');
   if (assinatura !== mochilaDesenhada) {
     mochilaDesenhada = assinatura;
-    $('mochilaGrade').replaceChildren(...Array.from({ length: CONFIG.mochilaSlots }, (_, n) => {
+    const grade = $('mochilaGrade'), rolagem = grade.scrollTop;
+    grade.classList.toggle('mochila-grade-rolagem', espacos > CONFIG.mochilaSlots);
+    grade.replaceChildren(...Array.from({ length: espacos }, (_, n) => {
       const dado = slots[n] || null, item = dado && META_ITEM[dado.item], mostra = visivel(dado) && item;
       const slot = document.createElement('button'); slot.type = 'button'; slot.className = 'slot'; slot.dataset.slot = n;
       // Espaço vazio: alvo de arrasto (receber um item), sem clique. Espaço ocupado por item de outra aba: inerte.
@@ -606,6 +610,7 @@ function atualizarMochila(s) {
       slot.addEventListener('contextmenu', e => { e.preventDefault(); abrirMenuItem(e, n, item, qtd); });
       return slot;
     }));
+    grade.scrollTop = rolagem;   // redesenhar com loot novo não volta a lista para o topo
   }
   for (const slot of $('mochilaGrade').querySelectorAll('[data-item]')) {
     const restante = recargaConsumivel(s, slot.dataset.item);

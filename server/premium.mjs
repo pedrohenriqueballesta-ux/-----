@@ -44,6 +44,7 @@ export class EconomiaPremium{
   if(produto.requerVip&&w.vipAte<=this.agora())return 'Este item é exclusivo para contas com VIP ativo.';
   if(produto.colecao&&w.colecao.includes(produto.colecao))return 'A conta já possui este colecionável.';
   if(produto.preySlot&&p.prey?.segundoSlot)return 'Este personagem já liberou o 2º slot de Prey.';
+  if(produto.mochilaExpansao&&p.mochilaExpandida)return 'Este personagem já tem a mochila de '+CONFIG.mochilaSlotsExpandida+' espaços.';
   if(produto.cardsPrey&&!Number.isSafeInteger(cardsPrey(p)+produto.cardsPrey*quantidade))return 'Limite de Prey Cards do personagem atingido.';
   // Pacote vai inteiro para a mochila: sem espaço ou peso, não vende (não fica entrega pendente).
   if(produto.pacote&&!mochilaComporta(p,{[produto.pacote.item]:produto.pacote.quantidade*quantidade}))return 'Libere peso ou espaço na mochila para receber os itens.';
@@ -106,6 +107,7 @@ export class EconomiaPremium{
   }
   if(produto.colecao)w.colecao.push(produto.colecao);
   if(produto.preySlot)liberarSegundoSlotPrey(p,Math.random);
+  if(produto.mochilaExpansao){p.mochilaExpandida=true;reconciliarSlots(p);}
   if(produto.temporada)passeDoPersonagem(p,this.agora()).premium=true;
   const t={id:c.id,produto:produto.id,nome:produto.nome,quando:this.agora(),personagem:p.name,personagemId:p.personagemId||p.id,quantidade:c.quantidade,moedasDelta:(produto.moedas||0)-c.preco,simulada:Boolean(produto.moedas),precoCentavos:produto.precoCentavos||0,referencia,...entrega};
   w.transacoes.push(t);this.cotacoes.delete(id);return {ok:true,transacao:t};

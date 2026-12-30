@@ -234,6 +234,8 @@ export function bagWeight(inv) {
 // (peso, loja, loot, venda, missões...); os slots só distribuem esses totais pelos espaços visíveis, para
 // permitir reorganizar, dividir e descartar pilhas. Cada slot é null ou { item, qty }. Invariante: a soma de
 // qty de cada tipo nos slots é igual ao total do inventário daquele tipo.
+// Quantos espaços a mochila deste personagem tem. Objeto parcial ({ inventory, slots }) precisa levar `mochilaExpandida`, senão conta 30.
+export const slotsDaMochila = p => p?.mochilaExpandida === true ? CONFIG.mochilaSlotsExpandida : CONFIG.mochilaSlots;
 export function slotsPadrao(inventory, n = CONFIG.mochilaSlots) {
   const slots = Array.from({ length: n }, () => null);
   let i = 0;
@@ -247,7 +249,7 @@ export function slotsPadrao(inventory, n = CONFIG.mochilaSlots) {
 // Mantém os slots coerentes com os totais quando o estoque muda (loot, uso, compra, venda, descarte...).
 // Preserva ao máximo o arranjo do jogador: só acrescenta o que faltou (no primeiro slot do tipo, senão num
 // vazio) e tira o que sobrou (dos últimos para os primeiros). Entradas inválidas viram vazio.
-export function reconciliarSlots(p, n = CONFIG.mochilaSlots) {
+export function reconciliarSlots(p, n = slotsDaMochila(p)) {
   const slots = (Array.isArray(p.slots) ? p.slots : []).slice(0, n)
     .map(s => s && Object.hasOwn(CONFIG.itemWeights, s.item) && p.inventory[s.item] > 0 && Math.floor(s.qty) > 0
       ? { item: s.item, qty: Math.floor(s.qty) } : null);
@@ -283,14 +285,15 @@ export function mochilaComporta(p, entradas, retiradas = {}) {
     if (inventory[id] > 99999) return false;
   }
   if (bagWeight(inventory) > p.stats.capacity + 0.0001) return false;
-  const slots = reconciliarSlots({ inventory, slots: reconciliarSlots({ inventory: p.inventory, slots: p.slots }) });
+  const n = slotsDaMochila(p);
+  const slots = reconciliarSlots({ inventory, slots: reconciliarSlots({ inventory: p.inventory, slots: p.slots }, n) }, n);
   return Object.keys(entradas).every(id => slots.some(s => s?.item === id));
 }
 
 // Move/junta/troca pilhas entre dois espaços (arrastar). É aplicado sobre os slots ATUAIS do servidor (depois
 // de reconciliar), então não sofre corrida com loot/uso que mudam os totais enquanto o jogador arrasta. Não
 // altera os totais do inventário, só a distribuição: vazio recebe, mesmo item empilha, item diferente troca.
-export function moverSlotMochila(p, de, para, n = CONFIG.mochilaSlots) {
+export function moverSlotMochila(p, de, para, n = slotsDaMochila(p)) {
   if (!Number.isInteger(de) || !Number.isInteger(para) || de < 0 || para < 0 || de >= n || para >= n || de === para) return false;
   reconciliarSlots(p);
   const slots = p.slots, o = slots[de]; if (!o) return false;
@@ -302,7 +305,7 @@ export function moverSlotMochila(p, de, para, n = CONFIG.mochilaSlots) {
 }
 // Divide uma pilha: tira `qtd` do slot `de` e põe num espaço vazio (pilha nova do mesmo item). Só layout,
 // os totais não mudam. Falha se qtd for inválida (precisa sobrar pelo menos 1 no original) ou não houver vazio.
-export function dividirSlotMochila(p, de, qtd, n = CONFIG.mochilaSlots) {
+export function dividirSlotMochila(p, de, qtd, n = slotsDaMochila(p)) {
   if (!Number.isInteger(de) || de < 0 || de >= n) return false;
   reconciliarSlots(p);
   const slots = p.slots, o = slots[de]; if (!o) return false;
@@ -314,7 +317,7 @@ export function dividirSlotMochila(p, de, qtd, n = CONFIG.mochilaSlots) {
 }
 // Descarta a pilha de UM espaço específico: reduz o total do inventário pela qty daquele slot e esvazia o
 // espaço. Mira o slot (não o tipo), então divide/descarta funcionam com o mesmo item em dois quadrados.
-export function descartarSlotMochila(p, de, n = CONFIG.mochilaSlots) {
+export function descartarSlotMochila(p, de, n = slotsDaMochila(p)) {
   if (!Number.isInteger(de) || de < 0 || de >= n) return false;
   reconciliarSlots(p);
   const slots = p.slots, o = slots[de]; if (!o) return false;
@@ -501,7 +504,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     comidaEscolhida: comidaValida(saved?.comidaEscolhida) ? saved.comidaEscolhida : null,
     comboAutoHunt: validarCombo(saved?.comboAutoHunt, vocacao.id),
     hotkeysConsumiveis:hotkeys,barraPersonalizada,barraKameManual,barraTecnicas:barraSalva,
-    lootIgnorado: lootIgnoradoValido(saved?.lootIgnorado),
+    lootIgnorado: lootIgnoradoValido(saved?.lootIgnorado), mochilaExpandida: saved?.mochilaExpandida === true,
     moving: false, moveTo: null, seedSelected: CONFIG.seedPotencies.includes(saved?.seedSelected) ? saved.seedSelected : 15, foodUntil: Number(saved?.foodUntil) || 0, foodId: CONSUMIVEIS_LOOT[saved?.foodId]?.tipo === 'comida' ? saved.foodId : 'food',
     seedReady: Number(saved?.seedReady) || 0, kiReady: Number(saved?.kiReady) || 0,
     basicReady: 0, shotReady: 0, kameReady: 0, galickReady: 0, chocolateBeamReady: 0, finalFlashReady: 0, bigBangAttackReady: 0, superKameReady: 0, ryukenReady: 0, dashReady: 0, dashUntil: 0, charge: null,
@@ -529,7 +532,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
   // Layout dos espaços da mochila: restaura o do save (sanitizado em reconciliarSlots) ou gera o padrão.
   p.slots = Array.isArray(saved?.slots)
     ? saved.slots.map(slot => slot?.item === 'crystal' ? { ...slot, item: 'cristal-azul' } : slot)
-    : slotsPadrao(inventory);
+    : slotsPadrao(inventory, slotsDaMochila(p));
   reconciliarSlots(p);
   atualizarCapacidade(p);
   p.skin = vocacao.id === 'goku' && saved?.skin === 'natalino' ? 'natalino' : 'base';
@@ -552,7 +555,7 @@ export function exportPlayer(p) {
     correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),chefesFloresta:structuredClone(p.chefesFloresta),proficiencia:structuredClone(p.godmode && p.proficienciaReal ? p.proficienciaReal : p.proficiencia),
     novidades: restaurarNovidades(p.novidades),
     bonusPremium: restaurarBonusPremium(p.bonusPremium), entregasPremium: { ...p.entregasPremium },
-    lootIgnorado: lootIgnoradoValido(p.lootIgnorado),
+    lootIgnorado: lootIgnoradoValido(p.lootIgnorado), mochilaExpandida: p.mochilaExpandida === true,
     hotkeysConsumiveis:hotkeysConsumiveisValidas(p.hotkeysConsumiveis,p.seedSelected),barraPersonalizada:!!p.barraPersonalizada,barraKameManual:!!p.barraKameManual,barraTecnicas:barraValida(p.barraTecnicas),inventory: p.inventory, equipamentos: { ...p.equipamentos }, setInicialProcessado: true, slots: p.slots, kills: p.kills, bossKills: p.bossKills,
     luaDeSangueAte: p.luaDeSangueAte || 0, foodUntil: p.foodUntil, foodId: p.foodId, seedReady: p.seedReady, kiReady: p.kiReady,
     autoPocaoXp: p.autoPocaoXp, pocaoXpAuto: p.pocaoXpAuto, autoExtensor: p.autoExtensor, extensorAuto: p.extensorAuto, comidaEscolhida: p.comidaEscolhida,

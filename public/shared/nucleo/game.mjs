@@ -1053,7 +1053,7 @@ export class Game {
     }
     const anterior = Object.hasOwn(p.equipamentos, slot) ? p.equipamentos[slot] : null;
     if (id === null && (!anterior || anterior !== esperado)) return this.reject(p, 'O equipamento desse espaço mudou.');
-    const slots = reconciliarSlots({ inventory: p.inventory, slots: p.slots });
+    const slots = reconciliarSlots({ inventory: p.inventory, slots: p.slots, mochilaExpandida: p.mochilaExpandida });
     const indiceValido = n => Number.isInteger(n) && n >= 0 && n < slots.length;
     if (de !== undefined && (!indiceValido(de) || slots[de]?.item !== id))
       return this.reject(p, 'O item desse espaço da mochila mudou.');
@@ -1071,7 +1071,7 @@ export class Game {
       const destino = para ?? (de !== undefined && !slots[de] ? de : null);
       if (destino !== null) slots[destino] = { item: anterior, qty: (slots[destino]?.qty || 0) + 1 };
     }
-    const novoLayout = reconciliarSlots({ inventory, slots });
+    const novoLayout = reconciliarSlots({ inventory, slots, mochilaExpandida: p.mochilaExpandida });
     if (anterior && (inventory[anterior] > 99999 || bagWeight(inventory) > p.stats.capacity + 0.0001 ||
       !novoLayout.some(pilha => pilha?.item === anterior)))
       return this.reject(p, 'Libere espaço na mochila para retirar o equipamento.');
@@ -3447,7 +3447,7 @@ export class Game {
         naZonaSegura: naZonaSegura(self), planet: self.planet, area: self.area || null, seguroRemaining: Math.max(0, self.seguroAte - this.time), level: self.level,
         xp: self.level >= CONFIG.progression.nivelMaximo ? 0 : self.xp,
         xpNext: self.level >= CONFIG.progression.nivelMaximo ? 0 : xpForLevel(self.level), stats: self.stats,
-        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, weight: bagWeight(self.inventory), extensorAtivo: self.bonusPremium.extensor ? { ...self.bonusPremium.extensor } : null, pocaoXpAtiva: self.bonusPremium.xp ? { ...self.bonusPremium.xp, pausada: !pocaoXpEmUso(self) } : null,
+        hotkeysConsumiveis:{...self.hotkeysConsumiveis},lootIgnorado:[...self.lootIgnorado],proficiencia:self.proficiencia,troca:this.trocas.resumo(self),barraTecnicas:[...self.barraTecnicas],hp: self.hp, ki: self.ki, zeni: self.zeni, inventory: self.inventory, equipamentos: self.equipamentos, slots: self.slots, mochilaExpandida: self.mochilaExpandida, weight: bagWeight(self.inventory), extensorAtivo: self.bonusPremium.extensor ? { ...self.bonusPremium.extensor } : null, pocaoXpAtiva: self.bonusPremium.xp ? { ...self.bonusPremium.xp, pausada: !pocaoXpEmUso(self) } : null,
         autoAttack: self.autoAttack, autoSkills: self.autoSkills, autoHunt: self.autoHunt, autoFenda: self.autoFenda, comboAutoHunt: self.comboAutoHunt,
         autoHeal: self.autoHeal, healThreshold: self.healThreshold,
         autoHealExtra: self.autoHealExtra, healExtraThreshold: self.healExtraThreshold,

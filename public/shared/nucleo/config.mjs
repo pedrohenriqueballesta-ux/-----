@@ -49,7 +49,8 @@ export const CONFIG = Object.freeze({
   // Tamanho de Namekusei em unidades do jogo (imagem do solo × ESCALA_MUNDO).
   width: naEscala(SOLO_NAMEK.w), height: naEscala(SOLO_NAMEK.h), foodDuration: 300, foodHealPerSecond: 2, foodHealMaximo: 10, autoFoodLimiteHp: 0.90, autoFoodLimiteKi: 0.70,
   // Espaços da mochila (Pedro, 04/11: 30 no início, ajustável depois). Cada tipo de item ocupa um espaço.
-  mochilaSlots: 30,
+  // Mochila: 30 espaços; a expansão da Store (29/12/2026) abre 60 para sempre no personagem que comprou. Preço PROVISÓRIO, em moedas.
+  mochilaSlots: 30, mochilaSlotsExpandida: 60, mochilaExpansaoPreco: 200,
   // Raio de seleção de mobs pela Auto Hunt (Pedro, 09/11/2026).
   autoHuntRaio: 700,
   seedCooldown: 20, kiCooldown: CURA.cooldown, pickupRadius: 60, respawnDelay: 4,
