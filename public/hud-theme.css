@@ -353,3 +353,28 @@ progress { accent-color: #05bfed; }
   accent-color: var(--db-hud-gold);
   touch-action: pan-y;
 }
+
+/* Janela de confirmação do jogo (confirmacao.mjs), no lugar do confirm() do navegador. */
+.confirmacao-jogo {
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 2px solid var(--db-hud-gold);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--db-hud-panel-raised), var(--db-hud-panel));
+  color: var(--db-hud-text);
+  box-shadow: var(--db-hud-shadow);
+}
+.confirmacao-jogo::backdrop { background: rgba(2, 8, 18, .45); }
+.confirmacao-titulo { margin: 0; padding: 12px 18px; border-bottom: 2px solid #0876ba; background: var(--db-hud-header); color: #fff; font-size: 19px; line-height: 1.25; text-align: center; text-shadow: 0 2px 2px #00152a; }
+.confirmacao-corpo { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 20px 20px 6px; }
+.confirmacao-corpo img { flex: 0 0 44px; width: 44px; height: 44px; object-fit: contain; }
+.confirmacao-corpo p { margin: 0; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.confirmacao-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 20px 20px; }
+.confirmacao-botoes button { min-height: 42px; padding: 8px 10px; border: 1px solid #2679b4; border-radius: 9px; background: linear-gradient(180deg, #12395f, #071f3a); color: #fff; font-size: 15px; font-weight: 800; }
+.confirmacao-botoes button.primario { border-color: var(--db-hud-gold); background: var(--db-hud-button); }
+.confirmacao-botoes button.perigo { border-color: #ff6a5a; background: linear-gradient(#8c2a20, #54120c); }
+.confirmacao-botoes button:hover { filter: brightness(1.18); }
+.confirmacao-botoes button:focus-visible { outline: 2px solid var(--db-hud-gold-soft); outline-offset: 2px; }

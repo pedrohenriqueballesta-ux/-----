@@ -1,4 +1,5 @@
 import { instalarCatalogoItens } from './catalogo-itens-hud.mjs';
+import { confirmarNoJogo } from './confirmacao.mjs';
 import { GODMODE_PADRAO } from '../../shared/nucleo/characters.mjs';
 import { marcarItemInspecionavel, nomeComRaridade } from './hud-elementos.mjs';
 import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
@@ -20,7 +21,7 @@ export function instalarGodmodeHud(acao) {
   const botaoAplicar = $('godmodeApply'), botaoLimpar = $('godmodeLimparEfeitos');
   let limpando = false;
   botaoLimpar?.addEventListener('click', async () => {
-    if (limpando || !confirm('Remover a poção de XP, a comida e o extensor deste personagem, além do VIP da conta?')) return;
+    if (limpando || !await confirmarNoJogo({ titulo: 'Limpar efeitos?', texto: 'Remover a poção de XP, a comida e o extensor deste personagem, além do VIP da conta?', confirmar: 'Remover', perigo: true })) return;
     limpando = true;
     botaoLimpar.disabled = true;
     try {

@@ -241,7 +241,9 @@ test('painel do treino atualiza saldo, prévia e disponibilidade após compra, r
     focus() { this.focado = true; }, scrollIntoView() { this.rolou = true; },
   });
   const painel = criar('section');
-  const treino = instalarTreinamento({ criar, painel, t:tradutor(), numero:String,
+  let perguntas = [], resposta = false;
+  const confirmar = async pedido => { perguntas.push(pedido.texto); return resposta; };
+  const treino = instalarTreinamento({ criar, painel, t:tradutor(), numero:String, confirmar,
     comprar: dados => alterarTreinamento(p, dados), atualizarSaldo() {} });
   const [saldo, filtros, lista, rodape] = painel.filhos;
   const [porTecnica, porEfeito] = filtros.filhos.map(label => label.filhos[0]);
@@ -291,22 +293,17 @@ test('painel do treino atualiza saldo, prévia e disponibilidade após compra, r
   g.levar(p, lugar('inicial'));
   treino.zonaSegura(true);
   assert.equal(reset.disabled, false);
-  globalThis.window = { confirm: mensagem => /recuperar 1 ponto/.test(mensagem) };
-  try {
-    await reset.onclick();
-  } finally {
-    delete globalThis.window;
-  }
+  await reset.onclick();
+  assert.equal(bonus(), 'Cura: +2% → +4%');   // Cancelou: nada muda.
+  resposta = true;
+  await reset.onclick();
+  assert.match(perguntas.at(-1), /recuperar 1 ponto/);
   assert.equal(bonus(), 'Cura: +0% → +2%');
   assert.match(saldo.textContent, /1 disponíveis/);
   await botao().onclick();
   const resetTecnica = grupo('Habilidades comuns').filhos[1].filhos.at(-1).filhos[0];
-  globalThis.window = { confirm: mensagem => /Cura de Vida.*recuperar 1 ponto/.test(mensagem) };
-  try {
-    await resetTecnica.onclick();
-  } finally {
-    delete globalThis.window;
-  }
+  await resetTecnica.onclick();
+  assert.match(perguntas.at(-1), /Cura de Vida.*recuperar 1 ponto/);
   assert.equal(bonus(), 'Cura: +0% → +2%');
   assert.match(saldo.textContent, /1 disponíveis/);
 });

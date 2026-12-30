@@ -3,6 +3,7 @@
 // escolher direto, trocar bônus). O 2º slot aparece trancado até ser liberado na Store. O estado vem do snapshot
 // (self.prey); a lista completa de criaturas vem com a Enciclopédia.
 import { PREY } from '../../shared/sistemas/prey-config.mjs';
+import { confirmarNoJogo } from './confirmacao.mjs';
 
 const relogio = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const estrelas = n => '★'.repeat(n) + '☆'.repeat(PREY.estrelasMaximas - n);
@@ -18,7 +19,7 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
   painel.append(slots, rodape);
   let estado = null, assinatura = '', assinaturaCatalogo = '', catalogo = [], ocupado = false;
   const semConfirmacao = () => { try { return localStorage.getItem(CHAVE_SEM_CONFIRMACAO) === '1'; } catch { return false; } };
-  const confirmar = texto => semConfirmacao() || confirm(texto);
+  const confirmar = async (titulo, texto) => semConfirmacao() || confirmarNoJogo({ titulo, texto, icone: ICONE_CARD });
 
   async function executar(dados) {
     if (ocupado) return; ocupado = true; status.textContent = '';
@@ -109,17 +110,17 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
       const botoes = criar('div', null, 'prey-botoes');
       barraGratis = criar('progress', null, 'prey-gratis'); barraGratis.max = PREY.intervaloGratis;
       textoGratis = criar('span', null, 'prey-preco');
-      const nova = botaoAcao('Nova lista', '⟳', [barraGratis, textoGratis], () => {
+      const nova = botaoAcao('Nova lista', '⟳', [barraGratis, textoGratis], async () => {
         const atual = estado.slots[indice];
         const avisos = [atual.gratisEm > 0 ? 'Custa ' + numero(atual.custoLista) + ' Z (o próximo giro pago custa o dobro).' : '',
           atual.ativa ? 'Descarta a prey ativa (' + atual.ativa.nome + ').' : ''].filter(Boolean);
-        if (avisos.length && !confirm('Nova lista? ' + avisos.join(' '))) return;
+        if (avisos.length && !await confirmarNoJogo({ titulo: 'Nova lista?', texto: avisos.join(' ') })) return;
         fazer({ operacao: 'novaLista' });
       }, false);
       const direto = botaoAcao('Escolher criatura direto', '/assets/prey/alvo.png', [custoCards(custos.escolher)], () => { escolhaAberta = !escolhaAberta; render(estado.slots[indice]); },
         cards < custos.escolher || !catalogo.length);
-      const trocar = botaoAcao('Trocar bônus (o tempo volta a 2 h)', '/assets/prey/dados.png', [custoCards(custos.bonus)], () => {
-        if (confirmar('Gastar ' + custos.bonus + ' Prey Card para trocar o bônus? As estrelas não diminuem e o tempo volta a 2 h.')) fazer({ operacao: 'trocarBonus' });
+      const trocar = botaoAcao('Trocar bônus (o tempo volta a 2 h)', '/assets/prey/dados.png', [custoCards(custos.bonus)], async () => {
+        if (await confirmar('Trocar bônus?', 'Gastar ' + custos.bonus + ' Prey Card para trocar o bônus. As estrelas não diminuem e o tempo volta a 2 h.')) fazer({ operacao: 'trocarBonus' });
       }, !a || cards < custos.bonus);
       botoes.append(nova, direto, trocar);
       partes.push(botoes);
@@ -128,10 +129,11 @@ export function instalarPrey({ criar, painel, acao, retrato, numero, abrirStore 
         const sel = criar('select'); sel.setAttribute('aria-label', 'Criatura para escolher direto no slot ' + (indice + 1));
         for (const c of catalogo) { const o = criar('option', c.nome); o.value = c.tipo; sel.append(o); }
         const ok = criar('button', 'Confirmar'); ok.type = 'button';
-        ok.onclick = () => {
-          const nome = sel.selectedOptions[0]?.textContent ?? '';
-          if (!confirmar('Gastar ' + custos.escolher + ' Prey Cards para escolher ' + nome + '?')) return;
-          escolhaAberta = false; fazer({ operacao: 'escolherDireto', tipo: sel.value });
+        ok.onclick = async () => {
+          // Guarda a escolha antes de perguntar: a lista pode ser redesenhada enquanto a janela está aberta.
+          const nome = sel.selectedOptions[0]?.textContent ?? '', tipo = sel.value;
+          if (!await confirmar('Escolher ' + nome + '?', 'Gastar ' + custos.escolher + ' Prey Cards para escolher ' + nome + '.')) return;
+          escolhaAberta = false; fazer({ operacao: 'escolherDireto', tipo });
         };
         painelEscolha.append(sel, ok); partes.push(painelEscolha);
       } else escolhaAberta = false;
