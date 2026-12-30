@@ -118,7 +118,9 @@ test('desenhista escolhe as nove folhas e mantém escala única entre andar, ata
   }
 });
 test('Auto Hunt roda cinco minutos na faixa recomendada e seleciona Neva quando aparece',()=>{
-  const r=caca('norte',lugar('norte').nivel[0]);assert.ok(r.abates>0);assert.equal(r.mortes,0);
+  // Set fraco para a hunt (peças do nível 60 ao 205). Desde o teto da comida (29/12/2026), só com a roupa inicial ele pode morrer aqui.
+  const set={peito:'armadura-saiyajin',calca:'calca-cell',botas:'botas-cell',cabeca:'capacete-cell',cinto:'faixa-treino',braco:'luvas-hatchiyack',arma:'espada-tao-pai-pai'};
+  const r=caca('norte',lugar('norte').nivel[0],set);assert.ok(r.abates>0);assert.equal(r.mortes,0);
   const {g,p}=cena(),n=g.addMob('neva',p.x+80,p.y,'norte');p.autoHunt=true;g.tick(.05);assert.equal(p.targetId,n.id);
 });
 

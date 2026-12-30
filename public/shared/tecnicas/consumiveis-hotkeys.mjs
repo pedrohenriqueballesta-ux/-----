@@ -1,8 +1,11 @@
 import {CONFIG} from '../nucleo/config.mjs';
 import {consumivelPremium} from '../sistemas/itens-premium.mjs';
 import {CONSUMIVEIS_LOOT} from './consumiveis-loot.mjs';
+// Comida comum (pedido de 29/12/2026): cresce com o nível só até CONFIG.foodHealMaximo de vida por segundo (perto do nível 50). Sem o
+// teto, 12 zeni curavam mais que a vida por segundo de qualquer set. Valor PROVISÓRIO.
+export const curaComidaComum = stats => Math.min(CONFIG.foodHealMaximo, CONFIG.foodHealPerSecond * (stats?.healing ?? 1));
 export const efeitoComida = p => p.foodId && p.foodId !== 'food'
-  ? CONSUMIVEIS_LOOT[p.foodId] : { hpPorSegundo: CONFIG.foodHealPerSecond * p.stats.healing, kiPorSegundo: 0 };
+  ? CONSUMIVEIS_LOOT[p.foodId] : { hpPorSegundo: curaComidaComum(p.stats), kiPorSegundo: 0 };
 // Se só um recurso estiver baixo, preserve as carnes que recuperam os dois.
 const COMIDAS_VIDA = ['food', 'carne-dinossauro'];
 const COMIDAS_KI = ['fruta-namek'];

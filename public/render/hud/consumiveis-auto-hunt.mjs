@@ -4,7 +4,7 @@
 import { CONFIG } from '../../shared/nucleo/config.mjs';
 import { ITENS_PREMIUM } from '../../shared/sistemas/itens-premium.mjs';
 import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
-import { COMIDAS } from '../../shared/tecnicas/consumiveis-hotkeys.mjs';
+import { COMIDAS, curaComidaComum } from '../../shared/tecnicas/consumiveis-hotkeys.mjs';
 import { CONSUMIVEIS_LOOT } from '../../shared/tecnicas/consumiveis-loot.mjs';
 
 const relogio = segundos => {
@@ -12,8 +12,8 @@ const relogio = segundos => {
   return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(n => String(n).padStart(2, '0')).join(':');
 };
 const numero = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-const efeitoComida = id => {
-  if (id === 'food') return '+' + numero(CONFIG.foodHealPerSecond) + ' HP/s · ' + CONFIG.foodDuration + ' s';
+const efeitoComida = (id, s) => {
+  if (id === 'food') return '+' + numero(curaComidaComum(s?.stats)) + ' HP/s · ' + CONFIG.foodDuration + ' s';
   const c = CONSUMIVEIS_LOOT[id];
   return [c.hpPorSegundo && '+' + numero(c.hpPorSegundo) + ' HP/s', c.kiPorSegundo && '+' + numero(c.kiPorSegundo) + ' Ki/s', c.duracao + ' s']
     .filter(Boolean).join(' · ');
@@ -49,7 +49,7 @@ export function instalarConsumiveisAutoHunt(painel, enviar) {
     const texto = document.createElement('span'), nome = document.createElement('strong'), detalhe = document.createElement('small');
     if (id) {
       const img = document.createElement('img'); img.src = ITENS_NEGOCIAVEIS[id].icone; img.alt = '';
-      nome.textContent = ITENS_NEGOCIAVEIS[id].nome; detalhe.textContent = efeitoComida(id);
+      nome.textContent = ITENS_NEGOCIAVEIS[id].nome; detalhe.textContent = efeitoComida(id, s);
       const qtd = document.createElement('b'); qtd.textContent = '×' + quantidade(s, id);
       texto.append(nome, detalhe); b.append(img, texto, qtd);
     } else {
@@ -66,7 +66,7 @@ export function instalarConsumiveisAutoHunt(painel, enviar) {
     const s = estado; if (!s || listaComida.hidden) return;
     // Só as comidas que o jogador tem; a escolhida continua listada mesmo se acabou, para ele ver que acabou.
     const disponiveis = COMIDAS.filter(id => quantidade(s, id) > 0 || id === s.comidaEscolhida);
-    const assinatura = (s.comidaEscolhida ?? '') + '|' + disponiveis.map(id => id + ':' + quantidade(s, id)).join(',');
+    const assinatura = (s.comidaEscolhida ?? '') + '|' + numero(curaComidaComum(s.stats)) + '|' + disponiveis.map(id => id + ':' + quantidade(s, id)).join(',');
     if (!forcar && assinatura === assinaturaComida) return;
     assinaturaComida = assinatura;
     listaComida.replaceChildren(opcaoComida(null, s), ...disponiveis.map(id => opcaoComida(id, s)));
