@@ -1,5 +1,15 @@
 # Dragon Ball Idle — passagem para Claude Code
 
+## Janela de confirmação do jogo — 30/12/2026
+
+Ramo `feature/janela-confirmacao`. **DECIDIDO:** as caixas do navegador ("localhost:3000 diz") saem e entra uma janela única com o visual do jogo.
+
+- `confirmarNoJogo({ titulo, texto, confirmar, cancelar, icone, perigo })` em `public/render/hud/confirmacao.mjs` devolve uma promessa (true = confirmou).
+  Esc, Cancelar, clique fora ou abrir outra janela valem como "não". Com `perigo`, o botão é vermelho e o foco começa em Cancelar.
+- Usada na Prey, no Treinamento, no resgate em lote de Missões e Battle Pass (mochila cheia) e no God Mode. Custos e regras não mudaram.
+- `janelas-hud.mjs` fecha as outras janelas quando uma abre; a confirmação é exceção, para não fechar a tela que perguntou.
+- Testes em `tests/confirmacao.test.mjs`.
+
 ## Venda automática de loot — 29/12/2026
 
 Ramo `feature/venda-automatica`. **DECIDIDO:** consumível da Store, 24 h, o tempo só corre dentro das hunts e para na zona segura delas (quem morre AFK renasce ali), e o jogador escolhe item por item.

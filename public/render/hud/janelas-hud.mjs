@@ -17,6 +17,8 @@ export function fecharOutrasJanelas(atual){
  // A mochila é um painel persistente: abrir outra janela não deve fechá-la. Ao abrir a
  // mochila, também preserva a janela que já estava aberta para permitir consultar as duas.
  if(atual?.id==='mochilaDialog')return;
+ // A confirmação aparece por cima da janela que perguntou, sem fechar nada.
+ if(atual?.classList?.contains('confirmacao-jogo'))return;
  for(const janela of document.querySelectorAll('dialog[open]'))if(janela!==atual&&janela.id!==atual?.dataset.janelaPai&&janela.id!=='welcomeDialog'&&janela.id!=='mochilaDialog')janela.close();
 }
 export function instalarJanelasHud(){

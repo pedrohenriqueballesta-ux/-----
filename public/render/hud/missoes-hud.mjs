@@ -1,3 +1,4 @@
+import {confirmarNoJogo} from './confirmacao.mjs';
 import {el,botao,selecionar,barra,recompensa,artigo,numero} from './hud-elementos.mjs';
 import {avaliarResgateLote} from '../../shared/sistemas/resgate-lote.mjs';
 import {areaPorId} from '../../shared/nucleo/config.mjs';
@@ -26,7 +27,7 @@ export function montarMissoes(container,{acao,avisar}){
   const prontas=exibidas().filter(m=>m.estado==='concluida');if(!prontas.length)return;
   const p=estado.self,capacidade=avaliarResgateLote(prontas.map(m=>m.recompensa),p.weight,p.stats.capacity);
   if(capacidade.faltam>.0001){avisar?.(`Libere ${capacidade.faltam.toLocaleString('pt-BR',{maximumFractionDigits:2})} kg na mochila para resgatar todas as recompensas.`);return;}
-  if(capacidade.lotara&&!confirm('As recompensas vão preencher toda a capacidade da mochila. Deseja continuar?'))return;
+  if(capacidade.lotara&&!await confirmarNoJogo({titulo:'Mochila cheia',texto:'As recompensas vão preencher toda a capacidade da mochila. Deseja continuar?',confirmar:'Resgatar'}))return;
   resgatando=true;resgatarTudo.disabled=true;
   try{for(const m of prontas){const r=await acao({type:'resgatarMissao',id:m.id});if(!r?.ok)break;}}
   finally{resgatando=false;resgatarTudo.disabled=!exibidas().some(m=>m.estado==='concluida');}

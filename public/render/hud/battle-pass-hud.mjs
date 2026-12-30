@@ -1,3 +1,4 @@
+import {confirmarNoJogo} from './confirmacao.mjs';
 import {el,botao,numero,barra,recompensa,marcarItemInspecionavel} from './hud-elementos.mjs';
 import {criarPainelPremium,textoRecompensa} from './premium-comum.mjs';
 import {COLECIONAVEIS} from '../../shared/sistemas/premium-config.mjs';
@@ -55,7 +56,7 @@ export function instalarBattlePass(ctx){
    if(!disponiveis.length)return;const jogador=ctx.snapshot()?.self;if(!jogador)return;
    const capacidade=avaliarResgateLote(disponiveis.map(x=>x.recompensa),jogador.weight,jogador.stats.capacity);
    if(capacidade.faltam>.0001){ui.status.textContent=`Libere ${capacidade.faltam.toLocaleString('pt-BR',{maximumFractionDigits:2})} kg na mochila para resgatar todas as recompensas.`;return;}
-   if(capacidade.lotara&&!confirm('As recompensas vão preencher toda a capacidade da mochila. Deseja continuar?'))return;
+   if(capacidade.lotara&&!await confirmarNoJogo({titulo:'Mochila cheia',texto:'As recompensas vão preencher toda a capacidade da mochila. Deseja continuar?',confirmar:'Resgatar'}))return;
    resgatarTudo.disabled=true;try{for(const r of disponiveis){const resultado=await ui.executar({operacao:'resgatarRecompensa',nivel:r.nivel,trilha:r.trilha});if(!resultado?.ok)break;}}finally{resgatarTudo.disabled=false;}
   };
   ajuda.append(botao('←',()=>trilhas.scrollBy({left:-360,behavior:'smooth'})),el('span','Premium acima · Grátis abaixo · arraste para explorar'),botao('→',()=>trilhas.scrollBy({left:360,behavior:'smooth'})));ui.corpo.append(resgatarTudo,ajuda,trilhas);

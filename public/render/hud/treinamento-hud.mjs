@@ -1,10 +1,17 @@
 import { TREINAMENTO } from '../../shared/tecnicas/treinamento-config.mjs';
+import { confirmarNoJogo } from './confirmacao.mjs';
 
 // Cartão dos atributos do personagem: usa o mesmo id que o servidor aceita em compra e redistribuição.
 const ATRIBUTOS = 'atributos';
 const CASAS_ATRIBUTO = { defesa: 100, capacidade: 10 };
 
-export function instalarTreinamento({ criar, painel, t, numero, comprar, atualizarSaldo }) {
+export function instalarTreinamento({ criar, painel, t, numero, comprar, atualizarSaldo, confirmar = confirmarNoJogo }) {
+  // O estado pode mudar enquanto a janela está aberta: só segue se ainda der para redistribuir.
+  const confirmarReset = async texto => {
+    const abertura = ciclo;
+    const sim = await confirmar({ titulo: t('treinoConfirmarTitulo'), texto, confirmar: t('treinoConfirmarSim'), cancelar: t('treinoConfirmarNao'), perigo: true });
+    return sim && abertura === ciclo && !pendente && Boolean(dados?.podeRedistribuir);
+  };
   const saldo = criar('p', '', 'treinamento-saldo');
   const tela = criar('div', null, 'treinamento-lista');
   const status = criar('p', '', 'treinamento-status');
@@ -145,10 +152,10 @@ export function instalarTreinamento({ criar, painel, t, numero, comprar, atualiz
       redistribuir.type = 'button';
       redistribuir.disabled = pendente || !dados.podeRedistribuir;
       redistribuir.setAttribute('aria-label', t('treinoResetarNome', { tecnica: tecnica.nome }));
-      redistribuir.onclick = () => {
+      redistribuir.onclick = async () => {
         if (redistribuir.disabled) return;
         const mensagem = t('treinoConfirmarResetTecnica', { tecnica: tecnica.nome, pontos: numero(investidos) });
-        if (window.confirm(mensagem)) return enviar({ operacao:'resetarTecnica', tecnica:tecnica.id });
+        if (await confirmarReset(mensagem)) return enviar({ operacao:'resetarTecnica', tecnica:tecnica.id });
       };
       acoes.append(redistribuir);
       if (!dados.podeRedistribuir) acoes.append(criar('small', t('treinoZonaSegura')));
@@ -182,9 +189,9 @@ export function instalarTreinamento({ criar, painel, t, numero, comprar, atualiz
     render();
   }
 
-  reset.onclick = () => {
+  reset.onclick = async () => {
     if (reset.disabled) return;
-    if (window.confirm(t('treinoConfirmarReset', { pontos: numero(dados.investidos) }))) return enviar({ operacao: 'resetar' });
+    if (await confirmarReset(t('treinoConfirmarReset', { pontos: numero(dados.investidos) }))) return enviar({ operacao: 'resetar' });
   };
 
   return {
