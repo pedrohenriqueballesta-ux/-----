@@ -32,6 +32,7 @@
 - **Auto Hunt no duelo (DECIDIDO):** pode ligar já na contagem; usa o combo, as curas e as poções configuradas. O "mínimo de mobs" do combo é ignorado, porque só há um alvo. Desliga ao voltar para a cidade.
 - **Bônus no duelo (DECIDIDO):** tier da Forja, Proficiência (dano, crítico, roubo de vida e de Ki, esquiva) e o bônus de dano de Ki das peças valem contra o adversário. Ficam de fora o dano contra chefes e a Prey.
 - **Barreira de Ki (DECIDIDO):** segura 35% do dano no duelo e 45% contra monstros (`BARREIRA.reducaoDuelo` e `BARREIRA.reducao`); antes eram 72% em tudo. **Muda a hunt do Goku.** O treino de absorção vale nos dois; duração e recarga não mudam.
+- **Derrotado some (DECIDIDO, 30/12/2026):** jogador caído sai inteiro do mapa (corpo, sombra, nome, barra de vida e ícones), no duelo e na hunt, até renascer (`personagemVisivel` em `render/pose-personagem.mjs`). Antes sobravam a placa e a sombra, e o Goku e o Vegeta caíam no desenho antigo de reserva.
 - **Placar:** `p.placarDuelo`, salvo com o personagem. Duelo com God Mode não conta; com vida infinita ligada, nem começa.
 - **PROVISÓRIO:** os prazos, a arena desenhada em código, e controle de grupo sem efeito em jogador (atordoar do Raio de Chocolate, puxão do Mystic Attack, atração e lentidão da Supernova).
 - **EM ABERTO:** ranking, aposta de zeni com taxa, PvP livre e a arte da arena.

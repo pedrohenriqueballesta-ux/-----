@@ -1,5 +1,7 @@
 import { FINAL_FLASH } from '../shared/tecnicas/final-flash.mjs';
 
+// Quem caiu some inteiro (corpo, sombra, nome e barra de vida), como os monstros (pedido de 30/12/2026).
+export const personagemVisivel = p => !p.invisivel && !p.dead;
 export function poseCombate(jogador, snapshot, tempo, eventos = snapshot.events || []) {
   const recente = tipo => eventos.find(e => e.playerId === jogador.id && e.type === tipo && (e.forma === undefined || e.forma === jogador.forma) && tempo >= e.at && tempo - e.at < .36);
   const rajada = recente('kiShot'), soco = recente('punch');
