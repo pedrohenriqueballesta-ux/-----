@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
+import { personagemVisivel } from '../public/render/pose-personagem.mjs';
 import { createPlayer } from '../public/shared/nucleo/characters.mjs';
 import { ARENA_DUELO, areaDaArenaDuelo } from '../public/shared/nucleo/config.mjs';
 import { DUELO } from '../public/shared/sistemas/duelo.mjs';
@@ -179,4 +180,17 @@ for (const [voc, lista] of Object.entries(TECNICAS)) for (const [skill, forma] o
   const r = g.cast(a, ids[skill] ?? skill); assert.ok(r.ok, JSON.stringify(r) + ' ' + JSON.stringify(g.events.filter(e => e.type === 'message').at(-1)));
   rodar(g, 6);
   assert.ok(b.hp < 1e7 - 1, 'causou dano'); assert.equal(b.x, x, 'ninguém é puxado'); assert.ok(!b.chocolate);
+});
+
+test('quem cai no duelo some inteiro do mapa; o vencedor e quem está de pé continuam (pedido de 30/12/2026)', () => {
+  const g = new Game({ populate: false }), novo = id => { const p = g.addPlayer(id, id, { level: 100 }); p.connected = true; return p; };
+  const a = novo('caiu'), b = novo('ficou'); g.tick(.05);
+  assert.ok(g.action(a.id, { type: 'desafiarDuelo', nome: b.name }).ok); assert.ok(g.action(b.id, { type: 'responderDuelo', de: a.id, aceitar: true }).ok);
+  for (let t = 0; t < DUELO.contagem + .1; t += .05) g.tick(.05);
+  const visiveis = quem => g.snapshot(quem).players.filter(personagemVisivel).map(p => p.id).sort();
+  assert.deepEqual(visiveis(b.id), ['caiu', 'ficou']);
+  assert.ok(g.hit(b, a, 1e9));
+  assert.deepEqual(visiveis(b.id), ['ficou'], 'na tela de quem venceu'); assert.deepEqual(visiveis(a.id), ['ficou'], 'na tela de quem perdeu');
+  for (let t = 0; t < DUELO.resultado + .2; t += .05) g.tick(.05);
+  assert.ok(visiveis(a.id).includes('caiu'), 'volta a aparecer depois do duelo');
 });

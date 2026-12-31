@@ -18,7 +18,7 @@ import { alturaBoo, carregarBoo, drawBoo, palmaRajadaBoo, pontaAntenaChocolate }
 import { desenharEnfraquecido } from '../render/vfx/enfraquecido.mjs';
 import { carregarRaioChocolate, desenharRaioChocolate, desenharChocolateAtordoado } from '../render/vfx/chocolate-beam.mjs';
 import { NOVOS_ITENS } from '../shared/sistemas/catalogo-itens.mjs';
-import { poseCombate, progressoDoSoco } from '../render/pose-personagem.mjs';
+import { personagemVisivel, poseCombate, progressoDoSoco } from '../render/pose-personagem.mjs';
 import {apresentarGenkiJogador,POSE_GENKI} from '../render/vfx/genki-personagem.mjs';
 import {acaoDaTecnica,barraValida,tecnicaDisponivel} from '../shared/tecnicas/barra-tecnicas.mjs';
 import {instalarAtalhosInterface} from './atalhos.mjs';
@@ -1563,7 +1563,7 @@ function frame(now) {
     // Casas entram na ordem de profundidade pela base: quem está acima da base passa por trás.
     ...casas.map(c => ({ y: c.y, draw: () => drawHouse(ctx, c) })),
     ...prediosTerra.map(p => ({ y: p.y, draw: () => { desenharPredioTerra(ctx, p, renderPositions.get(self?.id)); for (const e of p.estaticos || []) desenharNpcEstatico(ctx, e); if (p.npcPos) desenharNpcTerra(ctx, p, time, renderPositions.get(self?.id)); } })),
-    ...snapshot.players.filter(p => !p.invisivel).map(p => ({ y: profundidade(renderPositions.get(p.id), casas, world.escala, vulcoesAqui), draw: () => drawPlayer(p, renderPositions.get(p.id), time) })),
+    ...snapshot.players.filter(personagemVisivel).map(p => ({ y: profundidade(renderPositions.get(p.id), casas, world.escala, vulcoesAqui), draw: () => drawPlayer(p, renderPositions.get(p.id), time) })),
     ...snapshot.mobs.map(m => ({ y: profundidade(renderPositions.get(m.id), casas, world.escala, vulcoesAqui), draw: () => drawMob(m, renderPositions.get(m.id), time) })),
     // Fenda Dimensional: o mob que virou fenda flutua translúcido em cima dela.
     ...(snapshot.self?.fenda ? [{ y: snapshot.self.fenda.y, draw: () => { const f = snapshot.self.fenda; drawMob({ id: 'fenda', type: f.type, hp: 1, maxHp: 1, moving: false, strike: null }, { x: f.x, y: f.y - 8 + Math.sin(time * 2) * 3, facing: { x: 0, y: 1 }, travelled: 0 }, time, true); } }] : []),
