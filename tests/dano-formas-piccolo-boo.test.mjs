@@ -21,7 +21,7 @@ test('multiplicadores das formas do Piccolo e do Boo', () => {
 
 test('as fusões do Goku não mudam e cada forma do Vegeta depois do SSJ4 bate um pouco mais', () => {
   assert.deepEqual(['ssj4', 'gogeta', 'vegito'].map(f => DANO_DA_FORMA[f].soco), [5.063, 7.595, 11.393]);
-  for (const [forma, k] of [['ssjGod', 1.1], ['ssjBlue', 1.3], ['ultraEgo', 1.5]]) for (const golpe of ['soco', 'rajada', 'kame', 'genki'])
+  for (const [forma, k] of [['ssjGod', 1.05], ['ssjBlue', 1.1], ['ultraEgo', 1.15]]) for (const golpe of ['soco', 'rajada', 'kame', 'genki'])
     perto(DANO_DA_FORMA[forma][golpe], DANO_DA_FORMA.ssj4[golpe] * k, .001, forma + ' ' + golpe);
 });
 
