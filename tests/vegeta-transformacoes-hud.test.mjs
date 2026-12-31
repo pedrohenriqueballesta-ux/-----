@@ -187,13 +187,13 @@ test('Ultra Ego é exclusivo do Vegeta, libera no 900 e mantém o dano do Blue',
   assert.equal(estado.forma, 'ultraEgo');
   assert.equal(estado.transformed, true);
   for (const golpe of ['soco', 'rajada', 'kame', 'genki']) {
-    assert.equal(multiplicadorDaForma('ultraEgo', golpe), multiplicadorDaForma('ssjBlue', golpe));
+    assert.ok(multiplicadorDaForma('ultraEgo', golpe) > multiplicadorDaForma('ssjBlue', golpe), golpe);
   }
   assert.ok(game.action(vegeta.id, acao).ok);
   assert.equal(vegeta.forma, 'base');
 });
 
-test('Blue usa o ícone do Vegeta, libera no 700 e mantém o dano do God', () => {
+test('Blue usa o ícone do Vegeta, libera no 700 e bate mais que o God', () => {
   const game = new Game({ populate: false });
   const vegeta = game.addPlayer('vegeta-blue', 'Vegeta', { vocacao: 'vegeta', level: 699 });
   const mudar = forma => game.action(vegeta.id, { type: 'transform', forma });
@@ -208,7 +208,7 @@ test('Blue usa o ícone do Vegeta, libera no 700 e mantém o dano do God', () =>
   assert.equal(estado.forma, 'ssjBlue');
   assert.equal(estado.transformed, true);
   for (const golpe of ['soco', 'rajada', 'kame', 'genki']) {
-    assert.equal(multiplicadorDaForma('ssjBlue', golpe), multiplicadorDaForma('ssjGod', golpe));
+    assert.ok(multiplicadorDaForma('ssjBlue', golpe) > multiplicadorDaForma('ssjGod', golpe), golpe);
   }
   assert.ok(mudar('ssjBlue').ok);
   assert.equal(vegeta.forma, 'base');

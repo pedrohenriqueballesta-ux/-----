@@ -62,7 +62,10 @@ const SSJ = { soco: 1.5, rajada: 2.1, kame: 6, genki: 14 };
 const vezes = (t, k) => Object.fromEntries(Object.entries(t).map(([g, v]) => [g, Math.round(v * k * 1000) / 1000]));
 const SSJ2 = vezes(SSJ, 1.5);
 const SSJ3 = vezes(SSJ2, 1.5), MAJIN = SSJ3, SSJ4 = vezes(SSJ3, 1.5), GOGETA = vezes(SSJ4, 1.5), VEGITO = vezes(GOGETA, 1.5);
-export const DANO_DA_FORMA = Object.freeze({ base: BASE, kaioken: vezes(BASE, 1.4), ssj: SSJ, ssj2: SSJ2, ssj3: SSJ3, majin: MAJIN, ssj4: SSJ4, ssjGod: SSJ4, ssjBlue: SSJ4, ultraEgo: SSJ4, gogeta: GOGETA, vegito: VEGITO,
+// Formas do Vegeta depois do SSJ4 (pedido de 31/12/2026: cada transformação aumenta um pouco a força; antes as três repetiam o
+// SSJ4). Soco: God ×5,57 (PROVISÓRIO), Blue ×6,58 e Ultra Ego ×7,6 (escolhidos por ele).
+const SSJ_GOD = vezes(SSJ4, 1.1), SSJ_BLUE = vezes(SSJ4, 1.3), ULTRA_EGO = vezes(SSJ4, 1.5);
+export const DANO_DA_FORMA = Object.freeze({ base: BASE, kaioken: vezes(BASE, 1.4), ssj: SSJ, ssj2: SSJ2, ssj3: SSJ3, majin: MAJIN, ssj4: SSJ4, ssjGod: SSJ_GOD, ssjBlue: SSJ_BLUE, ultraEgo: ULTRA_EGO, gogeta: GOGETA, vegito: VEGITO,
   ...Object.fromEntries([...FORMAS_PICCOLO, ...FORMAS_BOO].map(f => [f.forma, vezes(BASE, f.dano)]))
 });
 export const multiplicadorDaForma = (forma, golpe) => (DANO_DA_FORMA[forma] || BASE)[golpe];
