@@ -115,7 +115,7 @@ export function instalarProficiencia({ janela, obterEstado, acao }) {
     fechar.onclick = () => janela.close();
     botoes.append(aplicar, resetar, fechar);
     centro.append(colunas, criar('small', 'Bônus escolhidos', 'prof-legenda'), escolhidas, info,
-      ativos(s), criar('p', 'Trocar de bônus é livre e de graça. O crítico e os bônus de dano valem só contra monstros.', 'prof-nota'), botoes);
+      ativos(s), criar('p', 'Trocar de bônus é livre e de graça. Os bônus valem contra monstros e no duelo; o dano contra chefes, só em chefes.', 'prof-nota'), botoes);
     desenharInfo();
   }
 

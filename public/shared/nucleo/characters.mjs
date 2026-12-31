@@ -18,6 +18,7 @@ import {barraPadrao,barraValida,atualizarBarraPadrao,tecnicaDaVocacao} from '../
 import {vocacaoDoPersonagem} from '../sistemas/vocacoes.mjs';
 import {preferenciasValidas} from '../sistemas/preferencias.mjs';
 import {restaurarMissoes} from '../sistemas/missoes.mjs';
+import { restaurarPlacarDuelo } from '../sistemas/duelo.mjs';
 import {restaurarSagaCell} from '../sistemas/saga-cell.mjs';
 import {restaurarSagaAndroides} from '../sistemas/saga-androides.mjs';
 import {restaurarChefesFloresta} from '../sistemas/chefes-floresta.mjs';
@@ -527,6 +528,7 @@ export function createPlayer(id, name = 'Guerreiro', saved = null, now = 0) {
     respawnAt: 0, connected: true, autoFood: saved?.autoFood !== false, autoKi: saved?.autoKi === true, autoEnergyPotion: saved?.autoEnergyPotion === true, autoSeed: saved?.autoSeed === true,
     // TODO (dev): jogador NOVO (sem preferências salvas) começa com a música DESLIGADA, só pra facilitar o teste.
     // Depois, restringir isso ao ambiente de desenvolvimento (voltar ao padrão com música ligada em produção). Ver memória "onde paramos".
+    placarDuelo:restaurarPlacarDuelo(saved?.placarDuelo),
     correioResgatadas:(Array.isArray(saved?.correioResgatadas)?saved.correioResgatadas:[]).filter(id=>typeof id==='string'&&id.length<=120),preferencias:preferenciasValidas(saved?.preferencias??{musicaAtiva:false}),sagaCell:restaurarSagaCell(saved?.sagaCell),sagaAndroides:restaurarSagaAndroides(saved?.sagaAndroides,saved?.missoes),chefesFloresta:restaurarChefesFloresta(saved?.chefesFloresta),proficiencia,missoes:restaurarMissoes(saved?.missoes),
     novidades: restaurarNovidades(saved?.novidades),
     lastBagNotice: -Infinity, bossKills: Number(saved?.bossKills) || 0 };
@@ -554,6 +556,7 @@ export function exportPlayer(p) {
     bosstiario:restaurarBosstiario(p.bosstiario),
     bestiarioAcompanhado: p.bestiarioAcompanhado,
     treinamento: restaurarTreinamento(p.treinamento),
+    placarDuelo:restaurarPlacarDuelo(p.placarDuelo),
     correioResgatadas:[...p.correioResgatadas],preferencias:preferenciasValidas(p.preferencias),missoes:structuredClone(p.missoes),sagaCell:structuredClone(p.sagaCell),sagaAndroides:structuredClone(p.sagaAndroides),chefesFloresta:structuredClone(p.chefesFloresta),proficiencia:structuredClone(p.godmode && p.proficienciaReal ? p.proficienciaReal : p.proficiencia),
     novidades: restaurarNovidades(p.novidades),
     bonusPremium: restaurarBonusPremium(p.bonusPremium), entregasPremium: { ...p.entregasPremium },

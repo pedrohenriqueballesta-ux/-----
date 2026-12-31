@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Game } from '../public/shared/nucleo/game.mjs';
+import { Game } from './_sem-classes.mjs';
 import { lugar } from '../public/shared/nucleo/config.mjs';
 import { MYSTIC_ATTACK, quadroMysticAttack } from '../public/shared/tecnicas/mystic-attack.mjs';
 import { REGENERACAO_NAMEKUSEIJIN } from '../public/shared/tecnicas/regeneracao-namekuseijin.mjs';

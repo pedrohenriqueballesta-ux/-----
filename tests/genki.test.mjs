@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { Game } from '../public/shared/nucleo/game.mjs';
+import { Game } from './_sem-classes.mjs';
 import { GENKI, quadroGenki } from '../public/shared/tecnicas/genki.mjs';
 import { GENKI_ARTE, carregarGenki, desenharGenki, geometriaGenki } from '../public/render/vfx/genki.mjs';
 import { CONFIG, lugar } from '../public/shared/nucleo/config.mjs';

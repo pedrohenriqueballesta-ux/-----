@@ -16,9 +16,47 @@
 - **Caminhos:** a grade de busca da Terra passou de 80 para 40 unidades, para o clique caber nos postos; os bloqueios da cidade agora são procurados por quadra, para isso não pesar.
 - **PROVISÓRIO:** medidas, cores do piso dos postos e o ponto novo do teleporte da Sala de Treino.
 - **Zona segura, etapa 1 (30/12/2026, ramo `feature/depot-zona-segura`):** na Terra, `pontoNaZonaSegura` vale só dentro do Depot. Chegada e renascimento passam a ser ali (`PRACA_TERRA.chegada`, ponto PROVISÓRIO); a HUD mostra ÁREA SEGURA no Depot e CIDADE fora. Dentro dele não se ataca, dá para redistribuir o treino, e a Jarra Selada e a Passagem Infernal só abrem ali (ou em vila e chegada de hunt).
-- **Etapa 2 (A DECIDIR):** a cidade fora do Depot ainda não tem perigo (`Game.protegido` segue valendo na Terra inteira). Opções apresentadas: PvP, invasão de mobs ou os dois. PvP muda a decisão de 03/11/2026 do Pedro e precisa do sim dele.
+- **Etapa 2 (A DECIDIR):** a cidade fora do Depot ainda não tem perigo (`Game.protegido` segue valendo na Terra inteira). O PvP começou pelo duelo por convite (seção abaixo); PvP livre ou invasão de mobs na cidade continuam em aberto.
 
 **Mercado de Jogadores (DECIDIDO em 30/12/2026):** só vai a anúncio o que está no Depot (antes saía da mochila ou da entrega da Store); cancelado ou vencido volta para o Depot. Vale no jogo e no site. Anúncio antigo da entrega da Store ainda volta para a entrega. A tela lê o que há no Depot pela ação `mercadoEstoque`. A compra no Mercado de Jogadores também entra no Depot; cheio, recusa sem cobrar. NPC, Store, drops, missões e trocas continuam na mochila. O Mercado de Jogadores funciona de qualquer lugar (anunciar, comprar, cancelar e receber); a loja do NPC continua exigindo estar perto. O vendedor é avisado: mensagem na hora da venda (jogando) ou ao entrar (fora do jogo), e selo no botão da Loja enquanto houver Zeni a receber. `tests/deposito-mercado-conservacao.test.mjs` soma itens e zeni de todos os lugares e prova que nada duplica nem some. **Cuidado:** código anterior a este ramo não conhece o campo `deposito`; se ele rodar no mesmo `data/jogo.db` e salvar, o que está no Depot do personagem carregado se perde. Não voltar a versão do servidor depois de publicar sem levar esse campo junto.
+
+## Duelo por convite — 30/12/2026
+
+**DECIDIDO (pedido de 30/12/2026, ramo `feature/duelo-arena`):** PvP por convite numa arena, não livre. Vence quem derrubar o outro, sem limite de tempo; poções, sementes e comida valem e são gastas de verdade. Muda a decisão do Pedro de 03/11/2026 (sem PvP nesta versão): **falta o sim dele**.
+
+- **Regra:** `public/shared/sistemas/duelo.mjs` (`Game.duelos`). Fases: contagem, luta e fim. Ações `desafiarDuelo`, `responderDuelo` e `desistirDuelo`. Os dois precisam estar numa cidade (não precisa ser a mesma).
+- **Arena:** área `arena-duelo:<id>`, uma por duelo, no planeta da Sala de Treino (`ARENA_DUELO` em `config.mjs`), a única com `pvp: true`. `canPvp` exige os dois no mesmo duelo e em luta.
+- **Entrada e volta:** entram com vida e Ki cheios e recargas zeradas; voltam ao ponto de origem com a vida, o Ki e as recargas de antes. Morrer não tira XP, item nem conta no Hunt Analyzer. Quem é salvo no meio do duelo é salvo como estava antes dele.
+- **Queda:** 15 s sem conexão (`p.caiuEm`, marcado em `server.mjs`) ou sair do jogo é derrota. Enquanto está fora, o personagem continua na arena e pode apanhar.
+- **Técnicas:** o alvo passa por `Game.alvoPorId` e a varredura por `Game.alvosDeTecnica`: fora do duelo são os mobs; no duelo, só o adversário. Técnica nova deve usar os dois, nunca `this.mobs` direto. O teste acerta jogador com cada técnica de cada classe.
+- **Auto Hunt no duelo (DECIDIDO):** pode ligar já na contagem; usa o combo, as curas e as poções configuradas. O "mínimo de mobs" do combo é ignorado, porque só há um alvo. Desliga ao voltar para a cidade.
+- **Bônus no duelo (DECIDIDO):** tier da Forja, Proficiência (dano, crítico, roubo de vida e de Ki, esquiva) e o bônus de dano de Ki das peças valem contra o adversário. Ficam de fora o dano contra chefes e a Prey.
+- **Barreira de Ki (DECIDIDO):** segura 35% do dano no duelo e 45% contra monstros (`BARREIRA.reducaoDuelo` e `BARREIRA.reducao`); antes eram 72% em tudo. **Muda a hunt do Goku.** O treino de absorção vale nos dois; duração e recarga não mudam.
+- **Placar:** `p.placarDuelo`, salvo com o personagem. Duelo com God Mode não conta; com vida infinita ligada, nem começa.
+- **PROVISÓRIO:** os prazos, a arena desenhada em código, e controle de grupo sem efeito em jogador (atordoar do Raio de Chocolate, puxão do Mystic Attack, atração e lentidão da Supernova).
+- **EM ABERTO:** ranking, aposta de zeni com taxa, PvP livre e a arte da arena.
+
+## Identidade das classes — 30/12/2026
+
+**DECIDIDO (pedido de 30/12/2026, ramo `feature/duelo-arena`):** cada classe tem um papel, que vale no jogo todo (hunt, chefe e duelo), com as quatro equilibradas. Diferença de XP por hora entre classes é aceita: Boo e Piccolo fazem um pouco menos na hunt e compensam em grupo, chefe e PvP. **Muda a hunt de quem já joga: falta o sim do Pedro.**
+
+| Classe | Papel | Números (PROVISÓRIOS) |
+|---|---|---|
+| Goku | tanque de linha de frente | dano 56%, toma 20% menos, e até +20% de dano com 25% de vida ou menos |
+| Vegeta | atirador | não muda |
+| Piccolo | curandeiro | Cura de Vida e Regeneração Namekuseijin em dobro, dano +35% |
+| Boo | controlador | dano +18%; o Raio de Chocolate (6 s) e a Supernova (4 s) fazem o alvo bater 35% menos em todos; o Raio também faz o alvo tomar 15% mais de qualquer um |
+
+- **Código:** `public/shared/sistemas/identidade-classes.mjs`. O jogo usa `equipe` (`PERFIL_PADRAO`). `normal` (nada muda), `superacao` e `controlador` ficam só para comparar.
+- **Troca para teste:** ação `testePerfilClasses`, só com God Mode em desenvolvimento; ao religar volta ao padrão.
+- **DECIDIDO:** o Boo enfraquece só pelas magias, não pelo soco; e o dano não cresce com o tempo de luta (a regra de 2% por segundo foi testada e removida).
+- **Sinal na tela:** ícone rosa (bate menos) e laranja (toma mais) ao lado do nome, `render/vfx/enfraquecido.mjs`, desenhados uma vez e carimbados, sem filtro nem sombra.
+- **Fusões do Goku fora (DECIDIDO):** nelas nada disto vale. Por isso, do Gogeta em diante, o Goku ainda vence as outras classes com folga.
+- **Testado no jogo** nos níveis 356 e 474, sem poção e com semente de 50%. Com set e arma iguais no 356: Goku x Vegeta 2 a 1 em ~22 s; Goku x Boo (quase 11 min), Goku x Piccolo e Boo x Piccolo não acabaram. Com set ou arma pior, Goku e Vegeta perdem em menos de 1 min. Set, arma, Barreira e estoque de semente decidem.
+- **Raio de Chocolate em chefe:** simulado nos 18 tipos de chefe; vale para o grupo todo. Dura 6 s e recarrega em 6,4 s, então o chefe fica enfraquecido quase o tempo todo. Rever quando a party existir.
+- **Começo do jogo (DECIDIDO):** os papéis valem desde o nível 1. Do 15 ao 265 o Goku faz de 17% a 29% menos XP por hora do que fazia e fica atrás das outras classes no 15 e no 35. É aceito: ele estava forte demais, e tanque fica um pouco atrás no começo. Medido em simulação, uma por caso.
+- **Testes:** os que conferem a conta exata de uma técnica usam `tests/_sem-classes.mjs`, o jogo com os papéis desligados; os papéis ficam em `tests/identidade-classes.test.mjs`.
+- **EM ABERTO:** cura em aliado do Piccolo (espera a party) e regra de empate, se houver ranking ou guerra de guild.
 
 ## Janela de confirmação do jogo — 30/12/2026
 

@@ -61,7 +61,7 @@ test('Cura de Vida cura 10% a mais com as botas, soma com o treino e não muda o
   perto(fatorTreinamento(p, 'heal', 'ki'), 1);
 });
 
-test('dano: técnicas +5%, chefes +6%, soco sem bônus de Ki e nada contra jogadores', () => {
+test('dano: técnicas +5%, chefes +6%, soco sem bônus de Ki; no duelo só o de Ki', () => {
   const golpe = (equipar, tipo, opcoes) => {
     const { g, p } = jogador(equipar);
     const m = g.addMob(tipo, p.x + 30, p.y, p.area); m.hp = m.maxHp = 1e9; m.area = p.area; m.planet = p.planet;
@@ -74,8 +74,9 @@ test('dano: técnicas +5%, chefes +6%, soco sem bônus de Ki e nada contra jogad
   assert.equal(razao('subboss', { soco: true }), 1.06);
   const pvp = equipar => {
     const { g, p } = jogador(equipar), alvo = g.addPlayer('q', 'Q', { level: 480 });
-    alvo.connected = true; alvo.seguroAte = 0; alvo.x = p.x + 30; alvo.y = p.y; alvo.area = p.area; alvo.planet = p.planet; alvo.dashUntil = 0; g.canPvp = () => true; g.protegido = () => false;
-    const antes = alvo.hp; assert.ok(g.hit(p, alvo, 1000)); return antes - alvo.hp;
+    alvo.connected = true; alvo.seguroAte = 0; alvo.x = p.x + 30; alvo.y = p.y; alvo.area = p.area; alvo.planet = p.planet; alvo.dashUntil = 0; alvo.stats = { ...alvo.stats, hp: 1e9 }; alvo.hp = 1e9; g.canPvp = () => true; g.protegido = () => false;
+    const antes = alvo.hp; assert.ok(g.hit(p, alvo, 1e6)); return antes - alvo.hp;
   };
-  assert.equal(pvp(true), pvp(false));
+  // Decidido em 30/12/2026: o dano de Ki vale contra jogador (duelo); o de chefes, não.
+  assert.equal(Number((pvp(true) / pvp(false)).toFixed(4)), 1.05);
 });

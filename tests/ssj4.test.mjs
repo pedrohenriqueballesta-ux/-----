@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Game} from '../public/shared/nucleo/game.mjs';
+import {Game} from './_sem-classes.mjs';
 import {CONFIG,lugar} from '../public/shared/nucleo/config.mjs';
 import {ESTAGIOS_KAME,KAME,SUPER_KAME,estagioKame} from '../public/shared/tecnicas/kamehameha.mjs';
 import {RYUKEN,danoRyuken} from '../public/shared/tecnicas/ryuken.mjs';

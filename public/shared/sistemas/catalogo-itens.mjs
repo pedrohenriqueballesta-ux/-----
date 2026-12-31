@@ -286,7 +286,7 @@ const EXTRAS_EQUIPAMENTO = {
   'botas-cell': { velocidade: 20 },
   'capacete-cell': { vidaMaxima: 400, kiMaximo: 400 },
   // Set do Goku (pedido de 28/12/2026), PROVISÓRIO. Frações (.05 = 5%). `danoKi` (técnicas, menos o soco) e `danoChefes` valem
-  // só contra monstros e somam com os da Proficiência de Armas. `curaVida` fortalece a técnica Cura de Vida e soma com o
+  // contra monstros e no duelo (chefes: só em chefe) e somam com os da Proficiência de Armas. `curaVida` fortalece a técnica Cura de Vida e soma com o
   // treino dela; não vale para poções, comida, sementes nem para a Regeneração Namekuseijin.
   'gi-goku': { danoKi: .05 },
   'calca-goku': { danoChefes: .06 },

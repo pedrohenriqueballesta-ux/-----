@@ -254,7 +254,7 @@ export async function createGameServer({
   const guardar=p=>{const a=autenticacao.contas.get(p.contaId),c=a?.personagens.find(c=>c.id===p.personagemId);if(c)c.save=game.exportPlayer(p);};
   // Contagens de tolerância em andamento (token da sessão → timer); ver TOLERANCIA_RECONEXAO_MS.
   const quedas=new Map();
-  const cancelarQueda=id=>{clearTimeout(quedas.get(id));quedas.delete(id);};
+  const cancelarQueda=id=>{const p=sessions.get(id);if(p)p.caiuEm=null;clearTimeout(quedas.get(id));quedas.delete(id);};
   const congelar=id=>{cancelarQueda(id);const p=sessions.get(id);if(p){eventos.desconectar(p.personagemId);encerrarObservacao(p,'observador_saiu');if(p.sessaoInicio)telemetria.registrar('sessao_fim',{conta:p.contaId,personagem:p.personagemId,nivel:p.level,duracaoS:Math.round((Date.now()-p.sessaoInicio)/1000)});game.sairDaSalaTreino(p);guardar(p);p.forma='base';p.connected=false;p.autoHunt=false;p.input={x:0,y:0};p.moveTo=null;p.targetId=null;sessions.delete(id);}const respostas=streams.get(id);streams.delete(id);for(const r of respostas||[])r.end();const conexoes=sockets.get(id);sockets.delete(id);for(const c of conexoes||[])c.fechar();const sessao=autenticacao.sessoes.get(id);if(sessao){sessao.ativo=null;sessao.selecionado=null;}};
   const congelarConta=id=>{for(const[h,p]of sessions)if(p.contaId===id)congelar(h);};
   const exigir=req=>{const a=autenticacao.sessao(auth(req));if(!a)throw new FalhaAuth('sessaoExpirada',401);return a;};
@@ -264,7 +264,7 @@ export async function createGameServer({
   // continua; só o input de movimento é zerado, para ninguém seguir andando com uma tecla presa.
   const caiuConexao=(id,p)=>{
     if(closing||temConexao(id)||sessions.get(id)!==p)return;
-    cancelarQueda(id);p.input={x:0,y:0};
+    cancelarQueda(id);p.input={x:0,y:0};p.caiuEm=game.time;   // o duelo espera poucos segundos
     const t=setTimeout(()=>{quedas.delete(id);if(!temConexao(id)&&sessions.get(id)===p)congelar(id);},toleranciaReconexaoMs);
     t.unref?.();quedas.set(id,t);
   };

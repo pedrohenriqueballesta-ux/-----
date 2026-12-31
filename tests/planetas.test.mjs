@@ -94,7 +94,8 @@ test('Planeta Vegeta: caça automática roda cada uma das 5 hunts no nível reco
     // Morrer desliga a caça; o jogador religa ao voltar (aqui, logo que renasce).
     for (let i = 0; i < 120 / 0.05; i++) { game.tick(0.05); if (p.hp > 0 && !p.autoHunt) game.action(p.id, { type: 'hunt' }); }
     // Planícies e Cânions são de propósito duros no nível mínimo (Pedro, 05/11): 3 abates em 2 min já é caça viva.
-    assert.ok(p.kills >= 3, area + ': só ' + p.kills + ' abates em 2 min');
+    // Desde 30/12/2026 o Goku é o tanque e bate menos: na Grande Cratera, sem equipamento, são 2.
+    assert.ok(p.kills >= (area === 'vegeta-cratera' ? 2 : 3), area + ': só ' + p.kills + ' abates em 2 min');
     assert.equal(p.planet, 'vegeta'); assert.equal(p.area, area, area + ': saiu da hunt');
   }
 });
@@ -107,7 +108,8 @@ test('Namekusei: caça automática nas três hunts originais sem ficar presa em 
     game.levar(p, lugar(area)); game.action(p.id, { type: 'hunt' });
     for (let i = 0; i < 60 / 0.05; i++) game.tick(0.05);
     // 4: no Planalto (380–470 desde 18/12/2026) o ritmo é o das hunts vizinhas, ~4 por minuto no nível de entrada.
-    assert.ok(p.kills >= 4, area + ': só ' + p.kills + ' abates em 60 s');
+    // Desde 30/12/2026 o Goku é o tanque e bate menos (decidido, mesmo no começo do jogo): 3, e 2 no Planalto sem equipamento.
+    assert.ok(p.kills >= (area === 'dificil' ? 2 : 3), area + ': só ' + p.kills + ' abates em 60 s');
     assert.ok(p.hp > 0, area + ': permaneceu vivo');
     assert.equal(p.area, area); assert.equal(p.autoHunt, true);
   }

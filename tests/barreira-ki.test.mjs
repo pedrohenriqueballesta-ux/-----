@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { inflateSync } from 'node:zlib';
 import { BARREIRA_KI, quadroBarreira, desenharBarreira, carregarBarreira, removerFundoAzul } from '../public/render/vfx/barreira-ki.mjs';
-import { Game } from '../public/shared/nucleo/game.mjs';
+import { Game } from './_sem-classes.mjs';
 import { CONFIG, lugar } from '../public/shared/nucleo/config.mjs';
 import { statsFor } from '../public/shared/nucleo/characters.mjs';
 import { duracaoBarreira } from '../public/shared/tecnicas/barreira-ki.mjs';
@@ -105,7 +105,7 @@ test('VFX preserva custo, duração, redução de dano e recarga, e sincroniza o
   assert.ok(!g.snapshot(longe.id).players.some(a => a.id === p.id));
   const m = g.addMob('melee', p.x + 100, p.y, p.area), hp = p.hp;
   g.hit(m, p, 100);
-  assert.equal(hp - p.hp, Math.max(1, Math.round(28 * 100 / (100 + defesa * 3))));
+  assert.equal(hp - p.hp, Math.max(1, Math.round(55 * 100 / (100 + defesa * 3))));
   g.time = 1004;
   assert.equal(quadroBarreira(efeito, g.time), 10);
   const antes = p.hp; g.hit(m, p, 100);

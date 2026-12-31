@@ -16,7 +16,7 @@ import { ITENS_PREMIUM } from '../../shared/sistemas/itens-premium.mjs';
 import { ITENS_NEGOCIAVEIS } from '../../shared/sistemas/itens-negociaveis.mjs';
 import { CURA, curaPorNivel } from '../../shared/tecnicas/cura.mjs';
 import { FORMAS, formaDisponivel, formasDaVocacao, nomeDaForma, danoDaFormaPiccolo } from '../../shared/tecnicas/formas.mjs';
-import { duracaoBarreira } from '../../shared/tecnicas/barreira-ki.mjs';
+import { BARREIRA, duracaoBarreira } from '../../shared/tecnicas/barreira-ki.mjs';
 import { EFEITOS_FORJA, tierMaximo } from '../../shared/sistemas/forja-config.mjs';
 import { amplificacao } from '../../shared/sistemas/forja-efeitos.mjs';
 import { restauracaoDoDanificado } from '../../shared/sistemas/restauracao.mjs';
@@ -28,6 +28,10 @@ import { FINAL_FLASH, formaFinalFlash } from '../../shared/tecnicas/final-flash.
 import { PURIFICADOR } from '../../shared/tecnicas/purificador.mjs';
 import { BIG_BANG_KAME } from '../../shared/tecnicas/bigbang-kame.mjs';
 
+// Boo controlador (em teste, 30/12/2026): só aparece quando a versão ligada no servidor enfraquece.
+const linhaEnfraquece = (estado, magia) => estado.enfraquece
+  ? [['Enfraquece', 'O alvo causa ' + Math.round(estado.enfraquece.fracao * 100) + '% menos dano em todos por ' + segundos(estado.enfraquece[magia])],
+    ...(magia === 'chocolate' ? [['Quebra a defesa', 'O alvo toma ' + Math.round(estado.enfraquece.quebra * 100) + '% mais dano de todos por ' + segundos(estado.enfraquece.chocolate)]] : [])] : [];
 const NOMES = { heal: 'Cura de Vida', kame: 'Kamehameha', galick: 'Galick Gun', kaioken: 'Kaioken', barrier: 'Barreira de Ki', transform: 'Super Saiyajin', genki: 'Genki Dama' };
 const segundos = n => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s';
 
@@ -61,7 +65,7 @@ export function detalhesHabilidade(chave, estado) {
     const atributos = {
       cloneSummoning: [['Quantidade', formatar(e.clones)]],
       supernova: [['Raio', formatar(e.raioNova / KAME.tile) + ' tiles'], ['Atração', formatar(e.atracao / KAME.tile) + ' tiles/s'],
-        ['Dano por pulso', formatar(e.danoNova * 100) + '% do ataque']],
+        ['Dano por pulso', formatar(e.danoNova * 100) + '% do ataque'], ...linhaEnfraquece(estado, 'nova')],
       angryExplosion: [['Raio', formatar(e.raioAngry / KAME.tile) + ' tiles'], ['Dano', formatar(e.danoAngry * 100) + '% do ataque']]
     };
     const situacao = estado.level < t.nivel ? 'Bloqueada · requer nível '+t.nivel
@@ -116,7 +120,7 @@ export function detalhesHabilidade(chave, estado) {
       : restante > 0 ? 'Em recarga · ' + segundos(restante) : estado.ki < custo ? 'Ki insuficiente' : 'Disponível';
     return {nome, linhas:[['Desbloqueia','Nível ' + nivel],['Custo',custo + ' Ki'],['Cooldown',segundos(recarga)],
       ['Conjuração',segundos(carga)],['Alcance',alcance + ' unidades'],['Dano no impacto', (danoChocolate * 100).toLocaleString('pt-BR') + '% do ataque'],
-      ['Atordoamento', segundos(stun)],['Estado',situacao]]};
+      ['Atordoamento', segundos(stun)],...linhaEnfraquece(estado, 'chocolate'),['Estado',situacao]]};
   }
   if (chave === 'finalFlash' || chave === 'bigBangAttack') {
     const bigBang = chave === 'bigBangAttack';
@@ -193,7 +197,7 @@ export function detalhesHabilidade(chave, estado) {
     return { nome: galick && estado.galickVersao ? 'Galick Gun V' + estado.galickVersao : NOMES[chave], linhas: [
       ['Desbloqueia', 'Nível ' + nivel], ['Custo', custo + ' Ki'], ['Cooldown', segundos(recarga)],
       ...(chave === 'heal' ? [['Cura', Number((cura.percentual * 100).toFixed(2)).toLocaleString('pt-BR') + '% do HP máximo']] : []),
-      ...(chave === 'barrier' ? [['Duração', segundos(duracaoBarreira(estado.forma, estado.vocacao)) + ' na forma atual (+2 s por transformação)'], ['Recarga', 'Começa quando a barreira acaba']] : []),
+      ...(chave === 'barrier' ? [['Duração', segundos(duracaoBarreira(estado.forma, estado.vocacao)) + ' na forma atual (+2 s por transformação)'], ['Redução do dano', BARREIRA.reducao * 100 + '% (' + BARREIRA.reducaoDuelo * 100 + '% no duelo), sem contar o treino'], ['Recarga', 'Começa quando a barreira acaba']] : []),
       ...(chave === 'kame' ? [['Alvo', 'Mob selecionado'], ['Impacto', 'Dano completo no alvo; dano adicional dividido entre os demais mobs na área da sprite']] : []),
       ...(galick ? [['Alvo', 'Mob selecionado'], ['Alcance', (estagioGalick(estado.level) ?? ESTAGIOS_GALICK[0]).alcance + ' unidades'], ['Origem', 'Mãos do Vegeta']] : []),
       ['Estado', galick && estado.vocacao !== 'vegeta' ? 'Exclusiva do Vegeta' : estado.level < nivel ? 'Bloqueada · requer nível ' + nivel : restante > 0 ? 'Em recarga · ' + segundos(restante) : galick && estado.ki < custo ? 'Ki insuficiente' : 'Desbloqueada']
@@ -224,7 +228,7 @@ function linhasForja(item, estado) {
   if (!tier) return [['Forja', 'Pode chegar ao tier ' + maximo + ' com o Dr. Brief']];
   const linhas = [['Tier', tier + ' de ' + maximo]];
   const base = EFEITOS_FORJA[item.slot]?.[tier];
-  if (item.slot === 'arma') linhas.push(['Golpe fatal', pctForja(base) + ' de chance de +' + EFEITOS_FORJA.danoExtra * 100 + '% de dano (só contra monstros)']);
+  if (item.slot === 'arma') linhas.push(['Golpe fatal', pctForja(base) + ' de chance de +' + EFEITOS_FORJA.danoExtra * 100 + '% de dano (monstros e duelo)']);
   else if (item.slot === 'peito') linhas.push(['Esquiva', pctForja(base) + ' de chance de anular o golpe recebido']);
   else if (item.slot === 'cabeca') linhas.push(['Recarga rápida', 'A cada ' + EFEITOS_FORJA.intervaloCabeca + ' s, ' + pctForja(base) + ' de chance de tirar ' + EFEITOS_FORJA.reducaoCabeca + ' s']);
   else if (item.slot === 'botas') linhas.push(['Amplificação', '+' + pctForja(EFEITOS_FORJA.amplificacaoPorTier * tier) + ' na chance do golpe fatal, da esquiva e da recarga']);
@@ -254,7 +258,7 @@ export function detalhesItem(id, estado, local = 'mochila') {
     // Diferente da Defesa da peça (valor fixo): multiplica a defesa do personagem, como um rank de Defesa do treino.
     if (item.defesaPercentual) linhas.push(['Defesa do personagem', '+' + numeroItem(item.defesaPercentual * 100) + '% (como o treino de Defesa)']);
     if (item.vidaPercentual) linhas.push(['Vida do personagem', '+' + numeroItem(item.vidaPercentual * 100) + '% (como o treino de Vida)']);
-    if (item.danoKi) linhas.push(['Dano das técnicas de Ki', '+' + numeroItem(item.danoKi * 100) + '% contra monstros']);
+    if (item.danoKi) linhas.push(['Dano das técnicas de Ki', '+' + numeroItem(item.danoKi * 100) + '% contra monstros e no duelo']);
     if (item.danoChefes) linhas.push(['Dano contra chefes', '+' + numeroItem(item.danoChefes * 100) + '%']);
     if (item.curaVida) linhas.push(['Técnica Cura de Vida', 'cura +' + numeroItem(item.curaVida * 100) + '% (soma com o treino dela)']);
     linhas.push(...linhasForja(item, estado));
