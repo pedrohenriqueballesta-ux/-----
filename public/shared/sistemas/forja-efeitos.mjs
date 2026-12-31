@@ -24,6 +24,7 @@ export function aplicarCabeca(p, tempo, random) {
   let reduziu = false;
   for (const chave of Object.keys(p)) {
     if (!chave.endsWith('Ready') || FORA_DA_CABECA.has(chave) || !(p[chave] > tempo)) continue;
+    if (chave === 'chocolateBeamReady' && p.chocolateEfeito?.ate > tempo) continue;   // a recarga dele ainda nem começou
     if (!reduziu && random() >= chanceEfeito(p, 'cabeca')) return false;
     reduziu = true;
     p[chave] = Math.max(tempo, p[chave] - EFEITOS_FORJA.reducaoCabeca);
