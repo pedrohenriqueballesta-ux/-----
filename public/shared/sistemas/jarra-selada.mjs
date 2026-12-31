@@ -37,7 +37,7 @@ export function selarJarra(p, { quantidade = 1 } = {}) {
 export function motivoSemJarra(p, { naZonaSegura }) {
   if (!p.connected || p.hp <= 0) return 'Personagem indisponível.';
   if ((p.inventory[JARRA_SELADA.jarra] ?? 0) < 1) return 'Você não tem uma Jarra Selada.';
-  if (p.salaTreino || p.salaSelo) return 'Saia desta sala antes de abrir outra jarra.';
+  if (p.salaTreino || p.salaSelo || p.dueloId) return 'Saia desta sala antes de abrir outra jarra.';
   if (!naZonaSegura) return 'Abra a jarra numa zona segura: Depot da Terra, vila ou o quadrado de chegada de uma hunt.';
   return null;
 }

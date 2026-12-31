@@ -3,7 +3,7 @@
 // Cidades (Pedro, 10/12/2026): Terra, Vila Namekiana, Cidade dos Saiyajins e Clareira do Centro (as áreas seguras do
 // mapa e a Terra; as salas individuais — Treino, Selo, Infernal — ficam de fora) viram instâncias compartilhadas de até 150 jogadores. Cada chegada vai para a mais cheia com vaga; o número da
 // instância não aparece. Dois jogadores na mesma cidade se juntam por pedido de encontro (o outro aceita em até 1 min).
-import { areaDaSalaSelo, areaDaSalaTreino, areaPorId } from '../nucleo/config.mjs';
+import { areaDaArenaDuelo, areaDaSalaSelo, areaDaSalaTreino, areaPorId } from '../nucleo/config.mjs';
 
 export const INSTANCIA_HUNT = Object.freeze({
   guarda: 5 * 60   // segundos que a cópia fica guardada depois que o jogador sai (volta e encontra tudo como deixou)
@@ -27,7 +27,7 @@ export function cidadeInstanciada(p) {
 // Guardado por área: a pergunta é feita muitas vezes por tick (mesmoLugar).
 const cache = new Map();
 export function huntInstanciada(area) {
-  if (!area || areaDaSalaTreino(area) || areaDaSalaSelo(area)) return false;
+  if (!area || areaDaSalaTreino(area) || areaDaSalaSelo(area) || areaDaArenaDuelo(area)) return false;
   let sim = cache.get(area);
   if (sim === undefined) { const z = areaPorId(area); sim = Boolean(z && !z.segura); cache.set(area, sim); }
   return sim;

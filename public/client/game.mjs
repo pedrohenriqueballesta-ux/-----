@@ -15,6 +15,7 @@ import { SHEET_VIEWS } from '../art/sheet-views.mjs';
 import { carregarSupernovaTerceira, desenharExplosaoSupernovaTerceira, EXPLOSAO_SUPERNOVA_TERCEIRA } from '../render/vfx/supernova-terceira.mjs';
 import { carregarRaioDaMorte, desenharVooRaioDaMorte, desenharImpactoRaioDaMorte, IMPACTO_RAIO_MORTE } from '../render/vfx/raio-da-morte.mjs';
 import { alturaBoo, carregarBoo, drawBoo, palmaRajadaBoo, pontaAntenaChocolate } from '../art/personagens/majin-boo/boo.mjs';
+import { desenharEnfraquecido } from '../render/vfx/enfraquecido.mjs';
 import { carregarRaioChocolate, desenharRaioChocolate, desenharChocolateAtordoado } from '../render/vfx/chocolate-beam.mjs';
 import { NOVOS_ITENS } from '../shared/sistemas/catalogo-itens.mjs';
 import { poseCombate, progressoDoSoco } from '../render/pose-personagem.mjs';
@@ -30,6 +31,7 @@ import {PADRAO_PREFERENCIAS} from '../shared/sistemas/preferencias.mjs';
 import { OBSTACLES, MERCADORES, PLANETS, HOUSES, RAIO_PORTAL, DECORACAO, DECORACAO_ESCALA, SALA_TREINO, areaPorId, idSalaTreino, lugar, portaisNoLugar } from '../shared/index.mjs';
 import { AREA_DEPOT, bloqueioDePosto, lugarNoPosto, postoDesenhadoEm, postoEm } from '../shared/mundo/depot.mjs';
 import { desenharMinimapaDepot, desenharPisoDepot } from '../render/mapa/depot.mjs';
+import { desenharPisoArena } from '../render/mapa/arena-duelo.mjs';
 import { desenharPisoTreino, desenharBonecoTreino } from '../render/mapa/sala-treino.mjs';
 import { desenharFenda, marcaInvasor } from '../render/mapa/fenda-dimensional.mjs';
 import { auraLuaDeSangue, desenharClimaLuaDeSangue } from '../render/mapa/lua-de-sangue.mjs';
@@ -701,6 +703,8 @@ function drawPlayer(p, pos, time, somenteCorpo = false) {
   desenharRaiosSsj2(ctx, p, pos, time, alturaSsj2, 'frente');
   if (somenteCorpo) return;
   placa(pos.x, pos.y - 86, p.name + ' • Nv. ' + p.level, p.hp, p.maxHp, p.id === playerId ? '#3ccf55' : '#5fb6ff');
+  if (p.enfraquecidoAte) desenharEnfraquecido(ctx, pos.x - 37, pos.y - 86, p.enfraquecidoAte, time);
+  if (p.defesaQuebradaAte) desenharEnfraquecido(ctx, pos.x + 37, pos.y - 86, p.defesaQuebradaAte, time, 'quebra');
   if (p.id === playerId) { ctx.fillStyle = '#f9d3a4'; ctx.beginPath(); ctx.moveTo(pos.x - 4, pos.y + 13); ctx.lineTo(pos.x + 4, pos.y + 13); ctx.lineTo(pos.x, pos.y + 18); ctx.fill(); }
 }
 // Chefe e subchefe são desenhados grandes; o subchefe usa a sentinela ampliada (arte provisória).
@@ -762,7 +766,11 @@ function drawMob(m, pos, time, fantasma = false, corpoCongelado = false) {
   const topo = topoDoMob(m) * (m.fenda === 'guardiao' ? FENDA.guardiao.escala : 1);
   placa(pos.x, pos.y - topo - 16, m.name + (m.level ? ' • Nv. ' + m.level : ''), m.hp, m.maxHp, boss || m.fenda === 'guardiao' ? '#ff7a2a' : '#e2342a', boss || m.fenda === 'guardiao' ? 76 : 52);
   desenharChocolateAtordoado(ctx, { x: pos.x, y: pos.y - topo - 39 }, m.chocolate, time);
+  if (m.enfraquecidoAte) desenharEnfraquecido(ctx, pos.x - (boss || m.fenda === 'guardiao' ? 38 : 26) - 11, pos.y - topo - 16, m.enfraquecidoAte, time);
+  if (m.defesaQuebradaAte) desenharEnfraquecido(ctx, pos.x + (boss || m.fenda === 'guardiao' ? 38 : 26) + 11, pos.y - topo - 16, m.defesaQuebradaAte, time, 'quebra');
 }
+// Alvo de uma técnica na tela: mob ou, no duelo, o outro jogador.
+const alvoNaTela = id => snapshot.mobs.find(m => m.id === id) || snapshot.players.find(p => p.id === id);
 function topoDoMob(m) {
   if (m.type in VOADORES) return ALTURA_GOKU * VOADORES[m.type].proporcao + ALTURA_DE_VOO;
   if (['guerreiro', 'veterano'].includes(m.type)) return ALTURA_GUERREIRO + 4;
@@ -1228,7 +1236,8 @@ function frame(now) {
       }
     }
   } else {
-    if (world.id === SALA_TREINO.planet) desenharPisoTreino(ctx,world,areaPorId(snapshot.area)?.name);
+    if (areaPorId(snapshot.area)?.pvp) desenharPisoArena(ctx,world);
+    else if (world.id === SALA_TREINO.planet) desenharPisoTreino(ctx,world,areaPorId(snapshot.area)?.name);
     else {
       ctx.fillStyle = '#5a8f3c'; ctx.fillRect(0, 0, world.w, world.h);
       ctx.strokeStyle = '#3c6428'; ctx.lineWidth = 12; ctx.strokeRect(0, 0, world.w, world.h);
@@ -1313,7 +1322,7 @@ function frame(now) {
   for (const p of snapshot.players) if (p.charge && !p.charge.granadaPiccolo && !p.charge.booTecnica && !p.charge.chocolateBeam && !p.charge.booKi && !p.charge.booSoco && !p.charge.purificador && !p.charge.bigBangKame && !p.charge.piccoloBasico && !p.charge.makankosappo && !p.charge.mysticAttack && !p.charge.regeneracaoNamekuseijin) {
     const pos = renderPositions.get(p.id) || p;
     adicionarEfeito(pos, () => {
-      const alvo = snapshot.mobs.find(m => m.id === p.charge.targetId);
+      const alvo = alvoNaTela(p.charge.targetId);
       if (p.charge.bigBangAttack) {
         const direcao = p.charge.direction;
         const coluna = colunaCargaBigBang(time, p.charge);
@@ -1366,7 +1375,7 @@ function frame(now) {
       continue;
     }
     adicionarEfeito(k.emissor ?? pos ?? k, () => {
-      const alvo = snapshot.mobs.find(m => m.id === k.targetId);
+      const alvo = alvoNaTela(k.targetId);
       const origem = pos && !k.emissor && !k.impacto ? origemKame(pos, k.direction, alvo) : null;
       desenharKameSobreInimigos(origem ? { ...k, ...origem } : k, time, dono, pos);
     });
@@ -1414,7 +1423,7 @@ function frame(now) {
       continue;
     }
     if (s.kind === 'chocolateBeam') {
-      const dono = snapshot.players.find(p => p.id === s.owner), alvo = snapshot.mobs.find(m => m.id === s.targetId);
+      const dono = snapshot.players.find(p => p.id === s.owner), alvo = alvoNaTela(s.targetId);
       if (!dono || dono.dead || !alvo) continue;
       const centro = renderPositions.get(alvo.id) || alvo;
       const pose = posicaoComMontaria(dono, s.origem, s.direction, s.started);
@@ -1426,7 +1435,7 @@ function frame(now) {
     if (s.kind === 'purificador') {
       const pos = posicaoPurificador(s, (now - receivedAt) / 1000);
       // No impacto, o efeito acompanha o mob (se ainda vivo) e se centraliza no corpo dele.
-      const mob = s.impactoEm !== undefined && snapshot.mobs.find(m => m.id === s.alvoId);
+      const mob = s.impactoEm !== undefined && alvoNaTela(s.alvoId);
       const pes = s.impactoEm === undefined ? pos : (mob && renderPositions.get(mob.id)) || s.pesAlvo;
       const altura = s.impactoEm === undefined ? 60 : topoDoMob(mob || { type: s.alvoTipo, forma: s.alvoForma });
       adicionarEfeito(pes, () => desenharPurificador(ctx, s, time, pes, altura), .03);
@@ -1435,7 +1444,7 @@ function frame(now) {
     if (s.kind === 'bigBangKame') {
       const pos = posicaoBigBangKame(s, (now - receivedAt) / 1000);
       // No impacto, o anel fica nos pés do mob (se ainda vivo, acompanha) e a explosão no meio do corpo dele.
-      const mob = s.impactoEm !== undefined && snapshot.mobs.find(m => m.id === s.alvoId);
+      const mob = s.impactoEm !== undefined && alvoNaTela(s.alvoId);
       const pes = s.impactoEm === undefined ? pos : (mob && renderPositions.get(mob.id)) || s.pesAlvo;
       const altura = s.impactoEm === undefined ? 60 : topoDoMob(mob || { type: s.alvoTipo, forma: s.alvoForma });
       adicionarEfeito(pes, () => desenharBigBangKame(ctx, s, time, pes, altura), .03);
@@ -1448,7 +1457,7 @@ function frame(now) {
       continue;
     }
     if (s.kind === 'ryuken') {
-      const alvo = snapshot.mobs.find(m => m.id === s.targetId);
+      const alvo = alvoNaTela(s.targetId);
       const contato = RYUKEN.colisao + Math.max(0,(alvo?.raioContato ?? 22)-22);
       const falta = alvo ? Math.hypot(alvo.x-s.x,alvo.y-RYUKEN.alturaAlvo-s.y)-contato : 0;
       const passo = Math.min(Math.max(0,falta),s.speed*Math.max(0,Math.min(.07,(now-receivedAt)/1000)));

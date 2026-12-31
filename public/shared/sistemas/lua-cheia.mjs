@@ -36,7 +36,7 @@ export function forjarLuaCheia(p, { quantidade = 1 } = {}) {
 export function motivoSemLuaCheia(p, { naZonaSegura }) {
   if (!p.connected || p.hp <= 0) return 'Personagem indisponível.';
   if ((p.inventory[LUA_DE_SANGUE.item] ?? 0) < 1) return 'Você não tem uma Lua Cheia.';
-  if (p.salaTreino || p.salaSelo) return 'Saia desta sala antes de usar a Lua Cheia.';
+  if (p.salaTreino || p.salaSelo || p.dueloId) return 'Saia desta sala antes de usar a Lua Cheia.';
   if (p.area !== LUA_DE_SANGUE.area || !naZonaSegura) return 'Use a Lua Cheia na zona segura dos Campos de Lava (Vegeta).';
   return null;
 }

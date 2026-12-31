@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game } from '../public/shared/nucleo/game.mjs';
+import { Game } from './_sem-classes.mjs';
 import { CONFIG, lugar } from '../public/shared/nucleo/config.mjs';
 import { registrarAbateBestiario } from '../public/shared/sistemas/progresso-bestiario.mjs';
 import { alterarTreinamento, estadoTreinamento, marcosDaEspecie } from '../public/shared/tecnicas/treinamento.mjs';
@@ -221,7 +221,7 @@ test('cura, absorção e duração alteram efeitos reais, inclusive invocações
   p.seguroAte = 0;
   const antes = p.hp, bruto = 1000;
   assert.ok(g.hit(null,p,bruto));
-  assert.equal(antes - p.hp, Math.round(bruto * (1 - .72 * 1.02) * 100 / (100 + p.stats.defense * 3)));
+  assert.equal(antes - p.hp, Math.round(bruto * (1 - .45 * 1.02) * 100 / (100 + p.stats.defense * 3)));
 
   const boo = g.addPlayer('boo','Boo',{ vocacao:'boo', level:60, bestiarioAbates:hipotese });
   for (const efeito of ['dano','duracao']) assert.ok(comprar(boo,'skill:cloneSummoning',efeito).ok);

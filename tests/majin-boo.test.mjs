@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game } from '../public/shared/nucleo/game.mjs';
+import { Game } from './_sem-classes.mjs';
 import { lugar } from '../public/shared/nucleo/config.mjs';
 import { spawnPoints } from '../public/shared/nucleo/enemies.mjs';
 import { DIRECTIONS } from '../public/render/mapa/camera.mjs';

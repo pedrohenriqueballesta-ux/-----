@@ -6,6 +6,7 @@ import { distance, norm } from '../nucleo/math.mjs';
 import { caminhoPorTerra, pesLivres } from '../mundo/passagem.mjs';
 import { TIPOS_CHEFE } from '../nucleo/enemies.mjs';
 import { custoTreinado, fatorTreinamento } from './treinamento-config.mjs';
+import { enfraquecer } from '../sistemas/identidade-classes.mjs';
 import { registrarTecnicaDaSala } from '../sistemas/sala-treino.mjs';
 
 const EPSILON = 1e-6;
@@ -28,11 +29,11 @@ export class CombateBoo {
   }
 
   mobsNaArea(local, raio) {
-    return [...this.game.mobs.values()].filter(m => this.mobValido(local, m) && distance(local, m) <= raio + EPSILON);
+    return [...this.game.alvosDeTecnica(local)].filter(m => this.mobValido(local, m) && distance(local, m) <= raio + EPSILON);
   }
 
   alvoSupernova(p, id) {
-    const m = this.game.mobs.get(id);
+    const m = this.game.alvoPorId(id);
     return this.mobValido(p, m) && this.game.distanciaAoCorpo(p, m) <= NOVA.alcance ? m : null;
   }
 
@@ -75,7 +76,7 @@ export class CombateBoo {
       return falha('Já existe uma Supernova ativa.');
     const estagio = estagioTecnicasBoo(p.forma);
     const raio = tecnica === NOVA ? estagio.raioNova : tecnica === ANGRY ? estagio.raioAngry : 0;
-    if (automated && tecnica.minimoCombo) {
+    if (automated && tecnica.minimoCombo && !p.dueloId) {   // no duelo só existe um alvo
       const configuracao = p.comboAutoHunt?.ordem.find(linha => linha.id === tecnica.id);
       const minimo = configuracao?.minMobs ?? tecnica.minimoCombo;
       const centro = alvo ? { ...lugarDe(alvo), ownerId: p.id } : p;
@@ -183,7 +184,7 @@ export class CombateBoo {
       }
       if (!this.cloneAtivo(c)) continue;
       c.moving = false;
-      const marcado = g.mobs.get(p.targetId);
+      const marcado = g.alvoPorId(p.targetId);
       const pertoDoBoo = distance(c, p) <= CLONES.distanciaMaxima;
       const semRota = c.semRota?.id === marcado?.id && c.semRota?.until > g.time;
       const alvo = pertoDoBoo && this.mobValido(c, marcado) && !marcado.voltando
@@ -227,10 +228,10 @@ export class CombateBoo {
       const mobs = this.mobsNaArea(e, e.raio);
       while (e.pulsos < NOVA.pulsos && g.time + EPSILON >= e.started + NOVA.pulsoInicial + e.pulsos * NOVA.intervalo) {
         e.pulsos++;
-        for (const m of mobs) g.hit(dono, m, e.dano);
+        for (const m of mobs) if (g.hit(dono, m, e.dano)) enfraquecer(g.perfilClasses, dono, m, g.time, 'nova');
       }
       for (const m of mobs) {
-        if (m.hp <= 0 || m.voltando || m.raro || TIPOS_CHEFE.has(m.type)) continue;
+        if (m.hp <= 0 || g.players.has(m.id) || m.voltando || m.raro || TIPOS_CHEFE.has(m.type)) continue;
         const anterior = this.controle.get(m.id);
         if (!anterior || distance(e, m) < distance(anterior, m)) this.controle.set(m.id, e);
       }

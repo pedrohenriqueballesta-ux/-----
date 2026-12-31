@@ -80,7 +80,7 @@ Como no Tibia, o crítico tem duas partes separadas, e é diferente do golpe fat
 
 - **Chance de crítico:** não há chance base (só a que vem dos bônus da arma). Se o golpe for crítico, ele causa **+10%**
   de dano (a base do Tibia) **mais** o "Dano crítico" dos bônus. Exemplo: Dano crítico +25 pts → o crítico causa +35%.
-- **Vale para** o soco e as técnicas de Ki, só contra monstros (como o fatal).
+- **Vale para** o soco e as técnicas de Ki, contra monstros e no duelo (30/12/2026), como o fatal.
 - **Crítico e fatal são sorteados separados** e podem cair no mesmo golpe; os dois multiplicam (1,35 × 1,60 = +116%).
 - **Número na tela:** o crítico ganha uma cor própria (proposta: laranja), diferente do vermelho maior do fatal.
 

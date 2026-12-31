@@ -89,7 +89,7 @@ Origem dos números:
 - **Etapa 2, feita:** Núcleo da Forja, com drop de 3% nos chefes e pacote na Store.
 - **Etapa 3, feita:** a regra da fusão no servidor (`shared/sistemas/forja.mjs`, rota `hud` com `aba: 'forja'`) e a janela do Dr. Brief (`render/hud/forja-hud.mjs`). Peças equipadas não entram na Forja: é preciso tirá-las antes.
 - **Etapa 4, feita:** os efeitos em combate (`shared/sistemas/forja-efeitos.mjs`; tabela em `forja-config.mjs`).
-  - **Arma:** no cálculo de dano (`hit`), só contra monstros. Sobe "Golpe fatal!" em laranja, e o número de dano desse golpe aparece maior e em vermelho, para se separar dos golpes normais (pedido de 17/12/2026).
+  - **Arma:** no cálculo de dano (`hit`), contra monstros e no duelo (30/12/2026). Sobe "Golpe fatal!" em laranja, e o número de dano desse golpe aparece maior e em vermelho, para se separar dos golpes normais (pedido de 17/12/2026).
   - **Cabeça na hunt (correção de 17/12/2026):** o sorteio da cabeça fica no começo da atualização do personagem, antes das saídas de carga de técnica; antes ficava depois e quase nunca rodava na hunt automática. Com o God Mode padrão (recarga de 1 s), a cabeça quase não tem o que reduzir; para testar, ligue a recarga normal no God Mode.
   - **Tooltip da peça (pedido de 17/12/2026):** mostra o Tier (ex.: 6 de 10), o efeito com a % do tier e, para arma, peito e cabeça, a chance já somada às botas equipadas ("Com suas botas"). Peças sem tier mostram até que tier podem chegar.
   - **Peito:** no golpe recebido. O golpe não acontece, e sobe "Esquiva!" em azul-claro.

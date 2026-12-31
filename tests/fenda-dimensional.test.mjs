@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, CHEFES } from '../public/shared/nucleo/game.mjs';
+import { Game, CHEFES } from './_sem-classes.mjs';
 import { lugar, areaPorId, naZonaSegura, pontoNaZonaSegura, zonaSeguraDaHunt } from '../public/shared/nucleo/config.mjs';
 import { mobStats } from '../public/shared/nucleo/enemies.mjs';
 import { chaveInstancia } from '../public/shared/mundo/instancias.mjs';

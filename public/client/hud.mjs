@@ -29,6 +29,7 @@ import { CONFIG, PLANETS, PORTAIS, SALA_TREINO, ZONES, zonasDe, areaPorId, lugar
 import { areaDaSalaSelo, areaDaSalaInfernal } from '../shared/nucleo/config.mjs';
 import { slotsDaMochila } from '../shared/nucleo/characters.mjs';
 import { instalarSalaTreinoHud } from '../render/hud/sala-treino-hud.mjs';
+import { instalarDueloHud } from '../render/hud/duelo-hud.mjs';
 import { instalarLoja } from '../render/hud/loja.mjs';
 import { instalarForja } from '../render/hud/forja-hud.mjs';
 import { instalarTroca, CURSOR_MIRA } from '../render/hud/troca-hud.mjs';
@@ -52,7 +53,7 @@ let atualizarDetalhes = () => {};
 let atualizarComboAutoHunt, atualizarConsumiveisAutoHunt;
 let novidadesHud = null;
 let bestiarioHud = null;
-let atualizarSalaTreinoHud = null;
+let atualizarSalaTreinoHud = null, atualizarDueloHud = null;
 let atualizarPainelCriadores;
 let lojaHud = null;let forjaHud = null;let proficienciaHud = null;let trocaHud = null;let restauracaoHud = null;let depositoHud = null;let abasHud=null;let godmodeHud=null;
 const avisados = new Set();
@@ -117,7 +118,9 @@ function menuJogadorChat(nome) {
   const privado = document.createElement('button');
   privado.type = 'button'; privado.textContent = 'Mensagem privada';
   privado.onclick = () => abrirChatPrivado(nome);
-  menu.replaceChildren(privado, b); menu.classList.remove('hidden');
+  const duelo = document.createElement('button'); duelo.type = 'button'; duelo.textContent = 'Desafiar para duelo';
+  duelo.onclick = () => { menu.classList.add('hidden'); action({ type: 'desafiarDuelo', nome }); };
+  menu.replaceChildren(privado, b, duelo); menu.classList.remove('hidden');
 }
 // Pedidos de encontro recebidos: aviso com Aceitar / Recusar enquanto o prazo corre.
 let assinaturaPedidos = '';
@@ -278,6 +281,7 @@ export function atualizarHud(snapshot, playerId) {
   trocaHud?.atualizar(s);
   restauracaoHud?.atualizar(s);
   atualizarSalaTreinoHud?.(s.salaTreino);
+  atualizarDueloHud?.(s, snapshot);
   const retrato = document.getElementById('playerPortrait');
   if (retrato) atualizarRetratoVocacao(retrato, s.vocacao);
   $('playerName').textContent = p.name; $('levelBadge').textContent = 'Nv. ' + s.level;
@@ -384,7 +388,7 @@ export function atualizarHud(snapshot, playerId) {
   novidadesHud?.atualizar(s);
   const avisoVendas = avisarVendasAoEntrar(s); if (avisoVendas) notify(avisoVendas);
   lojaHud?.atualizar();
-  $('respawn').classList.toggle('hidden', s.hp > 0);
+  $('respawn').classList.toggle('hidden', s.hp > 0 || Boolean(s.duelo));   // no duelo, o resultado é do painel dele
   const perda = s.penalidadeMorte;
   const textoPerda = perda ? '−' + integer(perda.xp) + ' XP' + (perda.nivelAnterior > s.level ? ' · Nv. ' + perda.nivelAnterior + ' → ' + s.level : '') : '';
   $('respawnPenalty').textContent = textoPerda;
@@ -882,6 +886,7 @@ export function ligarHud(contexto) {
   document.getElementById('huntAnalyzerReset')?.addEventListener('click',()=>action({type:'huntAnalyzerReset'}));
   ctx = contexto;
   atualizarSalaTreinoHud = instalarSalaTreinoHud(dados=>ctx.api('action',dados),notify);
+  atualizarDueloHud = instalarDueloHud(action);
   godmodeHud = instalarGodmodeHud(action);
   atualizarPainelCriadores = instalarPainelCriadores({ api: dados => ctx.api('hud', dados), soltarTeclas: () => ctx.soltarTeclas() });
   instalarIconesAnimados();
@@ -935,7 +940,9 @@ export function ligarHud(contexto) {
     if (!texto || canalChat === 'sistema') return;
     const conversa = conversasPrivadas.get(canalChat);
     const encontro = !conversa && /^\/encontrar\s+(.+)$/i.exec(texto);
+    const duelo = !conversa && /^\/duelo\s+(.+)$/i.exec(texto);
     if (encontro) action({ type:'pedirEncontro', nome:encontro[1].trim() });
+    else if (duelo) action({ type:'desafiarDuelo', nome:duelo[1].trim() });
     else action({ type:'chat', texto, canal:conversa ? 'privado' : canalChat, ...(conversa && { destinatario:conversa.nome }) });
     input.value = '';
   });

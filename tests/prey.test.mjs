@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, lugar } from '../public/shared/index.mjs';
+import { lugar } from '../public/shared/index.mjs';
+import { Game } from './_sem-classes.mjs';
 import { statsFor, createPlayer, exportPlayer } from '../public/shared/nucleo/characters.mjs';
 import { PREY, percentualPrey } from '../public/shared/sistemas/prey-config.mjs';
 import { naZonaSegura } from '../public/shared/nucleo/config.mjs';

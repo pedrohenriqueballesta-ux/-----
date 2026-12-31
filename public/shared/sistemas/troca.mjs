@@ -20,6 +20,7 @@ function impedimento(p) {
   if (!p?.connected || p.hp <= 0) return 'indisponível';
   if (p.godmode) return 'com o God Mode ligado (itens de teste não são trocados)';
   if (p.salaTreino) return 'na Sala de Treino';
+  if (p.dueloId) return 'num duelo';
   return null;
 }
 // Na cidade, também a mesma instância (cidades em instâncias de até 150, 10/12/2026): sair dela (encontro) cancela.

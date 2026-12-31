@@ -12,7 +12,7 @@ import { criacaoConfiavel } from '../server/eventos/condecoracoes.mjs';
 import { prepararEntrega } from '../server/eventos/integracao.mjs';
 import { createGameServer } from '../server.mjs';
 import { xpForLevel } from '../public/shared/nucleo/characters.mjs';
-import { Game } from '../public/shared/index.mjs';
+import { Game } from './_sem-classes.mjs';
 import { criarSessaoTeste, postTeste, reentrarSessaoTeste } from './auth-helper.mjs';
 
 const inicio=Date.UTC(2026,0,1);

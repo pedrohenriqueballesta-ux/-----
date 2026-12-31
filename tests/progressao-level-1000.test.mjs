@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game } from '../public/shared/nucleo/game.mjs';
+import { Game } from './_sem-classes.mjs';
 import { CONFIG, PORTAIS, PLANETS, lugar } from '../public/shared/nucleo/config.mjs';
 import { mobStats, spawnPoints, janelaRenascimento } from '../public/shared/nucleo/enemies.mjs';
 import { xpAjustadoPorNivel, fatorXPPorDiferencaNivel, fatorDanoDaHunt, progressoAposMorte } from '../public/shared/sistemas/progressao.mjs';

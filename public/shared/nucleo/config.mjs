@@ -143,12 +143,17 @@ export const SALA_INFERNAL = Object.freeze({ ...SALA_SELO, id:'sala-infernal', n
 export const idSalaInfernal = jogador => SALA_INFERNAL.id + ':' + jogador;
 export const areaDaSalaInfernal = id => typeof id === 'string' && id.startsWith(SALA_INFERNAL.id + ':');
 export const areaDaSalaSelo = id => typeof id === 'string' && (id.startsWith(SALA_SELO.id + ':') || areaDaSalaInfernal(id));
-export const areaPorId = id => areaDaSalaTreino(id) ? { ...SALA_TREINO, id } : areaDaSalaInfernal(id) ? { ...SALA_INFERNAL, id }
+// Arena de Duelo (30/12/2026): uma por duelo, no cenário da Sala de Treino por enquanto; única área com PvP.
+export const ARENA_DUELO = Object.freeze({ ...SALA_TREINO, id:'arena-duelo', name:'Arena de Duelo', cor:'#ff5d5d', pvp:true,
+  pontos:Object.freeze([Object.freeze({x:360,y:360}),Object.freeze({x:720,y:360})]) });
+export const idArenaDuelo = duelo => ARENA_DUELO.id + ':' + duelo;
+export const areaDaArenaDuelo = id => typeof id === 'string' && id.startsWith(ARENA_DUELO.id + ':');
+export const areaPorId = id => areaDaArenaDuelo(id) ? { ...ARENA_DUELO, id } : areaDaSalaTreino(id) ? { ...SALA_TREINO, id } : areaDaSalaInfernal(id) ? { ...SALA_INFERNAL, id }
   : areaDaSalaSelo(id) ? { ...SALA_SELO, id } : ZONES.find(z => z.id === id) || null;
 // Safe zone na chegada de cada hunt (pedido de 07/11/2026); lado provisório de 180 unidades.
 export function zonaSeguraDaHunt(area) {
   const z = areaPorId(area);
-  return z && !z.segura && !areaDaSalaTreino(area) && !areaDaSalaSelo(area) ? { x: z.chegada.x - 90, y: z.chegada.y - 90, w: 180, h: 180 } : null;
+  return z && !z.segura && !areaDaSalaTreino(area) && !areaDaSalaSelo(area) && !areaDaArenaDuelo(area) ? { x: z.chegada.x - 90, y: z.chegada.y - 90, w: 180, h: 180 } : null;
 }
 export function naZonaSegura(p) {
   return pontoNaZonaSegura(p.planet, p.area, p.x, p.y);
