@@ -1515,7 +1515,14 @@ export class Game {
       s.ttl = 0;
       if (!this.hit(p, alvo, s.damage) || alvo.hp <= 0) return;
       enfraquecer(this.perfilClasses, p, alvo, this.time, 'chocolate');
-      if (this.players.has(alvo.id)) return;   // no duelo o raio só causa dano: ninguém fica preso (PROVISÓRIO)
+      if (alvo.defesaQuebrada?.ate > this.time) {
+        // Decisão de 31/12/2026: a recarga (já com treino e itens) só começa a contar quando o efeito acaba no alvo, no duelo e
+        // na hunt, seja qual for a duração na forma e o tamanho da recarga.
+        const preso = this.players.has(alvo.id) ? 0 : this.time + estagioTecnicasBoo(s.forma).stun;
+        p.chocolateEfeito = { alvo: alvo.id, ate: Math.max(alvo.defesaQuebrada.ate, preso) };
+        p.chocolateBeamReady = p.chocolateEfeito.ate + this.recarga(p, CHOCOLATE_BEAM.recarga, 'chocolateBeam');
+      }
+      if (this.players.has(alvo.id)) return;   // no duelo o raio só causa dano e enfraquece: ninguém fica preso (PROVISÓRIO)
       const until = this.time + estagioTecnicasBoo(s.forma).stun;
       alvo.chocolate = { started: this.time, until };
       alvo.telegraph = null;
@@ -2187,6 +2194,11 @@ export class Game {
     }
     // Forja, cabeça com tier: a cada 2 s, chance de tirar 2 s das recargas de técnicas em andamento.
     // Fica antes das saídas de carga (Kamehameha, Genki etc.): na hunt o personagem passa quase o tempo todo carregando.
+    // O alvo do Raio de Chocolate caiu antes do fim: o efeito acabou, então a recarga começa a contar agora.
+    if (p.chocolateEfeito && !(this.alvoPorId(p.chocolateEfeito.alvo)?.hp > 0)) {
+      if (p.chocolateEfeito.ate > this.time) p.chocolateBeamReady = Math.min(p.chocolateBeamReady, this.time + this.recarga(p, CHOCOLATE_BEAM.recarga, 'chocolateBeam'));
+      p.chocolateEfeito = null;
+    }
     if (!naZonaSegura(p) && aplicarCabeca(p, this.time, this.randomCombat)) this.emit('forja', { playerId: p.id, x: p.x, y: p.y - 20, texto: 'Recarga −2 s', efeito: 'cabeca' });
     if (!p.salaTreino) avancarPocaoXp(p, dt);
     if (avancarVendaAutomatica(p, dt)) {

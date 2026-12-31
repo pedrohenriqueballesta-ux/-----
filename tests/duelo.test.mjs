@@ -194,3 +194,50 @@ test('quem cai no duelo some inteiro do mapa; o vencedor e quem está de pé con
   for (let t = 0; t < DUELO.resultado + .2; t += .05) g.tick(.05);
   assert.ok(visiveis(a.id).includes('caiu'), 'volta a aparecer depois do duelo');
 });
+
+test('Raio de Chocolate: a recarga só conta depois que o efeito acaba, no duelo e na hunt (decisão de 31/12/2026)', () => {
+  const { g, a, b } = jogo('boo', 'goku'); duelar(g, a, b);
+  b.x = a.x + 60; b.y = a.y; b.stats = { ...b.stats, hp: 1e7 }; b.hp = 1e7; a.targetId = b.id;
+  assert.ok(g.cast(a, 'chocolateBeam').ok);
+  for (let t = 0; t < 3 && !b.defesaQuebrada; t += .05) g.tick(.05);
+  const fim = b.defesaQuebrada.ate; assert.ok(Math.abs(fim - g.time - 6) < .06, 'efeito de 6 s');
+  assert.ok(Math.abs(a.chocolateBeamReady - fim - 6.4) < 1e-6, 'volta 6,4 s depois do fim do efeito');
+  while (g.time < fim + 6.3) g.tick(.05);
+  assert.equal(g.cast(a, 'chocolateBeam').ok, false, 'ainda em recarga');
+  while (g.time < fim + 6.5) g.tick(.05);
+  assert.ok(g.cast(a, 'chocolateBeam').ok, 'pronto de novo');
+
+  const h = new Game({ populate: false }); h.random = h.randomCombat = () => .5;
+  const boo = h.addPlayer('boo', 'Boo', { level: 100, vocacao: 'boo', character: 'boo' }); boo.connected = true;
+  const m = h.addMob('subboss', boo.x + 30, boo.y, 'vegeta-lava'); m.planet = 'vegeta'; m.hp = m.maxHp = 1e9;
+  Object.assign(boo, { planet: m.planet, area: m.area, targetId: m.id }); h.updateMob = () => {};
+  assert.ok(h.cast(boo, 'chocolateBeam').ok);
+  for (let t = 0; t < 3 && !m.defesaQuebrada; t += .05) h.tick(.05);
+  assert.ok(Math.abs(boo.chocolateBeamReady - m.defesaQuebrada.ate - 6.4) < 1e-6, 'igual na hunt'); assert.ok(m.chocolate, 'o monstro continua preso');
+});
+
+test('Raio de Chocolate: treino e itens encurtam só a recarga, nunca o efeito, em todas as formas (decisão de 31/12/2026)', async () => {
+  const { FORMAS_BOO } = await import('../public/shared/tecnicas/formas.mjs'), { aplicarCabeca } = await import('../public/shared/sistemas/forja-efeitos.mjs');
+  for (const forma of ['base', ...FORMAS_BOO.map(f => f.forma)]) {
+    const { g, a, b } = jogo('boo', 'goku'); duelar(g, a, b); a.forma = forma;
+    b.x = a.x + 60; b.y = a.y; b.stats = { ...b.stats, hp: 1e9 }; b.hp = 1e9; a.targetId = b.id; a.stats = { ...a.stats, reducaoRecarga: .5 };
+    assert.ok(g.cast(a, 'chocolateBeam').ok, forma);
+    for (let t = 0; t < 3 && !b.defesaQuebrada; t += .05) g.tick(.05);
+    assert.ok(Math.abs(a.chocolateBeamReady - b.defesaQuebrada.ate - 3.2) < 1e-6, forma + ': metade da recarga, contada do fim do efeito');
+    a.equipamentos = { ...a.equipamentos, cabeca: 'capacete-freeza+5' }; const antes = a.chocolateBeamReady;
+    for (let i = 0; i < 3; i++) { a.forjaCabecaEm = 0; aplicarCabeca(a, g.time, () => 0); }
+    assert.equal(a.chocolateBeamReady, antes, forma + ': o capacete não adianta durante o efeito');
+    a.forjaCabecaEm = 0; aplicarCabeca(a, b.defesaQuebrada.ate + .1, () => 0); assert.ok(a.chocolateBeamReady < antes, forma + ': depois do efeito, adianta');
+  }
+});
+
+test('Raio de Chocolate: se o alvo cai antes, o efeito acabou e a recarga começa ali', () => {
+  const g = new Game({ populate: false }); g.random = g.randomCombat = () => .5; g.updateMob = () => {};
+  const boo = g.addPlayer('boo', 'Boo', { level: 100, vocacao: 'boo', character: 'boo' }); boo.connected = true;
+  const m = g.addMob('subboss', boo.x + 30, boo.y, 'vegeta-lava'); m.planet = 'vegeta'; m.hp = m.maxHp = 1e9;
+  Object.assign(boo, { planet: m.planet, area: m.area, targetId: m.id });
+  assert.ok(g.cast(boo, 'chocolateBeam').ok);
+  for (let t = 0; t < 3 && !m.defesaQuebrada; t += .05) g.tick(.05);
+  g.mobs.delete(m.id); g.tick(.05);
+  assert.ok(Math.abs(boo.chocolateBeamReady - g.time - 6.4) < .11); assert.equal(boo.chocolateEfeito, null);
+});

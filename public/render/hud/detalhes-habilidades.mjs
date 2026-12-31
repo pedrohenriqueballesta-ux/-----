@@ -120,7 +120,8 @@ export function detalhesHabilidade(chave, estado) {
       : restante > 0 ? 'Em recarga · ' + segundos(restante) : estado.ki < custo ? 'Ki insuficiente' : 'Disponível';
     return {nome, linhas:[['Desbloqueia','Nível ' + nivel],['Custo',custo + ' Ki'],['Cooldown',segundos(recarga)],
       ['Conjuração',segundos(carga)],['Alcance',alcance + ' unidades'],['Dano no impacto', (danoChocolate * 100).toLocaleString('pt-BR') + '% do ataque'],
-      ['Atordoamento', segundos(stun)],...linhaEnfraquece(estado, 'chocolate'),['Estado',situacao]]};
+      ['Atordoamento', segundos(stun)],...linhaEnfraquece(estado, 'chocolate'),
+      ...(estado.enfraquece ? [['Recarga', 'O cooldown só começa quando o efeito acaba no alvo']] : []),['Estado',situacao]]};
   }
   if (chave === 'finalFlash' || chave === 'bigBangAttack') {
     const bigBang = chave === 'bigBangAttack';
