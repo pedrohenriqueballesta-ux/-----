@@ -17,7 +17,7 @@ const perto = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} ≈ ${b}`);
 
 test('cura evolui nos marcos 1, 20, 50, 100 e 150+, conforme tabela', () => {
   for (const [nivel, rank, percentual, custo] of [[1,1,.02,10], [19,1,.02,10], [20,2,.025,12], [49,2,.025,12],
-    [50,3,.03,14], [99,3,.03,14], [100,4,.035,16], [149,4,.035,16], [150,5,.04,18], [200,5,.04,18]]) {
+    [50,3,.03,14], [99,3,.03,14], [100,4,.03,16], [149,4,.03,16], [150,5,.03,18], [200,5,.03,18]]) {
     const { g, p } = cena(nivel), hp = p.hp, ki = p.ki;
     assert.equal(curaPorNivel(nivel).nivel, rank);
     assert.equal(g.action(p.id, { type: 'skill', skill: 'heal' }).ok, true);
@@ -41,7 +41,7 @@ test('limita HP ao máximo e não gasta Ki nem cooldown em vida cheia, falta de 
 test('tecla, automação e pedidos repetidos compartilham a mesma recarga de 0,7s', () => {
   const { g, p } = cena(100), hp = p.hp, ki = p.ki;
   for (let i = 0; i < 20; i++) g.cast(p, 'heal', i % 2 === 0);
-  perto(p.hp - hp, p.stats.hp * .035); assert.equal(ki - p.ki, 16);
+  perto(p.hp - hp, p.stats.hp * .03); assert.equal(ki - p.ki, 16);
   g.time = p.healReady - .001; assert.equal(g.cast(p, 'heal').ok, false);
   g.time = p.healReady; assert.equal(g.cast(p, 'heal').ok, true);
   assert.equal(ki - p.ki, 32);

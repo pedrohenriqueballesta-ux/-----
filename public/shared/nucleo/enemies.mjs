@@ -4,7 +4,7 @@
 import { TIPOS_CHEFE } from '../sistemas/recompensas-mobs.mjs';
 import { configurarProjetilMob } from '../mundo/projetil-mob.mjs';
 import { PLANETS, areaPorId, naEscala, pontoNaZonaSegura } from './config.mjs';
-import { statsFor } from './characters.mjs';
+import { atributosDeReferencia } from '../sistemas/vocacoes.mjs';
 import { xpForLevel } from '../sistemas/progressao.mjs';
 import { podeAndar, pesLivres, pontoAlcancavelDesde } from '../mundo/passagem.mjs';
 
@@ -249,8 +249,8 @@ function balancearInimigo(tipo, especies, base, [inicio, fim]) {
   const posicao = primeiro === ultimo ? 0.5 : (base.level - primeiro) / (ultimo - primeiro);
   const level = tipo === 'cellPerfeito' ? areaPorId('terra-ilha').nivel[1]
     : chefe ? fim : inicio === 1 ? base.level : Math.round(inicio + (fim - inicio) * (0.25 + 0.75 * posicao));
-  const jogador = statsFor(level);
-  const original = statsFor(referencia);
+  const jogador = atributosDeReferencia(level);
+  const original = atributosDeReferencia(referencia);
   // Defesa inimiga cresce mais devagar que a do jogador. HP considera essa mitigação
   // para evitar multiplicar o tempo de combate em duas frentes nos níveis altos.
   const defesa = inicio === 1 ? base.defesa : Math.round(2 + 1.9 * Math.sqrt(level) + (chefe ? 7 : posicao * 4));

@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
+import { curaPorNivel } from '../public/shared/tecnicas/cura.mjs';
 import { DUELO } from '../public/shared/sistemas/duelo.mjs';
 import { bonusSuperacao, enfraquecer, PERFIS_CLASSES } from '../public/shared/sistemas/identidade-classes.mjs';
+import { statsFor } from '../public/shared/nucleo/characters.mjs';
+import { mobStats } from '../public/shared/nucleo/enemies.mjs';
+import { atributosDeReferencia } from '../public/shared/sistemas/vocacoes.mjs';
 
 function duelo(vocA, vocB, perfil) {
   const g = new Game({ populate: false, beneficiosDeTeste: true }); g.random = g.randomCombat = () => .5;
@@ -85,4 +89,75 @@ test('Raio de Chocolate quebra a defesa: o alvo toma mais dano de qualquer um, p
   enfraquecer(g.perfilClasses, boo, m, g.time, 'chocolate'); perto(bater(amigo) / doAmigo, 1 + e.quebra, 'amigo'); perto(bater(boo) / doBoo, 1 + e.quebra, 'boo');
   assert.ok(g.snapshot('b').mobs.find(x => x.id === m.id).defesaQuebradaAte > g.time);
   g.time += e.chocolate + .1; perto(bater(amigo), doAmigo, 'passou');
+});
+
+test('identidade nos atributos (01/01/2027): vida e defesa em ordem, do tanque ao controlador e ao curandeiro', () => {
+  for (const nivel of [10, 100, 500, 1000]) {
+    const [goku, vegeta, piccolo, boo] = ['goku', 'vegeta', 'piccolo', 'boo'].map(v => statsFor(nivel, v));
+    assert.ok(goku.hp > boo.hp && boo.hp > vegeta.hp && vegeta.hp > piccolo.hp, 'vida no ' + nivel);
+    assert.ok(goku.defense > boo.defense && boo.defense > piccolo.defense, 'defesa no ' + nivel);
+  }
+  assert.ok(PERFIS_CLASSES.equipe.piccolo.cura === 2 && PERFIS_CLASSES.equipe.goku.dano < 1);
+});
+
+test('cada transformação do Goku aumenta a defesa; nas fusões e nas outras classes, não', () => {
+  const { g, a, b } = duelo('vegeta', 'goku', 'equipe'), defesa = b.stats.defense, { resiste, defesaForma } = PERFIS_CLASSES.equipe.goku;
+  const levar = forma => { b.forma = forma; return golpe(g, a, b); }, conta = bonus => 100 / (100 + defesa * (1 + bonus) * 3);
+  const base = levar('base'); let anterior = base;
+  for (const [forma, bonus] of Object.entries(defesaForma)) {
+    const dano = levar(forma); assert.ok(dano < anterior, forma); perto(dano / base, conta(bonus) / conta(0), forma); anterior = dano;
+  }
+  // Fusão: sem resistência nem defesa de forma, e a barra maior não a deixa durar mais do que antes.
+  const vidaAgora = statsFor(b.level, 'goku').hp, vidaAntes = atributosDeReferencia(b.level).hp;
+  for (const fusao of ['gogeta', 'vegito']) perto(levar(fusao) / vidaAgora, base / (1 - resiste) / vidaAntes, fusao);
+  const v = duelo('goku', 'vegeta', 'equipe'), semForma = golpe(v.g, v.a, v.b); v.b.forma = 'ssj4'; perto(golpe(v.g, v.a, v.b), semForma, 'Vegeta');
+});
+
+test('mexer na vida das classes não muda os monstros: a régua deles é congelada', () => {
+  assert.equal(atributosDeReferencia(100).hp, 2298); assert.equal(atributosDeReferencia(500).hp, 11098);
+  const { hp, attack } = mobStats('oozaru', 'vegeta-lava'); assert.deepEqual([hp, attack], [14566, 3290]);
+});
+
+test('Majin e SSJ4 do Goku batem 10% menos (01/01/2027); as outras formas, as fusões e o SSJ4 do Vegeta, não', () => {
+  for (const [voc, cortadas, livres] of [['vegeta', ['majin'], ['ssj', 'ssj4', 'ssjGod', 'ssjBlue', 'ultraEgo']], ['goku', ['ssj4'], ['kaioken', 'ssj', 'ssj2', 'ssj3']]]) {
+    const { g, a, b } = duelo(voc, 'boo', 'equipe'), bater = forma => { a.forma = forma; a.hp = a.stats.hp; return golpe(g, a, b); };
+    const base = bater('base');
+    for (const forma of cortadas) perto(bater(forma) / base, .9, voc + ' ' + forma);
+    for (const forma of livres) perto(bater(forma) / base, 1, voc + ' ' + forma);
+    if (voc === 'goku') perto(bater('gogeta') / base, 1 / PERFIS_CLASSES.equipe.goku.dano, 'gogeta');
+  }
+});
+
+test('Piccolo e Boo batem 20% mais nas formas altas; a cura para de subir em 3% (01/01/2027)', () => {
+  for (const [voc, altas, baixas] of [['piccolo', ['fusaoKami', 'potencialDespertado', 'orangePiccolo'], ['fusaoNail']], ['boo', ['superBoo', 'buutenks', 'buuhan', 'kidBoo'], ['evilBoo']]]) {
+    const { g, a, b } = duelo(voc, 'vegeta', 'equipe'), bater = forma => { a.forma = forma; return golpe(g, a, b); }, base = bater('base');
+    for (const forma of altas) perto(bater(forma) / base, 1.2, voc + ' ' + forma);
+    for (const forma of baixas) perto(bater(forma) / base, 1, voc + ' ' + forma);
+  }
+  assert.deepEqual([1, 20, 50, 100, 150, 1000].map(n => curaPorNivel(n).percentual), [.02, .025, .03, .03, .03, .03]);
+});
+
+test('o controle do Boo cresce a cada forma: quebra e duração sobem, o enfraquecer não (02/01/2027)', () => {
+  const esperado = { base: [.15, 6, 4], evilBoo: [.15, 6, 4], superBoo: [.2, 6.5, 4.5], buutenks: [.25, 7, 5], buuhan: [.3, 7.5, 5.5], kidBoo: [.35, 8, 6] };
+  const { g, a, b } = duelo('boo', 'vegeta', 'equipe');
+  for (const [forma, [quebra, chocolate, nova]] of Object.entries(esperado)) {
+    a.forma = forma; b.enfraquecido = b.defesaQuebrada = null; const antes = golpe(g, a, b);
+    enfraquecer(g.perfilClasses, a, b, g.time, 'nova'); perto(b.enfraquecido.ate - g.time, nova, forma + ' nova'); assert.equal(b.defesaQuebrada, null);
+    enfraquecer(g.perfilClasses, a, b, g.time, 'chocolate'); perto(b.defesaQuebrada.ate - g.time, chocolate, forma + ' chocolate');
+    assert.equal(b.enfraquecido.fracao, .35); perto(golpe(g, a, b) / antes, 1 + quebra, forma + ' quebra');
+    assert.deepEqual(g.snapshot('aa').self.enfraquece, { fracao: .35, quebra, chocolate, nova }, 'o painel da magia mostra o valor da forma');
+  }
+});
+
+test('no SSJ4 as quatro magias do Goku saem com 30% a menos; nas outras formas e no soco, não (02/01/2027)', () => {
+  const lancar = (perfil, forma, magia) => {
+    const { g, a, b } = duelo('goku', 'vegeta', perfil); Object.assign(a, { level: 750, forma, ki: 1e6 }); a.stats = { ...a.stats, ki: 1e6, hp: 1e9 }; a.hp = 1e9;
+    b.stats = { ...b.stats, hp: 1e9 }; b.hp = 1e9; b.x = a.x + 90; b.y = a.y; a.targetId = b.id;
+    assert.ok(g.cast(a, magia).ok, forma + ' ' + magia);
+    const origem = { kame: () => g.kamehamehas[0]?.damage, superKamehameha: () => g.kamehamehas[0]?.damage, ryuken: () => a.ryuken?.damage, genki: () => g.genkiCharges[0]?.damage }[magia];
+    for (let i = 0; i < 60; i++) { const dano = origem(); if (dano) return dano; g.tick(.05); }
+    assert.fail('não saiu: ' + magia);
+  };
+  for (const magia of ['kame', 'superKamehameha', 'ryuken', 'genki']) perto(lancar('equipe', 'ssj4', magia) / lancar('normal', 'ssj4', magia), .7, magia);
+  for (const forma of ['ssj3', 'gogeta']) for (const magia of ['kame', 'ryuken', 'genki']) perto(lancar('equipe', forma, magia) / lancar('normal', forma, magia), 1, forma + ' ' + magia);
 });
