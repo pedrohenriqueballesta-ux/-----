@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../public/shared/nucleo/game.mjs';
 import { lugar } from '../public/shared/nucleo/config.mjs';
 import { DANO_DA_FORMA, FORMAS_BOO, danoDaFormaPiccolo, multiplicadorDaForma } from '../public/shared/tecnicas/formas.mjs';
+import { PERFIS_CLASSES } from '../public/shared/sistemas/identidade-classes.mjs';
 import { estagioTecnicasBoo } from '../public/shared/tecnicas/majin-boo.mjs';
 
 // Dano das formas altas (pedido de 28/12/2026) e das formas dos níveis 100 e 200 (29/12/2026), PROVISÓRIO.
@@ -41,7 +42,8 @@ test('no jogo, o soco cresce com a forma nas duas classes', () => {
   };
   for (const [vocacao, formas] of [['piccolo', PICCOLO], ['boo', BOO]]) {
     const base = soco(vocacao, 'base'); assert.ok(base > 0, vocacao);
-    for (const [forma, dano] of Object.entries(formas)) perto(soco(vocacao, forma) / base, dano, .01, forma);
+    // Além da forma, as altas têm o bônus da classe (+20% desde 01/01/2027).
+    for (const [forma, dano] of Object.entries(formas)) perto(soco(vocacao, forma) / base, dano * (PERFIS_CLASSES.equipe[vocacao].danoForma[forma] ?? 1), .01, forma);
   }
 });
 

@@ -63,7 +63,7 @@ import { LIMITE_ESTOQUE_LOJA, avaliarCarrinho } from '../sistemas/loja.mjs';
 import { CURA, curaPorNivel } from '../tecnicas/cura.mjs';
 import { NOVOS_ITENS, dropsEspecificos, sortearQuantidade } from '../sistemas/catalogo-itens.mjs';
 import { Trocas } from '../sistemas/troca.mjs';
-import { enfraquecer, enfraquecimento, fatorCuraDaClasse, fatorDanoCausado, fatorDanoRecebido, fatorDefesaQuebrada, NOMES_PERFIS, PERFIL_PADRAO, PERFIS_CLASSES } from '../sistemas/identidade-classes.mjs';
+import { bonusDefesaDaForma, enfraquecer, enfraquecimento, fatorCuraDaClasse, fatorDanoCausado, fatorDanoRecebido, fatorDefesaQuebrada, fatorMagiasDaForma, NOMES_PERFIS, PERFIL_PADRAO, PERFIS_CLASSES } from '../sistemas/identidade-classes.mjs';
 import { registrarAbateProficiencia, aplicarEscolhasProficiencia, definirNivelProficiencia, bonusProficiencia, CRITICO_BASE } from '../sistemas/proficiencia.mjs';
 import { JARRA_SELADA, motivoSemJarra, huntDaForca } from '../sistemas/jarra-selada.mjs';
 import { PASSAGEM_INFERNAL, motivoSemPassagem } from '../sistemas/passagem-infernal.mjs';
@@ -1447,7 +1447,7 @@ export class Game {
       this.genkiCharges.push({ id: this.uid('g'), x: p.x, y: p.y, planet: p.planet, area: p.area,
         owner: p.id, automated, targetId: target?.id || null, direction: dir,
         aim: p.aim ? { x: p.aim.x, y: p.aim.y - GENKI.alturaAlvo } : null, started: this.time, until: this.time + GENKI.carga,
-        damage: p.stats.attack * multiplicadorDaForma(p.forma, 'genki') * fatorTreinamento(p, 'genki', 'dano') });
+        damage: p.stats.attack * multiplicadorDaForma(p.forma, 'genki') * fatorMagiasDaForma(this.perfilClasses, p) * fatorTreinamento(p, 'genki', 'dano') });
       this.emit('genki', { x: p.x, y: p.y, dx: dir.x, dy: dir.y, playerId: p.id }); return { ok: true };
     }
     return { ok: false };
@@ -1637,7 +1637,7 @@ export class Game {
       return automated ? { ok: false } : this.reject(p, 'Selecione um mob vivo dentro do alcance do Ryuken.');
     const dir = norm(alvo.x - p.x, alvo.y - p.y); p.facing = dir;
     p.ki -= custoTreinado(p, 'ryuken', RYUKEN.custo); p.ryukenReady = this.time + this.recarga(p, RYUKEN.recarga, 'ryuken');
-    p.ryuken = { automated, targetId: alvo.id, started: this.time, until: this.time + RYUKEN.lancamento, direction: dir, damage: p.stats.attack * danoRyuken(p.forma) * fatorTreinamento(p, 'ryuken', 'dano') };
+    p.ryuken = { automated, targetId: alvo.id, started: this.time, until: this.time + RYUKEN.lancamento, direction: dir, damage: p.stats.attack * danoRyuken(p.forma) * fatorMagiasDaForma(this.perfilClasses, p) * fatorTreinamento(p, 'ryuken', 'dano') };
     this.emit('ryuken', { x: p.x, y: p.y, playerId: p.id });
     this.verificarKiDaForma(p);
     return { ok: true };
@@ -1799,7 +1799,7 @@ export class Game {
         return false;
       }
     }
-    const defense = playerTarget ? target.stats.defense : target.defesa ?? 1;
+    const defense = playerTarget ? target.stats.defense * (1 + bonusDefesaDaForma(this.perfilClasses, target)) : target.defesa ?? 1;
     // Prey: mais dano causado na espécie da prey; menos dano recebido dela.
     const fatorPrey = playerTarget ? (attacker && this.mobs.has(attacker.id) ? 1 - bonusPrey(target, attacker.type, 'reducao') / 100 : 1)
       : !cloneTarget && credito && this.players.has(credito.id) ? 1 + bonusPrey(credito, target.type, 'dano') / 100 : 1;
@@ -2483,7 +2483,7 @@ export class Game {
     this.kamehamehas.push({ id: this.uid('k'), owner: p.id, planet: p.planet, area: p.area, ...origemKame(p, carga.direction, alvo),
       targetId: alvo.id, direction: carga.direction, nivel: carga.nivel, cor: carga.cor,
       started: this.time - KAME.primeiroFeixe * KAME.quadro, galick: false, distancia: null,
-      damage: p.stats.attack * (carga.superKame ? SUPER_KAME.dano : multiplicadorDaForma(p.forma, 'kame')) * fatorTreinamento(p, carga.superKame ? 'superKamehameha' : 'kame', 'dano'),
+      damage: p.stats.attack * (carga.superKame ? SUPER_KAME.dano : multiplicadorDaForma(p.forma, 'kame')) * fatorMagiasDaForma(this.perfilClasses, p) * fatorTreinamento(p, carga.superKame ? 'superKamehameha' : 'kame', 'dano'),
       automated: carga.automated, ...(carga.automated ? { emissor: { x: p.x, y: p.y } } : {}), atingidos: new Set() });
   }
   atualizarCargaGalick(p) {

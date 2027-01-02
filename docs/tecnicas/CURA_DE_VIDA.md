@@ -11,8 +11,11 @@ Branch `feature/cura-de-vida`, criada da `origin/main` após o merge dos TPs.
 | 1 | 1–19 | 2% | 10 | 0,7 s |
 | 2 | 20–49 | 2,5% | 12 | 0,7 s |
 | 3 | 50–99 | 3% | 14 | 0,7 s |
-| 4 | 100–149 | 3,5% | 16 | 0,7 s |
-| 5 | 150+ | 4% | 18 | 0,7 s |
+| 4 | 100–149 | 3% (era 3,5%) | 16 | 0,7 s |
+| 5 | 150+ | 3% (era 4%) | 18 | 0,7 s |
+
+Desde 01/01/2027 a cura para de subir em 3% (pedido do usuário; PROVISÓRIO): nos duelos ela cobria o dano e as lutas
+travavam. O valor da vida recuperada continua crescendo com a vida máxima. O custo em Ki não mudou.
 
 Evolução automática pelos mesmos marcos do Kamehameha. O limite atual de criação
 e carregamento do personagem continua em 100; o estágio 150+ já está definido e

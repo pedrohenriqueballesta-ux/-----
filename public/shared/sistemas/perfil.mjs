@@ -7,6 +7,7 @@ import {bonusAtributosTreino} from '../tecnicas/treinamento-config.mjs';
 import {ITENS_NEGOCIAVEIS} from './itens-negociaveis.mjs';
 import {CONFIG} from '../nucleo/config.mjs';
 import {bonusDaily} from './daily-reward.mjs';
+import {bonusDefesaDaForma,fatorDanoDaForma,fatorMagiasDaForma,PERFIL_PADRAO,PERFIS_CLASSES} from './identidade-classes.mjs';
 const dataVip = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const numeroBonus = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
@@ -68,6 +69,11 @@ export function perfilPersonagem(p,tempo=0,agora=Date.now()){
  const ganhosTreino = [treino.vida && '+' + pct(treino.vida) + ' vida máxima', treino.kiMaximo && '+' + pct(treino.kiMaximo) + ' Ki máximo',
    treino.defesa && '+' + pct(treino.defesa) + ' defesa', treino.capacidade && '+' + pct(treino.capacidade) + ' capacidade',
    treino.velocidade && '+' + numeroBonus.format(treino.velocidade) + ' velocidade a pé'].filter(Boolean);
+ const defesaForma = bonusDefesaDaForma(PERFIS_CLASSES[PERFIL_PADRAO], p), danoForma = fatorDanoDaForma(PERFIS_CLASSES[PERFIL_PADRAO], p);
+ if (defesaForma) efeitos.push('Transformação (' + nomeDaForma(p.forma) + '): +' + pct(defesaForma) + ' defesa.');
+ const magias = fatorMagiasDaForma(PERFIS_CLASSES[PERFIL_PADRAO], p);
+ if (magias !== 1) efeitos.push('Transformação (' + nomeDaForma(p.forma) + '): −' + pct(1 - magias) + ' de dano nas magias.');
+ if (danoForma !== 1) efeitos.push('Transformação (' + nomeDaForma(p.forma) + '): ' + (danoForma < 1 ? '−' : '+') + pct(Math.abs(danoForma - 1)) + ' de dano causado.');
  if (ganhosTreino.length) efeitos.push('Treinamento: ' + ganhosTreino.join(' · ') + '.');
  const ganhos = [bonusAtaque > 0 && '+' + numeroBonus.format(bonusAtaque) + ' ataque',
    bonusDefesa > 0 && '+' + numeroBonus.format(bonusDefesa) + ' defesa'].filter(Boolean);

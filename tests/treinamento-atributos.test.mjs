@@ -270,17 +270,17 @@ test('aba Treinamento mostra atributo, rank, efeito por rank, total em 5/5, cust
   const icones = { vida:'vida', kiMaximo:'ki', defesa:'defesa', capacidade:'carga', velocidade:'velocidade' };
   for (const id of ATRIBUTOS_TREINO) assert.equal(linha(id).filhos[0].src, '/assets/treino/atributos/' + icones[id] + '.png', id);
   assert.deepEqual(textos('vida'), ['Vida máxima: +0% → +2%', 'Rank 0/5 · Custo: 1 ponto', '+2% por rank · 5/5: +10%',
-    'Atual: 11.098 → 11.320 · em 5/5: 12.208']);
+    'Atual: 13.094 → 13.356 · em 5/5: 14.403']);
   assert.deepEqual(textos('velocidade').slice(0, 3), ['Velocidade a pé: +0 unidades → +5 unidades', 'Rank 0/5 · Custo: 1 ponto',
     '+5 unidades por rank · 5/5: +25 unidades']);
   assert.match(textos('capacidade')[3], /kg/);
   assert.match(saldo.textContent, /5 disponíveis/);
   for (let i = 0; i < 5; i++) await linha('vida').filhos.at(-1).onclick();
   assert.deepEqual(textos('vida').slice(0, 2), ['Vida máxima: +10% (máximo)', 'Rank 5/5 · Custo: 1 ponto']);
-  assert.equal(textos('vida')[3], 'Atual: 12.208');
+  assert.equal(textos('vida')[3], 'Atual: 14.403');
   assert.equal(linha('vida').filhos.at(-1).disabled, true);
   assert.match(saldo.textContent, /0 disponíveis/);
-  assert.equal(p.stats.hp, 12208);
+  assert.equal(p.stats.hp, 14403);
   porEfeito.value = 'atributos';
   porEfeito.onchange();
   assert.equal(lista.filhos.length, 1);

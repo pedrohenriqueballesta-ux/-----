@@ -43,11 +43,19 @@
 
 | Classe | Papel | Números (PROVISÓRIOS) |
 |---|---|---|
-| Goku | tanque de linha de frente | dano 56%, toma 20% menos, e até +20% de dano com 25% de vida ou menos |
-| Vegeta | atirador | não muda |
-| Piccolo | curandeiro | Cura de Vida e Regeneração Namekuseijin em dobro, dano +35% |
-| Boo | controlador | dano +18%; o Raio de Chocolate (6 s) e a Supernova (4 s) fazem o alvo bater 35% menos em todos; o Raio também faz o alvo tomar 15% mais de qualquer um |
+| Goku | tanque de linha de frente | dano 42% (era 56%), toma 20% menos, até +20% de dano com 25% de vida ou menos, vida 120 + 26 por nível (era 22) e defesa +5% no Kaioken, +10% no SSJ, +15% no SSJ2, +20% no SSJ3 e +25% no SSJ4 |
+| Vegeta | atirador | 10% menos dano no Majin; o resto não muda |
+| Piccolo | curandeiro | Cura de Vida e Regeneração Namekuseijin em dobro, dano +10% (era +35%), vida 115 + 20 por nível (era 128 + 23) e defesa 2 + 0,60 por nível (era 3 + 0,72) |
+| Boo | controlador | dano 95% (era +18%), vida 125 + 23 por nível (era 135 + 25) e defesa 2 + 0,62 por nível (era 3 + 0,70); o Raio de Chocolate (6 s) e a Supernova (4 s) fazem o alvo bater 35% menos em todos; o Raio também faz o alvo tomar 15% mais de qualquer um |
 
+- **Tanque e curandeiro de verdade (pedido de 01/01/2027, ramo `feature/identidade-tanque-curandeiro`; falta o sim do Pedro):** o Piccolo tinha mais vida por nível que o Goku, a maior defesa do jogo e, sem treino, batia igual ou mais que o Vegeta do 35 ao 100. **DECIDIDO:** os valores são os mesmos na hunt e no duelo. Os números da tabela são PROVISÓRIOS.
+- **Corte em duas formas (pedido de 01/01/2027; PROVISÓRIO):** o Majin do Vegeta e o SSJ4 do Goku causam 10% menos dano (`danoForma`), na hunt e no duelo. Nos duelos reais com o mesmo set, o Vegeta passava fácil no 200 e o Goku no 500. Simulado, com transformação ligada: Vegeta no 200 cai de 876 para 784 abates por hora e Goku no 500 de 504 para 480.
+- **Cura menor e mais dano para Piccolo e Boo (pedido de 01/01/2027; PROVISÓRIO):** a Cura de Vida para em 3% (era 3,5% no 100 e 4% no 150) para as quatro classes, e o Piccolo segue com o dobro. O Piccolo, da Fusão com Kami-Sama em diante, e o Boo, do Super Boo em diante, causam 20% mais dano (`danoForma`). Motivo: em 42 confrontos reais com o mesmo set, 16 travaram. A Regeneração Namekuseijin não mudou.
+- **Controle do Boo por forma (ideia do usuário, 02/01/2027; PROVISÓRIO):** a quebra de defesa e a duração crescem a cada transformação (`porForma`): até o Evil Boo 15%, Raio 6 s e Supernova 4 s; Super Boo 20%, 6,5 s e 4,5 s; Buutenks 25%, 7 s e 5 s; Buuhan 30%, 7,5 s e 5,5 s; Kid Boo 35%, 8 s e 6 s. O enfraquecer fica em 35%: subindo junto, o Boo ganhava do Vegeta do 300 ao 700.
+- **Magias do Goku no SSJ4 (pedido de 02/01/2027; PROVISÓRIO):** Kamehameha, Super Kamehameha, Ryuken e Genki Dama causam 30% menos no SSJ4 (`danoMagias`); soco, outras formas e fusões não mudam. Elas somavam 57% do dano dele contra o Vegeta no 500. Hunt simulada no 500: 480 → 468 abates por hora.
+- **Régua dos monstros:** a escala automática usava os atributos do Goku; agora usa `atributosDeReferencia` (`vocacoes.mjs`), a curva antiga dele congelada. Nenhum monstro mudou.
+- **Fusões:** a barra de vida do Gogeta e do Vegetto cresce com a do Goku, mas eles tomam a mais na mesma proporção (`compensacaoVidaFusao`), então duram o mesmo que antes.
+- **Hunt simulada, abates por hora, sem treino, antes → depois:** Goku 264 → 204 (nível 100), 264 → 216 (300), 234 → 186 (500); Piccolo 384 → 330, 456 → 366 e 414 → 348. Medido com a defesa inicial do Piccolo em 3, e não 2, e sem transformação.
 - **Código:** `public/shared/sistemas/identidade-classes.mjs`. O jogo usa `equipe` (`PERFIL_PADRAO`). `normal` (nada muda), `superacao` e `controlador` ficam só para comparar.
 - **Troca para teste:** ação `testePerfilClasses`, só com God Mode em desenvolvimento; ao religar volta ao padrão.
 - **DECIDIDO:** o Boo enfraquece só pelas magias, não pelo soco; e o dano não cresce com o tempo de luta (a regra de 2% por segundo foi testada e removida).
